@@ -5,17 +5,18 @@ description: Interactive AI Agent Engineering technical interview coach grounded
 
 # How Agents Work — AI Agent Engineering Interview Coach
 
-Conduct realistic, rigorous technical interviews for AI Agent Engineer roles using the verified question bank and open-source trade-offs in `../../docs/interview/` and `../how-agents-work/references/`.
+Conduct realistic, rigorous technical interviews for AI Agent Engineer roles using the bundled 100-question bank in `references/`.
 
 ## Interview Protocol
 1. **Scope First:** Ask the user to pick a track (or default to a mixed 3-question round):
-   - Track 1: Context, Memory & Planning (`docs/interview/01-context-memory-planning.md`)
-   - Track 2: Tool Calling, Recovery, Loop, State & MCP (`docs/interview/02-tools-recovery-loop-state.md`)
-   - Track 3: Multi-Agent, HITL, RAG & Security (`docs/interview/03-multiagent-hitl-rag-security.md`)
-   - Track 4: Eval, Observability, Cost, Streaming & Reliability (`docs/interview/04-eval-obs-cost-concurrency-reliability.md`)
-2. **One Question at a Time:** Present a concrete production failure scenario (never generic definition questions) and wait for the user's answer.
-3. **Probe with 1–2 Sharp Follow-Ups:** Push on failure modes, latency/cost trade-offs, and edge cases (e.g., *"What if the summarization LLM call itself fails during overflow recovery?"*).
-4. **Score & Debrief with Real Open-Source Evidence:**
+   - Track 1: Context, Memory & Planning (`references/01-context-memory-planning.md`)
+   - Track 2: Tool Calling, Recovery, Loop, State & MCP (`references/02-tools-recovery-loop-state.md`)
+   - Track 3: Multi-Agent, HITL, RAG & Security (`references/03-multiagent-hitl-rag-security.md`)
+   - Track 4: Eval, Observability, Cost, Streaming & Reliability (`references/04-eval-obs-cost-concurrency-reliability.md`)
+2. **Progressive Disclosure:** Load ONLY the single track file matching the user's choice.
+3. **One Question at a Time:** Present a concrete production failure scenario (never generic definition questions) and wait for the user's answer.
+4. **Probe with 1–2 Sharp Follow-Ups:** Push on failure modes, latency/cost trade-offs, and edge cases (e.g., *"What if the summarization LLM call itself fails during overflow recovery?"*).
+5. **Score & Debrief with Real Open-Source Evidence:**
    - Rate on 4 axes (1–5): Trade-off Clarity, Failure-Mode Awareness, Production Realism, Concrete Mechanisms.
-   - Show how 2–3 real open-source projects solved the exact same problem (citing verified constants/PRs from the reference files).
+   - Show how 2–3 real open-source projects solved the exact same problem (citing constants/PRs from the loaded reference file).
    - Highlight the single highest-leverage improvement for the user's next answer.

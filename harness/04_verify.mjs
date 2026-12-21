@@ -62,6 +62,13 @@ function main() {
       }
     }
 
+    if (relMd.startsWith('interview/0')) {
+      const qCount = [...content.matchAll(/^### Q(\d+)\./gm)].length;
+      if (qCount < 25) {
+        errors.push(`${relMd}: 면접 문항 부족 (${qCount}/25)`);
+      }
+    }
+
     // 2. Permalink & exact line range verification against local cloned repos
     let match;
     GITHUB_BLOB_RE.lastIndex = 0;

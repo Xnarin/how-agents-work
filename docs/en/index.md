@@ -20,14 +20,14 @@ hero:
       link: /
 
 features:
-  - title: "2,621 Commit-Pinned Permalinks (100% Verified)"
-    details: "Every file path and line range is pinned to an exact commit SHA and verified automatically against local git clones."
+  - title: "2,621 Commit-Pinned Links (Path & Line Checked)"
+    details: "Every file path and line range across 142 EN/KO docs (115 links inside the 19 skill playbooks) is checked automatically against local git clones."
   - title: "Developer Evidence vs. Code Inference"
     details: "Direct GitHub PR/Issue reasoning ([Developer Evidence]) is explicitly separated from code-structure inference ([AI Code Inference]) in every chapter."
-  - title: "19 Playbooks & Benchmark-Proven Skill"
-    details: "Distilled into progressive-disclosure decision matrices and runnable code sketches validated at 91.7% win rate in Blind A/B eval."
-  - title: "Open-Source Analysis Harness"
-    details: "Includes the full zero-dependency collection, 2-pass synthesis, and permalink verification pipeline so every claim is reproducible."
+  - title: "5-Mode Agent Skill (Explain · Design · Review · Debug)"
+    details: "Routes queries to only 1–2 relevant playbooks (100% routing accuracy on 16-case eval) and supports reviewing existing agent codebases."
+  - title: "Reproducible Harness & Executable Tests"
+    details: "Includes the zero-dependency collection, 2-pass synthesis, link checker, ablation eval scripts, and runnable regression tests."
 ---
 
 ---

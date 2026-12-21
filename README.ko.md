@@ -18,10 +18,10 @@
     <img src="https://img.shields.io/badge/분석_오픈소스-34개_레포-6366F1?style=for-the-badge&logo=github&logoColor=white" alt="34개 레포" />
   </a>
   <a href="./data/verify_report.json">
-    <img src="https://img.shields.io/badge/코드_퍼머링크-2%2C621_%2F_2%2C621_(100%25)-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,621 검증 완료" />
+    <img src="https://img.shields.io/badge/경로·라인_자동검사-2%2C621개_링크-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,621 링크 검사" />
   </a>
   <a href="./docs/benchmark.md">
-    <img src="https://img.shields.io/badge/Skill_블라인드_평가-11_%2F_12_(91.7%25)-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="Skill Eval 91.7%" />
+    <img src="https://img.shields.io/badge/Skill_라우팅_평가-100%25_(16%2F16)-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="Skill 라우팅 100%" />
   </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" />
@@ -41,9 +41,10 @@
 **How Agents Work**는 추상적인 원론 대신 **34개 실존 오픈소스 AI Agent 팀이 실제 소스코드와 GitHub PR에서 내린 설계 결정**을 해부해 정리했습니다.
 
 > [!IMPORTANT]
-> **"AI가 대충 요약한 글"을 피하기 위한 2가지 원칙:**
-> 1. **코드 퍼머링크 2,621 / 2,621 (100%) 자동 검증:** 모든 링크를 Commit SHA로 고정하고 로컬 클론 원본과 파일 경로·라인 범위를 [`harness/04_verify.mjs`](./harness/04_verify.mjs)로 전수 대조했습니다.
-> 2. **근거와 추론 엄격 분리:** 모든 문서에서 `[개발자 직접 근거]`(실제 PR·Issue·코드 주석)와 `[AI 코드 추론]`을 구분해 기록했습니다.
+> **자동 검증 범위와 한계 (투명 공개):**
+> 1. **경로·라인 범위 자동 검사 ([`harness/04_verify.mjs`](./harness/04_verify.mjs)):** 전체 142개 한/영 문서의 **2,621개 퍼머링크**(스킬 번들 19개 플레이북 내 **115개 링크** 포함)에 대해 로컬 클론의 파일 존재 여부와 `#L시작-L끝` 라인 범위를 자동 검사했습니다. *단, 본문 설명과 코드 의미의 일치 여부까지 자동 검증하는 것은 아니므로 중요한 도입 전 원문을 함께 확인하세요.*
+> 2. **근거와 추론 구분:** 모든 문서에서 `[개발자 직접 근거]`(PR·Issue·주석)와 `[AI 코드 추론]`을 구분해 기록했습니다.
+> 3. **대표 플레이북 실행 테스트:** 한 줄 20KB 로그, 단일 거대 메시지 오버플로우, 요약 `TimeoutError` 폴백은 [`tests/test_playbook_01.py`](./tests/test_playbook_01.py)로 실행 검증했습니다.
 
 ---
 
@@ -64,8 +65,8 @@ npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 
 | 스킬 | 역할 | 컨텍스트 부담 |
 |---|---|---|
-| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 19개 플레이북 기반 AI Agent 아키텍처 설계 어드바이저 | 평소 ~100토큰 · **발동 시 ~5K 토큰** (200K의 2.5%) |
-| [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | 100문 100답 기반 AI Agent 기술 면접 모의 인터뷰 코치 | 선택 트랙 1개만 로드 |
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5개 의도별 모드(`Explain` · `Design` · **`Review`** · `Debug` · `Implement`) 지원 AI Agent 어드바이저 & 코드 리뷰어 | 평소 ~100토큰 · **발동 시 ~5K 토큰** (200K의 2.5%) |
+| [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | 100문 100답 번들(`references/`) 기반 단독 설치 가능한 AI Agent 기술 면접 코치 | 선택 트랙 1개만 로드 |
 
 > [!TIP]
 > **Progressive Disclosure 설계:** 5 MB 전체 교과서를 컨텍스트에 붓지 않고, 질문에 해당하는 **1~2개 압축 플레이북(`references/*.md`)만 선택 로드**합니다. 설계 세션에서 스킬로 스펙(`PLAN.md`)을 확정하고 구현은 새 세션에서 진행하면 구현 토큰 오버헤드는 **0**입니다.
@@ -80,18 +81,16 @@ npm run docs:dev
 
 ---
 
-## 스킬 적용 전 vs 후 — Blind A/B 벤치마크 결과
+## 스킬 정량 평가 & 3-Arm Ablation (한계 포함 투명 공개)
 
-12개 프로덕션 AI Agent 설계 시나리오에 대해 `claude-sonnet-5-5`의 **Skill OFF vs ON** 응답을 생성하고, 위치 편향을 제거한 **Blind Judge(`claude-opus-5-5`)**로 채점한 결과입니다 ([상세 리포트](./docs/benchmark.md) · [원본 JSON](./evals/results.json)):
+두 단계로 평가했으며 근거성 제외 점수와 평가 한계까지 모두 공개합니다 ([상세 리포트](./docs/benchmark.md) · [v3 JSON](./evals/results_v3_ablation.json) · [v2 JSON](./evals/results.json)):
 
-| 평가 지표 | Baseline (Skill OFF) | **Skill ON** | 개선폭 |
-|---|---:|---:|---:|
-| **블라인드 심사 승률** | 1 / 12 (8.3%) | **11 / 12 (91.7%)** | **+83.3%p** |
-| **총점 평균 (40점 만점)** | 31.63 | **34.13** | **+2.50점 (+7.9%)** |
-| **오픈소스 근거성 (10점)** | 5.71 | **8.92** | **+3.21점 (+56.2%)** |
-| **실행 가능성 (10점)** | 8.17 | **8.54** | **+0.38점** |
-| **검증된 Commit 퍼머링크 인용** | 0개 | **80개** | **+80개** |
-| **실제 PR / Issue 근거 인용** | 1회 | **72회** | **+71회** |
+1. **v3 실제 스킬 발동 & 플레이북 자동 라우팅 (16케이스: Positive 12 + Negative 4):**
+   - Positive Recall **12/12 (100%)** · 오발동 **0건 (Specificity 100%)** · 플레이북 자동 선택 **12/12 (100%)** · 5개 모드 분류 **12/12 (100%)**
+2. **v3 3-Arm Ablation (6개 Design 시나리오, 자체 라우팅 적용, `max_tokens=16384`, Blind Judge `opus-5-5`):**
+   - **풀 스킬 v2 vs 지침 단독:** **6전 전승 (100%)** · 총점 **29.42 → 34.33 (+4.92)** · **근거성 제외 3축에서도 25.25 → 26.00 (+0.75)** — 프롬프트 문구가 아니라 실제 오픈소스 플레이북 데이터의 순수 기여를 확인했습니다.
+   - **풀 스킬 v2 vs 기본 모델:** **4승 2패 (66.7%)** · 총점 **31.83 → 33.25 (+1.42)** · 오픈소스 근거성 **5.33 → 8.42 (+3.08)** · 퍼머링크 **0 → 30개** · PR 인용 **1 → 31회**. *(트레이드오프: 근거성 제외 3축은 기본 모델 26.50 vs 풀 스킬 24.83)*
+3. **v2 12-시나리오 Blind A/B (플레이북 사전 매핑 조건):** **11승 1패 (91.7%)** · 총점 **31.63 → 34.13** · 퍼머링크 **0 → 80개** *(평가 조건 및 절단 한계는 [`docs/benchmark.md`](./docs/benchmark.md)에 명시).*
 
 ---
 

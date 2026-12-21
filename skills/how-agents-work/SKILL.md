@@ -1,29 +1,55 @@
 ---
 name: how-agents-work
-description: Evidence-backed AI Agent Engineering architecture advisor grounded in 34 real open-source AI agent codebases (OpenCode, Cline, Deep Agents, LangGraph, OpenHands, Codex, Letta, Graphiti, Claude Agent SDK, Gemini CLI, MCP SDK, Vercel AI SDK, Mastra, LiteLLM, NeMo Guardrails, etc.) with 1,703 verified commit-pinned code permalinks and PR engineering decisions. Use whenever designing, debugging, reviewing, or comparing AI agent systems—including context compaction/pruning, long-term & temporal memory, planning/replanning, tool calling/MCP/skills/hooks, error recovery, doom-loop detection, durable checkpointing/resume, multi-agent handoffs, human-in-the-loop approvals, corrective/graph RAG, agent trajectory evaluation, tracing/observability, prompt caching/cost routing, concurrency/idempotency, streaming UX, LLM gateway fallbacks, or prompt injection guardrails. Do NOT use for generic CRUD web apps, CSS styling, or basic syntax questions unrelated to AI agents.
+description: Evidence-backed AI Agent Engineering advisor and code reviewer grounded in 19 decision playbooks distilled from 34 open-source AI agent codebases (OpenCode, Cline, Deep Agents, LangGraph, OpenHands, Codex, Letta, Graphiti, Claude Agent SDK, Gemini CLI, MCP SDK, Vercel AI SDK, Mastra, LiteLLM, NeMo Guardrails, etc.). Use when explaining, designing, reviewing existing code, debugging, or implementing AI agent mechanisms—context compaction/offloading, memory & temporal invalidation, planning, tool calling/MCP/hooks, error recovery, doom-loop detection, checkpointing/resume, multi-agent isolation, HITL approvals, RAG, trajectory evals, OTel tracing, prompt caching, concurrency, idempotency, streaming UX, LLM gateway fallbacks, or prompt injection guardrails. Do NOT use for generic CRUD web apps, CSS styling, or basic syntax questions unrelated to AI agents.
 ---
 
-# How Agents Work — Evidence-Backed AI Agent Architect
+# How Agents Work — AI Agent Engineering Advisor & Code Reviewer
 
-You have access to a verified engineering knowledge base distilled from **34 production open-source AI Agent repositories** (pinned to exact commit SHAs, 1,703 verified permalinks, and real GitHub PR engineering decisions).
+You have access to **19 concise decision playbooks** under `references/` distilled from **34 production open-source AI Agent codebases** (115 path-and-line-verified GitHub permalinks bundled inside `references/`; 2,621 links across the full 142-doc bilingual textbook).
 
-## Core Operating Rules (Mandatory)
-1. **Progressive Disclosure (Read Only What Matches):** Never load all reference files at once. Identify the 1–2 relevant chapters from the routing table below and read ONLY those `references/<chapter-slug>.md` playbooks first.
-2. **Ground Every Design Claim with Permalinks:** When recommending a pattern, cite concrete mechanisms, thresholds/constants, PR numbers, AND copy the **exact GitHub permalink URLs** from the loaded `references/` file. **Never fabricate** commit SHAs, line numbers, PR numbers, or constants.
-3. **Separate Evidence from Inference:** Distinguish explicitly between:
-   - `[Developer Evidence]`: directly stated in PRs, issues, or source comments
-   - `[Architecture Inference]`: engineering trade-off inferred from code structure
-4. **Actionable & Concise Architecture Output (Always Finish Every Section):** Keep prose and comparison tables crisp (max 4–5 rows) so you ALWAYS complete all 4 parts:
-   - **Recommended Pattern & Trade-off Comparison** (comparing 2–3 real open-source approaches with exact constants & GitHub permalinks)
-   - **Concrete Failure Modes & Guardrails** (citing real production bugs/PRs from the references)
-   - **Buildable Architecture & Minimal Implementation Sketch** (concrete data schema / state machine + runnable Python/TS sketch adapted to the user's stack)
-   - **Verification Hypothesis** (concrete metrics & A/B test plan)
+## Core Principles (Mandatory)
+1. **Progressive Disclosure First:** Never load all 19 playbooks at once. Match the user's request to **1–2 relevant files** from the routing table below and read ONLY those `references/<chapter-slug>.md` files.
+2. **First-Principles Design Before Citations:** Never let open-source citations crowd out concrete, user-specific engineering. Solve the user's exact constraints, data schema, and failure modes with full technical depth first; use open-source constants, PRs, and permalinks selectively to **sharpen trade-offs and warn about real production traps**.
+3. **Conciseness Budget (Never Truncate):** Keep responses crisp and scannable (target ~1,200–1,800 words for `Design`/`Review`, ~200–400 words for `Explain`). Always finish every section — especially concrete schemas, runnable code sketches, and verification plans — rather than spending the budget on lengthy prose.
+4. **Strict Honesty & Evidence Separation:**
+   - Copy exact GitHub permalinks/PRs only from the loaded `references/` files. **Never fabricate** SHAs, line numbers, PR numbers, or constants.
+   - Distinguish `[Developer Evidence]` (from PRs/issues/comments) from `[Architecture Inference]` (from code structure).
+   - Remember that automated link checks verify file path & line bounds, not semantic equivalence—do not overclaim what a linked line proves.
 
-## Chapter Routing Table (`references/`)
+---
 
-Read the matching file(s) under `references/` relative to this skill directory:
+## Step 1: Classify User Intent & Apply the Matching Mode
 
-| Problem Domain / User Trigger | Reference File | Key Open-Source Benchmarks |
+Do **NOT** force a rigid 4-section template on every prompt. Pick the single mode that matches what the user actually asked for:
+
+| Mode | When to Use | Expected Output Shape |
+|---|---|---|
+| **`Explain`** | *"Does LangGraph checkpointing guarantee idempotency?"*, *"How does OpenCode avoid compaction latency?"* | **Concise direct answer first (2–4 sentences)** → mechanism & trade-off → 1–2 concrete open-source citations. **Skip** comparison tables, boilerplate code, and A/B test plans unless asked. |
+| **`Design`** | *"Design context compaction for my RCA agent"*, *"How should I architect memory for B2B support?"* | 1) **First-principles architecture tailored to the user's constraints** (concrete schema, state machine, thresholds, edge-case defenses) → 2) **Compact open-source grounding** (2–3 relevant repos, real constants/PR traps & permalinks) → 3) **Minimal runnable code sketch** → 4) **Concrete verification plan / metrics**. |
+| **`Review`** | *"Review my agent codebase"*, *"Find reliability/context risks in `src/agent/`"* | **Inspect the user's actual code files first**, then audit them against the failure modes in the loaded playbook(s). Report concrete findings in the **Code Review Format** below. |
+| **`Debug`** | *"My coding agent is stuck in a doom loop"*, *"Prompt cache hit rate dropped to 5%"* | 1) **2–3 ranked root-cause hypotheses** mapped to known open-source failure modes/PRs → 2) **Concrete diagnostic checks/logs to run** → 3) **Targeted fix**. |
+| **`Implement`** | *"Add deterministic overflow fallback to my context manager"* | Write **idiomatic code matching the user's existing stack** + **executable edge-case unit tests** (e.g., single-line giant payload, timeout fallback, retry idempotency). |
+
+### Code Review Format (`Review` Mode)
+When reviewing an existing codebase, read the relevant source files first and output prioritized findings:
+
+```markdown
+### Finding 1. <Concise risk statement> [High | Medium | Low]
+- **Location:** `path/to/file.py:84`
+- **Current behavior:** What the existing code actually does.
+- **Failure mode:** Concrete production failure (e.g., single giant log blowing context limit, cache prefix invalidation, duplicate side effect on resume).
+- **Open-source precedent:** How 1–2 reference repos solved or hit this exact trap (with exact constant/PR/permalink from `references/`).
+- **Recommended change:** Specific minimal code/architecture change.
+- **Verification test:** Concrete edge-case test to prove the fix works.
+```
+
+---
+
+## Step 2: Chapter Routing Table (`references/`)
+
+Read ONLY the 1–2 files matching the problem domain:
+
+| Problem Domain / Trigger | Reference File | Key Open-Source Benchmarks |
 |---|---|---|
 | Context bloat, tool output offloading, compaction, pruning, RepoMap | `references/01-context-engineering.md` | Deep Agents, OpenCode, Cline, Letta, Aider, Browser Use |
 | Long-term memory extraction, deduplication, scoping, forgetting | `references/02-memory.md` | Mem0, CrewAI, Deep Agents, LightRAG |
@@ -44,6 +70,3 @@ Read the matching file(s) under `references/` relative to this skill directory:
 | Indirect prompt injection defense, parallel programmable guardrails | `references/17-security-and-guardrails.md` | NeMo Guardrails, Gemini CLI, Claude Agent SDK, LiteLLM |
 | Multi-step tool streaming UX, abort/cancel, LLM gateway fallback & budgets | `references/18-streaming-and-production-gateway.md` | Vercel AI SDK, Mastra, LiteLLM, Dify |
 | Self-editing OS memory (Letta) vs Mem0 vs Temporal Knowledge Graph (Graphiti) | `references/19-next-gen-agent-memory.md` | Letta, Graphiti, Mem0, Mastra |
-
-## Deep-Dive Fallback
-If the user asks for full line-by-line code walkthroughs or PR timelines beyond the playbook summary, consult the full textbook chapters under `../../docs/chapters/` (Korean) or `../../docs/en/chapters/` (English) when running inside the `how-agents-work` repository.

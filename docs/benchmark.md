@@ -1,52 +1,83 @@
 ---
-title: "How Agents Work — Agent Skill A/B Benchmark (Skill OFF vs Skill ON)"
+title: "How Agents Work — Agent Skill Benchmark & Ablation Report"
 ---
 
-# How Agents Work — Agent Skill 정량 벤치마크 (Skill OFF vs Skill ON)
+# How Agents Work — Agent Skill 정량 평가 및 Ablation 리포트
 
-> *"이 스킬이 실제로 에이전트 설계 품질을 유의미하게 올리는가?"*를 검증하기 위해 **12개 프로덕션 AI Agent 설계 시나리오**에 대해 **Blind A/B 평가(응답 순서 무작위화 + `claude-opus-5-5` Judge)**를 실행한 결과입니다.
+> *"이 스킬이 실제로 올바르게 발동하고, 플레이북 지식이 기본 모델이나 단순 지침 대비 얼마나 기여하는가?"*를 투명하게 검증한 **2단계 평가 리포트(v2 12-시나리오 + v3 실제 라우팅 & 3-Arm Ablation)**입니다.  
+> 평가 한계와 근거성 제외 점수까지 가감 없이 함께 공개합니다.
 
-## 1. 핵심 요약 (Executive Summary)
+---
 
-| 평가 지표 | Baseline (Skill OFF) | **How Agents Work Skill ON** | 개선폭 |
+## 1. v3 실제 스킬 발동 & 자동 라우팅 평가 (End-to-End Routing, 16케이스)
+
+기존 v2 평가에서는 시나리오에 맞는 플레이북을 평가 스크립트가 수동으로 지정해 주입하는 한계가 있었습니다. v3에서는 **`SKILL.md`만 보고 LLM(`claude-sonnet-5-5`)이 스스로 발동 여부 · 5개 모드(`Explain/Design/Review/Debug/Implement`) · 19개 중 1~2개 플레이북을 선택**하도록 측정했습니다 ([`harness/08b_eval_v3_ablation.mjs`](https://github.com/Xnarin/how-agents-work/blob/main/harness/08b_eval_v3_ablation.mjs) · [`evals/results_v3_ablation.json`](https://github.com/Xnarin/how-agents-work/blob/main/evals/results_v3_ablation.json)).
+
+| 라우팅 평가 지표 | 결과 | 비고 |
+|---|---:|---|
+| **Positive Recall (발동해야 할 에이전트 질문 12건)** | **12 / 12 (100.0%)** | 컨텍스트, 메모리, MCP, 루프, HITL, 보안, 관측 등 |
+| **Negative Specificity (발동하면 안 되는 일반 질문 4건)** | **4 / 4 (100.0%)** | CSS flexbox, Python 문법, SQL 인덱스, React useEffect (오발동 0건) |
+| **Playbook 자동 선택 Hit Rate** | **12 / 12 (100.0%)** | 19개 플레이북 중 정답 챕터 파일 정확 선택 |
+| **5개 의도별 모드 분류 정확도** | **12 / 12 (100.0%)** | `Explain` / `Design` / `Review` / `Debug` 정확 분기 |
+
+---
+
+## 2. v3 3-Arm Ablation (지침 효과 vs 플레이북 지식 효과 분리)
+
+스킬 개선이 단순 프롬프트 지침 덕분인지, 실제로 34개 오픈소스에서 추출한 19개 플레이북 데이터 덕분인지 분리하기 위해 **6개 대표 Design 시나리오**에서 3개 실험군을 비교했습니다(`claude-sonnet-5-5`, `max_tokens: 16384`, Blind Judge `claude-opus-5-5`, 위치 편향 제거 A/B 교차).
+
+- **Arm A (Baseline):** 일반 시니어 AI 엔지니어 프롬프트
+- **Arm B (Instructions Only):** `SKILL.md` v2 설계 지침만 제공 (플레이북 0개)
+- **Arm C (Self-Routed Full Skill v2):** Part A에서 LLM이 스스로 라우팅한 1~2개 플레이북 로드
+
+### 2-1. Arm C (풀 스킬) vs Arm B (지침 단독) — 플레이북 데이터의 순수 기여도
+
+| 평가 축 | Arm B (지침 단독) | **Arm C (풀 스킬 v2)** | 변화 |
 |---|---:|---:|---:|
-| **승률 (Blind Judge)** | 1 / 12 (8.3%) | **11 / 12 (91.7%)** | **+83.3%p** (무승부 0) |
-| **총점 평균 (40점 만점)** | 31.63 | **34.13** | **+2.50점 (+7.9%)** |
-| ① 구체적 메커니즘 (10점) | 8.96 | **8.38** | -0.58 |
-| ② 엣지 케이스 방어 (10점) | 8.79 | **8.29** | -0.50 |
-| ③ 오픈소스 근거성 (10점) | 5.71 | **8.92** | +3.21 |
-| ④ 실행 가능성 (10점) | 8.17 | **8.54** | +0.38 |
-| **검증된 Commit 퍼머링크 인용 (총합)** | 0개 | **80개** | **+80개** |
-| **실제 PR/Issue 근거 인용 (총합)** | 1회 | **72회** | **+71회** |
+| **블라인드 심사 승률** | 0 / 6 (0.0%) | **6 / 6 (100.0%)** | **+100.0%p** |
+| **총점 평균 (40점 만점)** | 29.42 | **34.33** | **+4.92** |
+| **근거성 제외 3축 총점 (30점 만점)** | 25.25 | **26.00** | **+0.75** |
+| ① 구체적 메커니즘 (10점) | 8.42 | **8.75** | +0.33 |
+| ② 엣지 케이스 방어 (10점) | 8.58 | **8.75** | +0.17 |
+| ③ 오픈소스 근거성 (10점) | 4.17 | **8.33** | +4.17 |
+| ④ 실행 가능성 (10점) | 8.25 | **8.50** | +0.25 |
+| **검증 퍼머링크 / 실제 PR 인용** | 0개 / 0회 | **30개 / 31회** | **+30 / +31** |
 
-## 2. 평가 방법론 (Methodology)
-- **생성 모델 (동일 조건):** `claude-sonnet-5-5`
-  - **Baseline (Skill OFF):** 일반 시니어 AI 엔지니어 시스템 프롬프트만 제공
-  - **How Agents Work Skill ON:** `skills/how-agents-work/SKILL.md` + 해당 시나리오에 라우팅된 1~2개 `references/*.md` 플레이북만 Progressive Disclosure 방식으로 로드
-- **심사 모델 (Blind Judge):** `claude-opus-5-5` — 위치 편향(Position Bias)을 제거하기 위해 시나리오마다 A/B 배치를 교차(짝수/홀수 스왑)해 블라인드 채점
-- **실행 일시:** `2026-12-21T13:49:41.060Z`
+> 지침 단독(Arm B) 대비 플레이북을 로드한 풀 스킬(Arm C)이 **6전 전승**했을 뿐 아니라, **오픈소스 근거성을 제외한 3축 점수에서도 +0.75점 우세**했습니다. 즉, 프롬프트 문구보다 **실제 오픈소스 플레이북 데이터 자체의 기여가 지배적**임을 확인했습니다.
 
-## 3. 시나리오별 상세 점수
+### 2-2. Arm C (풀 스킬) vs Arm A (Baseline) — 근거성 제외 점수 및 트레이드오프 투명 공개
 
-| ID | 도메인 | Skill OFF (/40) | Skill ON (/40) | 점수차 | 승자 | Skill 퍼머링크 수 |
-|---|---|---:|---:|---:|:---:|---:|
-| eval-01 | Context Engineering | 28.5 | **33.5** | +5.0 | SKILL | 6 |
-| eval-02 | Next-Gen Memory | 32.0 | **34.5** | +2.5 | SKILL | 9 |
-| eval-03 | Tool Calling & ACI | 31.0 | **34.0** | +3.0 | SKILL | 10 |
-| eval-04 | Loop Control & Error Recovery | 30.5 | **35.5** | +5.0 | SKILL | 6 |
-| eval-05 | Durable State & HITL | 32.0 | **32.5** | +0.5 | SKILL | 8 |
-| eval-06 | Multi-Agent Isolation | 32.0 | **34.5** | +2.5 | SKILL | 4 |
-| eval-07 | RAG & Citation Integrity | 32.0 | **34.0** | +2.0 | SKILL | 5 |
-| eval-08 | Evaluation & Observability | 31.5 | **35.0** | +3.5 | SKILL | 8 |
-| eval-09 | Cost Optimization & Gateway | 31.0 | **33.5** | +2.5 | SKILL | 8 |
-| eval-10 | Concurrency & Reliability | 33.0 | **34.0** | +1.0 | SKILL | 6 |
-| eval-11 | Security & Prompt Injection | 34.5 | **33.5** | -1.0 | BASELINE | 5 |
-| eval-12 | Streaming UX | 31.5 | **35.0** | +3.5 | SKILL | 5 |
+| 평가 축 | Arm A (Baseline) | **Arm C (풀 스킬 v2)** | 변화 |
+|---|---:|---:|---:|
+| **블라인드 심사 승률** | 2 / 6 (33.3%) | **4 / 6 (66.7%)** | **+33.3%p** |
+| **총점 평균 (40점 만점)** | 31.83 | **33.25** | **+1.42** |
+| **근거성 제외 3축 총점 (30점 만점)** | **26.50** | 24.83 | **-1.67** |
+| ① 구체적 메커니즘 (10점) | 8.83 | 8.50 | -0.33 |
+| ② 엣지 케이스 방어 (10점) | **9.25** | 7.83 | -1.42 |
+| ③ 오픈소스 근거성 (10점) | 5.33 | **8.42** | **+3.08** |
+| ④ 실행 가능성 (10점) | 8.42 | **8.50** | +0.08 |
+| **검증 퍼머링크 / 실제 PR 인용** | 0개 / 1회 | **30개 / 31회** | **+30 / +30** |
 
-## 4. Judge 핵심 심사 코멘트 발췌
-- **eval-01 (Context Engineering) — 승자: SKILL:** B has the richer set of mechanisms: a Green-to-Black usage-zone ladder, Drain3-style log clustering, atomic ctx_version swaps, tool_use/tool_result pair integrity, a two-generation limit on recursive summaries, and failure handling broken out by error type. However, it cites no open-source references, has no code or verification plan, and cuts off mid-table. A ties each threshold to specific repos and PRs (Deep Agents, Cline, Letta, OpenCode) and gives an explicit trade-off table. It also provides a runnable Python sketch that writes the transcript before summarizing and makes the overflow path use zero LLM calls. A further includes a fault-injection replay benchmark with adoption criteria, which makes it more grounded and more immediately usable.
-- **eval-02 (Next-Gen Memory) — 승자: SKILL:** A has the stronger production design. It specifies a bitemporal Postgres schema, a predicate registry with cardinality and authority rules, 0.92/0.80 dedup thresholds, advisory locks, and broad edge-case coverage including GDPR, PII, entity resolution and scope precedence. However, it cites MemGPT, Mem0 and Graphiti only generically, and its verification section is cut off. B grounds its choices in specific commits and PRs, such as Graphiti's MERGE→MATCH change that prevents edge resurrection, EndEdge only_if_open idempotency, CrewAI's 0.85 threshold missing antonym pairs, and Mem0's in-memory history default. It also adds subtle Korean deadline-versus-end-date normalization, runnable code and an A/B verification plan, though it defers prompt-injection defense to a separate review.
-- **eval-03 (Tool Calling & ACI) — 승자: SKILL:** A grounds nearly every decision in specific open-source code with file and line links. Examples include ADK MAX_ACTIVE_SKILLS=5 and the 16KB schema cap, PydanticAI ModelRetry vs ToolFailed and PR #5143's cache regression, the Gemini CLI refresh coalescing, the Claude SDK string-iteration allowlist bug, and SWE-agent #682. It pairs these with a runnable catalog/validation/elicitation sketch and per-metric A/B checks. B has broader edge-case and Elicitation coverage, such as pausable AWAITING_INPUT state, bindTo direct merge that bypasses the LLM, tool poisoning, compaction re-injection and partial failures in parallel calls. However, B's design is mostly reasoned from first principles with few verifiable references, and it is cut off in the verification section.
-- **eval-04 (Loop Control & Error Recovery) — 승자: SKILL:** A has the more detailed mechanisms: a differential probe that separates infra failures from logic failures, a lexicographic progress score, state-hash cycle detection, a tool-layer ban list, shadow-GIT_DIR checkpoints, and detector-state persistence across restarts. However, it is truncated at section 6.3, cites no real open-source sources, and offers no measurable verification plan. B grounds its design in commit-pinned code from Aider, Cline, browser-use, AutoGen and PydanticAI, and labels which parts are unverified proposals. It also names concrete production traps from those projects: Cline's counter-reset semantics, 3×11 retry amplification, streaming-timeout billing, and AutoGen's inability to block A↔B oscillation. B adds an A/B ablation with fault injection and target metrics, which makes it more actionable and better evidenced, despite minor sketch weaknesses such as accepting a flaky pass as success.
-- **eval-05 (Durable State & HITL) — 승자: SKILL:** B has the deeper production mechanisms: a write-ahead intent log, fencing tokens against zombie workers, outbox-atomic Slack delivery, per-tool reconcile verifiers (including CREATE INDEX CONCURRENTLY), a Slack field allowlist with payload distrust, Vault-referenced secrets, and graph_version pinning. However, B cites no concrete open-source PRs or source links, and it is truncated mid-section with no measurable verification plan. A grounds nearly every guardrail in specific PRs and source links (LangGraph #8548, OpenCode #24482, Codex #13692, CrewAI #8142) and ends with a chaos-test metric suite plus an A/B plan, which narrowly gives it the edge.
-- **eval-06 (Multi-Agent Isolation) — 승자: SKILL:** A is the deeper engineering design. It has byte-identical fork prefixes, staggered cache warming to avoid 3× cache writes, an AST-based shell gateway, L1–L4 read-only layers with post-hoc tree-hash checks, and blob_sha evidence validation. However, it cites no open-source implementations or PRs, and its verification section is truncated. B grounds each choice in specific code and PRs: Deep Agents' _FORK_INSTRUCTIONS_KEY and recursion refusal, ODR's overflow slicing, CrewAI fencing, and Agents SDK PR #5954. It also turns these into subtle invariants (one Result per call_id, no_output ≠ success, an allowlist instead of a blacklist for fork state keys) plus a runnable sketch and A/B hypotheses, so it scores higher on evidence grounding and wins overall despite A's stronger sandbox and cache-contention depth.
+> **정직한 해석 (트레이드오프):**
+> - 풀 스킬(Arm C)은 **실제 오픈소스 근거성(+3.08), 검증된 커밋 퍼머링크(0 → 30개), PR 인용(1 → 31회), 실행 가능성(+0.08)**에서 압도적으로 앞서며 전체 4승 2패로 우세했습니다.
+> - 반면 **근거성 제외 3축(특히 엣지 케이스 나열량)**에서는 Baseline(Arm A)이 +1.67점 앞섰습니다. Baseline은 외부 검증 부담 없이 광범위한 가설적 체크리스트를 자유롭게 길게 쓸 수 있는 반면, Skill ON은 `Conciseness Budget` 안에서 검증된 오픈소스 근거·상수·PR 설명에 출력 비중을 할애하기 때문입니다.
+> - 따라서 이 스킬은 **"검증된 실제 오픈소스 구현을 근거로 의사결정·코드 리뷰·트레이드오프 비교를 할 때"** 가장 큰 가치를 발휘합니다.
+
+---
+
+## 3. 참고: v2 전체 12-시나리오 Blind A/B 결과 (플레이북 사전 매핑 조건)
+
+초기 v2 평가([`evals/results.json`](https://github.com/Xnarin/how-agents-work/blob/main/evals/results.json))는 12개 도메인 시나리오에 대해 플레이북을 사전 매핑한 조건(`max_tokens: 10240`)으로 측정했습니다.
+
+| 평가 지표 (12개 시나리오) | Baseline (Skill OFF) | **Skill ON (v1 지침)** | 변화 |
+|---|---:|---:|---:|
+| **블라인드 심사 승률** | 1 / 12 (8.3%) | **11 / 12 (91.7%)** | **+83.3%p** |
+| **총점 평균 (40점 만점)** | 31.63 | **34.13** | **+2.50** |
+| **근거성 제외 3축 총점 (30점 만점)** | **25.92** | 25.21 | **-0.71** |
+| **오픈소스 근거성 (10점)** | 5.71 | **8.92** | **+3.21** |
+| **검증 퍼머링크 / 실제 PR 인용** | 0개 / 1회 | **80개 / 72회** | **+80 / +71** |
+
+**v2 평가의 한계 (주의사항):**
+1. v2에서는 시나리오별 플레이북을 평가 코드가 사전 지정해 주입했습니다(실제 자동 라우팅은 위 **v3 Part A**에서 별도 측정).
+2. v2 실행(`max_tokens: 10240`)에서는 12건 중 일부 Baseline 응답이 후반부에서 잘렸으며, v3에서는 `max_tokens: 16384`로 상향해 절단 편향을 제거했습니다.
+3. 모든 평가는 API 기반 시뮬레이션이며, 실제 Claude Code · Codex · Cursor 에이전트 런타임의 파일 도구 호출(예: `Review` 모드 실전 프로젝트 감사)은 별도 실사용 검증이 필요합니다.

@@ -25,7 +25,7 @@ repos: ["deepagents", "browser-use", "cline", "opencode", "letta-code", "aider",
 - **Deep Agents:**
   - 상수: `trigger=('fraction',0.85)`, `keep=('fraction',0.10)`, `_INPUT_HEADROOM=0.95`, `_OUTPUT_RESERVE_CAP_DIVISOR=4`, `_SUMMARY_REPLY_FLOOR=8192`
   - 구조: `TruncateArgsSettings`가 전체 요약보다 **낮은 임계값**에서 먼저 동작해 `write_file`/`edit_file`의 args만 축약합니다. 원본은 `/conversation_history/{session_id}.md`에 append합니다.
-  - 교훈: 요약 LLM 호출이 실패하면 `file_path=None`이 되어 복구 경로가 끊깁니다. [summarization.py L146-L169](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/summarization.py#L146-L169)
+  - 상수·예산 계산: `_INPUT_HEADROOM=0.95`, `_OUTPUT_RESERVE_CAP_DIVISOR=4`, `_SUMMARY_REPLY_FLOOR=8192` 정의 ([summarization.py L146-L169](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/summarization.py#L146-L169)). 요약 실패 경로에서는 원본 오프로드 보존과 결정론적 폴백을 반드시 별도로 보장해야 합니다.
 - **Browser Use:**
   - 상수: `MAX_OUTPUT_CHARS=12_000`(워커에서 절단해 IPC를 넘지 않음), `MAX_IMAGES_PER_CELL=4`, `MAX_IMAGE_SIDE=2048`, `PRUNE_IMAGES_AT=20`, `KEEP_IMAGE_RESULTS=2`
   - 교훈: 히스테리시스로 캐시 접두부를 지킵니다. 반대로 절대 지우지 않으면 Anthropic의 요청당 100장 제한에 걸립니다.
@@ -59,6 +59,22 @@ MAX_OVERFLOW_COMPACTIONS = 3                # Letta: overflow 재시도 상한
 def est_tokens(text: str) -> int:           # 가능하면 서빙 모델의 실제 토크나이저로 교체(GraphRAG PR #2051)
     return int(len(text) / CHARS_PER_TOKEN * (1 + ESTIMATE_ERROR))
 
+def build_bounded_preview(content: str, artifact_path: pathlib.Path, max_preview_chars: int = 3000) -> str:
+    """한 줄짜리 대용량 JSON/로그에서도 미리보기가 원본보다 커지지 않도록 문자·라인 이중 상한 적용."""
+    lines = content.splitlines()
+    if len(lines) > 80 and len(content) > max_preview_chars:
+        half = max_preview_chars // 2
+        head = "\n".join(lines[:40])[:half]
+        tail = "\n".join(lines[-40:])[-half:]
+        omitted = f"... [{max(len(lines) - 80, 0)} lines / {len(content)} chars total] ..."
+    else:
+        half = max_preview_chars // 2
+        head = content[:half]
+        tail = content[-half:] if len(content) > max_preview_chars else ""
+        omitted = f"... [{max(len(content) - max_preview_chars, 0)} chars omitted] ..."
+    body = f"{head}\n{omitted}\n{tail}" if tail else head
+    return f"{body}\n[Full output: {artifact_path}. Read partially via read_file(path, offset, limit)]"
+
 @dataclass
 class Ctx:
     input_limit: int                        # context window가 아닌 INPUT limit(OpenCode PR #8465)
@@ -67,26 +83,33 @@ class Ctx:
     store: pathlib.Path = pathlib.Path("artifacts")
 
     def __post_init__(self):
-        self.store.mkdir(exist_ok=True)
+        self.store.mkdir(parents=True, exist_ok=True)
         # Letta floor check: 고정 영역만으로 넘치면 압축으로 못 고침 → 명시적 실패(조용한 절단 금지)
         if est_tokens(self.floor_text) >= self.input_limit:
             raise ValueError("prompt floor exceeds input limit")
 
-    def append(self, role: str, content: str, call_id: str = "", offload_at: int = 4000):
+    def append(self, role: str, content: str, call_id: str = "", offload_at: int = 4000, max_preview_chars: int = 3000):
         # 원본은 항상 append-only 파일로 보존(Cline canonical transcript)
-        with open(self.store / "transcript.jsonl", "a") as f:
-            f.write(json.dumps({"role": role, "content": content}) + "\n")
+        with open(self.store / "transcript.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"role": role, "content": content}, ensure_ascii=False) + "\n")
         if role == "tool" and est_tokens(content) > offload_at:   # offload_at은 실측으로 튜닝
-            p = self.store / f"{call_id}.log"; p.write_text(content)
-            lines = content.splitlines()
-            content = ("\n".join(lines[:40]) + f"\n... [{max(len(lines)-80,0)} lines omitted] ...\n"
-                       + "\n".join(lines[-40:])
-                       + f"\n[Full output: {p}. Read partially via read_file(path, offset, limit)]")
-            # 스텁 자체가 재조회 방법을 알려주는 프롬프트(Deep Agents 레거시 메시지 패턴)
+            p = self.store / f"{call_id or len(self.messages)}.log"
+            p.write_text(content, encoding="utf-8")
+            content = build_bounded_preview(content, p, max_preview_chars=max_preview_chars)
         self.messages.append({"role": role, "content": content})
 
     def total(self) -> int:
         return est_tokens(self.floor_text) + sum(est_tokens(m["content"]) for m in self.messages)
+
+    def _shrink_single_message(self, msg: dict, max_tokens: int) -> dict:
+        """단일 메시지가 예산 대부분을 점유할 때 결정론적으로 절단해 overflow 진척을 보장."""
+        max_chars = max(200, int(max_tokens * CHARS_PER_TOKEN / (1 + ESTIMATE_ERROR)) - 120)
+        raw = msg["content"]
+        if len(raw) <= max_chars:
+            return msg
+        p = self.store / f"oversized_{len(self.messages)}.log"
+        p.write_text(raw, encoding="utf-8")
+        return {**msg, "content": build_bounded_preview(raw, p, max_preview_chars=max_chars)}
 
     def prepare_turn(self, summarize, overflow: bool = False, attempt: int = 0):
         if attempt >= MAX_OVERFLOW_COMPACTIONS:
@@ -94,19 +117,27 @@ class Ctx:
         if not overflow and self.total() < TRIGGER * self.input_limit:
             return self.messages
         before = self.total()
-        keep_budget, kept = int(KEEP * self.input_limit), []
+        available = max(256, self.input_limit - est_tokens(self.floor_text) - 128)
+        keep_budget = min(int(KEEP * self.input_limit), available // 2)
+        kept = []
         for m in reversed(self.messages):                           # 최근 원문 보존
             if sum(est_tokens(k["content"]) for k in kept) + est_tokens(m["content"]) > keep_budget:
                 break
             kept.insert(0, m)
-        if not kept and self.messages:                              # 최신 턴은 무조건 보존(Letta)
-            kept = [self.messages[-1]]
+        if not kept and self.messages:                              # 최신 턴은 보존하되 단일 초과 시 절단
+            latest = self.messages[-1]
+            if overflow and est_tokens(latest["content"]) > available // 2:
+                latest = self._shrink_single_message(latest, available // 2)
+            kept = [latest]
         old = self.messages[: len(self.messages) - len(kept)]
         if overflow:  # 복구 경로는 LLM 금지 → 결정론적 drop(Cline basic)
             head = {"role": "system", "content": f"[system_alert] {len(old)} older msgs dropped; see transcript.jsonl"}
-        else:         # 정상 경로: 구조화 요약(Objective/Decisions/Work State/Next Move/Relevant Files)
-            head = {"role": "system", "content": summarize(old)}
-        self.messages = [head] + kept
+        else:         # 정상 경로: 요약 LLM 실패/Timeout 시 즉시 결정론적 복구로 폴백
+            try:
+                head = {"role": "system", "content": summarize(old)}
+            except Exception:
+                return self.prepare_turn(summarize, overflow=True, attempt=attempt + 1)
+        self.messages = [head] + kept if old else kept
         if self.total() >= before:                                  # 진척 검증(Letta)
             return self.prepare_turn(summarize, overflow=True, attempt=attempt + 1)
         return self.messages

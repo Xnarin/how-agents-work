@@ -18,10 +18,10 @@
     <img src="https://img.shields.io/badge/Open_Source_Agents-34_Repos-6366F1?style=for-the-badge&logo=github&logoColor=white" alt="34 OSS Agents" />
   </a>
   <a href="./data/verify_report.json">
-    <img src="https://img.shields.io/badge/Code_Permalinks-2%2C621_%2F_2%2C621_(100%25)-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,621 Verified Permalinks" />
+    <img src="https://img.shields.io/badge/Path_%26_Line_Checked-2%2C621_Links-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,621 Path and Line Checked Permalinks" />
   </a>
   <a href="./docs/benchmark.md">
-    <img src="https://img.shields.io/badge/Skill_Blind_Eval-11_%2F_12_(91.7%25)-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="Skill Blind A/B Eval 91.7%" />
+    <img src="https://img.shields.io/badge/Skill_Routing_Eval-100%25_(16%2F16)-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="Skill Routing Eval 100%" />
   </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" />
@@ -38,12 +38,13 @@
 
 Vibe coding makes building an AI agent prototype fast. **Designing one that survives production** — context bloat, doom loops, overflow recovery failures, memory contradictions, 90+ MCP tools, indirect prompt injection — requires real engineering trade-offs.
 
-Instead of vague advice, **How Agents Work** extracts how **34 real open-source AI agent teams** solved these exact problems in actual source code and GitHub PR discussions — with **0% link hallucination** (every single permalink verified against local git clones).
+Instead of vague advice, **How Agents Work** extracts how **34 real open-source AI agent teams** solved these exact problems in actual source code and GitHub PR discussions.
 
 > [!IMPORTANT]
-> **Anti-AI-Slop Guarantee:**
-> 1. **2,621 / 2,621 code permalinks verified (100%):** Every file path and `#Lstart-Lend` line range is pinned to an exact commit SHA and verified automatically by [`harness/04_verify.mjs`](./harness/04_verify.mjs).
-> 2. **Evidence vs. Inference strictly separated:** Every section separates `[Developer Evidence]` (quoted directly from PRs, issues, or source comments) from `[AI Code Inference]`.
+> **Verification Scope (What Is & Isn't Automatically Checked):**
+> 1. **Path & line-range checks (`harness/04_verify.mjs`):** All **2,621 GitHub permalinks** across the 142 EN/KO docs (**115 links** bundled inside the 19 skill playbooks) are pinned to local commit SHAs and checked for file existence and valid `#Lstart-Lend` bounds. *Note: automated checks validate file paths and line bounds, not semantic equivalence between prose claims and code behavior.*
+> 2. **Evidence vs. Inference separated:** Every section distinguishes `[Developer Evidence]` (quoted from PRs, issues, or source comments) from `[AI Code Inference]`.
+> 3. **Executable playbook tests:** Reference code edge cases (e.g., single-line 20KB log offloading, overflow progress, summarization timeout fallback) are covered by [`tests/test_playbook_01.py`](./tests/test_playbook_01.py).
 
 ---
 
@@ -66,8 +67,8 @@ npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 
 | Skill | What It Does | Context Footprint |
 |---|---|---|
-| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | Evidence-backed AI agent architecture advisor backed by 19 playbooks | ~100 tok idle · **~5K tok when triggered** (2.5% of 200K window) |
-| [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | Interactive AI Agent system-design mock interviewer (100 Q&As) | Loads 1 track on demand |
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5-mode AI agent advisor & **code reviewer** (`Explain` · `Design` · `Review` · `Debug` · `Implement`) backed by 19 bundled playbooks | ~100 tok idle · **~5K tok when triggered** (2.5% of 200K window) |
+| [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | Standalone interactive AI Agent system-design mock interviewer with **100 bundled Q&As** (`references/`) | Loads 1 track on demand |
 
 > [!TIP]
 > **Progressive Disclosure:** `how-agents-work` never dumps the 5 MB textbook into context. It reads a lightweight routing table and loads **only the 1–2 matching chapter playbooks** (`references/*.md`) per question — costing ~\$0.01 per trigger (~\$0.001 cached).
@@ -92,18 +93,16 @@ npm run docs:dev
 | **0** real code links or PR references | Cites **6–10 commit-pinned GitHub permalinks** & real production bug PRs |
 | Often misses subtle failure loops | Flags **recovery-loop traps**, prompt-cache prefix invalidation, and ships a runnable sketch + A/B verification plan |
 
-### Blind A/B Benchmark Results (12 Production Scenarios)
+### Skill Benchmark & 3-Arm Ablation
 
-Evaluated with `claude-sonnet-5-5` (identical prompt, Skill OFF vs. ON) and **blindly judged by `claude-opus-5-5`** with alternating A/B position swapping to eliminate position bias ([full report](./docs/benchmark.md) · [raw JSON](./evals/results.json)):
+We ran two transparent evaluations ([full report](./docs/benchmark.md) · [v3 raw JSON](./evals/results_v3_ablation.json) · [v2 raw JSON](./evals/results.json)):
 
-| Metric | Baseline (Skill OFF) | **Skill ON** | Improvement |
-|---|---:|---:|---:|
-| **Blind Judge Win Rate** | 1 / 12 (8.3%) | **11 / 12 (91.7%)** | **+83.3%p** |
-| **Mean Total Score (/40)** | 31.63 | **34.13** | **+2.50 (+7.9%)** |
-| **Open-Source Evidence Grounding (/10)** | 5.71 | **8.92** | **+3.21 (+56.2%)** |
-| **Actionability (/10)** | 8.17 | **8.54** | **+0.38** |
-| **Verified Commit Permalinks Cited** | 0 | **80** | **+80** |
-| **Real PR / Issue Citations** | 1 | **72** | **+71** |
+1. **End-to-End Trigger & Routing Eval (16 cases — 12 positive + 4 negative):**
+   - Positive Recall: **12 / 12 (100%)** · Negative Specificity (0 false positives): **4 / 4 (100%)** · Playbook Auto-Routing Hit Rate: **12 / 12 (100%)** · 5-Mode Classification Accuracy: **12 / 12 (100%)**.
+2. **v3 3-Arm Ablation (6 Design scenarios, self-routed, `max_tokens=16384`, Blind `opus-5-5` Judge):**
+   - **Full Skill v2 vs. Instructions Only:** **6 / 6 wins (100%)** · Total **29.42 → 34.33 (+4.92)** · *Excluding evidence axis:* **25.25 → 26.00 (+0.75)** — proving the gain comes from the distilled open-source playbooks, not prompt phrasing alone.
+   - **Full Skill v2 vs. Baseline:** **4 / 6 wins (66.7%)** · Total **31.83 → 33.25 (+1.42)** · Evidence Grounding **5.33 → 8.42 (+3.08)** · Permalinks **0 → 30** · Real PRs **1 → 31**. *Honest caveat:* excluding the evidence axis, Baseline averaged **26.50 vs. 24.83** because it spends its full output budget on broad first-principles edge-case lists without citation overhead.
+3. **v2 12-Scenario Blind A/B (pre-mapped playbooks, `max_tokens=10240`):** **11 / 12 wins (91.7%)** · Total **31.63 → 34.13** · Permalinks **0 → 80** · Real PRs **1 → 72** *(caveats documented in [`docs/benchmark.md`](./docs/benchmark.md)).*
 
 ---
 
