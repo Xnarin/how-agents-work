@@ -62,10 +62,24 @@ function main() {
       }
     }
 
+    // Check balanced markdown code fences across all docs (catches truncated output)
+    const fenceCount = (content.match(/^\s*```/gm) || []).length;
+    if (fenceCount % 2 !== 0) {
+      errors.push(`${relMd}: 닫히지 않은 마크다운 코드 블록 감지 (fence=${fenceCount}개)`);
+    }
+
     if (relMd.startsWith('interview/0')) {
       const qCount = [...content.matchAll(/^### Q(\d+)\./gm)].length;
       if (qCount < 25) {
         errors.push(`${relMd}: 면접 문항 부족 (${qCount}/25)`);
+      }
+    }
+
+    if (relMd === 'review-demo.md') {
+      const findings = [...content.matchAll(/^### Finding (\d+)\./gm)].map((m) => Number(m[1]));
+      const summaryRows = [...content.matchAll(/^\|\s*(\d+)\s*\|/gm)].map((m) => Number(m[1]));
+      if (summaryRows.length > 0 && findings.length !== summaryRows.length) {
+        errors.push(`${relMd}: 요약 표(${summaryRows.length}건)와 본문 Finding(${findings.length}건) 불일치`);
       }
     }
 

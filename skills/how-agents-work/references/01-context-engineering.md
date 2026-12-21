@@ -49,7 +49,7 @@ repos: ["deepagents", "browser-use", "cline", "opencode", "letta-code", "aider",
 
 ```python
 # Hybrid Context Manager: Offload → Compact(fraction) → Deterministic overflow fallback
-import json, pathlib
+import json, pathlib, uuid
 from dataclasses import dataclass, field
 
 CHARS_PER_TOKEN, ESTIMATE_ERROR = 4, 0.15   # OpenCode: 추정은 과소평가되므로 15% 마진
@@ -86,7 +86,8 @@ class Ctx:
     floor_text: str                         # system prompt + tool schema + pinned memory
     messages: list = field(default_factory=list)   # 모델에 보낼 projection(view)
     store: pathlib.Path = pathlib.Path("artifacts")
-    _artifact_seq: int = 0                  # 압축 후 len(messages) 감소에도 파일명 충돌 방지
+    session_id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
+    _artifact_seq: int = 0                  # 세션별 UUID + 단조 카운터로 재시작·압축 후에도 충돌 방지
 
     def __post_init__(self):
         self.store.mkdir(parents=True, exist_ok=True)
@@ -96,8 +97,8 @@ class Ctx:
 
     def _next_artifact_path(self, prefix: str, call_id: str = "") -> pathlib.Path:
         self._artifact_seq += 1
-        name = f"{call_id}_{self._artifact_seq}" if call_id else f"{prefix}_{self._artifact_seq}"
-        return self.store / f"{name}.log"
+        tag = f"{call_id}_{self.session_id}_{self._artifact_seq}" if call_id else f"{prefix}_{self.session_id}_{self._artifact_seq}"
+        return self.store / f"{tag}.log"
 
     def append(self, role: str, content: str, call_id: str = "", offload_at: int = 4000, max_preview_chars: int = 3000):
         # 원본은 항상 append-only 파일로 보존(Cline canonical transcript)
@@ -147,7 +148,7 @@ class Ctx:
             if sum(est_tokens(k["content"]) for k in kept) + est_tokens(m["content"]) > keep_budget:
                 break
             kept.insert(0, m)
-        if not kept and self.messages:                              # 최신 턴 보존하되 예산 초과/강제 overflow 시 축소
+        if (not kept or (overflow and len(self.messages) == 1)) and self.messages:
             latest = self.messages[-1]
             latest_budget = max(16, available - (40 if len(self.messages) > 1 else 0))
             if est_tokens(latest["content"]) > latest_budget or overflow:

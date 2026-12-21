@@ -106,7 +106,7 @@ function buildEnSidebar() {
 
 export default withMermaid({
   title: 'How Agents Work',
-  description: 'Dissecting 34 production open-source AI agent codebases & PRs — 19 chapters, 41 problems, 2,621 verified permalinks',
+  description: 'Dissecting 34 production open-source AI agent codebases & PRs — 19 chapters, 41 problems, 100 interview Q&As & 5-mode architecture review skill',
   base: process.env.VITEPRESS_BASE || '/',
   ignoreDeadLinks: true,
   cleanUrls: true,
@@ -129,8 +129,8 @@ export default withMermaid({
       },
     ],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: 'How Agents Work — 34 Open-Source AI Agent Codebases Dissected' }],
-    ['meta', { property: 'og:description', content: '19 Chapters · 41 Production Problems (EN/KO) · 2,621 Verified Commit Permalinks · 91.7% Skill Blind Eval Win Rate' }],
+    ['meta', { property: 'og:title', content: 'How Agents Work — 34 Open-Source AI Agent Codebases & Review Skill' }],
+    ['meta', { property: 'og:description', content: '19 Chapters · 41 Problems (EN/KO) · 100 Interview Q&As · 2,629 Path/Line-Checked Links · 5-Mode Architecture Review Skill' }],
     ['meta', { property: 'og:image', content: 'https://xnarin.github.io/how-agents-work/banner.jpg' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['meta', { name: 'twitter:image', content: 'https://xnarin.github.io/how-agents-work/banner.jpg' }],

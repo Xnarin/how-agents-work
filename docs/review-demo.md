@@ -5,7 +5,8 @@ title: "Review 모드 실전 데모 — 자체 하네스 코드 Dogfooding 리�
 # Review 모드 실전 데모: `how-agents-work` 스킬로 자체 하네스 코드 리뷰하기
 
 > *"이 스킬을 내 프로젝트에 설치하면 실제로 어떤 문제를 잡아주나요?"*에 대한 실전 시연입니다.  
-> 가상 예제가 아니라 **이 저장소 자체의 실제 소스코드**([`harness/lib/llm.mjs`](https://github.com/Xnarin/how-agents-work/blob/main/harness/lib/llm.mjs) · [`harness/02_pass1.mjs`](https://github.com/Xnarin/how-agents-work/blob/main/harness/02_pass1.mjs))에 `how-agents-work` 스킬의 **Review 모드**(`claude-opus-5-5`)를 직접 실행해 얻은 원본 리뷰 결과입니다.
+> 가상 예제가 아니라 **이 저장소 자체의 실제 소스코드**([`harness/lib/llm.mjs`](https://github.com/Xnarin/how-agents-work/blob/main/harness/lib/llm.mjs) · [`harness/02_pass1.mjs`](https://github.com/Xnarin/how-agents-work/blob/main/harness/02_pass1.mjs))에 `how-agents-work` 스킬의 **Review 모드**(`claude-opus-5-5`)를 직접 실행해 얻은 원본 리뷰 결과입니다.  
+> *실행 조건: 일반 스킬의 1~2개 자동 라우팅 대신, 에러 복구·동시성·신뢰성·스트리밍 4개 플레이북(`05`, `14`, `15`, `18`)을 명시적으로 로드한 집중 감사(deep-audit) 조건으로 실행했습니다.*
 
 ---
 
@@ -388,4 +389,226 @@ export function extractJsonObject(rawText) {
 const MAX_HINT_MS = 60_000;
 const RUN_WALL_MS = 20 * 60_000;                              // 호출 1건의 재시도 대기 합계 상한
 
-function isRetryableStatus(s) { return s === 408 || s === 429 || s === 529 || (s >= 500 &&
+function isRetryableStatus(s) { return s === 408 || s === 429 || s === 529 || (s >= 500 && s !== 501 && s !== 505); }
+
+// retry-after-ms → retry-after(초 | HTTP-date) 순서로 서버 힌트를 해석합니다. 없거나 해석할 수 없으면 null.
+function parseRetryHintMs(headers) {
+  const rawMs = headers.get('retry-after-ms');
+  if (rawMs !== null) {
+    const ms = Number(rawMs);
+    if (Number.isFinite(ms) && ms >= 0) return ms;
+  }
+  const raw = headers.get('retry-after');
+  if (raw === null) return null;
+  const sec = Number(raw);
+  if (Number.isFinite(sec)) return sec >= 0 ? sec * 1000 : null;
+  const at = Date.parse(raw);                                  // HTTP-date
+  return Number.isNaN(at) ? null : Math.max(0, at - Date.now());
+}
+
+function computeDelayMs(attempt, headers, rand = Math.random) {
+  const backoff = Math.min(60_000, 2000 * 2 ** (attempt - 1));
+  const hint = parseRetryHintMs(headers);
+  // Vercel AI SDK와 같은 채택 조건: 힌트가 상한 미만이거나 백오프보다 짧을 때만 따릅니다.
+  if (hint !== null && (hint < MAX_HINT_MS || hint < backoff)) {
+    return hint + Math.floor(rand() * 250);                    // 동시 작업이 같은 시각에 몰리지 않도록 소량 지터
+  }
+  return Math.floor(backoff / 2 + rand() * (backoff / 2));    // equal jitter
+}
+
+// callAnthropicApi 내부 루프 (L185-L222 대체)
+const maxRetries = 5;
+let waitedMs = 0;
+let lastError = null;
+for (let attempt = 1; attempt <= maxRetries; attempt++) {
+  const res = await fetch(/* 기존과 동일 */);
+  if (res.ok) { /* L198-L210 기존과 동일 */ }
+
+  const errText = await res.text();
+  lastError = new Error(`Anthropic API 오류 (${res.status}): ${errText.slice(0, 600)}`);
+  if (!isRetryableStatus(res.status) || attempt === maxRetries) throw lastError;
+
+  const delayMs = computeDelayMs(attempt, res.headers);
+  if (waitedMs + delayMs > RUN_WALL_MS) {
+    throw new Error(`${lastError.message} (재시도 대기 예산 ${RUN_WALL_MS / 1000}초 초과로 중단)`);
+  }
+  waitedMs += delayMs;
+  console.warn(`[retry ${attempt}/${maxRetries}] ${taskLabel} (${res.status}) — ${(delayMs / 1000).toFixed(1)}초 후 재시도`);
+  await sleep(delayMs);
+}
+throw lastError ?? new Error('재시도 루프가 응답 없이 종료되었습니다.');  // 암묵적 undefined 반환 차단
+```
+
+- `isRetryableStatus`에 408(Request Timeout)을 추가했습니다. 501과 505는 같은 요청을 다시 보내도 결과가 바뀌지 않으므로 제외했습니다.
+- `MAX_HINT_MS`를 넘는 `retry-after`는 무시하지 않고 백오프로 대체합니다. 대신 `console.warn`에 원래 힌트 값을 함께 남겨 운영자가 장기 레이트 리밋을 알아챌 수 있게 합니다.
+- `sleep`과 `rand`를 주입할 수 있도록 `callAnthropicApi`에 `deps = { fetch, sleep, rand }` 인자를 열어 두면 아래 테스트를 실제 대기 없이 돌릴 수 있습니다.
+- 이 변경은 동시성 슬롯을 점유하는 대기 시간만 줄입니다. 레이트 리밋을 전역으로 공유하는 토큰 버킷은 범위 밖으로 두었습니다. concurrency=2에서는 지터만으로도 충분하다고 판단했습니다 [Architecture Inference].
+
+- **Verification test:**
+  - mock fetch: 1회차 `503` + `retry-after: 3600`, 2회차 200. 주입한 `sleep`이 받은 값이 60,000ms 이하(백오프 구간)인지 확인합니다.
+  - mock fetch: `501`. fetch 호출 수가 정확히 1이고 즉시 throw하는지 확인합니다.
+  - mock fetch: `429` + `retry-after-ms: 1500`. `sleep` 인자가 1500 이상 1750 미만인지 확인합니다.
+  - mock fetch: `429` + `retry-after: <5초 뒤의 HTTP-date>`. `sleep` 인자가 0보다 크고 5,250ms 이하인지 확인합니다(NaN 폴백이 아니라 날짜 해석 경로를 타는지 검증).
+  - `rand`를 `() => 0`과 `() => 0.999`로 바꿔 같은 attempt의 지연이 서로 다른지 확인합니다. 지터가 실제로 적용되는지 보는 테스트입니다.
+  - `RUN_WALL_MS`를 3,000으로 낮추고 계속 `529`를 반환하게 합니다. "대기 예산 초과" 메시지로 throw하고, 누적 `sleep` 합계가 3,000 이하인지 확인합니다.
+  - 모든 시도가 `503`일 때 반환값이 `undefined`가 아니라 예외인지 확인합니다(L222 이후 암묵 반환 회귀 방지).
+
+---
+
+### Finding 6. claude-cli 경로: UTF-8 청크 깨짐, 타임아웃 없음, stdin EPIPE 미처리, stopReason 위조 [Medium]
+
+- **Location:** `harness/lib/llm.mjs:L225-L265` (호출부 `L276-L278`)
+
+- **Current behavior:**
+  - **UTF-8 청크 깨짐 (L240-L245):** `data` 이벤트마다 `chunk.toString('utf8')`로 개별 디코딩합니다. 한글은 UTF-8에서 3바이트이므로, 파이프 버퍼 경계가 글자 중간에 걸리면 앞뒤 조각이 각각 `U+FFFD`로 바뀝니다. stderr도 같은 방식이라 에러 메시지가 깨질 수 있습니다.
+  - **타임아웃 없음 (L226-L264):** Promise가 `close`나 `error` 이벤트로만 settle됩니다. CLI가 인증 프롬프트를 띄우거나 네트워크 대기로 멈추면 Promise가 영원히 pending 상태로 남습니다. 이 호출이 동시성 슬롯을 점유하므로 배치 전체가 멈출 수 있습니다.
+  - **stdin EPIPE 미처리 (L262-L263):** `child.stdin`에 `error` 리스너가 없습니다. 프롬프트가 파이프 버퍼보다 큰데 CLI가 stdin을 다 읽기 전에 종료하면(잘못된 플래그, 인증 실패, 미설치 시 `shell: true`의 셸만 실행된 경우 등) `EPIPE`가 unhandled `'error'` 이벤트가 되어 프로세스가 크래시합니다. 그러면 원래 원인인 종료 코드와 stderr는 보고되지 않습니다.
+  - **stopReason 위조 (L259):** CLI 출력이 잘렸는지 알 방법이 없는데도 항상 `stopReason: 'end_turn'`을 반환합니다. Finding 4의 `--reparse`나 `max_tokens` 실패 기록처럼 `stopReason`을 신뢰하는 하류 로직이 잘린 응답을 정상으로 취급하게 됩니다.
+  - 부수 문제:
+    - `close`의 `code`가 시그널 종료 시 `null`인데, 메시지에 시그널 이름이 없습니다(L248-L249).
+    - stdout과 stderr를 무제한으로 누적합니다(L238-L245).
+    - Windows에서 `shell: true`(L234)인 상태로 `model` 문자열이 셸 인자로 들어갑니다(L229-L230). `--model "x & ..."` 같은 값이 셸 메타문자로 해석될 수 있습니다.
+    - 토큰 추정 `length / 4`(L255-L256)는 한글 비중이 높은 프롬프트에서 크게 어긋납니다. 비용이 0이라 예산 가드에는 영향이 없고, 기록 정확도만 문제입니다.
+
+- **Failure mode:**
+  - 한국어 분석 결과의 일부 문자가 `U+FFFD`로 바뀐 채 저장됩니다. JSON 구조 문자는 ASCII라 파싱은 대개 성공하므로 오염이 조용히 남습니다. 이 경로가 특히 위험한 이유입니다.
+  - 멈춘 CLI 하나가 concurrency 슬롯을 영구히 점유해, 사람이 프로세스를 죽일 때까지 진행이 없습니다.
+  - 빠른 실패 상황에서 진짜 원인 대신 `Error: write EPIPE` 스택으로 하네스 전체가 종료되고, 이미 진행 중이던 다른 작업도 함께 사라집니다.
+  - 잘린 출력이 `end_turn`으로 기록되면 Finding 4의 재파싱 경로가 "정상 응답"으로 판단해 재호출하지 않습니다.
+
+- **Open-source precedent:**
+  - [Architecture Inference] Node.js의 `readable.setEncoding('utf8')`은 내부적으로 `StringDecoder`를 사용해 멀티바이트 경계를 보존합니다. `Buffer`를 모아 마지막에 한 번 `Buffer.concat(...).toString('utf8')`하는 방식도 같은 효과를 냅니다. 둘 다 Node 표준 동작이므로 외부 라이브러리가 필요 없습니다.
+  - [Architecture Inference] 자식 프로세스의 stdin `error`(EPIPE)는 Node가 별도 스트림 이벤트로 내보내므로, 리스너가 없으면 `EventEmitter` 규칙에 따라 throw됩니다. 원인 보고는 `close`의 종료 코드와 stderr에 맡기고, EPIPE 자체는 흡수하는 것이 일반적인 처리입니다.
+  - [Architecture Inference] 호출 단위 시간 상한은 Finding 5의 `RUN_WALL_MS`와 같은 원칙입니다. 재시도 대기뿐 아니라 단일 호출에도 벽시계 상한이 있어야 동시성 슬롯 누수를 막을 수 있습니다. 앞서 인용한 browser-use PR #6710의 "60초 초과 대기 시 중단" 판단도 같은 방향입니다(Finding 1의 loop.py 링크).
+  - 본 리뷰에서는 claude CLI의 출력 포맷 사양을 1차 자료로 확인하지 않았습니다. 따라서 `--output-format json`으로 전환하는 방안은 아래에서 선택 사항으로만 제시합니다.
+
+- **Recommended change:**
+
+```js
+// harness/lib/llm.mjs
+const CLI_TIMEOUT_MS = Number(process.env.CLAUDE_CLI_TIMEOUT_MS || 10 * 60_000);
+const CLI_MAX_STDOUT_BYTES = 8 * 1024 * 1024;
+const CLI_MAX_STDERR_BYTES = 64 * 1024;
+const SAFE_MODEL_RE = /^[A-Za-z0-9._:\-\[\]]+$/;
+
+function killTree(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  if (process.platform === 'win32') {
+    // shell: true에서는 child가 cmd.exe이므로 자식 트리까지 종료해야 합니다.
+    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+  } else {
+    child.kill('SIGTERM');
+    setTimeout(() => { if (child.exitCode === null) child.kill('SIGKILL'); }, 5_000).unref();
+  }
+}
+
+async function callClaudeCli({ systemPrompt, userPrompt, model, taskLabel }) {
+  if (model && !SAFE_MODEL_RE.test(model)) {
+    throw new Error(`허용되지 않는 모델 이름입니다: ${JSON.stringify(model)}`);
+  }
+  return new Promise((resolve, reject) => {
+    const combinedPrompt = `<SYSTEM_INSTRUCTIONS>\n${systemPrompt}\n</SYSTEM_INSTRUCTIONS>\n\n${userPrompt}`;
+    const cliArgs = ['-p', '--output-format', 'text'];
+    if (model) cliArgs.push('--model', model);
+
+    const child = spawn('claude', cliArgs, {
+      shell: process.platform === 'win32',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    let settled = false;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn(value);
+    };
+
+    const timer = setTimeout(() => {
+      killTree(child);
+      finish(reject, new Error(`claude CLI 타임아웃 (${CLI_TIMEOUT_MS / 1000}초): ${taskLabel}`));
+    }, CLI_TIMEOUT_MS);
+
+    // 1) 바이트로 모은 뒤 한 번에 디코딩해 멀티바이트 경계를 보존합니다.
+    const outChunks = []; let outBytes = 0;
+    const errChunks = []; let errBytes = 0;
+    child.stdout.on('data', (c) => {
+      outBytes += c.length;
+      if (outBytes > CLI_MAX_STDOUT_BYTES) {
+        killTree(child);
+        return finish(reject, new Error(`claude CLI stdout이 ${CLI_MAX_STDOUT_BYTES}바이트를 초과했습니다.`));
+      }
+      outChunks.push(c);
+    });
+    child.stderr.on('data', (c) => {
+      if (errBytes < CLI_MAX_STDERR_BYTES) errChunks.push(c);
+      errBytes += c.length;
+    });
+
+    child.on('error', (err) => finish(reject, new Error(`claude CLI 실행 실패: ${err.message}`)));
+
+    // 2) EPIPE는 흡수합니다. 실제 원인은 close 핸들러가 종료 코드와 stderr로 보고합니다.
+    child.stdin.on('error', (err) => {
+      if (err.code === 'EPIPE' || err.code === 'ERR_STREAM_DESTROYED') return;
+      killTree(child);
+      finish(reject, new Error(`claude CLI stdin 오류: ${err.message}`));
+    });
+
+    child.on('close', (code, signal) => {
+      const stdout = Buffer.concat(outChunks).toString('utf8');
+      const stderr = Buffer.concat(errChunks).toString('utf8');
+      if (code !== 0) {
+        return finish(reject, new Error(
+          `claude CLI 비정상 종료 (code=${code}, signal=${signal ?? 'none'}): ${stderr.slice(0, 500)}`));
+      }
+      recordCost({
+        backend: 'claude-cli',
+        taskLabel,
+        model: model || 'default',
+        inputTokens: Math.round(Buffer.byteLength(combinedPrompt, 'utf8') / 4),  // 추정치임을 명시
+        outputTokens: Math.round(Buffer.byteLength(stdout, 'utf8') / 4),
+        costUsd: 0,
+        estimated: true,
+      });
+      // 3) 종료 사유를 알 수 없으므로 위조하지 않습니다.
+      finish(resolve, { text: stdout.trim(), usage: {}, costUsd: 0, stopReason: 'unknown' });
+    });
+
+    child.stdin.end(combinedPrompt, 'utf8');
+  });
+}
+```
+
+- **하류 계약 변경:** `stopReason`의 가능한 값에 `'unknown'`을 공식적으로 추가합니다. Finding 4의 처리 규칙은 다음과 같이 맞춥니다.
+  - `--reparse`는 `stopReason === 'end_turn'`일 때만 무조건 재파싱합니다.
+  - `'unknown'`이면 균형 중괄호 스캐너가 객체를 닫는 데 성공했을 때만 정상으로 취급합니다.
+  - "JSON 객체가 닫히지 않았습니다" 예외가 나면 `_failed.json`에 `reason: 'cli_truncated_or_malformed'`로 기록합니다.
+  - `<id>.meta.json`에 `backend`도 함께 저장해, 어떤 경로의 `stopReason`인지 구분할 수 있게 합니다.
+- **토큰 추정:** `length / 4` 대신 UTF-8 바이트 기준으로 바꿨습니다. 여전히 추정치이므로 `estimated: true` 필드를 남겨 비용 리포트에서 API 경로의 실측값과 섞이지 않게 합니다. 한글 비중이 높을 때 문자 수 기반보다 덜 과소평가된다는 정도의 개선입니다 [Architecture Inference].
+- **선택 사항:** 사용 중인 claude CLI 버전이 구조화된 JSON 결과 출력(`--output-format json`)에서 오류 여부와 사용량을 제공한다면, 그 필드로 `stopReason`, `usage`, `costUsd`를 채우는 편이 낫습니다. 다만 필드 이름은 이 리뷰에서 검증하지 않았습니다. 도입 전에 실제 출력 샘플로 스키마를 고정하는 픽스처 테스트를 먼저 추가해야 합니다.
+- **Windows 셸 주입:** `SAFE_MODEL_RE` 검증으로 차단합니다. 근본적으로는 `shell: true`를 제거하는 것이 맞습니다. `claude.cmd`를 직접 지정하고 `shell: false`로 실행할 수 있는지 운영 환경에서 확인한 뒤 전환하기를 권장합니다.
+
+- **Verification test:**
+  - 모든 테스트는 `PATH` 앞쪽에 가짜 `claude` 스크립트(Node 스크립트 + Windows용 `.cmd` 래퍼)를 두고 실행합니다.
+  - **UTF-8 경계:** 가짜 CLI가 `"분석 결과"`의 UTF-8 바이트를 1바이트씩 나눠 쓰고 각 쓰기 사이에 `setImmediate`로 양보합니다. 결과 `text`에 `\uFFFD`가 없고 원문과 정확히 같은지 확인합니다.
+  - **타임아웃:** 가짜 CLI가 stdin을 읽은 뒤 무한 대기합니다. `CLAUDE_CLI_TIMEOUT_MS=500`에서 1초 안에 "타임아웃"으로 reject되는지 확인합니다. 이후 가짜 CLI의 PID가 더 이상 존재하지 않는지(`process.kill(pid, 0)`이 `ESRCH`)도 확인합니다.
+  - **EPIPE:** 가짜 CLI가 stdin을 읽지 않고 stderr에 `"auth required"`를 쓴 뒤 `exit 3`합니다. 프롬프트는 4MB로 만듭니다. 다음을 확인합니다.
+    - `process.on('uncaughtException')`이 호출되지 않습니다.
+    - reject 메시지에 `code=3`과 `auth required`가 포함됩니다.
+  - **stopReason:** 정상 종료 시 반환값의 `stopReason`이 `'unknown'`인지 확인합니다. 가짜 CLI가 `{"mechanisms":[` 까지만 출력하고 `exit 0`하면, Finding 4 경로에서 `_failed.json`에 `cli_truncated_or_malformed`가 기록되고 재파싱 대상에서 제외되는지 확인합니다.
+  - **시그널 종료:** 가짜 CLI가 스스로 `SIGKILL`을 받도록 합니다(POSIX 한정). 메시지에 `signal=SIGKILL`이 포함되는지 확인합니다.
+  - **출력 상한:** 가짜 CLI가 10MB를 출력합니다. 상한 초과 메시지로 reject되고 하네스 메모리가 폭증하지 않는지(`process.memoryUsage().rss` 증가량이 상한 근처인지) 확인합니다.
+  - **모델 이름:** `model: 'sonnet & echo pwned'`이면 spawn 전에 동기적으로 reject되고 가짜 CLI가 실행되지 않는지(호출 기록 파일이 비어 있는지) 확인합니다.
+
+---
+
+## 마무리
+
+Finding 5와 6은 모두 "호출 하나가 배치 전체의 진행을 멈추게 하거나, 실패를 성공처럼 기록하는" 문제입니다. 그래서 동시성 슬롯 보호와 결과 신뢰성이라는 같은 축에서 함께 다루는 것이 효율적입니다. 권장 적용 순서는 다음과 같습니다.
+
+1. **Finding 6의 EPIPE 처리와 UTF-8 디코딩.** 변경 범위가 작고, 각각 하네스 크래시와 조용한 데이터 오염을 막습니다.
+2. **Finding 6의 타임아웃과 Finding 5의 `RUN_WALL_MS`, `retry-after` 상한.** 두 백엔드 모두에 호출 단위 벽시계 상한을 갖춰 슬롯 누수를 없앱니다.
+3. **Finding 6의 `stopReason: 'unknown'` 도입과 Finding 4의 `--reparse` 규칙 정비.** 두 변경은 서로의 계약에 의존하므로 같은 PR에서 반영해야 합니다.
+4. **Finding 5의 상태 코드 분류(408 추가, 501/505 제외)와 지터.** 동작 변화가 작으므로 위 변경 이후 회귀 테스트와 함께 반영합니다.
+
+각 Finding의 Verification test는 실제 네트워크와 실제 CLI 없이 mock fetch, 주입한 `sleep`/`rand`, 가짜 `claude` 스크립트만으로 재현되도록 설계했습니다. 따라서 CI에 그대로 편입할 수 있습니다. 앞선 Finding 1-3을 포함한 전체 변경을 반영한 뒤에는 소규모 실제 배치(저장소 2-3개, concurrency=2)로 비용 기록과 `_failed.json` 산출물을 한 번 수동 점검하는 것으로 리뷰 후속 조치를 마무리하기를 권장합니다.

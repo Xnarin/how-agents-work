@@ -52,18 +52,31 @@ async function main() {
     systemPrompt,
     userPrompt,
     model: 'claude-opus-5-5',
-    maxTokens: 24000,
+    maxTokens: 32000,
     taskLabel: 'review-demo:dogfood',
     backend: 'api',
     budgetLimitUsd: Number(process.env.BUDGET_LIMIT_USD || 88),
   });
+
+  if (res.stopReason !== 'end_turn') {
+    throw new Error(`Aborted save: stopReason=${res.stopReason} (expected end_turn)`);
+  }
 
   let body = res.text.trim();
   if (body.startsWith('```markdown') || body.startsWith('```md')) {
     body = body.replace(/^```(?:markdown|md)\s*\n/, '').replace(/\n```\s*$/, '');
   }
   if (body.length < 400) {
-    throw new Error(`Review body too short (${body.length} chars, stopReason=${res.stopReason})`);
+    throw new Error(`Aborted save: review body too short (${body.length} chars)`);
+  }
+  const fenceCount = (body.match(/^\s*```/gm) || []).length;
+  if (fenceCount % 2 !== 0) {
+    throw new Error(`Aborted save: unbalanced markdown code fences (${fenceCount})`);
+  }
+  const summaryRows = [...body.matchAll(/^\|\s*(\d+)\s*\|/gm)].length;
+  const findings = [...body.matchAll(/^### Finding (\d+)\./gm)].length;
+  if (summaryRows > 0 && findings !== summaryRows) {
+    throw new Error(`Aborted save: summary rows (${summaryRows}) != findings (${findings})`);
   }
 
   const doc = [
@@ -74,7 +87,8 @@ async function main() {
     `# Review 모드 실전 데모: \`how-agents-work\` 스킬로 자체 하네스 코드 리뷰하기`,
     ``,
     `> *"이 스킬을 내 프로젝트에 설치하면 실제로 어떤 문제를 잡아주나요?"*에 대한 실전 시연입니다.  `,
-    `> 가상 예제가 아니라 **이 저장소 자체의 실제 소스코드**([\`harness/lib/llm.mjs\`](https://github.com/Xnarin/how-agents-work/blob/main/harness/lib/llm.mjs) · [\`harness/02_pass1.mjs\`](https://github.com/Xnarin/how-agents-work/blob/main/harness/02_pass1.mjs))에 \`how-agents-work\` 스킬의 **Review 모드**(\`claude-opus-5-5\`)를 직접 실행해 얻은 원본 리뷰 결과입니다.`,
+    `> 가상 예제가 아니라 **이 저장소 자체의 실제 소스코드**([\`harness/lib/llm.mjs\`](https://github.com/Xnarin/how-agents-work/blob/main/harness/lib/llm.mjs) · [\`harness/02_pass1.mjs\`](https://github.com/Xnarin/how-agents-work/blob/main/harness/02_pass1.mjs))에 \`how-agents-work\` 스킬의 **Review 모드**(\`claude-opus-5-5\`)를 직접 실행해 얻은 원본 리뷰 결과입니다.  `,
+    `> *실행 조건: 일반 스킬의 1~2개 자동 라우팅 대신, 에러 복구·동시성·신뢰성·스트리밍 4개 플레이북(\`05\`, \`14\`, \`15\`, \`18\`)을 명시적으로 로드한 집중 감사(deep-audit) 조건으로 실행했습니다.*`,
     ``,
     `---`,
     ``,

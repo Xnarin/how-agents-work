@@ -18,7 +18,7 @@
     <img src="https://img.shields.io/badge/Open_Source_Agents-34_Repos-6366F1?style=for-the-badge&logo=github&logoColor=white" alt="34 OSS Agents" />
   </a>
   <a href="./data/verify_report.json">
-    <img src="https://img.shields.io/badge/Path_%26_Line_Checked-2%2C621_Links-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,621 Path and Line Checked Permalinks" />
+    <img src="https://img.shields.io/badge/Path_%26_Line_Checked-2%2C629_Links-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,629 Path and Line Checked Permalinks" />
   </a>
   <a href="./docs/benchmark.md">
     <img src="https://img.shields.io/badge/LLM_Routing_Sim-18%2F18_Trigger-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="LLM Routing Simulation 18/18" />
@@ -42,9 +42,9 @@ Instead of vague advice, **How Agents Work** extracts how **34 real open-source 
 
 > [!IMPORTANT]
 > **Verification Scope (What Is & Isn't Automatically Checked):**
-> 1. **Path & line-range checks (`harness/04_verify.mjs`):** All **2,621 GitHub permalinks** across the 142 EN/KO docs (**115 links** bundled inside the 19 skill playbooks) are pinned to local commit SHAs and checked for file existence and valid `#Lstart-Lend` bounds. *Note: automated checks validate file paths and line bounds, not semantic equivalence between prose claims and code behavior.*
+> 1. **Path & line-range checks (`harness/04_verify.mjs`):** All **2,629 GitHub permalinks** across the 143 EN/KO docs (**115 links** bundled inside the 19 skill playbooks) are pinned to local commit SHAs and checked for file existence, valid `#Lstart-Lend` bounds, balanced code fences, and 100/100 interview Q&A completeness. *Note: automated checks validate file paths and line bounds, not semantic equivalence between prose claims and code behavior.*
 > 2. **Evidence vs. Inference separated:** Every section distinguishes `[Developer Evidence]` (quoted from PRs, issues, or source comments) from `[AI Code Inference]`.
-> 3. **Executable playbook tests:** Reference code edge cases (e.g., single-line 20KB log offloading, overflow progress, summarization timeout fallback) are covered by [`tests/test_playbook_01.py`](./tests/test_playbook_01.py).
+> 3. **Executable playbook tests:** 9 boundary edge cases (single-line 20KB log offloading, 16K forced overflow, tight prompt floor, oversized summary fallback, cross-session artifact isolation) are covered by [`tests/test_playbook_01.py`](./tests/test_playbook_01.py).
 
 ---
 
@@ -80,6 +80,17 @@ cd how-agents-work
 npm install
 npm run docs:dev
 ```
+
+---
+
+## Real Bug Catches — Dogfooding `Review` Mode on This Repo's Own Harness
+
+Before asking anyone to install the skill, we ran `how-agents-work` (`Review` mode) on **this repository's own [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) & [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)** ([full 6-finding report](./docs/review-demo.md)). Two independently reproduced catches:
+
+| Real Bug Found by the Skill | Before (Our Original Code) | After (Skill's Proposed Fix) | Open-Source Precedent |
+|---|---|---|---|
+| **Finding 4 — Nested code-fence JSON crash** (`llm.mjs:L282`) | Regex matched the first closing ```` ``` ```` inside a JSON string value → parse crash on nested code blocks | Balanced JSON extraction ignoring fences inside string literals → **passes both nested & wrapped JSON** | Verified directly via reproduction tests |
+| **Finding 1 — Silent stream truncation & missed billing** (`llm.mjs:L109`) | Stream ending without `message_stop` returned truncated partial text as success & skipped ledger cost logging | Verify `message_stop`, classify mid-stream `overloaded_error` as retryable, separate idle vs. total timeouts | `browser-use` (\$1.84 billed vs. \$0.0074 logged incident), OpenCode, Gemini CLI |
 
 ---
 

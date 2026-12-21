@@ -18,7 +18,7 @@
     <img src="https://img.shields.io/badge/분석_오픈소스-34개_레포-6366F1?style=for-the-badge&logo=github&logoColor=white" alt="34개 레포" />
   </a>
   <a href="./data/verify_report.json">
-    <img src="https://img.shields.io/badge/경로·라인_자동검사-2%2C621개_링크-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,621 링크 검사" />
+    <img src="https://img.shields.io/badge/경로·라인_자동검사-2%2C629개_링크-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,629 링크 검사" />
   </a>
   <a href="./docs/benchmark.md">
     <img src="https://img.shields.io/badge/LLM_라우팅_시뮬레이션-18%2F18_발동분류-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="LLM 라우팅 시뮬레이션 18/18" />
@@ -42,9 +42,9 @@
 
 > [!IMPORTANT]
 > **자동 검증 범위와 한계 (투명 공개):**
-> 1. **경로·라인 범위 자동 검사 ([`harness/04_verify.mjs`](./harness/04_verify.mjs)):** 전체 142개 한/영 문서의 **2,621개 퍼머링크**(스킬 번들 19개 플레이북 내 **115개 링크** 포함)에 대해 로컬 클론의 파일 존재 여부와 `#L시작-L끝` 라인 범위를 자동 검사했습니다. *단, 본문 설명과 코드 의미의 일치 여부까지 자동 검증하는 것은 아니므로 중요한 도입 전 원문을 함께 확인하세요.*
+> 1. **경로·라인·완결성 자동 검사 ([`harness/04_verify.mjs`](./harness/04_verify.mjs)):** 전체 143개 한/영 문서의 **2,629개 퍼머링크**(스킬 번들 19개 플레이북 내 **115개 링크** 포함)에 대해 파일 존재·라인 범위·코드 블록 짝수 닫힘·면접 100문항 완결 여부를 자동 검사했습니다. *단, 본문 설명과 코드 의미의 일치 여부까지 자동 검증하는 것은 아니므로 중요한 도입 전 원문을 함께 확인하세요.*
 > 2. **근거와 추론 구분:** 모든 문서에서 `[개발자 직접 근거]`(PR·Issue·주석)와 `[AI 코드 추론]`을 구분해 기록했습니다.
-> 3. **대표 플레이북 실행 테스트:** 한 줄 20KB 로그, 단일 거대 메시지 오버플로우, 요약 `TimeoutError` 폴백은 [`tests/test_playbook_01.py`](./tests/test_playbook_01.py)로 실행 검증했습니다.
+> 3. **대표 플레이북 9개 경계 조건 실행 테스트:** 한 줄 20KB 로그, 16K 강제 overflow, 빡빡한 floor, 긴 요약 폴백, 멀티 세션 파일 격리를 [`tests/test_playbook_01.py`](./tests/test_playbook_01.py)로 실행 검증(9/9 통과)했습니다.
 
 ---
 
@@ -78,6 +78,17 @@ cd how-agents-work
 npm install
 npm run docs:dev
 ```
+
+---
+
+## 실제 버그 포착 사례 — 자체 하네스 코드 Dogfooding 리뷰
+
+이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) · [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)에 `how-agents-work` 스킬(`Review` 모드)을 직접 실행해 **6개의 실제 결함**을 찾아냈습니다 ([전체 리뷰 리포트 보기](./docs/review-demo.md)). 실제 재현 검증된 대표 2건:
+
+| 스킬이 찾아낸 실제 버그 | 기존 코드 (Before) | 스킬 제안 수정 (After) | 참조 오픈소스 선례 |
+|---|---|---|---|
+| **Finding 4 — 중첩 코드 블록 JSON 파싱 실패** (`llm.mjs:L282`) | JSON 문자열 안의 ```` ``` ````에서 정규식이 잘려 파싱 실패 | 문자열 내부 펜스를 무시하는 균형 JSON 추출 → **중첩/래핑 JSON 모두 통과** | 테스트로 직접 재현 검증 완료 |
+| **Finding 1 — 스트림 조용한 절단 & 비용 누락** (`llm.mjs:L109`) | `message_stop` 없이 스트림이 끊겨도 부분 응답을 성공 반환, 비용 장부 누락 | `message_stop` 확인, 스트림 중 `overloaded_error` 재시도, idle/total 타임아웃 분리 | `browser-use` (\$1.84 청구 vs \$0.0074 기록 사고), OpenCode, Gemini CLI |
 
 ---
 

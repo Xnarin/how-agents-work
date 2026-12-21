@@ -128,6 +128,35 @@ def test_no_artifact_overwrite_without_call_id_after_compaction():
         assert first_payload in contents and second_payload in contents, "Previous offloaded artifact was overwritten!"
 
 
+def test_forced_overflow_on_16k_window_single_offloaded_message():
+    ns = load_playbook_namespace()
+    Ctx = ns["Ctx"]
+    with tempfile.TemporaryDirectory() as td:
+        ctx = Ctx(input_limit=16000, floor_text="sys", store=pathlib.Path(td))
+        ctx.append("tool", "C" * 20000, call_id="wide", offload_at=1000, max_preview_chars=3000)
+        assert len(ctx.messages) == 1
+        before = ctx.total()
+        ctx.prepare_turn(summarize=lambda _old: "never", overflow=True)
+        after = ctx.total()
+        assert after < before and after <= ctx.input_limit, f"16k forced overflow must shrink: {before} -> {after}"
+
+
+def test_new_ctx_instance_in_same_dir_does_not_overwrite_artifacts():
+    ns = load_playbook_namespace()
+    Ctx = ns["Ctx"]
+    with tempfile.TemporaryDirectory() as td:
+        store = pathlib.Path(td)
+        ctx1 = Ctx(input_limit=4000, floor_text="sys", store=store)
+        ctx1.append("tool", "SESSION1_" + ("x" * 10000), offload_at=500, max_preview_chars=400)
+        ctx2 = Ctx(input_limit=4000, floor_text="sys", store=store)
+        ctx2.append("tool", "SESSION2_" + ("y" * 10000), offload_at=500, max_preview_chars=400)
+        log_files = sorted(store.glob("tool_*.log"))
+        assert len(log_files) == 2, f"Expected 2 distinct session artifacts, got {log_files}"
+        contents = {p.read_text(encoding="utf-8") for p in log_files}
+        assert any(c.startswith("SESSION1_") for c in contents)
+        assert any(c.startswith("SESSION2_") for c in contents)
+
+
 if __name__ == "__main__":
     test_single_line_giant_log_shrinks()
     test_overflow_recovery_makes_progress_on_single_giant_message()
@@ -136,4 +165,6 @@ if __name__ == "__main__":
     test_tight_floor_still_enforces_input_limit()
     test_oversized_summary_falls_back_to_stay_under_limit()
     test_no_artifact_overwrite_without_call_id_after_compaction()
-    print("ALL 7 PLAYBOOK-01 BOUNDARY REGRESSION TESTS PASSED")
+    test_forced_overflow_on_16k_window_single_offloaded_message()
+    test_new_ctx_instance_in_same_dir_does_not_overwrite_artifacts()
+    print("ALL 9 PLAYBOOK-01 BOUNDARY REGRESSION TESTS PASSED")

@@ -20,8 +20,8 @@ hero:
       link: /
 
 features:
-  - title: "2,621 Commit-Pinned Links (Path & Line Checked)"
-    details: "Every file path and line range across 142 EN/KO docs (115 links inside the 19 skill playbooks) is checked automatically against local git clones."
+  - title: "2,629 Commit-Pinned Links (Path & Line Checked)"
+    details: "Every file path and line range across 143 EN/KO docs (115 links inside the 19 skill playbooks) is checked automatically against local git clones."
   - title: "Developer Evidence vs. Code Inference"
     details: "Direct GitHub PR/Issue reasoning ([Developer Evidence]) is explicitly separated from code-structure inference ([AI Code Inference]) in every chapter."
   - title: "5-Mode Agent Skill (Explain · Design · Review · Debug)"
