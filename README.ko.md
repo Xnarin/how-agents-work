@@ -8,7 +8,7 @@
 
 # How Agents Work
 
-**34개 실제 오픈소스 AI Agent 코드베이스와 Merged PR을 해부해 만든 한/영 웹 교과서, 19개 실전 플레이북, 기술 면접 100문 100답, 그리고 Blind A/B 벤치마크로 검증된 Agent Skill.**
+**34개 실제 오픈소스 AI Agent 코드베이스와 Merged PR을 해부해 만든 한/영 웹 교과서, 19개 실전 플레이북, 기술 면접 100문 100답, 그리고 3-Arm Ablation으로 평가한 Agent Skill.**
 
 <p>
   <a href="https://xnarin.github.io/how-agents-work/">
@@ -19,9 +19,6 @@
   </a>
   <a href="./data/verify_report.json">
     <img src="https://img.shields.io/badge/경로·라인_자동검사-2%2C629개_링크-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,629 링크 검사" />
-  </a>
-  <a href="./docs/benchmark.md">
-    <img src="https://img.shields.io/badge/LLM_라우팅_시뮬레이션-18%2F18_발동분류-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="LLM 라우팅 시뮬레이션 18/18" />
   </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" />
@@ -63,13 +60,15 @@ npx skills add Xnarin/how-agents-work --skill how-agents-work
 npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 ```
 
-| 스킬 | 역할 | 컨텍스트 부담 |
+| 스킬 | 역할 | 컨텍스트 부담 ([Claude 토크나이저 실측](./evals/token_budget.json)) |
 |---|---|---|
-| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5개 의도별 모드(`Explain` · `Design` · **`Review`** · `Debug` · `Implement`) 지원 AI Agent 어드바이저 & 코드 리뷰어 | 평소 ~100토큰 · **발동 시 ~5K 토큰** (200K의 2.5%) |
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5개 의도별 모드(`Explain` · `Design` · **`Review`** · `Debug` · `Implement`) 지원 AI Agent 어드바이저 & 코드 리뷰어 | **평소 251토큰**(frontmatter) · **발동 시 ~8.1K**(1개) / **~13.7K**(2개) (`claude-sonnet-4-6`, 200K의 4.1–6.9%) |
 | [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | 100문 100답 번들(`references/`) 기반 단독 설치 가능한 AI Agent 기술 면접 코치 | 선택 트랙 1개만 로드 |
 
 > [!TIP]
-> **Progressive Disclosure 설계:** 5 MB 전체 교과서를 컨텍스트에 붓지 않고, 질문에 해당하는 **1~2개 압축 플레이북(`references/*.md`)만 선택 로드**합니다. 설계 세션에서 스킬로 스펙(`PLAN.md`)을 확정하고 구현은 새 세션에서 진행하면 구현 토큰 오버헤드는 **0**입니다.
+> **Progressive Disclosure & 언어 안내:**
+> - 19개 플레이북 전체를 한 번에 넣으면 **108.5K 토큰**이지만, `SKILL.md`(2,516 tok) + 관련 플레이북 1~2개(중앙값 5,595 tok/개)만 선택 로드해 컨텍스트 부담을 **87–93% 절감**합니다. 설계 세션에서 스펙(`PLAN.md`)을 확정하고 구현은 새 세션에서 진행하면 구현 오버헤드는 **0**입니다.
+> - **플레이북 언어:** 41개 웹 교과서 챕터는 한/영 모두 제공되지만, 스킬 번들의 19개 플레이북(`references/*.md`)은 현재 **한국어**로 작성되어 있어 영어 대비 토큰을 더 사용합니다(프런티어 모델은 교차 언어로 읽고 질문 언어로 답변합니다).
 
 ### 3. 로컬 실행
 ```powershell
@@ -92,15 +91,16 @@ npm run docs:dev
 
 ---
 
-## 스킬 정량 평가 & 실제 코드 리뷰 데모
+## 스킬 정량 평가 (v4 — 현재 `SKILL.md` v2.1 재측정) & 코드 리뷰 데모
 
-평가 조건과 한계, 근거성 제외 점수까지 투명하게 공개합니다 ([상세 리포트](./docs/benchmark.md) · [18케이스 라우팅 JSON](./evals/routing_simulation_18cases.json) · [v3 Ablation JSON](./evals/results_v3_ablation.json) · [**실제 코드 리뷰 데모**](./docs/review-demo.md)):
+평가 조건과 한계, `SKILL.md` SHA-256 해시, 수정 전후(v3→v4) 변화까지 투명하게 공개합니다 ([상세 리포트](./docs/benchmark.md) · [v4 Ablation JSON](./evals/results_v4_ablation.json) · [이전 v3 JSON](./evals/results_v3_ablation.json) · [토크나이저 실측](./evals/token_budget.json) · [**실제 코드 리뷰 데모**](./docs/review-demo.md)):
 
-1. **LLM 라우팅 시뮬레이션 (18케이스: 5개 모드 `Implement` 포함 Positive 14 + Negative 4):**
-   - 발동 분류 **18/18 (100%)** (오발동 0건) · 5개 모드 분류 **14/14 (100%)** · 필요 플레이북 전부 포함 **14/14 (100%)** · 정확 집합 일치 **9/14 (64.3%)** *(API 시뮬레이션 기준)*
-2. **v3 3-Arm Ablation (6개 Design 시나리오, 자체 라우팅 적용, `max_tokens=16384`, Blind Judge `opus-5-5`):**
-   - **풀 스킬 v2 vs 지침 단독:** **6전 전승 (100%)** · 총점 **29.42 → 34.33 (+4.92)** · **근거성 제외 3축에서도 25.25 → 26.00 (+0.75)** — 실제 오픈소스 플레이북 데이터의 순수 기여를 확인했습니다.
-   - **풀 스킬 v2 vs 기본 모델:** **4승 2패 (66.7%)** · 총점 **31.83 → 33.25 (+1.42)** · 오픈소스 근거성 **5.33 → 8.42 (+3.08)** · 퍼머링크 **0 → 30개** · PR 인용 **1 → 31회**. *(한계: 근거성 제외 3축은 6개 시나리오 모두 기본 모델 우세 26.50 vs 24.83 → 앵커링 완화를 위해 `Independent Failure-Mode Review` 원칙을 `SKILL.md`에 추가)*
+1. **LLM 라우팅 시뮬레이션 (`18`케이스: 5개 모드 `Implement` 포함 Positive `14` + Negative `4`):**
+   - 발동 분류 **18/18** (Positive 14/14, Negative 4/4 — 부정 표본이 4건으로 작음) · 5개 모드 분류 **14/14 (100%)** · 필요 플레이북 전부 포함 **14/14 (100%)** · 정확 집합 일치 **9/14 (64.3%)** *(API 시뮬레이션 기준)*
+2. **v4 3-Arm Ablation (`N=6` Design 시나리오, 자체 라우팅, `max_tokens=32768`, 18/18 `end_turn`, Blind Judge `opus-5-5`, `SKILL.md` SHA-256 `1360c6b450a0...`):**
+   - **풀 스킬 v2.1 (Arm C) vs 기본 모델 (Arm A):** **6전 전승** · 총점 **30.17 → 35.25 (+5.08)** · **근거성 제외 3축에서도 25.33 → 26.83 (+1.50, 6/6 우세)** · `Independent Failure-Mode Review` 추가 및 고정 단어 수 제한 해제 후 엣지 케이스 방어력이 **-1.42(v3) → 0.00(8.83 vs 8.83)**으로 회복 · 퍼머링크 **0 → 28개** · PR 인용 **0 → 33회**.
+   - **풀 스킬 v2.1 (Arm C) vs 지침 단독 (Arm B):** **6전 전승** · 총점 **29.25 → 35.00 (+5.75)** · **근거성 제외 3축에서도 25.00 → 26.75 (+1.75)** — 프롬프트 문구보다 오픈소스 플레이북 데이터 자체의 기여가 크다는 점을 시사합니다.
+   - *(채점·해석 주의)* 쌍대 블라인드 심사가 `(Arm A vs Arm C)`와 `(Arm B vs Arm C)`를 각각 독립 채점하므로 Arm C 절대 평균이 `35.25`와 `35.00`으로 소폭 다릅니다. 또한 `N=6` 소표본·단일 심사 모델이며, Arm C 응답 길이(평균 ~15.3K자)가 Baseline(~10.0K자)보다 깁니다.
 3. **실제 프로젝트 `Review` 모드 데모 (Dogfooding):** 이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs)와 [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)를 스킬로 직접 리뷰한 원본 결과를 **[`docs/review-demo.md`](./docs/review-demo.md)**에서 확인할 수 있습니다.
 
 ---

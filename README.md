@@ -8,7 +8,7 @@
 
 # How Agents Work
 
-**Dissecting 34 production open-source AI agent codebases & merged PRs into a searchable bilingual textbook, 19 code playbooks, 100 interview Q&As, and a benchmark-verified Agent Skill.**
+**Dissecting 34 production open-source AI agent codebases & merged PRs into a searchable bilingual textbook, 19 code playbooks, 100 interview Q&As, and an ablation-evaluated Agent Skill.**
 
 <p>
   <a href="https://xnarin.github.io/how-agents-work/en/">
@@ -19,9 +19,6 @@
   </a>
   <a href="./data/verify_report.json">
     <img src="https://img.shields.io/badge/Path_%26_Line_Checked-2%2C629_Links-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,629 Path and Line Checked Permalinks" />
-  </a>
-  <a href="./docs/benchmark.md">
-    <img src="https://img.shields.io/badge/LLM_Routing_Sim-18%2F18_Trigger-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="LLM Routing Simulation 18/18" />
   </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" />
@@ -65,13 +62,15 @@ npx skills add Xnarin/how-agents-work --skill how-agents-work
 npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 ```
 
-| Skill | What It Does | Context Footprint |
+| Skill | What It Does | Context Footprint ([Measured via Claude Tokenizer](./evals/token_budget.json)) |
 |---|---|---|
-| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5-mode AI agent advisor & **code reviewer** (`Explain` · `Design` · `Review` · `Debug` · `Implement`) backed by 19 bundled playbooks | ~100 tok idle · **~5K tok when triggered** (2.5% of 200K window) |
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5-mode AI agent advisor & **code reviewer** (`Explain` · `Design` · `Review` · `Debug` · `Implement`) backed by 19 bundled playbooks | **251 tok idle** (frontmatter) · **~8.1K tok** (1 playbook) / **~13.7K tok** (2 playbooks) when triggered (`claude-sonnet-4-6`, 4.1–6.9% of 200K window) |
 | [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | Standalone interactive AI Agent system-design mock interviewer with **100 bundled Q&As** (`references/`) | Loads 1 track on demand |
 
 > [!TIP]
-> **Progressive Disclosure:** `how-agents-work` never dumps the 5 MB textbook into context. It reads a lightweight routing table and loads **only the 1–2 matching chapter playbooks** (`references/*.md`) per question — costing ~\$0.01 per trigger (~\$0.001 cached).
+> **Progressive Disclosure & Language Note:**
+> - Loading all 19 playbooks at once costs **108.5K tokens**; reading only `SKILL.md` (2,516 tok) + 1–2 matched playbooks (median 5,595 tok each) reduces context load by **87–93%** (~\$0.02–\$0.04 uncached, ~\$0.002–\$0.004 cached).
+> - **Playbook language:** While the 41 textbook chapters are bilingual (EN/KO) and `SKILL.md` is in English, the **19 bundled `references/*.md` playbooks are currently written in Korean** (which uses more tokens than equivalent English text; frontier models read them cross-lingually and reply in your prompt's language).
 
 ### Option C — Run the Searchable Site Locally
 ```bash
@@ -104,15 +103,16 @@ Before asking anyone to install the skill, we ran `how-agents-work` (`Review` mo
 | **0** real code links or PR references | Cites **6–10 commit-pinned GitHub permalinks** & real production bug PRs |
 | Often misses subtle failure loops | Flags **recovery-loop traps**, prompt-cache prefix invalidation, and ships a runnable sketch + A/B verification plan |
 
-### Skill Benchmark & 3-Arm Ablation
+### Skill Benchmark & 3-Arm Ablation (v4 — Current `SKILL.md` v2.1)
 
-We ran transparent evaluations with limitations documented upfront ([full report](./docs/benchmark.md) · [18-case routing JSON](./evals/routing_simulation_18cases.json) · [v3 ablation JSON](./evals/results_v3_ablation.json) · [real Review-mode dogfooding demo](./docs/review-demo.md)):
+We ran transparent evaluations with limitations and `SKILL.md` SHA-256 provenance recorded upfront ([full report](./docs/benchmark.md) · [v4 ablation & routing JSON](./evals/results_v4_ablation.json) · [previous v3 JSON](./evals/results_v3_ablation.json) · [tokenizer measurements](./evals/token_budget.json) · [Review-mode dogfooding demo](./docs/review-demo.md)):
 
-1. **LLM Routing Simulation (18 cases — 14 positive across all 5 modes incl. `Implement` + 4 negative):**
-   - Trigger Classification: **18 / 18 (100%)** (0/4 false positives) · 5-Mode Classification: **14 / 14 (100%)** · All-Expected Playbooks Included: **14 / 14 (100%)** · Exact Set Match: **9 / 14 (64.3%)** *(remaining 5 added 1 related companion playbook; API simulation, not live CLI runtime)*.
-2. **v3 3-Arm Ablation (6 Design scenarios, self-routed, `max_tokens=16384`, Blind `opus-5-5` Judge):**
-   - **Full Skill v2 vs. Instructions Only:** **6 / 6 wins (100%)** · Total **29.42 → 34.33 (+4.92)** · *Excluding evidence axis:* **25.25 → 26.00 (+0.75)** — proving the gain comes from the distilled open-source playbooks, not prompt phrasing alone.
-   - **Full Skill v2 vs. Baseline:** **4 / 6 wins (66.7%)** · Total **31.83 → 33.25 (+1.42)** · Evidence Grounding **5.33 → 8.42 (+3.08)** · Permalinks **0 → 30** · Real PRs **1 → 31**. *Honest caveat:* excluding the evidence axis, Baseline averaged **26.50 vs. 24.83** across all 6 scenarios — we added an `Independent Failure-Mode Review` rule and removed fixed word caps in `SKILL.md` to counter anchoring.
+1. **LLM Routing Simulation (`18` cases: `14` positive across all 5 modes incl. `Implement` + `4` negative):**
+   - Trigger Classification: **18 / 18** (`14/14` positive recall, `4/4` negative specificity — note small negative sample) · 5-Mode Classification: **14 / 14 (100%)** · All-Expected Playbooks Included: **14 / 14 (100%)** · Exact Set Match: **9 / 14 (64.3%)** *(remaining 5 added 1 related companion playbook; API simulation, not live CLI runtime)*.
+2. **v4 3-Arm Ablation (`N=6` Design scenarios, self-routed, `max_tokens=32768`, all `18/18` runs `end_turn`, Blind `opus-5-5` Judge, `SKILL.md` SHA-256 `1360c6b450a0...`):**
+   - **Full Skill v2.1 (Arm C) vs. Baseline (Arm A):** **6 / 6 wins** · Total **30.17 → 35.25 (+5.08)** · *Excluding evidence axis:* **25.33 → 26.83 (+1.50, won all 6/6)** · Edge-Case Defense recovered from **-1.42 (v3)** to **8.83 vs. 8.83 (0.00)** after adding `Independent Failure-Mode Review` and removing fixed word caps · Permalinks **0 → 28** · Real PRs **0 → 33**.
+   - **Full Skill v2.1 (Arm C) vs. Instructions Only (Arm B):** **6 / 6 wins** · Total **29.25 → 35.00 (+5.75)** · *Excluding evidence axis:* **25.00 → 26.75 (+1.75)** — suggesting the gain comes primarily from the distilled open-source playbooks rather than prompt phrasing alone.
+   - *Scoring & methodology caveats:* Pairwise judging grades `(Arm A vs Arm C)` and `(Arm B vs Arm C)` independently with A/B position swapping, which is why Arm C averages **35.25** in C-vs-A and **35.00** in C-vs-B. Sample size is small (`N=6`), single judge model, and Arm C responses were longer (~15.3K chars vs. ~10.0K for Arm A).
 3. **Real Code Review Demo (Dogfooding):** See what `how-agents-work` catches when reviewing this repository's own [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) & [`harness/02_pass1.mjs`](./harness/02_pass1.mjs) in **[`docs/review-demo.md`](./docs/review-demo.md)**.
 
 ---
@@ -120,7 +120,7 @@ We ran transparent evaluations with limitations documented upfront ([full report
 ## Real Engineering Findings Inside
 
 - **Cline ([`PR #10651`](https://github.com/cline/cline/pull/10651), `CLINE-2503`):** Keeps `messages.json` append-only and writes compacted working context to a prefix-hashed sidecar. During `overflowRecovery=true`, **LLM summarization is forbidden** — recovery must be deterministic so it never depends on another failing LLM call.
-- **OpenCode:** Starts background compaction `PRECOMPUTE_LEAD = 60,000` tokens before the ceiling (observing p99 step growth of ~25,000 tokens) and retries with progressive `SHRINK_STEPS = [0.85, 0.7, 0.5, 0.35]`.
+- **OpenCode:** Starts background compaction `PRECOMPUTE_LEAD = 60,000` tokens before the ceiling (derived from observed p99 step growth of **~22,000 tokens**) and retries with progressive `SHRINK_STEPS = [0.85, 0.7, 0.5, 0.35]`.
 - **Deep Agents:** Two-stage context defense — `FilesystemMiddleware` offloads oversized tool outputs to files while `TruncateArgsSettings` trims old tool-call arguments before full `SummarizationMiddleware` runs. Forked subagents keep the system prompt untouched so **prompt cache prefixes stay hot**.
 - **CrewAI ([`PR #4420`](https://github.com/crewAIInc/crewAI/pull/4420), [`PR #8142`](https://github.com/crewAIInc/crewAI/pull/8142)):** Replaced 4 separate memory classes with unified `Memory` + `ConsolidationFlow` (`threshold = 0.85`, `limit = 5`) and deliberately chose **at-least-once writes**, delegating deduplication to consolidation.
 - **Zep Graphiti vs. Letta vs. Mem0:** Bi-temporal fact invalidation (`valid_at` / `invalid_at`) vs. OS-style self-editing memory blocks vs. external fact extraction.
@@ -171,20 +171,20 @@ We ran transparent evaluations with limitations documented upfront ([full report
 
 ---
 
-## How It Was Built (Zero-Hallucination Pipeline)
+## How It Was Built (Verified-Citation Pipeline)
 
 ```mermaid
 flowchart LR
   A["01_collect.mjs (Free)<br/>Shallow Clone + Pin SHA<br/>Line-Numbered Slicing + PR Dump"] --> B["02_pass1.mjs<br/>34 Repo Extractions<br/>170 Mechanisms"]
   B --> C["03_pass2.mjs<br/>19 Chapters · 41 Problems<br/>4-Repo Cross Comparison"]
-  C --> D["04_verify.mjs (Free)<br/>2,621 / 2,621 Permalinks<br/>100% Verified vs Local Git"]
-  D --> E["Playbooks + EN Edition<br/>100 Interview Q&As<br/>Skill A/B Eval (91.7%)"]
+  C --> D["04_verify.mjs (Free)<br/>2,629 / 2,629 Permalinks<br/>Path, Line & Fence Checked"]
+  D --> E["19 Playbooks + EN/KO Docs<br/>100 Interview Q&As<br/>v4 3-Arm Ablation (6/6, N=6)"]
 ```
 
 All pipeline scripts live in [`harness/`](./harness/) (zero-dependency Node.js ESM) so anyone can extend this textbook to new open-source repositories or re-verify every citation:
 
 ```bash
-npm run verify       # Verify all 2,621 permalinks against local clones
+npm run verify       # Check all 2,629 permalinks & code fences against local clones
 npm run eval:skill   # Re-run the Blind A/B Skill benchmark
 npm run docs:build   # Build static VitePress site
 ```

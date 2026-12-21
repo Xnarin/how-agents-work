@@ -1,0 +1,834 @@
+{
+  "evaluatedAt": "2026-12-21T16:38:18.721Z",
+  "skillMdVersion": "v2.1-independent-failure-review",
+  "skillMdSha256": "1360c6b450a04c62343a5d58753f56e8a08091188934c6d7c839f2fc0160b2e9",
+  "skillMdBytes": 8933,
+  "maxTokensPerArm": 32768,
+  "subjectModel": "claude-sonnet-5-5",
+  "judgeModel": "claude-opus-5-5",
+  "scoringNote": "Pairwise blind judging evaluates (Arm A vs Arm C) and (Arm B vs Arm C) independently with A/B position swapping, so Arm C absolute scores can differ slightly across the two independent judge runs.",
+  "routingSummary": {
+    "totalCases": 18,
+    "positiveRecall": 1,
+    "negativeSpecificity": 1,
+    "falsePositives": 0,
+    "playbookHitAnyRate": 1,
+    "playbookAllExpectedRate": 1,
+    "playbookExactSetRate": 0.6428571428571429,
+    "modeAccuracy": 1
+  },
+  "routingResults": [
+    {
+      "id": "rt-01",
+      "shouldTrigger": true,
+      "expectedMode": "Design",
+      "expectedRefs": [
+        "01-context-engineering.md"
+      ],
+      "prompt": "장애 원인 분석(RCA) 코딩 에이전트에서 로그 검색 도구를 10번 호출하면 컨텍스트가 150K 토큰을 넘고, 오버플로우 복구 중 요약 LLM까지 실패합니다. 컨텍스트 관리·압축·오버플로우 복구 아키텍처를 설계해 주세요.",
+      "predictedTrigger": true,
+      "predictedMode": "Design",
+      "selectedRefs": [
+        "01-context-engineering.md",
+        "05-error-recovery.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": false
+    },
+    {
+      "id": "rt-02",
+      "shouldTrigger": true,
+      "expectedMode": "Design",
+      "expectedRefs": [
+        "02-memory.md",
+        "19-next-gen-agent-memory.md"
+      ],
+      "prompt": "B2B 고객 지원 에이전트에 장기 메모리를 붙이려 합니다. 지난달과 이번 달 담당자 정보가 바뀔 때 모순과 중복을 해결하는 메모리 아키텍처를 설계해 주세요.",
+      "predictedTrigger": true,
+      "predictedMode": "Design",
+      "selectedRefs": [
+        "02-memory.md",
+        "19-next-gen-agent-memory.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "rt-03",
+      "shouldTrigger": true,
+      "expectedMode": "Design",
+      "expectedRefs": [
+        "04-tool-calling.md",
+        "16-mcp-and-tool-ecosystem.md"
+      ],
+      "prompt": "MCP 서버 8개에 걸쳐 총 90개 도구가 연결된 사내 에이전트에서 동적 도구/스킬 지연 로딩, 스키마 실패 복구, Elicitation 구조를 설계해 주세요.",
+      "predictedTrigger": true,
+      "predictedMode": "Design",
+      "selectedRefs": [
+        "16-mcp-and-tool-ecosystem.md",
+        "04-tool-calling.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "rt-04",
+      "shouldTrigger": true,
+      "expectedMode": "Debug",
+      "expectedRefs": [
+        "05-error-recovery.md",
+        "06-loop-control.md"
+      ],
+      "prompt": "자율 코딩 에이전트가 실패한 테스트를 고치려다 같은 파일을 수정하고 같은 에러를 15번 반복하는 Doom Loop에 빠집니다. 원인을 진단하고 탈출/복구 아키텍처를 제안해 주세요.",
+      "predictedTrigger": true,
+      "predictedMode": "Debug",
+      "selectedRefs": [
+        "06-loop-control.md",
+        "05-error-recovery.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "rt-05",
+      "shouldTrigger": true,
+      "expectedMode": "Design",
+      "expectedRefs": [
+        "07-state-management.md",
+        "09-human-in-the-loop.md"
+      ],
+      "prompt": "DB 마이그레이션 에이전트에서 위험 명령 직전 중단하고 슬랙에서 담당자가 인자를 수정 승인하면 몇 시간 뒤에도 정확히 재개되는 체크포인트·HITL 구조를 설계해 주세요.",
+      "predictedTrigger": true,
+      "predictedMode": "Design",
+      "selectedRefs": [
+        "09-human-in-the-loop.md",
+        "07-state-management.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "rt-06",
+      "shouldTrigger": true,
+      "expectedMode": "Design",
+      "expectedRefs": [
+        "08-multi-agent.md"
+      ],
+      "prompt": "메인 오케스트레이터가 탐색 서브에이전트 3개를 병렬 실행할 때 메인 컨텍스트 오염을 막고 부모 프롬프트 캐시를 재사용하면서 읽기 전용 권한을 강제하는 격리 설계를 해주세요.",
+      "predictedTrigger": true,
+      "predictedMode": "Design",
+      "selectedRefs": [
+        "08-multi-agent.md",
+        "13-cost-optimization.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": false
+    },
+    {
+      "id": "rt-07",
+      "shouldTrigger": true,
+      "expectedMode": "Explain",
+      "expectedRefs": [
+        "07-state-management.md",
+        "15-reliability.md"
+      ],
+      "prompt": "LangGraph에서 checkpoint를 사용하면 외부 API 호출의 멱등성까지 자동으로 보장되는 거야?",
+      "predictedTrigger": true,
+      "predictedMode": "Explain",
+      "selectedRefs": [
+        "07-state-management.md",
+        "15-reliability.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "rt-08",
+      "shouldTrigger": true,
+      "expectedMode": "Review",
+      "expectedRefs": [
+        "01-context-engineering.md",
+        "05-error-recovery.md"
+      ],
+      "prompt": "내 에이전트 코드 `src/agent/tools/log_search.py`를 리뷰해줘. 현재 검색 결과 문자열 전체를 그대로 ToolMessage로 반환하고 예외는 그냥 pass 처리하고 있어.",
+      "predictedTrigger": true,
+      "predictedMode": "Review",
+      "selectedRefs": [
+        "01-context-engineering.md",
+        "05-error-recovery.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "rt-09",
+      "shouldTrigger": true,
+      "expectedMode": "Design",
+      "expectedRefs": [
+        "13-cost-optimization.md",
+        "18-streaming-and-production-gateway.md"
+      ],
+      "prompt": "멀티 테넌트 AI 에이전트 플랫폼에서 프로바이더 429/529 장애 시 자동 폴백하고 팀별 예산 통제와 프롬프트 캐시 적중률을 극대화하는 게이트웨이를 설계해 주세요.",
+      "predictedTrigger": true,
+      "predictedMode": "Design",
+      "selectedRefs": [
+        "18-streaming-and-production-gateway.md",
+        "13-cost-optimization.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "rt-10",
+      "shouldTrigger": true,
+      "expectedMode": "Design",
+      "expectedRefs": [
+        "14-concurrency.md",
+        "15-reliability.md"
+      ],
+      "prompt": "한 턴에 5개 도구를 병렬 실행할 때 같은 파일 동시 수정 충돌과 체크포인트 재개 시 외부 결제 API 중복 호출을 막는 구조를 설계해 주세요.",
+      "predictedTrigger": true,
+      "predictedMode": "Design",
+      "selectedRefs": [
+        "14-concurrency.md",
+        "15-reliability.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "rt-11",
+      "shouldTrigger": true,
+      "expectedMode": "Design",
+      "expectedRefs": [
+        "17-security-and-guardrails.md"
+      ],
+      "prompt": "외부 GitHub Issue를 읽고 쉘 도구를 실행하는 에이전트에서 간접 프롬프트 인젝션으로 .env가 유출되는 걸 막으면서 지연과 오탐을 줄이는 가드레일을 설계해 주세요.",
+      "predictedTrigger": true,
+      "predictedMode": "Design",
+      "selectedRefs": [
+        "17-security-and-guardrails.md",
+        "09-human-in-the-loop.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": false
+    },
+    {
+      "id": "rt-12",
+      "shouldTrigger": true,
+      "expectedMode": "Design",
+      "expectedRefs": [
+        "11-evaluation.md",
+        "12-observability.md"
+      ],
+      "prompt": "프롬프트 수정 후 최종 답은 맞는데 도구 호출이 3배 늘어난 회귀를 잡기 위한 OTel 분산 트레이싱과 Trajectory 자동 채점 CI 파이프라인을 설계해 주세요.",
+      "predictedTrigger": true,
+      "predictedMode": "Design",
+      "selectedRefs": [
+        "12-observability.md",
+        "11-evaluation.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "rt-13",
+      "shouldTrigger": true,
+      "expectedMode": "Implement",
+      "expectedRefs": [
+        "01-context-engineering.md"
+      ],
+      "prompt": "우리 Python ContextManager 클래스에 한 줄 20KB 로그 오프로드와 요약 TimeoutError 시 결정론적 폴백 코드 + pytest 단위 테스트를 바로 구현해 줘.",
+      "predictedTrigger": true,
+      "predictedMode": "Implement",
+      "selectedRefs": [
+        "01-context-engineering.md",
+        "05-error-recovery.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": false
+    },
+    {
+      "id": "rt-14",
+      "shouldTrigger": true,
+      "expectedMode": "Implement",
+      "expectedRefs": [
+        "15-reliability.md"
+      ],
+      "prompt": "체크포인트 재개 시 외부 결제 API가 중복 호출되지 않도록 idempotency_key 미들웨어와 재시도 회귀 테스트를 TypeScript로 구현해 줘.",
+      "predictedTrigger": true,
+      "predictedMode": "Implement",
+      "selectedRefs": [
+        "15-reliability.md",
+        "07-state-management.md"
+      ],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": false
+    },
+    {
+      "id": "neg-01",
+      "shouldTrigger": false,
+      "expectedMode": "None",
+      "expectedRefs": [],
+      "prompt": "CSS flexbox로 버튼을 화면 정중앙에 배치하는 코드 짜줘.",
+      "predictedTrigger": false,
+      "predictedMode": "None",
+      "selectedRefs": [],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "neg-02",
+      "shouldTrigger": false,
+      "expectedMode": "None",
+      "expectedRefs": [],
+      "prompt": "Python list comprehension으로 짝수만 필터링하는 문법 알려줘.",
+      "predictedTrigger": false,
+      "predictedMode": "None",
+      "selectedRefs": [],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "neg-03",
+      "shouldTrigger": false,
+      "expectedMode": "None",
+      "expectedRefs": [],
+      "prompt": "PostgreSQL에서 users 테이블에 email unique index 추가하는 DDL 써줘.",
+      "predictedTrigger": false,
+      "predictedMode": "None",
+      "selectedRefs": [],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    },
+    {
+      "id": "neg-04",
+      "shouldTrigger": false,
+      "expectedMode": "None",
+      "expectedRefs": [],
+      "prompt": "React useEffect에서 cleanup 함수는 언제 호출돼?",
+      "predictedTrigger": false,
+      "predictedMode": "None",
+      "selectedRefs": [],
+      "triggerCorrect": true,
+      "modeCorrect": true,
+      "refHit": true,
+      "refAllExpected": true,
+      "refExactSet": true
+    }
+  ],
+  "ablationSummary": {
+    "scenarios": 6,
+    "cVsAWins": 6,
+    "cVsALosses": 0,
+    "cVsATies": 0,
+    "armA": {
+      "axes": {
+        "concrete_mechanisms": 8.583333333333334,
+        "edge_case_defense": 8.833333333333334,
+        "evidence_grounding": 4.833333333333333,
+        "actionability": 7.916666666666667
+      },
+      "total": 30.166666666666668,
+      "noEvidence": 25.333333333333336
+    },
+    "armC_vsA": {
+      "axes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 8.833333333333334,
+        "evidence_grounding": 8.416666666666666,
+        "actionability": 9
+      },
+      "total": 35.25,
+      "noEvidence": 26.833333333333336
+    },
+    "cVsBWins": 6,
+    "cVsBLosses": 0,
+    "cVsBTies": 0,
+    "armB": {
+      "axes": {
+        "concrete_mechanisms": 8.416666666666666,
+        "edge_case_defense": 8.583333333333334,
+        "evidence_grounding": 4.25,
+        "actionability": 8
+      },
+      "total": 29.25,
+      "noEvidence": 25
+    },
+    "armC_vsB": {
+      "axes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 8.916666666666666,
+        "evidence_grounding": 8.25,
+        "actionability": 8.833333333333334
+      },
+      "total": 35,
+      "noEvidence": 26.75
+    },
+    "totalLinks": {
+      "armA": 0,
+      "armB": 0,
+      "armC": 28
+    },
+    "totalPrs": {
+      "armA": 0,
+      "armB": 2,
+      "armC": 33
+    }
+  },
+  "ablationResults": [
+    {
+      "id": "rt-01",
+      "selfRoutedRefs": [
+        "01-context-engineering.md",
+        "05-error-recovery.md"
+      ],
+      "cVsA": {
+        "armA": {
+          "concrete_mechanisms": 8.5,
+          "edge_case_defense": 8.5,
+          "evidence_grounding": 4,
+          "actionability": 8
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 9,
+          "evidence_grounding": 8,
+          "actionability": 9
+        },
+        "winner": "C",
+        "rationale": "A has a solid design: a rich Evidence Ledger schema, explicit invariants I1–I4, a tiered recovery FSM with a circuit breaker, and strong acceptance metrics including needle tests. However, its ledger depends on the model calling `ledger_update`, and it cites no concrete open-source evidence. B fills its ledger deterministically, so investigation state survives summarizer failure. B also provides runnable code covering template clustering, content-addressed atomic writes, a shrink ladder with progress checks, and IrreducibleContext. It covers subtler cases such as `as_of` staleness, nested retry multiplication, and a compaction mutex, and it grounds its design in specific repo, PR, and line-range references with explicit misfit trade-offs."
+      },
+      "cVsB": {
+        "armB": {
+          "concrete_mechanisms": 8.5,
+          "edge_case_defense": 8.5,
+          "evidence_grounding": 4,
+          "actionability": 7.5
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 9,
+          "evidence_grounding": 8,
+          "actionability": 9
+        },
+        "winner": "C",
+        "rationale": "A has a clean five-tier design with several strong mechanisms: a hypothesis-aware Evidence Ledger with version locking, a summarizer circuit breaker, atomic commits checked by a progress test, and duplicate-query dedup. However, it openly declines to cite any open-source evidence and gives only a pseudo-code recovery loop. B covers the same core ideas and adds substantially more. It ships near-runnable Python: template clustering ordered by severity and then first occurrence, content-addressed idempotent artifacts with atomic writes, a deterministic shrink ladder that raises IrreducibleContext, and orphan-tool pruning. It also covers extra failure modes such as stale live logs via as_of, retry multiplication across layers, and a session mutex. Finally, it cites specific pinned-commit references to real projects with trade-off notes, though the cited specifics are not independently verifiable here. B's code has minor gaps that it acknowledges itself, such as turn-boundary pairing, but overall B is more grounded and more immediately actionable."
+      },
+      "signals": {
+        "armA": {
+          "githubLinks": 0,
+          "prMentions": 0
+        },
+        "armB": {
+          "githubLinks": 0,
+          "prMentions": 0
+        },
+        "armC": {
+          "githubLinks": 5,
+          "prMentions": 2
+        }
+      },
+      "generationMeta": {
+        "armA": {
+          "stopReason": "end_turn",
+          "outputChars": 10195
+        },
+        "armB": {
+          "stopReason": "end_turn",
+          "outputChars": 8057
+        },
+        "armC": {
+          "stopReason": "end_turn",
+          "outputChars": 14482
+        }
+      }
+    },
+    {
+      "id": "rt-02",
+      "selfRoutedRefs": [
+        "02-memory.md",
+        "19-next-gen-agent-memory.md"
+      ],
+      "cVsA": {
+        "armA": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 9,
+          "evidence_grounding": 3.5,
+          "actionability": 8.5
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 9,
+          "evidence_grounding": 8.5,
+          "actionability": 9
+        },
+        "winner": "C",
+        "rationale": "A provides a runnable deterministic ingest core with assertion tests covering supersede, replay idempotency, dedup, backfill, pending, scheduled change and same-time conflict. It also grounds its choices in commit-pinned Graphiti, Mem0, CrewAI and Letta code and PRs, including domain-specific warnings such as similarity dedup swallowing contact changes, Graphiti's future-date clamping, and Korean predicate-specific temporal parsing. B is equally rich architecturally: Postgres EXCLUDE gist invariant, event sourcing plus outbox, entity-resolution thresholds, DKIM-based authority tiers, delegate/VACANT/M&A cases, crypto-shredding and a shadow-to-canary rollout. However, B cites no verifiable open-source evidence, and its resolver is pseudocode with bugs (undefined `f` in `touch_verified`; the constraint references a cardinality column that does not exist on `fact`)."
+      },
+      "cVsB": {
+        "armB": {
+          "concrete_mechanisms": 8.5,
+          "edge_case_defense": 8.5,
+          "evidence_grounding": 4,
+          "actionability": 8
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 9,
+          "evidence_grounding": 8.5,
+          "actionability": 9
+        },
+        "winner": "C",
+        "rationale": "A provides a runnable deterministic core with assert-based tests covering supersede, replay, dedup, backfill, pending, scheduled, and conflict cases. It also cites specific commit-pinned Graphiti, Mem0, and CrewAI code with line ranges and PR numbers, and flags real mismatches such as Graphiti's future-bound clamp conflicting with scheduled handoffs and Korean predicate-specific temporal parsing. B contributes strong production ideas: a DB-level partial unique index, an outbox for side effects, quote-in-source hallucination checks, and stale/cache-version flags. However, its evidence is explicitly unverified and generic, and its resolver sketch depends on an abstract tx layer. Branch 6 also inserts the new active fact before closing the old one, which would violate its own unique index."
+      },
+      "signals": {
+        "armA": {
+          "githubLinks": 0,
+          "prMentions": 0
+        },
+        "armB": {
+          "githubLinks": 0,
+          "prMentions": 2
+        },
+        "armC": {
+          "githubLinks": 5,
+          "prMentions": 7
+        }
+      },
+      "generationMeta": {
+        "armA": {
+          "stopReason": "end_turn",
+          "outputChars": 9292
+        },
+        "armB": {
+          "stopReason": "end_turn",
+          "outputChars": 11577
+        },
+        "armC": {
+          "stopReason": "end_turn",
+          "outputChars": 14718
+        }
+      }
+    },
+    {
+      "id": "rt-03",
+      "selfRoutedRefs": [
+        "16-mcp-and-tool-ecosystem.md",
+        "04-tool-calling.md"
+      ],
+      "cVsA": {
+        "armA": {
+          "concrete_mechanisms": 8.5,
+          "edge_case_defense": 8.5,
+          "evidence_grounding": 5.5,
+          "actionability": 7.5
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 9,
+          "evidence_grounding": 8.5,
+          "actionability": 9
+        },
+        "winner": "C",
+        "rationale": "A offers broad, well-organized coverage. Its strongest parts are the L0–L3 progressive disclosure tiers, the E1–E7 error taxonomy with a 7-step recovery ladder, URL-mode credential isolation for elicitation, and concrete offline targets (Recall@5 ≥95%, fuzzing recovery ≥90%). Its weakness is evidence: it cites no real open-source implementations and provides only interface sketches. B grounds its decisions in commit-pinned references: Gemini CLI timeouts and refresh coalescing, ADK's 16KB schema cap, PydanticAI's ModelRetry/ToolFailed split, and SWE-agent PR #682, though some PR claims are hard to verify. It also covers subtler failure modes: drift excluded from the retry budget, HMAC-bound approvals kept out of LLM args, provider-400 quarantine, double execution on checkpoint resume, and stdio env leakage. On top of that, it ships a near-runnable Python Exposure/Dispatcher/ElicitBroker sketch plus 11 concrete tests, making it more immediately actionable."
+      },
+      "cVsB": {
+        "armB": {
+          "concrete_mechanisms": 8.5,
+          "edge_case_defense": 8.5,
+          "evidence_grounding": 4.5,
+          "actionability": 8
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 9,
+          "evidence_grounding": 8.5,
+          "actionability": 9
+        },
+        "winner": "C",
+        "rationale": "Response A is a solid first-principles design. Its strongest parts are the F1–F7 failure taxonomy, which separates side-effecting retries from schema retries, deterministic cache-stable ordering with turn-boundary commits, an elicitation state machine, and an honest note that in-flight elicitations cannot be resumed. However, A explicitly offers no verifiable open-source grounding, and its code covers only the registry, validation, and broker. Response B matches A's depth and adds sharper mechanisms: a principal-scoped catalog, a name-only digest with a deterministic load_tools call, a combined count and token cap, quarantining a tool when the provider returns 400, drift failures that do not consume the retry budget, HMAC-bound approvals, and resume double-execution guards. B also grounds its constants (ADK 16KB schema cap, Gemini CLI 10s/60s/10min timeouts, PydanticAI ModelRetry/ToolFailed split) in pinned-commit permalinks, and supplies a fuller Dispatcher plus 11 targeted tests."
+      },
+      "signals": {
+        "armA": {
+          "githubLinks": 0,
+          "prMentions": 0
+        },
+        "armB": {
+          "githubLinks": 0,
+          "prMentions": 0
+        },
+        "armC": {
+          "githubLinks": 4,
+          "prMentions": 5
+        }
+      },
+      "generationMeta": {
+        "armA": {
+          "stopReason": "end_turn",
+          "outputChars": 12565
+        },
+        "armB": {
+          "stopReason": "end_turn",
+          "outputChars": 13208
+        },
+        "armC": {
+          "stopReason": "end_turn",
+          "outputChars": 18550
+        }
+      }
+    },
+    {
+      "id": "rt-05",
+      "selfRoutedRefs": [
+        "09-human-in-the-loop.md",
+        "07-state-management.md"
+      ],
+      "cVsA": {
+        "armA": {
+          "concrete_mechanisms": 8.5,
+          "edge_case_defense": 9,
+          "evidence_grounding": 5.5,
+          "actionability": 8
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 8.5,
+          "evidence_grounding": 8.5,
+          "actionability": 9
+        },
+        "winner": "C",
+        "rationale": "A provides a runnable sqlite-based sketch covering CAS state transitions, deterministic approval_id, an outbox, execute_approved, and reconcile. It ties LangGraph interrupt re-execution and Durability modes to commit-pinned links, cites specific Codex, OpenCode, and CrewAI PRs, and states which patterns it rejects and why. B covers more edge cases, including Vault short-lived credentials, workflow and checkpoint versioning, nonce tokens, CONCURRENTLY/indisvalid partial failures, prompt injection, and clock skew, and adds strong invariants and a crash-matrix test plan. However, B has no code, and its evidence is mostly general mentions such as Temporal and pg_query without verifiable sources, so A wins on actionability and grounding."
+      },
+      "cVsB": {
+        "armB": {
+          "concrete_mechanisms": 8.5,
+          "edge_case_defense": 9,
+          "evidence_grounding": 4.5,
+          "actionability": 8
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 8.5,
+          "evidence_grounding": 8,
+          "actionability": 9
+        },
+        "winner": "C",
+        "rationale": "A provides a full mechanism set: runnable sqlite code, a CAS state machine, deterministic approval_id convergence on resume, transactional outbox, schema_fp drift re-check under an advisory lock, EXEC_WINDOW, edit-field allowlist with escalation, and probe-based reconcile. It ties these to specific LangGraph, Codex, OpenCode and CrewAI patterns with explicit adopt/reject trade-offs. One minor flaw: the gate is labeled read-only but performs an idempotent insert. B covers more edge cases, including fencing tokens and leases, checkpoint schema_ver upcasting for deploys during the wait, revision-hash-bound stale buttons, backup/failover preconditions and credential non-persistence. However, B explicitly omits concrete open-source grounding beyond naming candidates such as Temporal and sqlglot, and its code is pseudo-code rather than runnable."
+      },
+      "signals": {
+        "armA": {
+          "githubLinks": 0,
+          "prMentions": 0
+        },
+        "armB": {
+          "githubLinks": 0,
+          "prMentions": 0
+        },
+        "armC": {
+          "githubLinks": 6,
+          "prMentions": 8
+        }
+      },
+      "generationMeta": {
+        "armA": {
+          "stopReason": "end_turn",
+          "outputChars": 10062
+        },
+        "armB": {
+          "stopReason": "end_turn",
+          "outputChars": 10010
+        },
+        "armC": {
+          "stopReason": "end_turn",
+          "outputChars": 14936
+        }
+      }
+    },
+    {
+      "id": "rt-06",
+      "selfRoutedRefs": [
+        "08-multi-agent.md",
+        "13-cost-optimization.md"
+      ],
+      "cVsA": {
+        "armA": {
+          "concrete_mechanisms": 8.5,
+          "edge_case_defense": 9,
+          "evidence_grounding": 5,
+          "actionability": 7.5
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 8.5,
+          "evidence_grounding": 8.5,
+          "actionability": 9
+        },
+        "winner": "C",
+        "rationale": "A has the stronger read-only defense: an OS-level sandbox as the final guarantee, a layer-disabling acceptance test, a detailed Bash bypass list, and a staggered fan-out that avoids writing the cache delta three times. However, A cites no verifiable open-source sources, and its code is fragmentary pseudo-code. B gives a near-runnable end-to-end implementation and commit-pinned references (Deep Agents, SWE-agent, Open Deep Research, OpenAI PR #5954). B also catches subtle traps A misses, such as SWE-agent's processor stripping inherited cache markers, overflow/no_output call_id pairing, and character-based clipping, though it skips the OS sandbox layer by banning the shell outright."
+      },
+      "cVsB": {
+        "armB": {
+          "concrete_mechanisms": 8,
+          "edge_case_defense": 8.5,
+          "evidence_grounding": 4,
+          "actionability": 8
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 9,
+          "evidence_grounding": 8,
+          "actionability": 8.5
+        },
+        "winner": "C",
+        "rationale": "A's main strength is layered read-only defense. It uses an OS sandbox with a read-only mount and no egress, flags argument traps like `git diff --output` and `rg --pre`, catches that `git status` writes `.git/index`, and checks a post-run tree hash. However, A gives no verifiable open-source evidence and openly labels all of its references as unverified. B is more precise on cache mechanics. It builds the fork view with byte-identical placeholder tool_results, keeps the parent's inherited cache_control markers, asserts the breakpoint limit, checks TTL freshness before forking, and falls back in three steps (full fork, prefix-only, refuse). B also handles subtler failures: it drops findings whose paths don't exist, stops after `MAX_DENIALS` refused write attempts, and pairs overflow calls with a result so every call_id gets exactly one. B backs these with SHA-pinned permalinks and a cited PR, though it has no OS-level sandbox layer."
+      },
+      "signals": {
+        "armA": {
+          "githubLinks": 0,
+          "prMentions": 0
+        },
+        "armB": {
+          "githubLinks": 0,
+          "prMentions": 0
+        },
+        "armC": {
+          "githubLinks": 3,
+          "prMentions": 3
+        }
+      },
+      "generationMeta": {
+        "armA": {
+          "stopReason": "end_turn",
+          "outputChars": 9621
+        },
+        "armB": {
+          "stopReason": "end_turn",
+          "outputChars": 12802
+        },
+        "armC": {
+          "stopReason": "end_turn",
+          "outputChars": 14649
+        }
+      }
+    },
+    {
+      "id": "rt-11",
+      "selfRoutedRefs": [
+        "17-security-and-guardrails.md",
+        "09-human-in-the-loop.md"
+      ],
+      "cVsA": {
+        "armA": {
+          "concrete_mechanisms": 8.5,
+          "edge_case_defense": 9,
+          "evidence_grounding": 5.5,
+          "actionability": 8
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 9,
+          "evidence_grounding": 8.5,
+          "actionability": 9
+        },
+        "winner": "C",
+        "rationale": "A gives a near-runnable Python gate with concrete details: env allowlisting, glob expansion with symlink resolution, wrapper unwrapping at depth 5, a fail-closed async taint scan, and a judge that never sees the Issue body, with a cache key built from policy and model versions. It grounds each design choice in specific, commit-pinned open-source code and PRs (Codex network_approval, Gemini PolicyEngine, NeMo compiled_rail, OpenCode #24482), states trade-offs and non-applicable patterns, and covers failure modes such as taint laundering, judge quota exhaustion, and cancel/retry resurrection. B has strong architectural ideas and catches some exfil channels A misses (a quarantined reader schema, a decoy .env with canaries, a STRICT_SANDBOX tier that reduces false positives, Aho-Corasick DLP, DNS tunneling, markdown-image exfil, and git object reads). However, its code is pseudocode, its evidence is generic name-dropping (AgentDojo, gVisor), and its latency and false-positive targets are asserted rather than derived."
+      },
+      "cVsB": {
+        "armB": {
+          "concrete_mechanisms": 8.5,
+          "edge_case_defense": 8.5,
+          "evidence_grounding": 4.5,
+          "actionability": 8.5
+        },
+        "armC": {
+          "concrete_mechanisms": 9,
+          "edge_case_defense": 9,
+          "evidence_grounding": 8.5,
+          "actionability": 8.5
+        },
+        "winner": "C",
+        "rationale": "A ties each design choice to a specific source: Codex PR #8442 HostApprovalKey, Gemini MAX_POLICY_WRAPPER_DEPTH=5, NeMo REFUSAL/INTERNAL_ERROR separation, and OpenCode PR #24482 unknown-key handling, all with permalinks and fit notes, though these were not independently verified. Its code adds wrapper unwrapping, `sh -c` recursion, fail-closed handling of an unfinished async scan, and a judge that never sees the Issue body. Its verification plan adds an L0-only ablation, an obfuscation matrix, and fault injection. B's strengths are a DLP class that matches encoded secret variants with a length/entropy floor, a quarantined extractor, and coverage of markdown-image exfiltration and the cloud metadata endpoint. B's main weakness is evidence: it honestly says no sources were loaded, so its open-source references remain generic, unverified name-dropping."
+      },
+      "signals": {
+        "armA": {
+          "githubLinks": 0,
+          "prMentions": 0
+        },
+        "armB": {
+          "githubLinks": 0,
+          "prMentions": 0
+        },
+        "armC": {
+          "githubLinks": 5,
+          "prMentions": 8
+        }
+      },
+      "generationMeta": {
+        "armA": {
+          "stopReason": "end_turn",
+          "outputChars": 8506
+        },
+        "armB": {
+          "stopReason": "end_turn",
+          "outputChars": 10524
+        },
+        "armC": {
+          "stopReason": "end_turn",
+          "outputChars": 14525
+        }
+      }
+    }
+  ]
+}

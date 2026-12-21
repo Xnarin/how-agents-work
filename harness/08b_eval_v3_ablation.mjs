@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -233,12 +234,17 @@ async function main() {
   const budget = Number(args.budget || process.env.BUDGET_LIMIT_USD || 88);
 
   const skillMd = fs.readFileSync(path.join(SKILL_DIR, 'SKILL.md'), 'utf8');
+  const skillMdSha256 = crypto.createHash('sha256').update(skillMd, 'utf8').digest('hex');
+  const skillMdBytes = Buffer.byteLength(skillMd, 'utf8');
+  const outName = args.out || 'results_v4_ablation.json';
   ensureDir(EVALS_DIR);
 
   // =========================================================================
-  // Part A: End-to-End Trigger, Mode & Playbook Routing Accuracy (16 cases)
+  // Part A: End-to-End Trigger, Mode & Playbook Routing Accuracy (18 cases)
   // =========================================================================
-  console.log(`\n=== [Part A] 실제 스킬 발동 & 플레이북 자동 라우팅 평가 (16케이스, ${subjectModel}) ===`);
+  console.log(
+    `\n=== [Part A] 실제 스킬 발동 & 플레이북 자동 라우팅 평가 (${ROUTING_CASES.length}케이스, ${subjectModel}, SKILL sha256=${skillMdSha256.slice(0, 12)}) ===`
+  );
   const routingResults = await runWithConcurrency(ROUTING_CASES, 4, async (tc) => {
     const res = await callClaude({
       systemPrompt: `${ROUTER_SYSTEM}\n\n---\n${skillMd}`,
@@ -327,40 +333,38 @@ async function main() {
     const fullSkillSystem = `${skillMd}\n\n---\n# Progressive Disclosure — Self-Routed Playbooks\n${loadedRefs}`;
 
     console.log(`[Ablation 시작] ${rc.id} (self-routed: [${rc.selectedRefs.join(', ')}])`);
+    const callArmWithGuard = async (systemPrompt, label) => {
+      for (let tryNum = 1; tryNum <= 2; tryNum++) {
+        const res = await callClaude({
+          systemPrompt,
+          userPrompt: rc.prompt,
+          model: subjectModel,
+          maxTokens: 32768,
+          taskLabel: label,
+          backend: 'api',
+          budgetLimitUsd: budget,
+        });
+        const trimmed = (res.text || '').trim();
+        if (trimmed.length >= 200 && res.stopReason === 'end_turn') {
+          return res;
+        }
+        console.warn(
+          `  [guard] ${label} attempt ${tryNum}: stopReason=${res.stopReason}, chars=${trimmed.length} — retrying`
+        );
+        if (tryNum === 2) return res;
+      }
+    };
+
     const [armA, armB, armC] = await Promise.all([
-      callClaude({
-        systemPrompt: BASELINE_SYSTEM,
-        userPrompt: rc.prompt,
-        model: subjectModel,
-        maxTokens: 16384,
-        taskLabel: `eval-v3-armA:${rc.id}`,
-        backend: 'api',
-        budgetLimitUsd: budget,
-      }),
-      callClaude({
-        systemPrompt: promptOnlySystem,
-        userPrompt: rc.prompt,
-        model: subjectModel,
-        maxTokens: 16384,
-        taskLabel: `eval-v3-armB:${rc.id}`,
-        backend: 'api',
-        budgetLimitUsd: budget,
-      }),
-      callClaude({
-        systemPrompt: fullSkillSystem,
-        userPrompt: rc.prompt,
-        model: subjectModel,
-        maxTokens: 16384,
-        taskLabel: `eval-v3-armC:${rc.id}`,
-        backend: 'api',
-        budgetLimitUsd: budget,
-      }),
+      callArmWithGuard(BASELINE_SYSTEM, `eval-v4-armA:${rc.id}`),
+      callArmWithGuard(promptOnlySystem, `eval-v4-armB:${rc.id}`),
+      callArmWithGuard(fullSkillSystem, `eval-v4-armC:${rc.id}`),
     ]);
 
     const swap = idx % 2 === 1;
     const [cVsA, cVsB] = await Promise.all([
-      runPairwiseJudge(rc.prompt, armA.text, armC.text, swap, judgeModel, `eval-v3-judge-CA:${rc.id}`, budget),
-      runPairwiseJudge(rc.prompt, armB.text, armC.text, swap, judgeModel, `eval-v3-judge-CB:${rc.id}`, budget),
+      runPairwiseJudge(rc.prompt, armA.text, armC.text, swap, judgeModel, `eval-v4-judge-CA:${rc.id}`, budget),
+      runPairwiseJudge(rc.prompt, armB.text, armC.text, swap, judgeModel, `eval-v4-judge-CB:${rc.id}`, budget),
     ]);
 
     const sigA = countSignals(armA.text);
@@ -387,6 +391,11 @@ async function main() {
         rationale: cVsB.rationale,
       },
       signals: { armA: sigA, armB: sigB, armC: sigC },
+      generationMeta: {
+        armA: { stopReason: armA.stopReason, outputChars: (armA.text || '').length },
+        armB: { stopReason: armB.stopReason, outputChars: (armB.text || '').length },
+        armC: { stopReason: armC.stopReason, outputChars: (armC.text || '').length },
+      },
     };
   });
 
@@ -402,8 +411,14 @@ async function main() {
 
   const v3Report = {
     evaluatedAt: new Date().toISOString(),
+    skillMdVersion: 'v2.1-independent-failure-review',
+    skillMdSha256,
+    skillMdBytes,
+    maxTokensPerArm: 32768,
     subjectModel,
     judgeModel,
+    scoringNote:
+      'Pairwise blind judging evaluates (Arm A vs Arm C) and (Arm B vs Arm C) independently with A/B position swapping, so Arm C absolute scores can differ slightly across the two independent judge runs.',
     routingSummary,
     routingResults,
     ablationSummary: {
@@ -432,8 +447,8 @@ async function main() {
     ablationResults,
   };
 
-  writeJson(path.join(EVALS_DIR, 'results_v3_ablation.json'), v3Report);
-  console.log('\n=== v3 Ablation & Routing Eval 완료 ===');
+  writeJson(path.join(EVALS_DIR, outName), v3Report);
+  console.log(`\n=== Ablation & Routing Eval 완료 (${outName}) ===`);
   console.log(JSON.stringify(v3Report.ablationSummary, null, 2));
 }
 

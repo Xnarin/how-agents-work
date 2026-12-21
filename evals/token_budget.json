@@ -1,0 +1,152 @@
+{
+  "measuredAt": "2026-12-21T16:33:35.356Z",
+  "tokenizerModel": "claude-sonnet-4-6",
+  "endpoint": "/v1/messages/count_tokens",
+  "wrapperOverheadSubtracted": 7,
+  "skillMd": {
+    "sha256": "1360c6b450a04c62343a5d58753f56e8a08091188934c6d7c839f2fc0160b2e9",
+    "bytes": 8933,
+    "chars": 8899,
+    "tokens": 2516,
+    "frontmatterTokens": 251,
+    "descriptionOnlyTokens": 237,
+    "descriptionChars": 865
+  },
+  "playbooksSummary": {
+    "count": 19,
+    "totalAll19Tokens": 108512,
+    "minTokens": 5121,
+    "medianTokens": 5595,
+    "meanTokens": 5711,
+    "maxTokens": 6470
+  },
+  "typicalLoadScenarios": {
+    "idleMetadataOnlyTokens": 251,
+    "triggeredWith1PlaybookMedianTokens": 8111,
+    "triggeredWith1PlaybookRangeTokens": [
+      7637,
+      8986
+    ],
+    "triggeredWith2PlaybooksMedianTokens": 13706,
+    "triggeredWith2PlaybooksRangeTokens": [
+      12948,
+      15208
+    ]
+  },
+  "playbooks": [
+    {
+      "file": "01-context-engineering.md",
+      "bytes": 16870,
+      "chars": 13384,
+      "tokens": 6470
+    },
+    {
+      "file": "02-memory.md",
+      "bytes": 14532,
+      "chars": 10869,
+      "tokens": 5919
+    },
+    {
+      "file": "03-planning.md",
+      "bytes": 13130,
+      "chars": 9896,
+      "tokens": 5121
+    },
+    {
+      "file": "04-tool-calling.md",
+      "bytes": 13912,
+      "chars": 10428,
+      "tokens": 5592
+    },
+    {
+      "file": "05-error-recovery.md",
+      "bytes": 15225,
+      "chars": 10701,
+      "tokens": 6222
+    },
+    {
+      "file": "06-loop-control.md",
+      "bytes": 13537,
+      "chars": 9886,
+      "tokens": 5595
+    },
+    {
+      "file": "07-state-management.md",
+      "bytes": 13824,
+      "chars": 9905,
+      "tokens": 5640
+    },
+    {
+      "file": "08-multi-agent.md",
+      "bytes": 14600,
+      "chars": 10503,
+      "tokens": 5868
+    },
+    {
+      "file": "09-human-in-the-loop.md",
+      "bytes": 13823,
+      "chars": 10216,
+      "tokens": 5399
+    },
+    {
+      "file": "10-rag.md",
+      "bytes": 15048,
+      "chars": 10937,
+      "tokens": 6197
+    },
+    {
+      "file": "11-evaluation.md",
+      "bytes": 13596,
+      "chars": 9825,
+      "tokens": 5576
+    },
+    {
+      "file": "12-observability.md",
+      "bytes": 14859,
+      "chars": 10699,
+      "tokens": 5909
+    },
+    {
+      "file": "13-cost-optimization.md",
+      "bytes": 12693,
+      "chars": 8991,
+      "tokens": 5311
+    },
+    {
+      "file": "14-concurrency.md",
+      "bytes": 12998,
+      "chars": 9394,
+      "tokens": 5346
+    },
+    {
+      "file": "15-reliability.md",
+      "bytes": 13447,
+      "chars": 9540,
+      "tokens": 5558
+    },
+    {
+      "file": "16-mcp-and-tool-ecosystem.md",
+      "bytes": 13966,
+      "chars": 10449,
+      "tokens": 5500
+    },
+    {
+      "file": "17-security-and-guardrails.md",
+      "bytes": 14199,
+      "chars": 10447,
+      "tokens": 5653
+    },
+    {
+      "file": "18-streaming-and-production-gateway.md",
+      "bytes": 14701,
+      "chars": 10820,
+      "tokens": 6105
+    },
+    {
+      "file": "19-next-gen-agent-memory.md",
+      "bytes": 13630,
+      "chars": 9823,
+      "tokens": 5531
+    }
+  ]
+}

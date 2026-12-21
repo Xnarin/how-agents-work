@@ -24,8 +24,8 @@ features:
     details: "Every file path and line range across 143 EN/KO docs (115 links inside the 19 skill playbooks) is checked automatically against local git clones."
   - title: "Developer Evidence vs. Code Inference"
     details: "Direct GitHub PR/Issue reasoning ([Developer Evidence]) is explicitly separated from code-structure inference ([AI Code Inference]) in every chapter."
-  - title: "5-Mode Agent Skill (Explain · Design · Review · Debug)"
-    details: "Routes queries to only 1–2 relevant playbooks (100% routing accuracy on 16-case eval) and supports reviewing existing agent codebases."
+  - title: "5-Mode Agent Skill (Explain · Design · Review · Debug · Implement)"
+    details: "Routes queries to only 1–2 relevant playbooks (18/18 trigger, 14/14 all-expected recall in API routing sim; playbooks are written in Korean and read cross-lingually) and audits existing agent codebases."
   - title: "Reproducible Harness & Executable Tests"
     details: "Includes the zero-dependency collection, 2-pass synthesis, link checker, ablation eval scripts, and runnable regression tests."
 ---
