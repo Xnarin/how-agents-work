@@ -70,7 +70,7 @@ npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 > [!TIP]
 > **Progressive Disclosure & Language Note:**
 > - Loading all 19 playbooks at once costs **108.8K tokens**; in our 14 positive routing cases all 14 selected 2 playbooks, averaging **~14K tokens** (`SKILL.md` 2,516 tok + 2 playbooks) — still reducing context load by **~87%** (~\$0.04 uncached, ~\$0.004 cached).
-> - **Playbook language:** While the 41 textbook chapters are bilingual (EN/KO) and `SKILL.md` is in English, the **19 bundled `references/*.md` playbooks are currently written in Korean** (which uses more tokens than equivalent English text; frontier models read them cross-lingually and reply in your prompt's language).
+> - **Playbook language:** While the 19 textbook chapters (41 problems) are bilingual (EN/KO) and `SKILL.md` is in English, the **19 bundled `references/*.md` playbooks are currently written in Korean** (which uses more tokens than equivalent English text; frontier models read them cross-lingually and reply in your prompt's language).
 
 ### Option C — Run the Searchable Site Locally
 ```bash
@@ -185,9 +185,10 @@ flowchart LR
 All pipeline scripts live in [`harness/`](./harness/) (zero-dependency Node.js ESM) so anyone can extend this textbook to new open-source repositories or re-verify every citation:
 
 ```bash
-npm run verify       # Check all 2,629 permalinks & code fences against local clones
-npm run eval:skill   # Re-run the Blind A/B Skill benchmark
-npm run docs:build   # Build static VitePress site
+npm run verify        # Check all 2,629 permalinks & code fences against local clones (free)
+npm run test:harness  # Run 8 harness JSON/stream/retry regression tests (free)
+npm run eval:skill    # Re-run v4 routing & 3-Arm Ablation (requires ANTHROPIC_API_KEY; incurs ~$3–4 API cost)
+npm run docs:build    # Build static VitePress site
 ```
 
 ---

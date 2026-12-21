@@ -49,4 +49,4 @@ features:
 npx skills add Xnarin/how-agents-work
 ```
 
-Browse all 41 chapters in the [Table of Contents](/en/README) or inspect the [Blind A/B Skill Benchmark](/benchmark).
+Browse all 19 chapters (41 problems) in the [Table of Contents](/en/README) or inspect the [3-Arm Ablation Benchmark](/benchmark).
