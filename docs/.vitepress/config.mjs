@@ -108,6 +108,14 @@ export default withMermaid({
   base: process.env.VITEPRESS_BASE || '/',
   ignoreDeadLinks: true,
   cleanUrls: true,
+  head: [
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:title', content: 'How Agents Work — 34 Open-Source AI Agent Codebases Dissected' }],
+    ['meta', { property: 'og:description', content: '19 Chapters · 41 Production Problems (EN/KO) · 2,621 Verified Commit Permalinks · 91.7% Skill Blind Eval Win Rate' }],
+    ['meta', { property: 'og:image', content: 'https://xnarin.github.io/how-agents-work/banner.jpg' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:image', content: 'https://xnarin.github.io/how-agents-work/banner.jpg' }],
+  ],
   markdown: {
     html: false,
   },

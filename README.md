@@ -1,49 +1,102 @@
-# How Agents Work — Dissecting 34 Real Open-Source AI Agent Codebases
+<div align="center">
 
-> **English** | [한국어 (README.ko.md)](./README.ko.md) | [Live Web Textbook (GitHub Pages)](https://xnarin.github.io/how-agents-work/en/)
+<a href="https://xnarin.github.io/how-agents-work/en/">
+  <img src="./docs/public/banner.jpg" alt="How Agents Work — Dissecting 34 Real Open-Source AI Agent Codebases" width="100%" />
+</a>
 
-**Stop guessing how production AI agents solve context bloat, doom loops, memory conflicts, MCP scaling, and prompt injection.**  
-**How Agents Work** dissects **34 production open-source AI agent repositories** (pinned to exact commit SHAs) and their **merged GitHub PRs/Issues** into a searchable bilingual textbook, 19 actionable code playbooks, 100 interview Q&As, and a benchmark-verified **Agent Skill**.
+<br />
 
-| Metric | Verified Result |
-|---|---|
-| Open-source codebases analyzed | **34 repositories** (Coding, General, Frameworks, Memory, RAG, MCP, Security, Gateway, Eval/Obs) |
-| Engineering chapters & problems | **19 chapters · 41 production problems** (Full English + Korean Edition, 35,500+ lines) |
-| Commit-pinned code permalinks | **2,621 / 2,621 verified (100% pass, 0 hallucinations)** against local git clones |
-| Evidence discipline | Strict separation of `📌 Developer Evidence` (PR/Issue/Comments) vs `🧠 AI Code Inference` |
-| Agent Skill Blind A/B Eval (`opus-5-5` Judge) | **11 / 12 wins (91.7%)** · Verified permalinks **0 → 80** · Real PR citations **1 → 72** |
+# How Agents Work
+
+**Dissecting 34 production open-source AI agent codebases & merged PRs into a searchable bilingual textbook, 19 code playbooks, 100 interview Q&As, and a benchmark-verified Agent Skill.**
+
+<p>
+  <a href="https://xnarin.github.io/how-agents-work/en/">
+    <img src="https://img.shields.io/badge/Live_Textbook-EN_%2F_KO-0EA5E9?style=for-the-badge&logo=bookstack&logoColor=white" alt="Live Textbook" />
+  </a>
+  <a href="./config/repos.json">
+    <img src="https://img.shields.io/badge/Open_Source_Agents-34_Repos-6366F1?style=for-the-badge&logo=github&logoColor=white" alt="34 OSS Agents" />
+  </a>
+  <a href="./data/verify_report.json">
+    <img src="https://img.shields.io/badge/Code_Permalinks-2%2C621_%2F_2%2C621_(100%25)-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,621 Verified Permalinks" />
+  </a>
+  <a href="./docs/benchmark.md">
+    <img src="https://img.shields.io/badge/Skill_Blind_Eval-11_%2F_12_(91.7%25)-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="Skill Blind A/B Eval 91.7%" />
+  </a>
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" />
+  </a>
+</p>
+
+**English** · [한국어 README](./README.ko.md) · [Online Textbook (EN)](https://xnarin.github.io/how-agents-work/en/) · [웹 교과서 (KO)](https://xnarin.github.io/how-agents-work/) · [A/B Benchmark](./docs/benchmark.md)
+
+</div>
+
+---
+
+## Why This Exists
+
+Vibe coding makes building an AI agent prototype fast. **Designing one that survives production** — context bloat, doom loops, overflow recovery failures, memory contradictions, 90+ MCP tools, indirect prompt injection — requires real engineering trade-offs.
+
+Instead of vague advice, **How Agents Work** extracts how **34 real open-source AI agent teams** solved these exact problems in actual source code and GitHub PR discussions — with **0% link hallucination** (every single permalink verified against local git clones).
+
+> [!IMPORTANT]
+> **Anti-AI-Slop Guarantee:**
+> 1. **2,621 / 2,621 code permalinks verified (100%):** Every file path and `#Lstart-Lend` line range is pinned to an exact commit SHA and verified automatically by [`harness/04_verify.mjs`](./harness/04_verify.mjs).
+> 2. **Evidence vs. Inference strictly separated:** Every section separates `📌 Developer Evidence` (quoted directly from PRs, issues, or source comments) from `🧠 AI Code Inference`.
 
 ---
 
 ## Quick Start
 
-### 1. Read Online or Run the Local Searchable Textbook (VitePress + Mermaid)
-- **Live Site (EN / KO):** https://xnarin.github.io/how-agents-work/en/
-- **Run Locally:**
+### Option A — Read the Web Textbook (Zero Setup)
+Open **[xnarin.github.io/how-agents-work/en/](https://xnarin.github.io/how-agents-work/en/)** and press `Ctrl+K` (or `Cmd+K`) to search across **19 chapters · 41 problems · 19 playbooks · 100 interview Q&As · 34 repo cards**.
+
+### Option B — Install as an Agent Skill (Claude Code · Codex · Cursor · Antigravity)
+Works out of the box with the universal [`npx skills`](https://github.com/vercel-labs/skills) CLI:
+
+```bash
+# Install all skills (recommended)
+npx skills add Xnarin/how-agents-work
+
+# Or install a single skill
+npx skills add Xnarin/how-agents-work --skill how-agents-work
+npx skills add Xnarin/how-agents-work --skill agent-interview-drill
+```
+
+| Skill | What It Does | Context Footprint |
+|---|---|---|
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | Evidence-backed AI agent architecture advisor backed by 19 playbooks | ~100 tok idle · **~5K tok when triggered** (2.5% of 200K window) |
+| [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | Interactive AI Agent system-design mock interviewer (100 Q&As) | Loads 1 track on demand |
+
+> [!TIP]
+> **Progressive Disclosure:** `how-agents-work` never dumps the 5 MB textbook into context. It reads a lightweight routing table and loads **only the 1–2 matching chapter playbooks** (`references/*.md`) per question — costing ~\$0.01 per trigger (~\$0.001 cached).
+
+### Option C — Run the Searchable Site Locally
 ```bash
 git clone https://github.com/Xnarin/how-agents-work.git
 cd how-agents-work
 npm install
 npm run docs:dev
 ```
-Press `Ctrl+K` (or `Cmd+K`) to search across all **19 chapters, 41 problems, 19 playbooks, 100 interview Q&As, and 34 architecture cards**.
-
-### 2. Install as an Agent Skill (Claude Code · Codex · Cursor · Antigravity)
-```bash
-npx skills add Xnarin/how-agents-work
-```
-Included progressive-disclosure skills under [`skills/`](./skills/):
-- **`how-agents-work`** ([`SKILL.md`](./skills/how-agents-work/SKILL.md)): Evidence-backed AI agent architecture advisor. Loads only the 1–2 relevant chapter playbooks (~5K tokens, ~2.5% of a 200K context window) per query.
-- **`agent-interview-drill`** ([`SKILL.md`](./skills/agent-interview-drill/SKILL.md)): Interactive AI Agent system-design mock interviewer backed by 100 open-source-grounded Q&As.
 
 ---
 
-## Skill OFF vs Skill ON — Blind A/B Benchmark
+## Before vs. After — What the Skill Actually Changes
 
-To verify whether the Agent Skill genuinely improves architecture output rather than being generic prompt fluff, we ran a **12-scenario Blind A/B evaluation** (`claude-sonnet-5-5` subject, `claude-opus-5-5` Judge with randomized A/B position swapping).  
-Full report: [`docs/benchmark.md`](./docs/benchmark.md) · Raw JSON: [`evals/results.json`](./evals/results.json).
+> **Prompt:** *"Design context management & overflow recovery for an RCA agent where log tool outputs blow past 150K tokens and summarization itself can fail."*
 
-| Metric | Baseline (Skill OFF) | **How Agents Work Skill ON** | Delta |
+| Without Skill (Baseline) | **With `how-agents-work` Skill** |
+|---|---|
+| Generic advice: *"summarize older turns, truncate logs, add retries"* | Compares **Deep Agents** (`fraction=0.85`, `keep=0.10`, `TruncateArgsSettings`), **Cline** (`PR #10651` sidecar + deterministic `overflowRecovery` banning LLM calls), **OpenCode** (`PRECOMPUTE_LEAD=60,000`), and **Letta** |
+| **0** real code links or PR references | Cites **6–10 commit-pinned GitHub permalinks** & real production bug PRs |
+| Often misses subtle failure loops | Flags **recovery-loop traps**, prompt-cache prefix invalidation, and ships a runnable sketch + A/B verification plan |
+
+### Blind A/B Benchmark Results (12 Production Scenarios)
+
+Evaluated with `claude-sonnet-5-5` (identical prompt, Skill OFF vs. ON) and **blindly judged by `claude-opus-5-5`** with alternating A/B position swapping to eliminate position bias ([full report](./docs/benchmark.md) · [raw JSON](./evals/results.json)):
+
+| Metric | Baseline (Skill OFF) | **Skill ON** | Improvement |
 |---|---:|---:|---:|
 | **Blind Judge Win Rate** | 1 / 12 (8.3%) | **11 / 12 (91.7%)** | **+83.3%p** |
 | **Mean Total Score (/40)** | 31.63 | **34.13** | **+2.50 (+7.9%)** |
@@ -54,75 +107,74 @@ Full report: [`docs/benchmark.md`](./docs/benchmark.md) · Raw JSON: [`evals/res
 
 ---
 
-## Highlights — Real Engineering Findings Inside
+## Real Engineering Findings Inside
 
-- **Cline (`PR #10651`, `CLINE-2503`):** Keeps `messages.json` append-only and stores compacted context in a separate sidecar with prefix-hash validation — and forbids LLM summarization during `overflowRecovery=true` so recovery never depends on another failing LLM call.
-- **OpenCode:** Starts background compaction precomputation `PRECOMPUTE_LEAD = 60,000` tokens ahead of the ceiling (observing p99 step growth of ~25,000 tokens) and retries with progressive `SHRINK_STEPS = [0.85, 0.7, 0.5, 0.35]`.
-- **Deep Agents:** Two-stage context defense — `FilesystemMiddleware` offloads oversized tool results immediately, while `TruncateArgsSettings` trims old tool-call arguments before triggering full `SummarizationMiddleware` (`fraction = 0.85`, `keep = 0.10`), plus `fork` subagents preserve prompt cache prefixes by keeping the system prompt untouched.
-- **CrewAI (`PR #4420`, `PR #8142`):** Replaced 4 separate memory classes with unified `Memory` + `ConsolidationFlow` (`consolidation_threshold = 0.85`, `consolidation_limit = 5`) and deliberately chose at-least-once writes delegating dedup to consolidation.
-- **Zep Graphiti vs Letta vs Mem0:** Bi-temporal fact invalidation (`valid_at` / `invalid_at`) vs OS-style self-editing memory blocks vs external fact extraction.
+- **Cline ([`PR #10651`](https://github.com/cline/cline/pull/10651), `CLINE-2503`):** Keeps `messages.json` append-only and writes compacted working context to a prefix-hashed sidecar. During `overflowRecovery=true`, **LLM summarization is forbidden** — recovery must be deterministic so it never depends on another failing LLM call.
+- **OpenCode:** Starts background compaction `PRECOMPUTE_LEAD = 60,000` tokens before the ceiling (observing p99 step growth of ~25,000 tokens) and retries with progressive `SHRINK_STEPS = [0.85, 0.7, 0.5, 0.35]`.
+- **Deep Agents:** Two-stage context defense — `FilesystemMiddleware` offloads oversized tool outputs to files while `TruncateArgsSettings` trims old tool-call arguments before full `SummarizationMiddleware` runs. Forked subagents keep the system prompt untouched so **prompt cache prefixes stay hot**.
+- **CrewAI ([`PR #4420`](https://github.com/crewAIInc/crewAI/pull/4420), [`PR #8142`](https://github.com/crewAIInc/crewAI/pull/8142)):** Replaced 4 separate memory classes with unified `Memory` + `ConsolidationFlow` (`threshold = 0.85`, `limit = 5`) and deliberately chose **at-least-once writes**, delegating deduplication to consolidation.
+- **Zep Graphiti vs. Letta vs. Mem0:** Bi-temporal fact invalidation (`valid_at` / `invalid_at`) vs. OS-style self-editing memory blocks vs. external fact extraction.
 
 ---
 
-## What's Inside (19 Chapters · 34 Open-Source Repositories)
+## Explore the Knowledge Base
 
 <details>
-<summary><strong>19 Chapters (41 Production Problems) — Click to expand</strong></summary>
+<summary><strong>19 Chapters · 41 Production Problems (EN & KO)</strong> — Click to expand</summary>
 
-1. **Context Engineering** — Tool output offloading, long-horizon compaction, selective RepoMap/DOM injection
-2. **Memory** — Long-term fact extraction & conflict resolution, scoping & forgetting
-3. **Planning** — Dynamic replanning on failed assumptions, task decomposition & progress tracking
-4. **Tool Calling** — Selection at 90+ tools/MCP scale, malformed JSON recovery, Agent-Computer Interface (ACI)
-5. **Error Recovery** — Infra vs logic failure classification, rollback & self-correction
-6. **Loop Control** — Doom-loop / oscillation detection, multi-axis termination & budget guards
-7. **State Management** — Durable checkpointing & pause/resume, time-travel branching & replay
-8. **Multi-Agent** — Context handoffs, supervisor-worker delegation, subagent isolation & cache sharing
-9. **Human in the Loop** — Risk-tiered approval policies, interrupt/edit/resume flows
-10. **RAG** — Corrective retrieval & query rewriting, hybrid graph retrieval & citation integrity
-11. **Evaluation** — Trajectory & tool-use grading, LLM-as-a-Judge CI regression testing
-12. **Observability** — OpenTelemetry distributed agent tracing, production failure triage
-13. **Cost Optimization** — Prompt caching prefix stability, model routing & cost accounting
-14. **Concurrency** — Parallel tool execution ordering, shared state & file race prevention
-15. **Reliability** — Idempotency on retry/resume, sandboxing & safety boundaries
-16. **MCP & Extensible Tool Ecosystem** — Protocol lifecycle/transports, Skills · Hooks · Elicitation
-17. **Agent Security & Guardrails** — Indirect prompt injection defense, parallel programmable guardrails
-18. **Streaming UX & Production Gateway** — Multi-step tool streaming & cancellation, LLM gateway fallbacks & budgets
-19. **Next-Gen Agent Memory** — Self-editing OS memory (Letta) vs Mem0 vs Mastra, bi-temporal knowledge graphs (Graphiti)
+| # | Chapter | Key Problems Covered | Playbook |
+|---|---|---|---|
+| 01 | **Context Engineering** | Tool output offloading, long-horizon compaction, RepoMap/DOM injection | [Playbook](./docs/playbooks/01-context-engineering.md) |
+| 02 | **Memory** | Fact extraction & conflict resolution, memory scoping & forgetting | [Playbook](./docs/playbooks/02-memory.md) |
+| 03 | **Planning** | Dynamic replanning on failure, task decomposition & progress tracking | [Playbook](./docs/playbooks/03-planning.md) |
+| 04 | **Tool Calling** | Scaling to 90+ tools/MCP, malformed JSON retry, ACI design | [Playbook](./docs/playbooks/04-tool-calling.md) |
+| 05 | **Error Recovery** | Infra vs. logic failure classification, rollback & self-correction | [Playbook](./docs/playbooks/05-error-recovery.md) |
+| 06 | **Loop Control** | Doom-loop / oscillation detection, multi-axis budget termination | [Playbook](./docs/playbooks/06-loop-control.md) |
+| 07 | **State Management** | Durable checkpointing & resume, time-travel branching & replay | [Playbook](./docs/playbooks/07-state-management.md) |
+| 08 | **Multi-Agent** | Handoffs, supervisor-worker delegation, subagent isolation & cache sharing | [Playbook](./docs/playbooks/08-multi-agent.md) |
+| 09 | **Human in the Loop** | Risk-tiered approval policies, interrupt/edit/resume flows | [Playbook](./docs/playbooks/09-human-in-the-loop.md) |
+| 10 | **RAG** | Corrective retrieval & query rewrite, hybrid graph RAG & citations | [Playbook](./docs/playbooks/10-rag.md) |
+| 11 | **Evaluation** | Trajectory & tool-use grading, LLM-as-a-Judge CI regression | [Playbook](./docs/playbooks/11-evaluation.md) |
+| 12 | **Observability** | OpenTelemetry distributed tracing, production failure triage | [Playbook](./docs/playbooks/12-observability.md) |
+| 13 | **Cost Optimization** | Prompt caching prefix stability, model routing & cost accounting | [Playbook](./docs/playbooks/13-cost-optimization.md) |
+| 14 | **Concurrency** | Parallel tool ordering, shared state & file race prevention | [Playbook](./docs/playbooks/14-concurrency.md) |
+| 15 | **Reliability** | Idempotency on retry/resume, sandboxing & safety boundaries | [Playbook](./docs/playbooks/15-reliability.md) |
+| 16 | **MCP & Tool Ecosystem** | Protocol lifecycle/transports, Skills · Hooks · Elicitation | [Playbook](./docs/playbooks/16-mcp-and-tool-ecosystem.md) |
+| 17 | **Security & Guardrails** | Indirect prompt injection defense, parallel programmable rails | [Playbook](./docs/playbooks/17-security-and-guardrails.md) |
+| 18 | **Streaming & Gateway** | Multi-step tool streaming & abort UX, gateway fallbacks & budgets | [Playbook](./docs/playbooks/18-streaming-and-production-gateway.md) |
+| 19 | **Next-Gen Memory** | Self-editing OS memory (Letta) vs. Mem0 vs. Mastra, temporal graphs (Graphiti) | [Playbook](./docs/playbooks/19-next-gen-agent-memory.md) |
 
 </details>
 
 <details>
-<summary><strong>34 Analyzed Open-Source Repositories — Click to expand</strong></summary>
+<summary><strong>34 Analyzed Open-Source Repositories</strong> — Click to expand</summary>
 
-- **Coding Agents:** OpenCode, OpenAI Codex CLI, Cline, Aider, SWE-agent, Google Gemini CLI
-- **General & Web Agents:** OpenHands, OpenManus, Browser Use
-- **Agent Frameworks & Production SDKs:** LangGraph, CrewAI, AutoGen, OpenAI Agents SDK, PydanticAI, Deep Agents, Google ADK, Claude Agent SDK, Vercel AI SDK, Mastra, Dify
-- **Research & RAG:** GPT Researcher, Open Deep Research, LightRAG, RAGFlow, Microsoft GraphRAG
-- **Memory Specialists:** Letta (`letta-code`), Zep Graphiti, Mem0
-- **Protocol, Security & Gateway:** MCP Python SDK, NVIDIA NeMo Guardrails, LiteLLM
-- **Observability & Evaluation:** Langfuse, Arize Phoenix, DeepEval
+- **Coding Agents (6):** OpenCode · OpenAI Codex CLI · Cline · Aider · SWE-agent · Google Gemini CLI
+- **General & Web Agents (3):** OpenHands · OpenManus · Browser Use
+- **Frameworks & Production SDKs (11):** LangGraph · CrewAI · AutoGen · OpenAI Agents SDK · PydanticAI · Deep Agents · Google ADK · Claude Agent SDK · Vercel AI SDK · Mastra · Dify
+- **Research & RAG (5):** GPT Researcher · Open Deep Research · LightRAG · RAGFlow · Microsoft GraphRAG
+- **Memory Specialists (3):** Letta (`letta-code`) · Zep Graphiti · Mem0
+- **Protocol, Security & Gateway (3):** MCP Python SDK · NVIDIA NeMo Guardrails · LiteLLM
+- **Observability & Evaluation (3):** Langfuse · Arize Phoenix · DeepEval
 
 </details>
 
 ---
 
-## Reproducible Open-Source Analysis Harness (`harness/`)
+## How It Was Built (Zero-Hallucination Pipeline)
 
-Zero-dependency Node.js (v22+/v24) pipeline designed to prevent LLM hallucinations:
-
-```text
-01_collect.mjs (free)      → git clone --depth 1 + pin exact Commit SHA + line-numbered slicing + GitHub PR dump
-02_pass1.mjs               → Repo-centric mechanism extraction (JSON + docs/repos/*.md)
-03_pass2.mjs               → Problem-centric 4-repo cross-comparison textbook (docs/chapters/*.md)
-04_verify.mjs (free)       → Verify EVERY GitHub permalink file path & line range against local git clones
-05_build_playbooks.mjs     → Distill 19 high-density decision & code playbooks (docs/playbooks/ & skill refs)
-06_translate_en.mjs        → Generate full English Edition preserving 100% of permalinks
-07_build_interview.mjs     → Generate 100 open-source-grounded AI Agent interview Q&As
-08_eval_skill.mjs          → Run Blind A/B benchmark (Skill OFF vs Skill ON)
+```mermaid
+flowchart LR
+  A["01_collect.mjs (Free)<br/>Shallow Clone + Pin SHA<br/>Line-Numbered Slicing + PR Dump"] --> B["02_pass1.mjs<br/>34 Repo Extractions<br/>170 Mechanisms"]
+  B --> C["03_pass2.mjs<br/>19 Chapters · 41 Problems<br/>4-Repo Cross Comparison"]
+  C --> D["04_verify.mjs (Free)<br/>2,621 / 2,621 Permalinks<br/>100% Verified vs Local Git"]
+  D --> E["Playbooks + EN Edition<br/>100 Interview Q&As<br/>Skill A/B Eval (91.7%)"]
 ```
 
+All pipeline scripts live in [`harness/`](./harness/) (zero-dependency Node.js ESM) so anyone can extend this textbook to new open-source repositories or re-verify every citation:
+
 ```bash
-npm run verify       # Verify all 2,621+ permalinks against local cloned repositories
+npm run verify       # Verify all 2,621 permalinks against local clones
 npm run eval:skill   # Re-run the Blind A/B Skill benchmark
 npm run docs:build   # Build static VitePress site
 ```
@@ -131,4 +183,4 @@ npm run docs:build   # Build static VitePress site
 
 ## License
 
-[MIT](./LICENSE) © 2026 Xnarin
+[MIT](./LICENSE) © 2026 [Xnarin](https://github.com/Xnarin)
