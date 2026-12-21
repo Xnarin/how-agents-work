@@ -1,48 +1,43 @@
 /* ==========================================================================
    How Agents Work — Editorial Technical Textbook Theme
-   Typography: Pretendard Variable (KO/EN) + Inter + JetBrains Mono (Code)
-   Palette: Calm paper-like warm off-white (Light) & crisp slate-ink (Dark)
+   Typography: Pretendard Variable (KO/EN) + JetBrains Mono (Code)
+   Focus: Zero broken Korean words, readable wide tables, calm paper contrast
    ========================================================================== */
 
 :root {
-  /* Typography */
-  --vp-font-family-base: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+  --vp-font-family-base: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
   --vp-font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Brand — Calm Editorial Cobalt (No generic AI neon purple/cyan gradients) */
+  /* Calm Editorial Slate & Ink (No AI neon gradients) */
   --vp-c-brand-1: #1d4ed8;
   --vp-c-brand-2: #1e40af;
   --vp-c-brand-3: #2563eb;
   --vp-c-brand-soft: rgba(29, 78, 216, 0.08);
 
-  /* Surfaces — Warm Paper Editorial Light Mode */
+  /* Light Mode — Warm Off-White Paper */
   --vp-c-bg: #fcfcfa;
   --vp-c-bg-alt: #f5f4ef;
   --vp-c-bg-elv: #ffffff;
   --vp-c-bg-soft: #f3f2ec;
 
-  /* Text — Deep Ink Charcoal */
   --vp-c-text-1: #18181b;
   --vp-c-text-2: #52525b;
   --vp-c-text-3: #71717a;
 
-  /* Borders */
   --vp-c-divider: #e7e5df;
-  --vp-c-border: #dedbd2;
+  --vp-c-border: #dad7ce;
   --vp-c-gutter: #eceae4;
 
-  /* Code Blocks */
   --vp-code-bg: #f3f2ec;
   --vp-code-color: #1e293b;
   --vp-code-block-bg: #f6f5f0;
 
-  /* Hero — Clean solid ink typography (no flashy gradient text) */
   --vp-home-hero-name-color: #18181b;
   --vp-home-hero-name-background: none;
 
-  /* Layout */
-  --vp-layout-max-width: 1400px;
-  --vp-sidebar-width: 288px;
+  /* Wider layout so comparison tables breathe comfortably */
+  --vp-layout-max-width: 1520px;
+  --vp-sidebar-width: 276px;
 }
 
 .dark {
@@ -73,7 +68,7 @@
 }
 
 /* ==========================================================================
-   Global Korean & Technical Reading Polish
+   Global Korean Typography — Strictly Prevent Mid-Word Breaking
    ========================================================================== */
 
 html {
@@ -82,10 +77,36 @@ html {
   text-rendering: optimizeLegibility;
 }
 
-body {
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+body,
+h1,
+h2,
+h3,
+h4,
+p,
+li,
+td,
+th,
+blockquote {
   word-break: keep-all;
   overflow-wrap: break-word;
+}
+
+/* ==========================================================================
+   Wider Document Container for Tables & Code
+   ========================================================================== */
+
+@media (min-width: 960px) {
+  .VPDoc:not(.has-sidebar) .content {
+    max-width: 960px !important;
+  }
+
+  .VPDoc.has-aside .content-container {
+    max-width: 860px !important;
+  }
+
+  .VPDoc .content-container {
+    max-width: 880px !important;
+  }
 }
 
 /* ==========================================================================
@@ -95,37 +116,38 @@ body {
 .vp-doc {
   font-size: 15.5px;
   line-height: 1.82;
-  letter-spacing: -0.011em;
+  letter-spacing: -0.012em;
 }
 
 .vp-doc h1 {
-  font-size: 2rem;
+  font-size: 1.95rem;
   font-weight: 750;
-  letter-spacing: -0.032em;
-  line-height: 1.3;
+  letter-spacing: -0.03em;
+  line-height: 1.32;
   margin-bottom: 1.25rem;
+  text-wrap: balance;
 }
 
 .vp-doc h2 {
-  font-size: 1.42rem;
+  font-size: 1.38rem;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.024em;
   line-height: 1.38;
-  margin-top: 3rem;
-  padding-top: 1.5rem;
+  margin-top: 2.8rem;
+  padding-top: 1.4rem;
   border-top: 1px solid var(--vp-c-divider);
 }
 
 .vp-doc h3 {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 650;
   letter-spacing: -0.018em;
   line-height: 1.45;
-  margin-top: 2rem;
+  margin-top: 1.9rem;
 }
 
 .vp-doc p {
-  margin: 1rem 0;
+  margin: 0.95rem 0;
 }
 
 .vp-doc li {
@@ -141,7 +163,6 @@ body {
   color: var(--vp-c-text-1);
 }
 
-/* Links — understated underline like Stripe/Anthropic docs */
 .vp-doc a {
   font-weight: 500;
   text-decoration: underline;
@@ -162,7 +183,7 @@ body {
 .vp-doc :not(pre) > code {
   font-size: 0.84em;
   font-weight: 500;
-  padding: 0.15em 0.42em;
+  padding: 0.14em 0.4em;
   border-radius: 5px;
   background-color: var(--vp-code-bg);
   color: var(--vp-code-color);
@@ -181,12 +202,12 @@ body {
 }
 
 /* ==========================================================================
-   Blockquotes — Editorial Callout Style
+   Blockquotes — Editorial Callout
    ========================================================================== */
 
 .vp-doc blockquote {
   margin: 1.4rem 0;
-  padding: 0.9rem 1.2rem;
+  padding: 0.95rem 1.25rem;
   border-left: 3px solid var(--vp-c-brand-1);
   background-color: var(--vp-c-bg-soft);
   border-radius: 0 8px 8px 0;
@@ -195,34 +216,42 @@ body {
 
 .vp-doc blockquote > p {
   margin: 0;
-  font-size: 0.96rem;
+  font-size: 0.95rem;
   line-height: 1.72;
 }
 
 /* ==========================================================================
-   Tables — Clean Publication-Grade Comparison Tables
+   Tables — Wide, Horizontally Scrollable, Zero Narrow-Column Crushing
    ========================================================================== */
 
 .vp-doc table {
-  display: table;
+  display: block;
   width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-collapse: separate;
   border-spacing: 0;
-  margin: 1.5rem 0;
+  margin: 1.6rem 0;
   border: 1px solid var(--vp-c-border);
   border-radius: 10px;
-  overflow: hidden;
-  font-size: 14px;
-  line-height: 1.62;
+  background-color: var(--vp-c-bg-elv);
+  font-size: 13.8px;
+  line-height: 1.68;
+}
+
+.vp-doc thead,
+.vp-doc tbody {
+  width: 100%;
 }
 
 .vp-doc tr {
-  background-color: var(--vp-c-bg);
+  background-color: var(--vp-c-bg-elv);
   border-top: none;
 }
 
 .vp-doc tr:nth-child(2n) {
-  background-color: var(--vp-c-bg);
+  background-color: var(--vp-c-bg-elv);
 }
 
 .vp-doc th {
@@ -232,16 +261,43 @@ body {
   font-size: 13px;
   letter-spacing: -0.01em;
   text-align: left;
-  padding: 11px 14px;
+  padding: 12px 16px;
   border: none;
   border-bottom: 1px solid var(--vp-c-border);
+  border-right: 1px solid var(--vp-c-divider);
+  white-space: nowrap;
+}
+
+.vp-doc th:last-child,
+.vp-doc td:last-child {
+  border-right: none;
 }
 
 .vp-doc td {
-  padding: 11px 14px;
+  padding: 13px 16px;
   border: none;
   border-bottom: 1px solid var(--vp-c-divider);
+  border-right: 1px solid var(--vp-c-divider);
   vertical-align: top;
+  min-width: 210px;
+  max-width: 360px;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.vp-doc td:first-child {
+  min-width: 170px;
+  max-width: 240px;
+  font-weight: 550;
+  color: var(--vp-c-text-1);
+  background-color: color-mix(in srgb, var(--vp-c-bg-alt) 45%, var(--vp-c-bg-elv));
+}
+
+.vp-doc td code {
+  font-size: 12.5px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .vp-doc tbody tr:last-child td {
@@ -252,16 +308,8 @@ body {
   background-color: var(--vp-c-bg-soft);
 }
 
-/* Responsive horizontal scroll for wide tables on narrow viewports */
-@media (max-width: 768px) {
-  .vp-doc table {
-    display: block;
-    overflow-x: auto;
-  }
-}
-
 /* ==========================================================================
-   Mermaid Diagrams — Framed Editorial Figure Box
+   Mermaid Diagrams — Framed Figure Box
    ========================================================================== */
 
 .mermaid {
@@ -275,7 +323,7 @@ body {
 }
 
 /* ==========================================================================
-   Navbar, Sidebar & Outline Refinement
+   Navbar & Sidebar
    ========================================================================== */
 
 .VPNavBar {
@@ -299,52 +347,60 @@ body {
 }
 
 .VPSidebarItem.level-0 > .item > .text {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--vp-c-text-3);
 }
 
 /* ==========================================================================
-   Home Page — Minimal Editorial Hero & Cards (Zero AI-Template Vibe)
+   Home Hero — Clean Full-Width Editorial Typography (No Mid-Word Break)
    ========================================================================== */
 
 .VPHero {
-  padding-top: calc(var(--vp-nav-height) + 56px) !important;
-  padding-bottom: 40px !important;
+  padding-top: calc(var(--vp-nav-height) + 64px) !important;
+  padding-bottom: 44px !important;
+}
+
+.VPHero .main {
+  max-width: 860px !important;
 }
 
 .VPHero .name {
-  font-size: 3rem !important;
+  font-size: clamp(2.1rem, 4.2vw, 3.1rem) !important;
   font-weight: 800 !important;
   letter-spacing: -0.04em !important;
-  line-height: 1.12 !important;
-  max-width: 780px !important;
+  line-height: 1.15 !important;
+  max-width: 100% !important;
+  word-break: keep-all !important;
 }
 
 .VPHero .text {
-  font-size: 1.85rem !important;
+  font-size: clamp(1.35rem, 2.5vw, 1.9rem) !important;
   font-weight: 650 !important;
   letter-spacing: -0.028em !important;
-  line-height: 1.32 !important;
+  line-height: 1.38 !important;
   color: var(--vp-c-text-2) !important;
-  max-width: 720px !important;
-  margin-top: 0.5rem !important;
+  max-width: 100% !important;
+  margin-top: 0.65rem !important;
+  word-break: keep-all !important;
+  text-wrap: balance;
 }
 
 .VPHero .tagline {
-  font-size: 1.05rem !important;
-  line-height: 1.65 !important;
+  font-size: 1.02rem !important;
+  line-height: 1.7 !important;
   color: var(--vp-c-text-2) !important;
-  max-width: 640px !important;
-  margin-top: 1rem !important;
+  max-width: 720px !important;
+  margin-top: 1.1rem !important;
+  word-break: keep-all !important;
 }
 
 .VPButton.brand {
   border-radius: 8px !important;
   font-weight: 600 !important;
-  padding: 0 20px !important;
+  padding: 0 22px !important;
   letter-spacing: -0.01em;
 }
 
@@ -364,63 +420,42 @@ body {
   background-color: var(--vp-c-bg-elv) !important;
   border: 1px solid var(--vp-c-divider) !important;
   border-radius: 12px !important;
-  transition: border-color 0.2s ease, transform 0.2s ease !important;
+  transition: border-color 0.2s ease !important;
 }
 
 .VPFeature:hover {
   border-color: var(--vp-c-border) !important;
-  transform: translateY(-1px);
 }
 
 .VPFeature .title {
-  font-size: 1.02rem !important;
+  font-size: 1rem !important;
   font-weight: 680 !important;
   letter-spacing: -0.02em !important;
+  word-break: keep-all !important;
 }
 
 .VPFeature .details {
   font-size: 0.9rem !important;
-  line-height: 1.68 !important;
+  line-height: 1.7 !important;
   color: var(--vp-c-text-2) !important;
+  word-break: keep-all !important;
 }
 
-/* Home custom editorial reading section below features */
-.home-editorial {
+/* Home markdown section width alignment */
+.VPHome .vp-doc {
   max-width: 1152px;
-  margin: 2.5rem auto 4rem;
-  padding: 0 24px;
+  margin: 0 auto;
+  padding: 0 24px 64px;
 }
 
-.home-stats-bar {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 2.5rem;
-}
-
-@media (max-width: 768px) {
-  .home-stats-bar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (min-width: 640px) {
+  .VPHome .vp-doc {
+    padding: 0 48px 72px;
   }
 }
 
-.home-stat-card {
-  background: var(--vp-c-bg-elv);
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
-  padding: 18px 20px;
-}
-
-.home-stat-num {
-  font-family: var(--vp-font-family-mono);
-  font-size: 1.45rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--vp-c-text-1);
-}
-
-.home-stat-label {
-  font-size: 0.82rem;
-  color: var(--vp-c-text-3);
-  margin-top: 4px;
+@media (min-width: 960px) {
+  .VPHome .vp-doc {
+    padding: 0 64px 80px;
+  }
 }

@@ -80,12 +80,12 @@ RAGFlow는 세 가지 메커니즘을 겹쳐 씁니다. 공통 원칙은 **보�
   - 불용어 목록이 중국어·영어로 하드코딩되어 있어, 한국어 등 다른 언어는 analyzer 품질에 의존합니다.
 - **적용하기 좋은 상황:** 사내 규정, 매뉴얼, 런북처럼 질문의 고유명사·식별자가 정답 chunk에 그대로 등장하는 지식베이스.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `retrieval.go` 주석: *"evidenceBoost is applied only to the ordering score, never to the reported similarity or its threshold."*
     - `retrieval.go` 주석: *"Candidates with no lexical support keep their original score instead of being discarded."*, *"never let the majority gate remove a semantically relevant vector hit."*
     - `retrieval_nlp.go` 주석: *"fallback KNNTopK=TopN*4 so rerank has headroom"*
     - PR [#23663](https://github.com/infiniflow/ragflow/pull/23663): *"a visible passage now uses the highest similarity and corresponding vector across its own hit and eligible description hits while retaining its earliest valid evidence position."*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - rerank 모델 점수와 어휘 근거 점수를 분리하고, 근거 검증을 **정렬 tie-breaker로만** 쓰는 보수적 설계로 보입니다. 이를 통해 threshold 의미가 바뀌는 회귀를 피합니다.
     - 숫자 질문을 식별자로 보존하는 분기는 사번이나 조항 번호 같은 정확 일치 질의가 stemming 과정에서 손상되는 문제를 막으려는 것으로 추정됩니다.
 
@@ -120,13 +120,13 @@ RAGFlow는 세 가지 메커니즘을 겹쳐 씁니다. 공통 원칙은 **보�
   - graph arm의 엔티티 매칭이 어휘 기반이라 잡음이 많습니다(코드 주석이 이를 인정합니다).
 - **적용하기 좋은 상황:** 여러 세션에 걸친 장기 대화 메모리에서 인물·엔티티나 기간을 기준으로 사실을 회상해야 하는 경우.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - 헤더 주석: *"One hybrid query ... misses what a long conversation needs: a subject reached through the entity network, and a period reached through the time window."*
     - cap 주석: *"at 40 a single session's newest rows filled the whole arm ... (measured on BEAM: 49 of 60 retrieved rows came from the last session)"*. cap을 40에서 120으로 올린 근거가 실측값입니다.
     - temporal 주석: BEAM 측정에서 temporal arm이 기여한 행의 42.9%가 가장 최신 날짜를 가지고 있었습니다. 그래서 시간창이 있을 때만 투표권을 줍니다.
     - 주석: *"one unavailable arm costs its own recall only, while every arm failing means the query could not run."*
     - PR/Issue 데이터: 수집된 PR/Issue 데이터에 이 메커니즘에 대한 명시적 언급은 없습니다(근거는 코드 주석에 있음).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 엔진 내부 fusion 대신 Go측 RRF를 택한 것은 ES/Infinity 등 여러 엔진에서 동일한 동작을 보장하고, arm별 기여도를 관측하려는 목적으로 보입니다.
     - 명시적 `arms` 요청과 기본 활성화를 구분하는 설계는 프로덕션 게이팅과 ablation 실험을 하나의 코드 경로로 유지하기 위한 것으로 보입니다.
 
@@ -150,11 +150,11 @@ RAGFlow는 세 가지 메커니즘을 겹쳐 씁니다. 공통 원칙은 **보�
   - 통째 전송 규칙 때문에 컨텍스트 토큰 사용량이 늘 수 있습니다.
 - **적용하기 좋은 상황:** 에이전트가 locate 도구로 후보를 훑은 뒤 선택적으로 deep-read하는 2단계 탐색형 RAG.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - 주석: *"a fixed byte window ends mid-sentence and hides the sentence right after the keyword — observed as the document surfaced as a snippet, but the paragraph carrying the answer was never read"*
     - 주석: *"A hard cap that cuts mid-sentence is worse than a few dozen extra runes: the cut sentence is exactly where the answer tends to sit."*
     - `previewForChunk` 주석: *"Shipping an empty snippet left the model holding a chunk_id and no text, which is how a document ends up surfaced but never read"*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 검색 품질 문제를 "어떤 chunk를 찾았나"에서 "찾은 chunk의 어느 부분을 보여줬나"로 확장해 다룬 점이 특징입니다. 이 문제를 정의할 때 놓치기 쉬운 층위입니다.
     - rune 단위로 계산하는 것은 CJK 텍스트에서 바이트 절단 오류를 피하기 위한 것으로 보입니다.
 
@@ -186,12 +186,12 @@ RAGFlow는 세 가지 메커니즘을 겹쳐 씁니다. 공통 원칙은 **보�
   - 단어 수 기반 트리밍은 관련도와 무관하게 오래된 항목을 버립니다. 초기 depth에서 얻은 핵심 근거가 먼저 사라질 수 있습니다.
 - **적용하기 좋은 상황:** 웹처럼 열린 코퍼스에서 여러 단계의 질문 연쇄가 필요한 탐색형 심층 조사.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `deep_research.py` L17 주석: 안전 여유분을 두기 위해 컨텍스트 최대 단어를 25k로 둡니다.
     - L101-102 주석: 공백뿐인 값이 통과한 뒤 빈 문자열로 잘리지 않도록 검증 전에 정규화합니다.
     - `prompts.py` L310: 모든 실질적 주장, 수치, 인용에 출처를 붙이고, 제공된 정보에 없는 출처는 인용하지 말 것.
     - 수집된 PR/Issue 데이터에 명시적 언급은 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 환각 방지를 별도 검증기가 아니라 "구조화 추출 + 프롬프트 인용 규칙"으로 해결하는 경량 접근입니다.
     - 동시성 기본값 2는 API 레이트리밋과 비용을 의식한 보수적 설정으로 보입니다.
     - breadth와 depth가 곱셈적으로 작용하므로 단순 상한 계산으로도 호출 수가 depth에 따라 기하급수적으로 늘 수 있습니다. 기본값이 depth 2에 머무는 이유로 추정됩니다.
@@ -224,11 +224,11 @@ RAGFlow는 세 가지 메커니즘을 겹쳐 씁니다. 공통 원칙은 **보�
   - 모든 리포트에 `full_content_embedding`이 있어야 하므로 인덱싱 설정 누락이 쿼리 실패로 직결됩니다.
 - **적용하기 좋은 상황:** 그래프 인덱스를 이미 구축했고, 단일 검색으로는 근거가 부족해 여러 하위 질문으로 분해·탐색해야 하는 복합 질의.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR [#1285](https://github.com/microsoft/graphrag/pull/1285): *"This PR adds a dynamic, graph reasoning module for performing GraphRAG queries."*
     - PR #1285: *"The QueryState and DRIFTAction objects were built to accommodate experimenting with different forms of reasoning chains."*
     - `drift_context.py` 주석: *"Vectorized cosine similarity computation"*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 후속 질의를 점수로 랭킹해 상위 k개만 확장하는 구조는 beam search형 탐색입니다.
     - `text_unit_prop = 0.9`는 커뮤니티 요약을 primer에서 이미 소비했으니 후속 단계에서는 원문 근거로 환각을 줄이려는 의도로 보입니다.
     - 같은 `drift_k_followups`가 primer용 리포트 top-k 선택(`nlargest`)과 에폭별 확장 폭에 함께 쓰입니다. 그래서 두 축을 독립적으로 튜닝하기 어렵습니다.
@@ -262,13 +262,13 @@ RAGFlow는 세 가지 메커니즘을 겹쳐 씁니다. 공통 원칙은 **보�
   - rerank 모델 없이 `enable_rerank`가 기본 True인 상태로 운영하면 경고만 남고 실제 보정 효과가 없습니다.
 - **적용하기 좋은 상황:** 문서 간 관계와 전역 주제를 함께 물어야 하는 지식베이스 QA. 특히 검색 파이프라인을 계측하며 튜닝해야 하는 초기 단계.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `base.py` docstring: `local`은 맥락 의존 정보, `global`은 전역 지식, `mix`는 지식 그래프와 벡터 검색 통합.
     - docstring: 두 키워드 리스트 모두에 쓸 수 있는 키워드가 없으면 LLM이 질의에서 둘 다 추출함.
     - `constants.py` 주석: 관계 후보 상한 공식과 "16토큰보다 짧은 관계 레코드는 없음".
     - docstring: diagnostics는 답변 중인 그 질의에서 나오며 추가 검색이나 LLM 호출이 없음.
     - 수집된 PR/Issue 데이터에 명시적 언급은 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 관계 후보 상한을 토큰 예산에서 역산하는 것은 "어차피 예산 때문에 버려질 후보는 읽지 않는다"는 비용 최적화로 보입니다.
     - 기본 모드를 `mix`로 둔 것은 그래프만 쓸 때 놓치는 원문 근거를 벡터 청크로 보완하려는 의도로 추정됩니다.
     - LightRAG 자체에는 재검색 루프가 없습니다. 진단 데이터가 외부 에이전트 루프의 재검색 트리거로 쓰이기 좋은 신호원이라는 점이 실무적 가치입니다.
@@ -291,12 +291,12 @@ flowchart LR
 ```
 
 - 링크: [infiniflow/ragflow#23663](https://github.com/infiniflow/ragflow/pull/23663)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 그림 설명이 passage와 같은 embedding 예산을 놓고 경쟁해 단독으로 검색되지 않는 문제가 제기됐습니다.
   - 해결책으로 *"a visible passage now uses the highest similarity and corresponding vector across its own hit and eligible description hits while retaining its earliest valid evidence position."*
   - 설명 hit는 원격 rerank와 pagination 이전에 owner 가시성으로 필터링합니다.
   - OpenGauss/Vastbase 엔진의 parent 쿼리는 이 PR에서 바꾸지 않았습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 이 PR은 "검색 실패의 원인이 인덱싱 단위 설계에 있다"는 진단입니다. 쿼리 쪽 보정(evidence rank)만으로는 해결할 수 없어 인덱싱 단위를 바꿨습니다.
   - "가장 이른 evidence 위치 유지"는 A-1의 `64/(64+pos)` 위치 가중치가 child chunk 도입으로 왜곡되지 않게 하려는 장치로 보입니다. 쿼리 보정과 인덱싱 보정이 서로 의존한다는 점을 보여 줍니다.
 
@@ -311,12 +311,12 @@ flowchart LR
 ```
 
 - 링크: [microsoft/graphrag#1285](https://github.com/microsoft/graphrag/pull/1285)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - *"This PR adds a dynamic, graph reasoning module for performing GraphRAG queries."*
   - DRIFT 컨텍스트 빌더의 - DRIFT 컨텍스트 빌더 추가와 함께 `BaseSearch`를 제네릭 컨텍스트 빌더 타입으로 바꿨고, 상태 저장·직렬화·warm start 유틸을 추가했습니다.
   - *"The QueryState and DRIFTAction objects were built to accommodate experimenting with different forms of reasoning chains."* 이 문장대로, 두 객체는 특정 추론 체인에 고정되지 않은 실험용 구조입니다.
   - 문서와 단위 테스트는 후속 작업으로 남아 있었습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - `BaseSearch`를 제네릭으로 바꾼 것은 Global/Local과 다른 컨텍스트(primer 리포트 DataFrame과 액션 그래프)를 같은 검색 인터페이스에 넣기 위한 선행 리팩터링으로 보입니다.
   - "실험용 구조"라는 표현은 C절에서 지적한 `drift_k_followups` 이중 용도나 `llm_call_offset` 계측 모호성이 의도된 최종 설계가 아닐 수 있다는 신호입니다. 프로덕션에서 쓸 때는 이 파라미터들을 직접 분리하고 계측해야 할 가능성이 큽니다.
 
@@ -335,11 +335,11 @@ flowchart LR
   F --> G
 ```
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - *"at 40 a single session's newest rows filled the whole arm ... (measured on BEAM: 49 of 60 retrieved rows came from the last session)"*
   - temporal arm 기여 행의 42.9%가 가장 최신 날짜였다는 BEAM 측정이 게이팅 근거로 주석에 남아 있습니다.
   - *"one unavailable arm costs its own recall only, while every arm failing means the query could not run."*
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 두 결정은 모두 **최신성 편향(recency bias)** 을 고치는 방향입니다. 장기 메모리 검색에서 "부정확한 결과"의 주원인은 의미 불일치보다 최근 세션이 후보 풀을 독점하는 현상이라는 진단으로 읽힙니다.
   - 숫자 근거가 PR이 아니라 코드 주석에 있다는 점 자체가 실무 교훈입니다. 튜닝 상수를 바꿀 때 측정값을 상수 옆에 남기면, 나중에 상수를 다시 바꾸려는 사람이 회귀 여부를 판단할 수 있습니다.
 
@@ -356,7 +356,7 @@ flowchart LR
   G --> B
 ```
 
-- 🧠 **AI 코드 추론:** "재검색"은 해결책 중 하나일 뿐이고 가장 비쌉니다. 네 프로젝트를 함께 보면, 먼저 **실패 층위를 진단**하고 그 층위에 맞는 가장 싼 보정을 적용하는 순서가 합리적입니다. 이 순서는 비용 순서이기도 합니다. 진단과 순위 보정에는 LLM 호출이 들지 않고, 노출 보정은 토큰이 조금 늘며, 질의 분해 재검색은 LLM 호출이 곱셈으로 늘어납니다.
+- **[AI 코드 추론]** "재검색"은 해결책 중 하나일 뿐이고 가장 비쌉니다. 네 프로젝트를 함께 보면, 먼저 **실패 층위를 진단**하고 그 층위에 맞는 가장 싼 보정을 적용하는 순서가 합리적입니다. 이 순서는 비용 순서이기도 합니다. 진단과 순위 보정에는 LLM 호출이 들지 않고, 노출 보정은 토큰이 조금 늘며, 질의 분해 재검색은 LLM 호출이 곱셈으로 늘어납니다.
 
 ---
 

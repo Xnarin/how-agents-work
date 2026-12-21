@@ -53,21 +53,21 @@ The key point is **not "preventing re-execution" but "distinguishing what is saf
   [mars-tunnel-bridge.mjs (L173-L204)](https://github.com/OpenHands/OpenHands/blob/e0e833d08c8694f62eed11fe80cf8715852c5023/scripts/mars-tunnel-bridge.mjs#L173-L204) · [mars-tunnel-bridge.mjs (L212-L272)](https://github.com/OpenHands/OpenHands/blob/e0e833d08c8694f62eed11fe80cf8715852c5023/scripts/mars-tunnel-bridge.mjs#L212-L272)
 
 - **Pros / Cons / When to use**
-  - ✅ Pros
+  - Pros
     - Defends at two levels, in-process (Map) and cross-process (lock), which structurally prevents double consumption of a single-use resource.
     - Because it re-checks inside the lock, a waiter that wakes up makes no unnecessary external call.
   - ❌ Cons
     - If the process restarts while the new token exists only in memory, the token is lost. A refresh token that has already been consumed cannot be revived, so re-authentication is required.
     - This is not a general tool-call framework. It is a solution tailored to **one specific side effect: OAuth refresh**.
-  - 🎯 When to use
+  -  When to use
     - Environments where multiple tabs, workers, or processes share a single credential or external resource (e.g., a one-time payment token, a reservation slot).
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - L173 comment: *"One refresh per connection at a time: a refresh token works only once."*
     - L207-210 comment: *"Every Canvas process sharing the store takes the same lock and re-reads the grant under it, so a refresh token is spent once. A grant replaced meanwhile, by a new sign-in for the team, is never overwritten or forgotten by this late answer."*
     - No related Issue/PR is explicitly mentioned in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - `replacing: current.refreshToken` is CAS (compare-and-swap) style optimistic locking. It reads as a conflict-resolution mechanism that checks at save time whether "the value I meant to replace is still unchanged."
     - `REFRESH_EARLY_MS = 60s` appears to be a safety margin that absorbs network latency and lock wait time.
     - The essence of this pattern is **"take a lock right before an irreversible operation, and re-verify the preconditions inside the lock."** It is a general principle that transfers directly to payment and email-sending tools.
@@ -94,7 +94,7 @@ The key point is **not "preventing re-execution" but "distinguishing what is saf
   [_loop.py (L169-L172)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L169-L172) · [func/\_\_init\_\_.py (L96-L106)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/func/__init__.py#L96-L106) · [cache/memory/\_\_init\_\_.py (L11-L53)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/checkpoint/langgraph/cache/memory/__init__.py#L11-L53)
 
 - **Pros / Cons / When to use**
-  - ✅ Pros
+  - Pros
     - Can be enabled declaratively at the framework level (no node code changes).
     - Excluding error and interrupt results from the cache prevents the "errors get baked in" problem.
     - TTL and selective invalidation let you manage stale data.
@@ -104,15 +104,15 @@ The key point is **not "preventing re-execution" but "distinguishing what is saf
     - The key limitation: **a cache "reuses results"; it does not guarantee "the external call happened exactly once."**
       - If a node calls an external API and crashes before `cache.set()`, the resume gets a cache miss and the external call happens again.
       - `InMemoryCache` does not survive a process restart.
-  - 🎯 When to use
+  -  When to use
     - When you want to avoid repeating expensive LLM calls or **read-type** external API lookups on retry or resume.
     - It is not sufficient as the primary defense against write-type side effects.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `_loop.py` L169-172 comment: *"A cache hit skips the node, so a cached error would skip it without raising: only a node that finished goes to the cache."*
     - PR #4486 "Cache nodes/tasks" introduced the BaseCache interface, FileCache, the pickle-hash default key, and the PregelLoop/PregelRunner integration. RedisCache was left as a TODO.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - `_cacheable()` excludes only INTERRUPT and ERROR. The code does not reveal a policy for **partial success**, where a node wrote to only some channels before finishing.
     - The `key_func` override is a pragmatic escape hatch that delegates the nondeterministic-input problem to the user. In other words, **the user owns the responsibility for designing the idempotency key.**
     - `Durability='exit'` reduces the number of saves, but a crash rolls back to an earlier point. That widens the re-execution scope. In graphs with side effects, it can therefore increase the risk of duplicate execution. "Preventing duplicate saves" and "preventing duplicate execution" are different axes.
@@ -121,7 +121,7 @@ The key point is **not "preventing re-execution" but "distinguishing what is saf
 
 ### Approach C. OpenAI Agents SDK — "Block before the side effect happens: tripwire guardrails + re-checks before and after approval + sandbox limits"
 
-> ⚠️ Scope note: The mechanisms collected from this repo are **not mechanisms that eliminate duplicate execution itself (idempotency keys, caching, retry limits).** They block executions that could cause side effects in advance, and re-validate at resume time after approval. This is closer to the solution space of 15-02 (preventing risky actions). From the 15-01 perspective, the relevant points are "TOCTOU defense on resume" and "cancelling in-flight tools on rejection."
+> ⚠ Scope note: The mechanisms collected from this repo are **not mechanisms that eliminate duplicate execution itself (idempotency keys, caching, retry limits).** They block executions that could cause side effects in advance, and re-validate at resume time after approval. This is closer to the solution space of 15-02 (preventing risky actions). From the 15-01 perspective, the relevant points are "TOCTOU defense on resume" and "cancelling in-flight tools on rejection."
 
 - **Flow:**
   `run_input_guardrails_with_queue` runs input guardrails **in parallel** with the model call → when a tripwire fires, it raises `InputGuardrailTripwireTriggered` and cancels in-flight tools via `cancel_tools_on_input_guardrail_rejection` → (tool approval path) if `pre_approval_tool_input_guardrails=True`, the first check runs before the approval interrupt → the check runs again right before execution after approval → the final output passes through `run_output_guardrails`, and if blocked it is replaced with `OUTPUT_GUARDRAIL_BLOCKED_TOOL_OUTPUT` or `_resolve_output_guardrail_blocked_message`
@@ -141,7 +141,7 @@ The key point is **not "preventing re-execution" but "distinguishing what is saf
   [run_loop.py (L141-L151)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_internal/run_loop.py#L141-L151) · [run_config.py (L132-L139)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L132-L139) · [run_config.py (L191-L222)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L191-L222) · [run_config.py (L261-L272)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L261-L272)
 
 - **Pros / Cons / When to use**
-  - ✅ Pros
+  - Pros
     - Provides two layers of defense: agent-level and tool-level.
     - Re-checks at resume time after an approval wait, reducing the risk on resume paths where "the state at approval differs from the state at execution."
     - Blocked output does not remain in history, replay, or persistence paths. This prevents **blocked content from re-entering the execution context on resume**.
@@ -149,17 +149,17 @@ The key point is **not "preventing re-execution" but "distinguishing what is saf
     - It does not address the same tool call going out twice because of a network retry.
     - A parallel guardrail must cancel tools that have already started when it fires. But **cancellation cannot undo a request that has already left the process.**
     - LLM-based guardrails add latency and cost.
-  - 🎯 When to use
+  -  When to use
     - Customer-facing agents, or coding agents with shell and file tools, where you need to filter out "calls that must not run."
     - A supplementary layer that **must be** combined with other idempotency mechanisms.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `run_config.py` L132-136: *"Awaiting application code at that boundary can leave the rejected output reachable through cancellation traceback locals or partially sanitized state."*
     - L155-156: *"The same guardrails still run again immediately before tool execution after approval."*
     - L269-271: *"This setting changes relative-path resolution only. It does not confine the run to cwd..."*
     - No related Issue/PR is explicitly mentioned in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Running input guardrails in parallel with the model call is a choice made to hide latency. The price is the complexity of "cancelling in-flight work when a guardrail fires." **When a parallel guardrail overlaps with an irreversible tool, cancellation can come too late**, which is the structural weakness of this design.
     - Running checks both before and after approval appears designed to guard against state changes during the approval wait (TOCTOU). As re-validation at resume time, it belongs to the same family of principles as OpenHands' "re-check inside the lock."
 
@@ -188,24 +188,24 @@ The key point is **not "preventing re-execution" but "distinguishing what is saf
   [turn.rs (L183-L219)](https://github.com/openai/codex/blob/6d5485746bb95778e985fd7045971805cf0fa73e/codex-rs/core/src/session/turn.rs#L183-L219) · [thread_manager.rs (L231-L274)](https://github.com/openai/codex/blob/6d5485746bb95778e985fd7045971805cf0fa73e/codex-rs/core/src/thread_manager.rs#L231-L274) · [session.rs (L84-L90)](https://github.com/openai/codex/blob/6d5485746bb95778e985fd7045971805cf0fa73e/codex-rs/core/src/session/session.rs#L84-L90)
 
 - **Pros / Cons / When to use**
-  - ✅ Pros
+  - Pros
     - Even without a per-tool idempotency key, the simple, conservative rule "retry = read-only methods only" eliminates duplicate side effects at the source.
     - Even if the interrupt happens before the lock is acquired, the input is recovered on the cleanup path.
     - Forks and real interrupts use the same marker, so the model's interpretation after resume stays consistent.
   - ❌ Cons
     - Transient `tools/call` failures are not recovered automatically. The user or the model must decide again (availability is sacrificed).
     - Mid-turn fork has no non-interrupting snapshot option yet (TODO).
-  - 🎯 When to use
+  -  When to use
     - Conversational agents where users frequently interrupt, resume, and fork.
     - Environments where you cannot control the idempotency of the tool server (MCP).
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `turn.rs` L183 comment: *"Keep the initial input recoverable while a startup step can block."*
     - L202-203, L217 comments: *"Suspension can detach the task before we acquire the lock. Park the input first"* / *"Only the winner records the input."*
     - `thread_manager.rs` L255-257: Interrupted mode *"appends the same <turn_aborted> marker produced by a real interrupt"*
     - PR #25147: *"Retrying hosted_apps_bridge tools/call ... would risk replaying side-effecting tool calls"*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - `Arc::ptr_eq` compares **instance identity**, not value equality. It reads as a guard against ABA-style races, where a new turn in the same session would hijack the previous turn's input.
     - Idempotency is judged by "the read/write nature of the protocol method," not by "a per-tool key." This is a conservative strategy that secures safety purely on the client side, without server cooperation.
 
@@ -226,13 +226,13 @@ flowchart LR
 ```
 
 - Link: [PR #25147 — [codex] Retry streamable HTTP initialize failures](https://github.com/openai/codex/pull/25147)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - The tools/call retry proposal was rejected for two reasons.
     - (1) It does not address initialize, which is where the failure actually occurs.
     - (2) *"would risk replaying side-effecting tool calls"*.
   - The team therefore decided on a handshake retry (with transport recreation) followed by retries limited to `tools/list`.
   - Non-retryable statuses are not retried.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - This PR is a case of placing retries **"where the cause lies (the handshake)" and "where repetition is safe (read methods)"**, not "where the symptom appeared (tools/call)."
   - It shows that the criterion for choosing where to retry is not "failure frequency" but **"the semantic safety of repeated execution."**
 
@@ -248,12 +248,12 @@ flowchart LR
 ```
 
 - Link: [PR #4486 — Cache nodes/tasks](https://github.com/langchain-ai/langgraph/pull/4486)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - PR #4486 delivered BaseCache, FileCache, the pickle-hash key, and the loop integration.
   - RedisCache was left as a TODO.
   - A reviewer pointed out that in statistics-based regression tests the cache flattens variance.
   - The `_loop.py` L169-172 comment states that only finished nodes are cached, because "caching an error would make the node be skipped without an exception."
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - That the shared backend (RedisCache) is a TODO reads as meaning that, as of the collection time, **dedup across multiple workers or processes** requires users to implement BaseCache themselves.
   - However, the collected data cannot confirm whether the `_cacheable` filter was introduced together with PR #4486 or added later. The "follow-up defense" in the diagram above reflects logical order, not a guaranteed chronological one.
 
@@ -365,20 +365,20 @@ For the **fault-injection (chaos) condition**, one of the following is applied a
      - Codex does not retry.
      - OpenHands re-reads the state inside the lock.
      - LangGraph skips only when the result has been stored.
-   - 🧠 **AI Code Inference:** In production, then, the existence of a "reconciliation (lookup) API" is a precondition for idempotency design. For an external system with neither a lookup API nor an idempotency key, at-most-once (no retries) is the only safe choice.
+   - **[AI Code Inference]** In production, then, the existence of a "reconciliation (lookup) API" is a precondition for idempotency design. For an external system with neither a lookup API nor an idempotency key, at-most-once (no retries) is the only safe choice.
 2. **Lock and cache lifetimes differ from process lifetimes.**
    - LangGraph's `InMemoryCache` serializes contention only within a single process via `threading.RLock`. It has no effect across restarts or multiple workers.
-   - 📌 **Developer Evidence:** In PR #4486, RedisCache was left as a TODO.
+   - **[Developer Evidence]** In PR #4486, RedisCache was left as a TODO.
    - OpenHands' `keepUnsaved()` is also in-memory, so a restart before the re-save loses the token.
    - Carrying these patterns over to multiple workers without a persistent backend leaves you in a state where "this worker holds the lock, but the other workers don't know."
 3. **Nondeterministic inputs make keys unstable.**
    - Keys such as the pickle-hash default or `hash(..., tool_call_id)` change every time if the input contains timestamps, random IDs, or argument ordering that the LLM generates differently on each run.
    - When the key changes, dedup is silently defeated.
    - In particular, if the LLM **regenerates a tool call of the same intent with a different `tool_call_id`** on resume, a key based on the call ID will not recognize it as the same call.
-   - 🧠 **AI Code Inference:** The key should be built not from a "model-generated ID" but from **values normalized to business meaning**, for example `(incident_id, action_type, target)`.
+   - **[AI Code Inference]** The key should be built not from a "model-generated ID" but from **values normalized to business meaning**, for example `(incident_id, action_type, target)`.
 4. **There is no way to express partial success.**
    - If a single tool bundles several external calls (e.g., create a ticket + assign an owner + attach a label), a mid-way failure leaves no record in the ledger of what completed.
-   - 🧠 **AI Code Inference:** LangGraph's `_cacheable()` considers only INTERRUPT and ERROR. No partial-success policy is visible in the code. For irreversible tools, it is safer to split them finely: **one external call = one tool**.
+   - **[AI Code Inference]** LangGraph's `_cacheable()` considers only INTERRUPT and ERROR. No partial-success policy is visible in the code. For irreversible tools, it is safer to split them finely: **one external call = one tool**.
 5. **Cancellation from a parallel guardrail can come too late.**
    - `cancel_tools_on_input_guardrail_rejection` cancels in-flight tools. But it cannot undo a request that has already left the socket.
    - If the configuration allows an irreversible tool to start before the guardrail verdict, parallel mode is unsuitable. At minimum, that tool should be switched to run sequentially after the guardrail completes.
@@ -415,7 +415,7 @@ For the **fault-injection (chaos) condition**, one of the following is applied a
 
 - **Model line of reasoning:**
   1. Pin down when the cache is used. `cache.set()` happens **after the node completes**. In the window "external call succeeded → crash before cache store," resume gets a cache miss and repeats the external call.
-  2. 📌 As the `_loop.py` L169-172 comment says, a cache hit is a mechanism that *skips* the node. That is why errors are not cached. In other words, the cache is an optimization for "result reuse," not an exactly-once guarantee.
+  2.  As the `_loop.py` L169-172 comment says, a cache hit is a mechanism that *skips* the node. That is why errors are not cached. In other words, the cache is an optimization for "result reuse," not an exactly-once guarantee.
   3. Reducing checkpoint saves, as with `Durability='exit'`, moves the resume point earlier. That widens the re-execution scope. Mention that "saving cost" and "minimizing re-execution scope" pull in opposite directions.
   4. The conclusion: use the cache for read and LLM nodes, and for write nodes use **a `pending` record before the call + a server-side key**. A cache cannot replace a ledger.
 - **What's being evaluated:** whether you distinguish "preventing duplicate saves" from "preventing duplicate execution," and whether you can point to the crash-timing window concretely.
@@ -425,7 +425,7 @@ For the **fault-injection (chaos) condition**, one of the following is applied a
 - **Model line of reasoning:**
   1. What a lock guarantees is **"only one runs at a time"**, no more. When a waiting process finally acquires the lock, the previous process may already have consumed the refresh token. Proceeding with a value read before the lock would reuse a spent token. That is why it re-reads with `readGrant()` inside the lock (double-checked).
   2. The CAS (`replacing: current.refreshToken`) prevents a different problem. If a path outside the lock (e.g., the user's new sign-in) replaced the grant, it stops a late-arriving refresh result from overwriting it.
-     - 📌 L207-210 comment: *"A grant replaced meanwhile, by a new sign-in for the team, is never overwritten or forgotten by this late answer."*
+     -  L207-210 comment: *"A grant replaced meanwhile, by a new sign-in for the team, is never overwritten or forgotten by this late answer."*
   3. Summarize the trade-offs.
      - If you make the external call while holding the lock, its latency propagates to every waiter.
      - If the lock TTL is shorter than the external call, a second consumption can happen after the lock has expired.
@@ -438,7 +438,7 @@ For the **fault-injection (chaos) condition**, one of the following is applied a
 
 - **Model line of reasoning:**
   1. The risk is TOCTOU. A precondition validated at approval time may no longer hold at execution time. For example, someone else has already rolled it back, or the target resource has changed.
-  2. 📌 The OpenAI Agents SDK checks before approval when `pre_approval_tool_input_guardrails=True`, and *"The same guardrails still run again immediately before tool execution after approval."* In other words, it checks again right before execution. This is the same principle as OpenHands' "re-check inside the lock": **validate right before use, and where possible inside the same atomic section.**
+  2.  The OpenAI Agents SDK checks before approval when `pre_approval_tool_input_guardrails=True`, and *"The same guardrails still run again immediately before tool execution after approval."* In other words, it checks again right before execution. This is the same principle as OpenHands' "re-check inside the lock": **validate right before use, and where possible inside the same atomic section.**
   3. Also handle history consistency on resume. On fork, Codex appends the **same** `<turn_aborted>` marker as a real interrupt. This reduces the ambiguity of the model mistaking an unfinished tool call for "completed" and skipping it, or for "not executed" and running it again.
   4. Summarize the trade-offs.
      - Re-checks add latency, and cost too if the guardrail is LLM-based.

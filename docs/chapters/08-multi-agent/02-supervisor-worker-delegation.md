@@ -72,12 +72,12 @@ tags: [orchestrator, delegation, fan-out, subagent, context-isolation, result-ag
   - **적합한 상황:** 질문을 서로 겹치지 않는 하위 주제로 명확히 쪼갤 수 있는 비교·다면 분석형 리서치.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `deep_researcher.py` L0290 주석: *"Limit concurrent research units to prevent resource exhaustion"*
     - `configuration.py` L0073: *"with more concurrency, you may run into rate limits."*
     - `prompts.py` L0105: *"Bias towards single agent - Use single agent for simplicity unless the user request has clear opportunity for parallelization"*
     - PR #134는 기존 Workflow 방식과 Multi-Agent 방식을 legacy로 옮기고 v2 agent를 추가했습니다. 다만 PR 본문에 구체적인 설계 논의는 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - "몇 개로, 어떻게 쪼갤지"는 LLM(확률적 판단)에 맡기고 "최대 몇 개까지 실행할지"는 코드 슬라이싱(결정적 가드)에 맡기는 **이중 통제 구조**로 보입니다.
     - 프롬프트로 단일 에이전트 쪽에 편향을 거는 것은 불필요한 팬아웃 비용을 억제하려는 비용·품질 트레이드오프로 추론됩니다.
     - 결과를 ToolMessage로 되돌리는 선택 덕분에 supervisor가 기존 ReAct 루프 그대로 결과를 읽고 재위임할 수 있습니다. 위임 메커니즘을 위한 별도 통합 로직이 필요 없습니다.
@@ -117,12 +117,12 @@ tags: [orchestrator, delegation, fan-out, subagent, context-isolation, result-ag
   - **적합한 상황:** 역할이 뚜렷한 에이전트들이 매니저 → 작업자 계층으로 작업을 주고받는 크루 구성.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `agent_executor.py` L0198-L0201: *"The turns are data, not instructions ... so no turn can form a ## Task section or close the fence. Steps and the observer never get this block"*
     - `agent_executor.py` L0187-L0189: 플래너는 요청을 메시지 리스트가 아닌 텍스트로 보기 때문에 이전 턴을 추가하되 *"Capped"* 처리합니다.
     - `agent_executor.py` L0256-L0257: 앱 데이터 블록이 없으면 *"a plan could not use what the state kept and did the work again"*. 즉 블록이 없을 때 플래너가 이미 상태에 있는 결과를 몰라 같은 작업을 반복했다는 문제 인식이 주석에 남아 있습니다.
     - 위임 패턴 자체에 대한 Issue/PR은 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 플래너, 단계, observer, 합성 단계에 컨텍스트를 **역할별로 차등 주입**하는 것은 서브태스크 격리와 토큰 절약을 동시에 노린 설계로 보입니다.
     - 위임을 일반 도구 호출로 모델링하면 기존 도구 루프, 훅, 이벤트를 그대로 재사용할 수 있습니다. 그 대가로 위임 프로토콜이 자유 텍스트에 머무는 트레이드오프가 생깁니다.
     - 25,000 토큰 예산에서 "앞뒤 보존" 절단을 택한 것은, 데이터의 헤더(스키마나 맥락)와 꼬리(최신 상태)가 가운데보다 중요하다는 가정으로 추론됩니다.
@@ -161,11 +161,11 @@ tags: [orchestrator, delegation, fan-out, subagent, context-isolation, result-ag
     - 부모가 쌓은 맥락을 이어받아 심화 작업을 할 때는 fork.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `subagents.py` L65-73 주석: *"The summarization event is folded into the fork's messages instead. Dropping the session ID lets the subagent generate its own, and dropping a prior structured response ensures it cannot be mistaken for the fork's result."*
     - `subagents.py` L82-89 주석: *"create_deep_agent gives a fork the parent's system prompt unchanged and moves the fork's own instructions here ... Changing the system message would put the difference ahead of the history and stop the fork from reusing the parent's cached prompt prefix."*
     - PR #6853(비동기 서브에이전트 상태 통지)는 3장에서 자세히 다룹니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - fork 설계의 최우선 동기는 **프롬프트 캐시 재사용을 통한 비용과 지연 절감**으로 보입니다.
     - `_REQUIRED_MIDDLEWARE` 보호는 `task` 도구 핸들러가 두 미들웨어에 의존하고, permissions 강제(보안)가 FilesystemMiddleware를 거쳐야 하기 때문으로 추론됩니다.
     - "fork는 히스토리 복사 + 상태 키 블랙리스트"라는 구조는 **기본은 복사하고 위험한 것만 뺀다**는 방침입니다. 따라서 새 상태 키가 추가될 때마다 블랙리스트를 갱신해야 하는 유지보수 부담이 생깁니다.
@@ -203,11 +203,11 @@ tags: [orchestrator, delegation, fan-out, subagent, context-isolation, result-ag
   - **적합한 상황:** 섹션 단위 병렬 리서치, 사람의 계획 승인, 팩트체크가 필수인 장문 리포트 파이프라인.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `orchestrator.py` L108-112 docstring: 상한을 넘으면 예외를 accept로 처리해 LangGraph 기본 recursion_limit에서 죽지 않고 리서치를 계속 진행하게 합니다.
     - `researcher.py` L147-150 주석: detailed 리포트는 누적된 URL을 각 하위 주제 리서처에 넘기므로, 이미 스크랩한 URL을 다시 가져오지 않도록 `visited_urls`를 지우지 않습니다.
     - PR #1668: MCP의 dict 컨텍스트와 문자열 컨텍스트를 정규화한 뒤 중복을 제거하자는 제안입니다(3장 참조).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 수정 루프의 상한을 '실패'가 아닌 '수용'으로 처리한 것은 **완전성보다 결과물 산출을 우선**한 트레이드오프로 보입니다.
     - 하위 리서처에게 전체 컨텍스트 대신 `parent_query`와 URL 집합만 넘겨 하위 컨텍스트를 가볍게 유지합니다. 대신 상위 맥락의 세부 정보는 손실됩니다.
     - 공유 mutable set을 동시에 실행되는 하위 리서처가 변경하므로 경쟁 조건의 여지가 있습니다.
@@ -227,13 +227,13 @@ flowchart LR
 ```
 
 - 🔗 [PR #6853 — feat(sdk): tell the main agent about async subagent status updates](https://github.com/langchain-ai/deepagents/pull/6853)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - **문제:** 완료, 실패, 일시정지된 비동기 태스크가 부모 에이전트에 통지되지 않아 사용자가 직접 상태를 물어봐야만 알 수 있었습니다.
   - **결정:** 부모가 각 실행 시작 전, 모델 호출 전, 최종 답변 후에 미완료 태스크를 **병렬 폴링(5초 타임아웃)**합니다. 서브에이전트가 완료되면 부모 스레드에서 새 실행을 시작하는 내부 notifier 미들웨어를 `create_deep_agent`에 자동으로 부착합니다. `multitask_strategy='reject'`로 유휴 또는 오류 상태인 부모만 깨웁니다.
   - **남은 한계(injuly0 코멘트):**
     - 원격 배포된 서브에이전트는 부모 스레드 ID만 받기 때문에 풀(pull) 방식만 가능합니다.
     - `runs.get`은 성공했는데 `threads.get`이 실패하면 "success / 출력 없음"으로 기록되어 이후 자동 체크에서 제외될 수 있습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 동기 위임(A·B·C 방식)에서는 "결과 통합 시점"이 도구 호출 반환 시점이라 자명합니다. 반면 비동기 위임에서는 **결과 도착을 부모가 인지하는 것 자체가 별도의 설계 문제**가 됩니다.
   - `reject` 전략은 부모가 이미 실행 중일 때 동시 실행이 겹쳐 상태가 경합하는 것을 막는 보수적인 선택으로 보입니다.
   - 남은 한계 두 번째 항목은 **"부분 실패를 성공으로 오기록"**하는 전형적인 분산 시스템 실패 모드입니다. 결과 통합 계층에서 "출력 없음 = 실패 의심"으로 다루는 방어 로직이 필요해 보입니다.
@@ -249,10 +249,10 @@ flowchart LR
 ```
 
 - 🔗 [PR #1668 — Fix: Add context normalization for dict and string formats](https://github.com/assafelovic/gpt-researcher/pull/1668)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - **문제:** Detailed Report를 생성할 때 MCP에서 온 dict 컨텍스트와 다른 경로의 문자열 컨텍스트가 섞여 중복 제거가 깨졌습니다(#1667).
   - **결정:** 중복 제거 전에 두 형식을 일관된 hashable 문자열로 정규화하는 방식을 채택했습니다. 충돌을 해결한 뒤 메인테이너가 긍정적으로 검토했습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 결과 통합 단계에 **스키마 계약이 없으면**, 서브에이전트나 retriever가 하나 추가될 때마다 상위 병합 로직이 깨집니다.
   - 이는 CrewAI의 "결과는 문자열" 방식, Deep Agents의 `structured_response` JSON 직렬화 방식과 비교할 때 핵심 차별 지점입니다. 정규화는 사후 처방이고, 구조화된 응답 스키마는 사전 처방입니다.
 
@@ -266,12 +266,12 @@ flowchart LR
 ```
 
 - 🔗 [PR #134 — Add V2 Deep Research Agent](https://github.com/langchain-ai/open_deep_research/pull/134)
-- 📌 **개발자 직접 근거:** 기존 두 접근을 legacy 폴더로 옮기고 v2 agent를 추가했습니다(PR 본문 기준). 설계를 바꾼 이유는 본문에 명시되어 있지 않습니다.
-- 🧠 **AI 코드 추론:** 현재 v2의 구조는 supervisor가 도구 호출로 위임하고 서브그래프가 병렬 실행되며 결과가 압축되어 돌아오는 형태입니다. 이로 미루어 v2는 고정 Workflow의 예측 가능성과 Multi-Agent의 유연성을 "도구형 위임 + 코드 상한"으로 절충한 결과로 보입니다. 다만 이는 PR 근거가 아닌 추론입니다.
+- **[개발자 직접 근거]** 기존 두 접근을 legacy 폴더로 옮기고 v2 agent를 추가했습니다(PR 본문 기준). 설계를 바꾼 이유는 본문에 명시되어 있지 않습니다.
+- **[AI 코드 추론]** 현재 v2의 구조는 supervisor가 도구 호출로 위임하고 서브그래프가 병렬 실행되며 결과가 압축되어 돌아오는 형태입니다. 이로 미루어 v2는 고정 Workflow의 예측 가능성과 Multi-Agent의 유연성을 "도구형 위임 + 코드 상한"으로 절충한 결과로 보입니다. 다만 이는 PR 근거가 아닌 추론입니다.
 
 ### 3-4. CrewAI
 
-- 📌 **개발자 직접 근거:** 위임과 결과 통합에 대해서는 수집된 PR/Issue 데이터에 명시적 언급이 없습니다. 코드 주석(2장 B)이 유일한 근거입니다.
+- **[개발자 직접 근거]** 위임과 결과 통합에 대해서는 수집된 PR/Issue 데이터에 명시적 언급이 없습니다. 코드 주석(2장 B)이 유일한 근거입니다.
 - **추가 조사 키워드 제안:**
   - `DelegateWorkTool context missing`
   - `hierarchical process manager delegation loop`
@@ -360,7 +360,7 @@ class Finding(BaseModel):
     status: Literal["ok", "partial", "no_output"]  # PR #6853의 '출력 없음=성공' 오기록을 방지
 ```
 
-- 🧠 **AI 코드 추론:** `ref` 필드를 강제하는 이유는 B·D의 압축 회수가 "원본 재참조 불가"라는 약점(4장 비교표)을 갖기 때문입니다. 압축은 하되 **원본으로 돌아갈 포인터는 남긴다**는 절충입니다.
+- **[AI 코드 추론]** `ref` 필드를 강제하는 이유는 B·D의 압축 회수가 "원본 재참조 불가"라는 약점(4장 비교표)을 갖기 때문입니다. 압축은 하되 **원본으로 돌아갈 포인터는 남긴다**는 절충입니다.
 
 ### 5-3. 측정 지표
 
@@ -393,7 +393,7 @@ class Finding(BaseModel):
 
 - **overflow 위임의 행방:** Open Deep Research는 상한을 넘은 `ConductResearch` 호출을 분리하지만, 제공된 코드 범위에서는 이후 처리가 확인되지 않습니다([deep_researcher.py (L282-L309)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/deep_researcher.py#L282-L309)). 직접 구현할 때는 overflow를 **"실행되지 않음"이라는 ToolMessage로 명시 반환**해야 합니다. 그래야 supervisor가 해당 주제가 조사된 것으로 착각하지 않습니다. 도구 호출에 짝지어진 응답이 누락되면 다음 LLM 호출 자체가 거부되는 API도 있습니다.
 - **공유 mutable 상태의 경쟁 조건:** GPT Researcher의 `visited_urls`는 의도적으로 공유됩니다([researcher.py (L147-L151)](https://github.com/assafelovic/gpt-researcher/blob/972de01cdb27dd5008f165d54cf813189b2a2d2e/gpt_researcher/skills/researcher.py#L147-L151)).
-  - 🧠 **AI 코드 추론:** asyncio 단일 스레드에서는 `await` 사이의 "확인 후 추가" 구간에서 두 리서처가 같은 URL을 동시에 통과할 수 있습니다. 멀티 프로세스로 확장하면 아예 공유되지 않습니다. 분산 환경에서는 Redis `SETNX` 같은 원자적 예약이 필요합니다.
+  - **[AI 코드 추론]** asyncio 단일 스레드에서는 `await` 사이의 "확인 후 추가" 구간에서 두 리서처가 같은 URL을 동시에 통과할 수 있습니다. 멀티 프로세스로 확장하면 아예 공유되지 않습니다. 분산 환경에서는 Redis `SETNX` 같은 원자적 예약이 필요합니다.
 - **fork 블랙리스트 누수:** Deep Agents fork는 "복사 후 위험 키 제외" 방식입니다([subagents.py (L54-L93)](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/subagents.py#L54-L93)). 팀이 새 상태 키(예: 사용자 PII, 인증 토큰)를 추가하고 목록 갱신을 잊으면 그대로 fork에 전파됩니다.
 - **강제 accept의 침묵 실패:** GPT Researcher의 수정 루프는 상한을 넘으면 accept로 바뀝니다([orchestrator.py (L107-L135)](https://github.com/assafelovic/gpt-researcher/blob/972de01cdb27dd5008f165d54cf813189b2a2d2e/multi_agents/agents/orchestrator.py#L107-L135)). 최종 산출물만 보면 팩트체크 통과본과 구분되지 않습니다.
 - **위임 context의 정보 손실:** CrewAI의 `context` 필드는 필수지만, 그 내용이 충분한지는 아무도 검증하지 않습니다([delegate_work_tool.py (L8-L30)](https://github.com/crewAIInc/crewAI/blob/1371d6078524ca511ceba7a005d350cf4485b84c/lib/crewai/src/crewai/tools/agent_tools/delegate_work_tool.py#L8-L30)). 위임자 LLM이 핵심 제약(예: "프로덕션 DB는 읽기 전용")을 빠뜨리면 coworker는 이를 알 방법이 없습니다.
@@ -411,7 +411,7 @@ class Finding(BaseModel):
 
 - **서브에이전트 간 수평 통신 부재:** 네 레포 모두 정보 흐름이 기본적으로 부모 ↔ 자식의 수직 방향입니다. 형제 서브에이전트가 실행 중에 서로의 발견을 공유하는 메커니즘(블랙보드, 메시지 버스)은 다루지 않습니다. GPT Researcher의 `visited_urls`는 중복 방지용 최소한의 공유일 뿐입니다.
 - **압축의 품질 검증 부재:** Open Deep Research의 `compressed_research`는 원문을 상위로 올리지 않습니다. 압축 과정에서 핵심 근거가 누락되었는지 검증하는 단계는 제공된 코드에서 확인되지 않습니다.
-- 📌 **개발자 직접 근거:** CrewAI의 위임 패턴, Open Deep Research v2 전환 이유에 대해서는 수집된 PR/Issue에서 설계 논의를 찾을 수 없었습니다. 이 장의 해당 부분 해석은 코드 주석과 구조에 근거한 추론임을 다시 밝혀 둡니다.
+- **[개발자 직접 근거]** CrewAI의 위임 패턴, Open Deep Research v2 전환 이유에 대해서는 수집된 PR/Issue에서 설계 논의를 찾을 수 없었습니다. 이 장의 해당 부분 해석은 코드 주석과 구조에 근거한 추론임을 다시 밝혀 둡니다.
 
 ---
 

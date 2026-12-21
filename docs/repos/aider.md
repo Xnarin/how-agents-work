@@ -46,8 +46,8 @@ Aider는 터미널에서 동작하는 AI 페어 프로그래밍 도구입니다.
 - [repomap.py (L233-L264)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/repomap.py#L233-L264) — `RepoMap.get_tags`: mtime 일치 여부로 태그 캐시 hit/miss 판정
 - [base_coder.py (L264-L279)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/coders/base_coder.py#L264-L279) — `Coder.get_announcements`: map_tokens가 권장치의 2배를 넘으면 경고 출력
 
-- 📌 **개발자 직접 근거:** repomap.py L122 주석: 'With no files in the chat, give a bigger view of the entire repo' / repomap.py L178 docstring: 'Handle SQLite errors by trying to recreate cache, falling back to dict if needed' / base_coder.py L273-274 경고 문구: 'Too much irrelevant code can confuse LLMs.' / base_coder.py L258: 대형 저장소(파일 1000개 초과)에는 --subtree-only와 .aiderignore 사용을 권장
-- 🧠 **AI 코드 추론:** token_count를 샘플링으로 근사하는 것은, 예산에 맞는 맵을 찾기 위해 토큰 계산을 반복 호출할 때의 비용을 줄이려는 정확도-속도 트레이드오프로 보입니다. / CACHE_VERSION을 디렉터리명에 넣어 파서 백엔드(TSL pack 여부)가 바뀌면 캐시가 자동으로 분리되도록 했습니다. / 태그 캐시는 성능 최적화일 뿐 정확성 요건이 아니므로, 실패 시 예외를 던지지 않고 메모리 캐시로 계속 동작하도록 설계했습니다.
+- **[개발자 직접 근거]** repomap.py L122 주석: 'With no files in the chat, give a bigger view of the entire repo' / repomap.py L178 docstring: 'Handle SQLite errors by trying to recreate cache, falling back to dict if needed' / base_coder.py L273-274 경고 문구: 'Too much irrelevant code can confuse LLMs.' / base_coder.py L258: 대형 저장소(파일 1000개 초과)에는 --subtree-only와 .aiderignore 사용을 권장
+- **[AI 코드 추론]** token_count를 샘플링으로 근사하는 것은, 예산에 맞는 맵을 찾기 위해 토큰 계산을 반복 호출할 때의 비용을 줄이려는 정확도-속도 트레이드오프로 보입니다. / CACHE_VERSION을 디렉터리명에 넣어 파서 백엔드(TSL pack 여부)가 바뀌면 캐시가 자동으로 분리되도록 했습니다. / 태그 캐시는 성능 최적화일 뿐 정확성 요건이 아니므로, 실패 시 예외를 던지지 않고 메모리 캐시로 계속 동작하도록 설계했습니다.
 
 ### [Ch.05] LiteLLM 예외를 retry 가능/불가능으로 선언적 분류
 `EXCEPTIONS` 리스트에 LiteLLM 예외마다 `ExInfo(name, retry, description)`을 선언합니다. 로드 시점에 litellm의 모든 `*Error` 클래스가 목록에 있는지 검사해 누락을 막습니다. `get_ex_info`는 같은 예외 클래스라도 메시지 내용(boto3 누락, OpenRouter choices 오류, 402 크레딧 부족)에 따라 retry 여부를 다르게 판정합니다.
@@ -68,8 +68,8 @@ Aider는 터미널에서 동작하는 AI 페어 프로그래밍 도구입니다.
 - [exceptions.py (L85-L113)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/exceptions.py#L85-L113) — `LiteLLMExceptions.get_ex_info`: 메시지 내용 기반 retry 판정 오버라이드
 - [models.py (L26-L28)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/models.py#L26-L28) — `RETRY_TIMEOUT / request_timeout`: 재시도 총 시간 상한과 요청 타임아웃
 
-- 📌 **개발자 직접 근거:** exceptions.py L71-73 주석: BaseException으로 필터링하는 이유는 litellm.ErrorEventError처럼 이름만 Error로 끝나는 일반 클래스를 제외하기 위함 / exceptions.py L102 주석: 'Check for specific non-retryable APIError cases like insufficient credits' / exceptions.py L31 주석: ContextWindowExceededError는 'special case handled in base_coder'
-- 🧠 **AI 코드 추론:** allowlist를 강제 동기화하는 방식은 의존성 업그레이드로 생기는 조용한 오분류를 '빠르게 실패'로 바꾸는 선택입니다. / 컨텍스트 초과를 재시도 대상에서 빼고 별도로 처리하는 것은, 같은 입력으로 재시도하면 반드시 다시 실패하는 논리적 오류이기 때문으로 보입니다.
+- **[개발자 직접 근거]** exceptions.py L71-73 주석: BaseException으로 필터링하는 이유는 litellm.ErrorEventError처럼 이름만 Error로 끝나는 일반 클래스를 제외하기 위함 / exceptions.py L102 주석: 'Check for specific non-retryable APIError cases like insufficient credits' / exceptions.py L31 주석: ContextWindowExceededError는 'special case handled in base_coder'
+- **[AI 코드 추론]** allowlist를 강제 동기화하는 방식은 의존성 업그레이드로 생기는 조용한 오분류를 '빠르게 실패'로 바꾸는 선택입니다. / 컨텍스트 초과를 재시도 대상에서 빼고 별도로 처리하는 것은, 같은 입력으로 재시도하면 반드시 다시 실패하는 논리적 오류이기 때문으로 보입니다.
 
 ### [Ch.05] tree-sitter와 compile 기반 린트 결과를 TreeContext로 포맷해 반성 루프에 피드백
 `Linter.lint`는 편집된 파일을 언어별로 검사합니다. Python은 tree-sitter ERROR 노드 탐색, `compile()`, 치명적 오류만 고른 flake8을 함께 실행합니다. 오류 라인은 `TreeContext`로 상위 스코프와 함께 █ 마커로 표시해 'Fix any errors below' 메시지로 만듭니다. Coder는 이 결과를 다시 LLM에 보내 최대 `max_reflections = 3`회까지 자동 수정을 시도합니다.
@@ -90,8 +90,8 @@ Aider는 터미널에서 동작하는 AI 페어 프로그래밍 도구입니다.
 - [linter.py (L201-L269)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/linter.py#L201-L269) — `basic_lint / tree_context / traverse_tree`: tree-sitter ERROR/missing 노드 탐지와 TreeContext 렌더링
 - [base_coder.py (L97-L109)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/coders/base_coder.py#L97-L109) — `Coder class attrs`: num_reflections, max_reflections = 3, auto_lint, lint_outcome 상태
 
-- 📌 **개발자 직접 근거:** linter.py L202-204 docstring: 'Use tree-sitter to look for syntax errors, display them with tree context.' / linter.py L210 주석: 'Tree-sitter linter is not capable of working with typescript #1132'
-- 🧠 **AI 코드 추론:** compile 트레이스백에서 '# USE TRACEBACK BELOW HERE' 마커 이전 프레임을 잘라내 aider 내부 스택을 숨기고, LLM에는 사용자 코드 관련 부분만 보여 줍니다. / 린트 피드백을 '오류 텍스트 + 구조적 코드 맥락'으로 정규화해 언어나 린터와 무관하게 동일한 반성 프롬프트 형식을 유지합니다.
+- **[개발자 직접 근거]** linter.py L202-204 docstring: 'Use tree-sitter to look for syntax errors, display them with tree context.' / linter.py L210 주석: 'Tree-sitter linter is not capable of working with typescript #1132'
+- **[AI 코드 추론]** compile 트레이스백에서 '# USE TRACEBACK BELOW HERE' 마커 이전 프레임을 잘라내 aider 내부 스택을 숨기고, LLM에는 사용자 코드 관련 부분만 보여 줍니다. / 린트 피드백을 '오류 텍스트 + 구조적 코드 맥락'으로 정규화해 언어나 린터와 무관하게 동일한 반성 프롬프트 형식을 유지합니다.
 
 ### [Ch.13] 프롬프트 캐시 헤더·cache warming과 main/weak/editor 모델 분리
 `ModelSettings.cache_control` 및 `caches_by_default`로 모델별 캐싱 지원 여부를 정의하고, Anthropic에는 `ANTHROPIC_BETA_HEADER`의 prompt-caching 베타를 사용합니다. `--cache-keepalive-pings`로 5분 간격 ping을 보내 캐시를 유지합니다. Coder를 전환하면 이전 Coder의 `ok_to_warm_cache`를 끕니다. 커밋 메시지와 히스토리 요약은 weak model에, 실제 편집은 editor model에 맡겨 비용을 분산하고, 가격 메타데이터는 24시간 TTL로 로컬 캐시합니다.
@@ -114,8 +114,8 @@ Aider는 터미널에서 동작하는 AI 페어 프로그래밍 도구입니다.
 - [args.py (L184-L205)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/args.py#L184-L205) — `--weak-model / --editor-model`: 작업별 모델 라우팅 옵션
 - [base_coder.py (L113-L116)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/coders/base_coder.py#L113-L116) — `message_cost / add_cache_headers / cache_warming_thread`: 비용 추적과 캐시 워밍 상태
 
-- 📌 **개발자 직접 근거:** args.py L242 help: 'Number of times to ping at 5min intervals to keep prompt cache warm' / args.py L189-190 help: weak model은 'commit messages and chat history summarization'에 사용 / PR #1397 본문: 올바른 비용 계산을 위해 cache_creation_input_token_cost와 cache_read_input_token_cost 메타데이터가 필요
-- 🧠 **AI 코드 추론:** Coder 전환 시 이전 인스턴스의 워밍을 끄는 것은, 더 이상 쓰이지 않는 접두부에 ping 비용이 계속 나가는 것을 막기 위한 조치로 보입니다. / 모델 메타데이터 fetch 실패 시 '{}'를 기록하는 것은, 오프라인 환경에서 매 실행마다 네트워크 타임아웃을 반복하지 않으려는 트레이드오프입니다.
+- **[개발자 직접 근거]** args.py L242 help: 'Number of times to ping at 5min intervals to keep prompt cache warm' / args.py L189-190 help: weak model은 'commit messages and chat history summarization'에 사용 / PR #1397 본문: 올바른 비용 계산을 위해 cache_creation_input_token_cost와 cache_read_input_token_cost 메타데이터가 필요
+- **[AI 코드 추론]** Coder 전환 시 이전 인스턴스의 워밍을 끄는 것은, 더 이상 쓰이지 않는 접두부에 ping 비용이 계속 나가는 것을 막기 위한 조치로 보입니다. / 모델 메타데이터 fetch 실패 시 '{}'를 기록하는 것은, 오프라인 환경에서 매 실행마다 네트워크 타임아웃을 반복하지 않으려는 트레이드오프입니다.
 
 ### [Ch.04] 모델별 편집 포맷(edit_format) 다형성과 포맷 전환 시 히스토리 요약
 도구 호출 JSON 대신 diff, diff-fenced, whole, editor-diff 등 텍스트 편집 포맷을 Coder 서브클래스로 구현하고, 모델별로 가장 잘 따르는 포맷을 `ModelSettings.edit_format`에서 기본값으로 지정합니다. 포맷이 바뀌면 이전 assistant 메시지를 그대로 두면 LLM이 옛 포맷을 모방하므로 `summarizer.summarize_all`로 히스토리를 요약합니다. 여러 코드 펜스 변형(`all_fences`)도 지원합니다.
@@ -137,5 +137,5 @@ Aider는 터미널에서 동작하는 AI 페어 프로그래밍 도구입니다.
 - [args.py (L43-L54)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/args.py#L43-L54) — `edit_format_choices`: 등록된 Coder 클래스에서 유효 포맷을 동적으로 수집
 - [editblock_fenced_coder.py (L6-L10)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/coders/editblock_fenced_coder.py#L6-L10) — `EditBlockFencedCoder`: fenced search/replace 포맷 서브클래스
 
-- 📌 **개발자 직접 근거:** base_coder.py L156-159 주석: 'If the edit format changes, we can't leave old ASSISTANT messages in the chat history. The old edit format will confused the new LLM. It may try and imitate it, disobeying the system prompt.' / base_coder.py L79 주석: 백틱 4개 펜스는 'LLMs ignore and revert to triple-backtick, causing #2879' / args.py L43-45 주석: 'Dynamically gather them from the registered coder classes so the list stays in sync if new formats are added.'
-- 🧠 **AI 코드 추론:** edit_format을 ACI(에이전트-컴퓨터 인터페이스)로 보고, 모델별 실증 결과를 model-settings.yml로 외부화해 코드 변경 없이 튜닝할 수 있게 했습니다. / SwitchCoder를 예외로 구현해 명령 처리 깊은 곳에서도 메인 루프로 즉시 제어권을 넘겨 Coder를 교체합니다.
+- **[개발자 직접 근거]** base_coder.py L156-159 주석: 'If the edit format changes, we can't leave old ASSISTANT messages in the chat history. The old edit format will confused the new LLM. It may try and imitate it, disobeying the system prompt.' / base_coder.py L79 주석: 백틱 4개 펜스는 'LLMs ignore and revert to triple-backtick, causing #2879' / args.py L43-45 주석: 'Dynamically gather them from the registered coder classes so the list stays in sync if new formats are added.'
+- **[AI 코드 추론]** edit_format을 ACI(에이전트-컴퓨터 인터페이스)로 보고, 모델별 실증 결과를 model-settings.yml로 외부화해 코드 변경 없이 튜닝할 수 있게 했습니다. / SwitchCoder를 예외로 구현해 명령 처리 깊은 곳에서도 메인 루프로 즉시 제어권을 넘겨 Coder를 교체합니다.

@@ -69,13 +69,13 @@ tags: [error-classification, retry-budget, exponential-backoff, transient-error,
 - **적용하기 좋은 상황:** 레이트 리밋이 잦은 게이트웨이나 멀티테넌트 프로바이더 환경, 불안정한 웹페이지 스크립트를 실행하는 수십 분 이상의 장기 작업.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - loop.py L106 주석: *"0.13.14: one initial request plus ten retries, including the SDK"*. 11이라는 숫자가 이전 버전의 실측 복원력을 보존하려는 값임을 명시합니다.
     - loop.py L111-114 주석: HTTP 200 안의 `request_timeout`, `upstream_stream_failed`는 일시적이며 **과금되지 않는다**고 적혀 있습니다. 재시도 비용이 낮다는 근거입니다.
     - loop.py L119-122 주석: 300초 일괄 컷이 스트리밍 중인 턴을 끊어 전액 과금된 사례(`$1.84 billed vs cost_usd $0.0074`)를 기록하고, 그 결과 `STREAM_TIMEOUT_S = 930`을 도입했습니다.
     - session.py L1 docstring: *"Kill-and-restart on timeout; files and the browser survive."*
     - PR #6710 본문: *"Keep the browser session and tool history intact. A successful inference gives the next turn a fresh budget."*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 인프라 계층(모델 요청 재시도)은 런타임이 전담합니다. 논리 계층(셀 실패)은 모델이 `max_steps` 안에서 스스로 재시도하도록 넘깁니다. 0.x의 `max_failures` 같은 런타임 측 실패 카운터를 제거하고(service.py REMOVED 안내) 논리 실패 판단을 모델에 위임한 구조로 보입니다.
     - 상태를 **영속 계층**(파일·브라우저)과 **휘발 계층**(Python 변수)으로 나눈 것은 복구 비용 최소화 전략입니다. 비싼 상태(로그인된 브라우저)는 프로세스 밖에 두고, 싼 상태(변수)만 희생합니다.
     - "추론당 예산 + 성공 시 리셋"은 **연속 실패만** 치명적으로 보고 산발적 실패는 무한히 흡수하겠다는 정책입니다. 다만 실행 전체의 총 재시도 상한은 이 수준에서 보이지 않습니다.
@@ -110,11 +110,11 @@ tags: [error-classification, retry-budget, exponential-backoff, transient-error,
 - **적용하기 좋은 상황:** 여러 LLM 프로바이더를 사용자가 직접 골라 쓰는 IDE형 에이전트. 사람이 옆에 있어 터미널 메시지를 보고 대응할 수 있는 HITL 환경.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - agent-runtime.ts L77-86 주석: *"Retrying only transient errors — and never auth, context-overflow, or other client errors (see isRetryableProviderError) — keeps well-behaved providers on their existing single-request path"*
     - agent-runtime.ts L93-99 주석: *"Terminal message for a turn the provider blocked. Kept separate from the generic empty-response text because the two call for opposite user action: an empty response is worth retrying, a filtered one reproduces every time."*
     - Issue/PR: 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `PROVIDER_ERROR_RETRY_MAX_DELAY_MS = 15_000` 상한은 IDE 사용자가 체감하는 대기 시간과 rate limit 회복 시간 사이의 타협점으로 보입니다. 사람이 화면 앞에 있는 제품에서는 수 분짜리 백오프가 오히려 "멈춘 것"처럼 보이기 때문입니다.
     - 컨텍스트 오버플로우를 재시도 대상에서 빼고 압축 경로로 보낸 것은, 오버플로우를 **입력이 바뀌지 않는 한 결정적으로 재현되는 구조적 실패**로 인식했다는 뜻입니다.
     - "재시도 가치"를 기준으로 오류를 나누는 3분류(재시도 가치 있음 / 입력 변형 후 재시도 가치 있음 / 재시도 가치 없음)가 사실상의 설계 원칙입니다.
@@ -157,11 +157,11 @@ tags: [error-classification, retry-budget, exponential-backoff, transient-error,
 - **적용하기 좋은 상황:** 사내 원격 MCP 서버(로그, 메트릭, 티켓 시스템 등)가 배포나 재시작으로 수시로 내려가는 환경. OAuth가 필요한 서드파티 MCP 서버를 연동하는 환경.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - client.ts 주석(L104-L110): *"Overloaded or restarting servers and dropped connections usually recover within a second. Fetch reports network failures as a TypeError carrying a system error code. 501 means the server will never support the request."*
     - index.ts 주석(L130-L132): *"Set once the server connects: a remote server's 404 or 410 after that is a restart that forgot the session, not a server that's gone."*
     - Issue/PR: 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - "보통 1초 안에 복구된다"는 관찰이 짧은 재시도 스케줄의 근거로 보입니다. 모델 레이트 리밋(수십 초~분 단위 회복)과 MCP 서버 재시작(초 단위 회복)은 회복 시간 분포가 다릅니다. 따라서 계층별로 재시도 정책을 분리하는 것이 맞다는 암묵적 판단입니다.
     - `STARTUP_GRACE_MS`(2초)는 "인프라가 아직 준비되지 않은 상태"가 모델에게 "도구가 없다"는 논리적 사실로 새어 나가는 것을 막는 경쟁 조건 완화 장치입니다.
     - `ServerEntry.tagged` 캐시는 도구 목록이 바뀔 때만 재빌드됩니다. 재연결이 잦은 환경에서 도구 스키마 직렬화 비용을 줄이려는 의도로 보입니다.
@@ -200,11 +200,11 @@ tags: [error-classification, retry-budget, exponential-backoff, transient-error,
 - **적용하기 좋은 상황:** 외부 API와 리소스를 다루는 도구가 많아, 인자 교정으로 해결되는 실패와 확정적 실패가 섞여 있는 에이전트. 도구 개발팀과 에이전트 플랫폼팀이 분리된 조직에서 계약(contract)으로 실패 의미를 강제하고 싶을 때.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `ModelRetry` docstring: *"For a terminal failure the model should see but not retry, raise ToolFailed instead."*
     - `ToolFailed` docstring: *"unlike ModelRetry it does not prepend retry/correction instructions and does not consume the tool's retry budget. Bound repeated failures with UsageLimits at the run level instead."*
     - Issue/PR: 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 인프라 오류(`ModelHTTPError` 계열)는 모델 계층 예외로, 도구의 논리 실패는 `ModelRetry`/`ToolFailed`로 나눴습니다. 05-01의 "일시적 vs 논리" 구분을 **타입 시스템으로** 해결한 접근입니다.
     - 논리 실패를 다시 "교정 가능"과 "종결"로 쪼갠 것이 핵심 기여입니다. 다른 레포들은 논리 실패를 대체로 "모델에게 넘긴다"는 한 덩어리로 다룹니다.
     - `__eq__`/`__hash__`를 message 기반으로 정의한 것은 replay나 테스트에서 예외 동일성을 비교하기 위한 것으로 보입니다. durable 엔진이 재실행할 때 같은 실패를 같은 실패로 인식해야 결정성이 유지되기 때문입니다.
@@ -235,10 +235,10 @@ flowchart LR
 - **남은 한계:** 프로바이더가 요청한 대기가 60초를 넘거나, delivery 마감 전 남은 시간이 1초 미만이면 재시도를 중단합니다. 자체 재시도 루프를 가진 전송 계층은 예산 밖에 둡니다. 따라서 해당 계층의 재시도 횟수는 이 예산으로 통제되지 않습니다.
 
 **설계 의도 분리:**
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - PR 본문: *"Keep the browser session and tool history intact. A successful inference gives the next turn a fresh budget."*
   - loop.py L106 주석: *"0.13.14: one initial request plus ten retries, including the SDK"*
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - quota 오류를 존중한다는 것은 같은 429 계열이라도 "분당 한도 초과"(일시적)와 "월간 할당량 소진"(영구적)을 구분한다는 뜻입니다. 상태 코드만으로는 05-01의 분류가 끝나지 않는다는 실전 교훈입니다.
   - "60초 초과 대기 시 중단"과 "delivery 마감 1초 미만 시 중단"은 재시도를 **시간 예산** 안에 묶는 장치입니다. 예산 90% 시점의 delivery-only 턴과 결합해, 재시도 때문에 최종 결과 전달 기회를 잃지 않으려는 의도로 보입니다.
   - SDK 재시도를 끄는 결정은 다층 재시도의 곱셈 폭증(retry amplification)을 막는 고전적인 분산 시스템 원칙을 에이전트 루프에 적용한 것입니다.
@@ -345,7 +345,7 @@ flowchart LR
 - **H4:** D에서 중복 부수효과 수는 0이다. 반대로 A의 턴 단위 재시도는 버스트 주입 조건에서 `rollback` 중복을 1회 이상 일으킨다.
 - **반증 조건:** B의 비용 증가분이 완주율 개선으로 얻는 가치보다 크다면, 즉 실패한 RCA를 사람이 다시 돌리는 비용보다 크다면 L1 예산을 줄여야 합니다. 예산 크기는 11이라는 숫자를 그대로 복사하지 말고 실측으로 다시 잡아야 합니다.
 
-- 🧠 **AI 코드 추론:** browser-use의 11회는 "0.13.14의 실측 복원력 보존"이라는 맥락에서 나온 값입니다(📌 loop.py L106 주석). 따라서 다른 게이트웨이의 429 회복 시간 분포에 그대로 맞을 것이라는 보장이 없습니다. 이 실험의 진짜 산출물은 "우리 게이트웨이의 회복 시간 분포에 맞는 예산 크기"입니다.
+- **[AI 코드 추론]** browser-use의 11회는 "0.13.14의 실측 복원력 보존"이라는 맥락에서 나온 값입니다( loop.py L106 주석). 따라서 다른 게이트웨이의 429 회복 시간 분포에 그대로 맞을 것이라는 보장이 없습니다. 이 실험의 진짜 산출물은 "우리 게이트웨이의 회복 시간 분포에 맞는 예산 크기"입니다.
 
 ---
 
@@ -353,10 +353,10 @@ flowchart LR
 
 ### 엣지 케이스
 
-1. **같은 429, 다른 의미:** 분당 레이트 리밋(일시적)과 월간 quota 소진(영구적)은 모두 429로 옵니다. 상태 코드만 보는 분류기는 quota 소진을 11회 백오프 재시도로 처리해 시간만 낭비합니다. PR #6710이 quota 오류를 별도로 존중하는 것도 이 때문입니다(📌 PR 본문의 "quota 오류 존중"). 응답 본문의 error code나 type까지 파싱해야 합니다.
-2. **비멱등 도구의 전송 계층 재시도:** OpenCode식 MCP 재시도는 요청이 서버에 도달했지만 응답만 유실된 경우(연결 끊김, 504)에도 재시도합니다. 읽기 도구는 문제가 없습니다. 하지만 `rollback`, 결제, 메시지 발송 같은 도구는 중복 실행됩니다. 🧠 AI 코드 추론: 입력된 `isTransient()` 코드에는 도구의 멱등성 여부를 보는 분기가 드러나지 않습니다. 따라서 멱등성 보장(idempotency key, 서버 측 중복 제거)은 도구 설계자의 책임으로 남습니다.
-3. **스트리밍 중간 실패:** 스트림이 절반쯤 도착한 뒤 끊기면 "재시도"는 이미 과금된 토큰을 한 번 더 내는 일입니다. browser-use는 `STREAM_TIMEOUT_S = 930`으로 일괄 컷에 따른 과금 손실을 줄였습니다(📌 loop.py L119-122 주석). 하지만 부분 응답을 이어받는(resume) 기능은 어느 레포에서도 확인되지 않습니다.
-4. **도구 내부의 인프라 오류:** PydanticAI 도구 안에서 외부 API가 429를 내면, 도구 작성자가 직접 백오프하지 않는 한 `ModelRetry`나 `ToolFailed` 중 하나로 모델에 새어 나갑니다(📌 `ToolFailed` docstring은 반복 실패를 `UsageLimits`로 막으라고만 안내합니다). L3 계층만으로는 05-01 문제가 닫히지 않습니다.
+1. **같은 429, 다른 의미:** 분당 레이트 리밋(일시적)과 월간 quota 소진(영구적)은 모두 429로 옵니다. 상태 코드만 보는 분류기는 quota 소진을 11회 백오프 재시도로 처리해 시간만 낭비합니다. PR #6710이 quota 오류를 별도로 존중하는 것도 이 때문입니다( PR 본문의 "quota 오류 존중"). 응답 본문의 error code나 type까지 파싱해야 합니다.
+2. **비멱등 도구의 전송 계층 재시도:** OpenCode식 MCP 재시도는 요청이 서버에 도달했지만 응답만 유실된 경우(연결 끊김, 504)에도 재시도합니다. 읽기 도구는 문제가 없습니다. 하지만 `rollback`, 결제, 메시지 발송 같은 도구는 중복 실행됩니다. [AI 코드 추론]: 입력된 `isTransient()` 코드에는 도구의 멱등성 여부를 보는 분기가 드러나지 않습니다. 따라서 멱등성 보장(idempotency key, 서버 측 중복 제거)은 도구 설계자의 책임으로 남습니다.
+3. **스트리밍 중간 실패:** 스트림이 절반쯤 도착한 뒤 끊기면 "재시도"는 이미 과금된 토큰을 한 번 더 내는 일입니다. browser-use는 `STREAM_TIMEOUT_S = 930`으로 일괄 컷에 따른 과금 손실을 줄였습니다( loop.py L119-122 주석). 하지만 부분 응답을 이어받는(resume) 기능은 어느 레포에서도 확인되지 않습니다.
+4. **도구 내부의 인프라 오류:** PydanticAI 도구 안에서 외부 API가 429를 내면, 도구 작성자가 직접 백오프하지 않는 한 `ModelRetry`나 `ToolFailed` 중 하나로 모델에 새어 나갑니다( `ToolFailed` docstring은 반복 실패를 `UsageLimits`로 막으라고만 안내합니다). L3 계층만으로는 05-01 문제가 닫히지 않습니다.
 5. **분류 화이트리스트의 노후화:** `TRANSIENT_FAILED_CODES`, `isRetryableProviderError`, `isTransient()`는 모두 알려진 코드 목록에 의존합니다. 프로바이더가 새 오류 코드를 도입하면 기본값(비일시적)으로 떨어집니다. 이 경우 일시적 장애가 조기 종료로 이어집니다. 기본값을 "재시도 안 함"으로 두는 것 자체는 안전한 선택입니다. 하지만 미분류 코드를 관측하는 장치가 없으면 이런 회귀를 알아채지 못합니다.
 
 ### 프로덕션 체크리스트
@@ -374,7 +374,7 @@ flowchart LR
 ### Q1. "일시적 오류는 그냥 재시도하면 되잖아요. 재시도 횟수를 넉넉히 30회쯤 주면 안 되나요?"
 
 **모범 사고 흐름:**
-1. **횟수보다 단위와 곱셈이 먼저입니다.** SDK가 3회, 루프가 11회, MCP 계층이 3회를 각자 재시도하면 최악의 경우 요청 수가 곱으로 늘어납니다. 장애 중인 업스트림에 부하를 더 얹는 retry storm이 됩니다. browser-use가 첫 시도 이후 SDK 재시도를 끈 이유가 이것입니다(📌 PR #6710).
+1. **횟수보다 단위와 곱셈이 먼저입니다.** SDK가 3회, 루프가 11회, MCP 계층이 3회를 각자 재시도하면 최악의 경우 요청 수가 곱으로 늘어납니다. 장애 중인 업스트림에 부하를 더 얹는 retry storm이 됩니다. browser-use가 첫 시도 이후 SDK 재시도를 끈 이유가 이것입니다( PR #6710).
 2. **횟수만으로는 부족하고 시간 예산이 필요합니다.** 30회 × 지수 백오프는 수십 분이 될 수 있습니다. 사용자가 기다리는 제품(Cline의 15초 상한)과 배치 작업(browser-use의 추론당 11회)은 허용 대기가 다릅니다.
 3. **"성공 시 리셋"의 함정도 있습니다.** 추론당 예산은 산발적 실패를 무한히 흡수합니다. 그래서 실행 전체의 비용·시간 상한을 별도로 둬야 합니다.
 4. **결론:** "몇 회"가 아니라 "어느 계층이, 어떤 단위로, 어떤 시간 예산 안에서"를 답해야 합니다. 숫자는 게이트웨이의 회복 시간 분포를 실측해서 정합니다.
@@ -384,13 +384,13 @@ flowchart LR
 **모범 사고 흐름:**
 1. 논리 실패를 둘로 쪼갭니다. **교정 가능**(인자 오류)과 **종결**(리소스 없음, 권한 없음)입니다. PydanticAI는 이를 `ModelRetry`와 `ToolFailed`로 타입화했습니다.
 2. 교정 가능 실패에는 도구별 retry 예산을 두고, 소진되면 `ToolRetriesExceeded`로 끊습니다. 종결 실패는 예산을 쓰지 않는 대신 "다시 시도하라"는 지시를 붙이지 않습니다. 모델이 다른 경로를 찾도록 유도하는 것입니다.
-3. **트레이드오프:** 종결 실패가 예산을 쓰지 않으므로 모델이 고집스럽게 같은 호출을 반복할 수 있습니다. 그래서 run 수준의 `UsageLimits`가 필수입니다(📌 `ToolFailed` docstring). 여기에 "같은 도구 + 같은 인자 + 같은 실패" 해시를 감지해 경고를 주입하는 반복 감지기를 덧붙일 수 있습니다.
+3. **트레이드오프:** 종결 실패가 예산을 쓰지 않으므로 모델이 고집스럽게 같은 호출을 반복할 수 있습니다. 그래서 run 수준의 `UsageLimits`가 필수입니다( `ToolFailed` docstring). 여기에 "같은 도구 + 같은 인자 + 같은 실패" 해시를 감지해 경고를 주입하는 반복 감지기를 덧붙일 수 있습니다.
 4. 마지막으로, 분류 책임이 도구 작성자에게 있다는 비용이 있습니다. 도구 계약 리뷰와 테스트(실패 유형별 예외 타입 단언)로 이를 관리해야 합니다.
 
 ### Q3. "OpenCode는 같은 404를 연결 전후로 다르게 해석합니다. 이런 맥락 의존 분류는 위험하지 않나요?"
 
 **모범 사고 흐름:**
-1. **오히려 상태 코드만 보는 분류가 더 위험합니다.** 서버 재시작으로 세션을 잊은 404를 "리소스 없음"으로 모델에 넘기면, 모델은 정상 도구를 포기하고 엉뚱한 대안을 찾습니다. 인프라 오류가 논리 실패로 새는 대표적인 경로입니다(📌 index.ts L130-L132 주석).
+1. **오히려 상태 코드만 보는 분류가 더 위험합니다.** 서버 재시작으로 세션을 잊은 404를 "리소스 없음"으로 모델에 넘기면, 모델은 정상 도구를 포기하고 엉뚱한 대안을 찾습니다. 인프라 오류가 논리 실패로 새는 대표적인 경로입니다( index.ts L130-L132 주석).
 2. **위험은 오판 시의 비용에 있습니다.** 서버가 실제로 엔드포인트를 제거했는데 "재시작"으로 해석하면 재연결과 재시도를 헛되이 반복합니다. 따라서 재해석 경로에도 짧은 재시도 상한과 "재연결 후에도 404면 확정 실패" 규칙이 붙어야 합니다.
 3. **일반화:** 오류 분류기의 입력은 `(상태 코드, 응답 본문, 연결/세션 상태, 직전 이력)`이어야 합니다. browser-use가 HTTP 200 본문의 failed 코드를 일시적 오류로 보는 것도 같은 원리입니다.
 
@@ -399,5 +399,5 @@ flowchart LR
 **모범 사고 흐름:**
 1. **계속 두는 쪽의 위험:** 행된 셀이 자원(CPU, 메모리, 브라우저 CDP 연결)을 쥐고 있으면, 이후 셀들이 같은 워커에서 연쇄적으로 막힙니다. 자식 프로세스가 좀비로 남을 수도 있습니다.
 2. **죽이는 쪽의 비용:** 메모리 상태(Python 변수)를 잃습니다. 모델이 상태를 다시 구성하는 데 스텝과 토큰이 듭니다.
-3. **browser-use의 해법은 상태 계층화입니다.** 비싼 상태(브라우저, 파일)는 프로세스 밖에 두어 살리고, 싼 상태(변수)만 희생합니다. 프로세스 그룹이나 job object 단위로 통째로 정리하고, `RESTARTED` 메시지로 "무엇을 잃었는지"를 모델에게 정확히 알립니다(📌 session.py L1 docstring: *"files and the browser survive"*). 부분 출력을 회수해 모델이 실패 지점을 파악할 수 있게 하는 것도 핵심입니다.
-4. **선택 기준:** 도구가 상태를 외부화할 수 있다면 kill-and-restart가 기본값입니다. 외부화할 수 없는 고비용 인메모리 상태(대형 모델 로딩, 긴 계산 중간값)가 있다면 체크포인트를 먼저 도입한 뒤 재시작합니다. 🧠 AI 코드 추론: "죽일지 말지"보다 "재시작해도 잃는 게 적도록 상태를 어디에 둘지"가 더 앞선 설계 결정입니다.
+3. **browser-use의 해법은 상태 계층화입니다.** 비싼 상태(브라우저, 파일)는 프로세스 밖에 두어 살리고, 싼 상태(변수)만 희생합니다. 프로세스 그룹이나 job object 단위로 통째로 정리하고, `RESTARTED` 메시지로 "무엇을 잃었는지"를 모델에게 정확히 알립니다( session.py L1 docstring: *"files and the browser survive"*). 부분 출력을 회수해 모델이 실패 지점을 파악할 수 있게 하는 것도 핵심입니다.
+4. **선택 기준:** 도구가 상태를 외부화할 수 있다면 kill-and-restart가 기본값입니다. 외부화할 수 없는 고비용 인메모리 상태(대형 모델 로딩, 긴 계산 중간값)가 있다면 체크포인트를 먼저 도입한 뒤 재시작합니다. [AI 코드 추론]: "죽일지 말지"보다 "재시작해도 잃는 게 적도록 상태를 어디에 둘지"가 더 앞선 설계 결정입니다.

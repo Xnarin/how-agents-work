@@ -90,13 +90,13 @@ Aider는 네이티브 tool calling JSON 대신 **텍스트 편집 포맷**(`whol
 
 **설계 의도 분리**
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - `base_coder.py` L156-159 주석: *"If the edit format changes, we can't leave old ASSISTANT messages in the chat history. The old edit format will confused the new LLM. It may try and imitate it, disobeying the system prompt."*
   - `base_coder.py` L79 주석: 백틱 4개 펜스는 *"LLMs ignore and revert to triple-backtick, causing #2879"*
   - `args.py` L43-45 주석: *"Dynamically gather them from the registered coder classes so the list stays in sync if new formats are added."*
   - `linter.py` L202-204 docstring: *"Use tree-sitter to look for syntax errors, display them with tree context."*
   - `linter.py` L210 주석: *"Tree-sitter linter is not capable of working with typescript #1132"*
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - Aider는 edit_format을 "프롬프트 문구"가 아니라 **교체 가능한 ACI 모듈**로 취급합니다. 모델별로 실증한 결과를 설정(`ModelSettings`)으로 외부화해, 코드 변경 없이 튜닝할 수 있게 했습니다.
   - compile 트레이스백에서 `# USE TRACEBACK BELOW HERE` 마커 이전 프레임을 잘라 aider 내부 스택을 숨깁니다. LLM에는 사용자 코드에 관한 프레임만 보이도록 **출력을 큐레이션**하는 것입니다.
   - 언어나 린터와 무관하게 피드백을 "오류 텍스트 + 구조적 코드 맥락"으로 정규화합니다. 그래서 반성 프롬프트 형식이 하나로 유지됩니다.
@@ -150,12 +150,12 @@ SWE-agent는 **환경 자체를 에이전트 친화적으로 개조**합니다. 
 
 **설계 의도 분리**
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - `ToolFilterConfig` docstring: *"Filter out commands that are blocked by the environment (for example interactive commands like `vim`)."*
   - `parsing.py` 모듈 docstring: *"If you do not use the FunctionCallingParser, you need to include documentation about the available tools in your system prompt ... {{command_docs}}"* (docstring에 #1130 참조가 있음)
   - `agents.py` `command_cancelled_timeout_template`: *"A common source of this error is if the command is interactive or requires user input"*. 블록리스트 밖의 대화형 명령이 타임아웃 원인이라는 것을 개발자가 인지하고, 오류 메시지에 원인 힌트를 넣어 두었습니다.
   - 해당 메커니즘의 Issue/PR 논의는 수집된 데이터에 명시적 언급이 없습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - `PAGER=cat` 같은 환경 변수 주입은 도구 래퍼를 새로 만들지 않고도 git/man 출력 전체를 비대화형으로 만드는 **가장 저비용의 ACI 개선**입니다.
   - 하나의 `Command` 정의에서 스키마와 문서를 모두 생성하므로 "스키마와 설명이 서로 어긋나는" 드리프트가 구조적으로 생기지 않습니다. Aider의 `edit_format_choices` 동적 수집과 같은 철학, 즉 **단일 진실 소스**입니다.
   - 차단 후 "not supported" 메시지를 돌려주는 것은 예외로 루프를 끊지 않고, 다른 접근을 쓰라는 신호로 바꾸는 피드백 설계입니다.
@@ -208,11 +208,11 @@ OpenManus는 환경을 고치기보다 **실패의 전달 방식**을 바꿉니�
 
 **설계 의도 분리**
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - `execute_tool` docstring: *"Execute a single tool call with robust error handling"*
   - `sb_browser_tool.py` 설명: *"Each action requires specific parameters as defined in the tool's dependencies"*
   - [PR #864](https://github.com/FoundationAgents/OpenManus/pull/864): *"the gpt4o and claude3 maybe max token desc this patch simple the prompt"*. 도구 설명 길이가 모델의 도구 설명 최대 길이를 넘을 수 있어 단순화했습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 오류를 예외로 올리지 않고 관찰로 내리는 것은 **ReAct 루프의 연속성을 최우선**으로 두고 복구 판단을 LLM에 위임한 설계입니다.
   - 같은 잘못된 호출이 반복되면 오류 관찰만 쌓입니다. 특히 assistant content가 비어 있으면 중복 응답 기반 `is_stuck`으로도 잡히지 않는 Doom Loop 위험이 있습니다.
   - action enum과 `dependencies`를 한 도구에 묶는 것은 "도구 선택 문제"를 "인자 조합 검증 문제"로 옮긴 트레이드오프입니다. 그래서 검증 로직(`execute` 내부 체크)이 도구 안으로 들어갔습니다.
@@ -260,13 +260,13 @@ ADK는 ACI의 **예산 축**을 다룹니다. 도구 정의가 많아지거나 �
 
 **설계 의도 분리**
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - `mcp_tool.py` 주석: *"Server-generated schemas reach about 70,000 characters and Gemini expands each $ref when tokenizing, so eighteen such tools exceeded its 1,048,576-token input limit."* 16KB 상한이 실제 장애에서 나온 수치라는 직접 증거입니다.
   - LAZY docstring: *"Costs a model turn before the first load_skill, and keeps the system instruction free of skill names. Preferable for a large or changing catalog."*
   - `revalidate_skills` 설명: *"Off by default: a registry lookup per active skill per turn, and re-stating one invalidates the prompt cache."*
   - `_skill_lifecycle_state_key` docstring: *"Deliberately not under the _adk_activated_skill_ prefix: consumers elsewhere scan for that prefix"*
   - Issue/PR 논의는 수집된 데이터에 명시적 언급이 없습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 활성 스킬을 세션 state에 두었기 때문에 세션을 재개해도 로드된 도구 집합이 복원됩니다. Progressive disclosure를 상태 관리와 결합한 설계입니다.
   - EPHEMERAL 만료 기준을 시간이 아닌 `invocation_id`로 잡았습니다. 한 사용자 턴 안의 여러 모델 스텝이 같은 스킬을 공유할 수 있도록, 정확도와 토큰 회수 사이에서 균형을 잡은 것입니다.
   - `_UNLOADED_SKILL_NOTICE`는 "도구가 조용히 사라지는" 상황을 "도구가 사라졌다는 사실을 알리는" 상황으로 바꿉니다. 사라진 도구의 반복 호출(환각 호출)을 줄이는 ACI 장치입니다.
@@ -291,11 +291,11 @@ flowchart LR
 ### Aider PR #3828 — diff-fenced 모드 편집 블록 감지 수정
 
 - 링크: [Aider-AI/aider PR #3828](https://github.com/Aider-AI/aider/pull/3828)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - diff-fenced 모드에서 편집 블록이 명령으로 잘못 인식되는 문제가 #3785, #3811, #3793으로 반복 보고되었습니다.
   - 원인은 `<<<<<<< SEARCH` 매칭이 펜스 바로 다음 줄만 검사했는데, diff-fenced 포맷에서는 이 마커가 펜스로부터 두 줄 아래에 위치한다는 점이었습니다.
   - 한 줄을 더 검사하도록 수정해 해결했습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 이 버그는 **텍스트 기반 ACI의 구조적 비용**을 보여 줍니다. 포맷을 하나 추가할 때마다 "마커가 몇 번째 줄에 오는가" 같은 레이아웃 가정이 파서 곳곳에 퍼집니다. 같은 문제가 세 개의 서로 다른 Issue로 들어왔다는 점에서, 파서 실패가 사용자에게는 "원인 불명의 이상 동작"으로 보였다는 것도 알 수 있습니다.
   - 근본적인 해결책은 포맷별 fixture 기반 파서 회귀 테스트이지만, 수집된 데이터에서 그런 방향의 논의는 확인되지 않습니다.
   - 이 맥락은 `all_fences`를 관용적으로 넓게 받는 설계, 그리고 백틱 4개 펜스를 LLM이 무시하고 3개로 되돌아가는 문제(#2879, 코드 주석)와 이어집니다. **"LLM에게 강제하는 포맷"보다 "LLM이 자연스럽게 내는 포맷을 받아 주는 파서"가 더 견고하다**는 것이 Aider가 경험으로 배운 원칙으로 보입니다.
@@ -303,8 +303,8 @@ flowchart LR
 ### OpenManus PR #864 — 브라우저 도구 설명 단순화
 
 - 링크: [FoundationAgents/OpenManus PR #864](https://github.com/FoundationAgents/OpenManus/pull/864)
-- 📌 **개발자 직접 근거:** 브라우저 도구 설명이 gpt4o/claude3의 도구 설명 최대 길이를 넘을 수 있었습니다(#787). PR 본문은 *"the gpt4o and claude3 maybe max token desc this patch simple the prompt"*이며, 설명을 단순화하는 방향으로 LGTM 승인되었습니다.
-- 🧠 **AI 코드 추론:**
+- **[개발자 직접 근거]** 브라우저 도구 설명이 gpt4o/claude3의 도구 설명 최대 길이를 넘을 수 있었습니다(#787). PR 본문은 *"the gpt4o and claude3 maybe max token desc this patch simple the prompt"*이며, 설명을 단순화하는 방향으로 LGTM 승인되었습니다.
+- **[AI 코드 추론]**
   - ADK의 MCP 16KB 스키마 상한과 같은 계열의 문제입니다. 도구 메타데이터 자체가 예산을 잡아먹습니다.
   - 다만 OpenManus는 사람이 설명을 줄이는 **수동 대응**이었고, ADK는 크기 임계값으로 **자동 드롭**하는 차이가 있습니다.
   - 설명을 줄이면 action별 사용법 정보가 사라지므로, `dependencies` 스키마와 `execute`의 필수 인자 검증(`fail_response`)이 그 정보 손실을 런타임 피드백으로 보완하는 구조가 됩니다.
@@ -417,19 +417,19 @@ SWE-agent의 블록리스트와 ADK의 스킬 수명주기는 수집된 Issue/PR
 
 - **블록리스트 우회:**
   - `sh -c "vim file"`, `alias`, `env python`, `bash -lc`, `xargs` 경유 실행은 접두 문자열 매칭을 빠져나갑니다.
-  - 🧠 **AI 코드 추론:** SWE-agent의 `blocklist_standalone`은 "인자 없는 단독 실행"만 막으므로 래핑된 실행은 잡지 못합니다. 결국 **명령 타임아웃 + 원인 힌트 메시지**(`command_cancelled_timeout_template`)가 최종 방어선입니다.
+  - **[AI 코드 추론]** SWE-agent의 `blocklist_standalone`은 "인자 없는 단독 실행"만 막으므로 래핑된 실행은 잡지 못합니다. 결국 **명령 타임아웃 + 원인 힌트 메시지**(`command_cancelled_timeout_template`)가 최종 방어선입니다.
 - **관찰 절단의 꼬리 손실:**
   - Python 트레이스백은 결정적 정보가 **마지막 줄**에 있습니다.
-  - 🧠 **AI 코드 추론:** OpenManus의 `max_observe`처럼 앞에서부터 자르는 방식은 바로 그 줄을 버립니다. 절단은 "머리 N줄 + `... (k lines omitted) ...` + 꼬리 M줄" 방식이어야 합니다.
+  - **[AI 코드 추론]** OpenManus의 `max_observe`처럼 앞에서부터 자르는 방식은 바로 그 줄을 버립니다. 절단은 "머리 N줄 + `... (k lines omitted) ...` + 꼬리 M줄" 방식이어야 합니다.
 - **포맷 전환 후 히스토리 손실:**
-  - 📌 **개발자 직접 근거:** Aider는 포맷이 바뀌면 옛 assistant 메시지를 요약으로 대체합니다(`base_coder.py` L156-159 주석).
-  - 🧠 **AI 코드 추론:** 이 과정에서 "이미 시도해서 실패한 접근" 같은 세부 정보가 요약에서 빠지면, 새 모델이 같은 실패를 반복할 수 있습니다.
+  - **[개발자 직접 근거]** Aider는 포맷이 바뀌면 옛 assistant 메시지를 요약으로 대체합니다(`base_coder.py` L156-159 주석).
+  - **[AI 코드 추론]** 이 과정에서 "이미 시도해서 실패한 접근" 같은 세부 정보가 요약에서 빠지면, 새 모델이 같은 실패를 반복할 수 있습니다.
 - **스키마 드롭 후 출력 오해:**
-  - 📌 **개발자 직접 근거:** ADK는 16KB를 넘는 `outputSchema`를 보내지 않습니다(`mcp_tool.py` 주석).
-  - 🧠 **AI 코드 추론:** 이때 모델은 응답 필드 구조를 모른 채 결과를 해석합니다. 드롭 시에는 최상위 필드명 목록 같은 **축약 스키마**를 대신 넣는 보완이 필요합니다.
+  - **[개발자 직접 근거]** ADK는 16KB를 넘는 `outputSchema`를 보내지 않습니다(`mcp_tool.py` 주석).
+  - **[AI 코드 추론]** 이때 모델은 응답 필드 구조를 모른 채 결과를 해석합니다. 드롭 시에는 최상위 필드명 목록 같은 **축약 스키마**를 대신 넣는 보완이 필요합니다.
 - **언어별 린트 공백:**
-  - 📌 **개발자 직접 근거:** TypeScript는 tree-sitter 기본 린트에서 제외됩니다(#1132, `linter.py` L210 주석).
-  - 🧠 **AI 코드 추론:** 혼합 모노레포에서는 TS 파일에 대한 반성 피드백이 비어 있을 수 있습니다. 외부 린터(`tsc --noEmit` 등)를 `file:line` 형식으로 연결해야 합니다.
+  - **[개발자 직접 근거]** TypeScript는 tree-sitter 기본 린트에서 제외됩니다(#1132, `linter.py` L210 주석).
+  - **[AI 코드 추론]** 혼합 모노레포에서는 TS 파일에 대한 반성 피드백이 비어 있을 수 있습니다. 외부 린터(`tsc --noEmit` 등)를 `file:line` 형식으로 연결해야 합니다.
 - **일시 오류의 오분류:**
   - 네트워크 타임아웃이나 MCP 서버 503 같은 일시 오류를 `Error:` 관찰로 넘기면, LLM은 자신의 인자가 틀렸다고 오해하고 인자를 바꿔 가며 헛수고를 합니다.
   - 일시 오류는 **프레임워크가 재시도**하고, 논리 오류만 LLM에게 넘겨야 합니다.
@@ -466,7 +466,7 @@ SWE-agent의 블록리스트와 ADK의 스킬 수명주기는 수집된 Issue/PR
    - 네이티브 JSON에서는 코드를 문자열로 이스케이프해야 합니다. 그래서 긴 코드 편집에서 이스케이프 오류와 토큰 증가가 생깁니다.
    - 텍스트 포맷은 LLM이 자연스럽게 내는 형태에 가깝습니다. 대신 파서 휴리스틱의 회귀 비용을 떠안습니다(PR #3828: 마커 위치 가정 버그가 Issue 3건으로 반복 보고).
 3. **결론:** 둘 중 하나를 고르는 문제가 아니라, Aider처럼 **포맷을 모델별 설정으로 외부화**해 실험으로 고르는 구조가 정답에 가깝습니다. 포맷 다형성을 유지할 때의 비용은 fixture 기반 회귀 테스트로 통제합니다.
-4. **보너스 포인트:** 포맷을 전환할 때 옛 포맷 히스토리를 남기면 모델이 그것을 모방한다는 점을 언급합니다(📌 `base_coder.py` 주석). 포맷은 프롬프트뿐 아니라 **대화 히스토리 전체의 계약**이라는 관점을 보여 주면 좋습니다.
+4. **보너스 포인트:** 포맷을 전환할 때 옛 포맷 히스토리를 남기면 모델이 그것을 모방한다는 점을 언급합니다( `base_coder.py` 주석). 포맷은 프롬프트뿐 아니라 **대화 히스토리 전체의 계약**이라는 관점을 보여 주면 좋습니다.
 
 ### Q2. "도구 오류를 전부 관찰 문자열로 LLM에게 돌려주면 안 되나요? 무엇은 예외로 남겨야 합니까?"
 
@@ -486,7 +486,7 @@ SWE-agent의 블록리스트와 ADK의 스킬 수명주기는 수집된 Issue/PR
 
 **모범 사고 흐름:**
 
-1. **실제 사례로 문제 크기를 정량화합니다.** 📌 ADK 주석에 따르면 서버 생성 스키마 하나가 약 70,000자였고, `$ref` 확장 때문에 도구 18개만으로 1,048,576 토큰 입력 한도를 넘었습니다.
+1. **실제 사례로 문제 크기를 정량화합니다.**  ADK 주석에 따르면 서버 생성 스키마 하나가 약 70,000자였고, `$ref` 확장 때문에 도구 18개만으로 1,048,576 토큰 입력 한도를 넘었습니다.
 2. **선택지를 비교합니다.**
 
    | 선택지 | 얻는 것 | 잃는 것 |
@@ -503,12 +503,12 @@ SWE-agent의 블록리스트와 ADK의 스킬 수명주기는 수집된 Issue/PR
 **모범 사고 흐름:**
 
 1. **목적을 재정의합니다.** 블록리스트는 **보안 경계가 아니라 UX 가드레일**입니다.
-   - 🧠 **AI 코드 추론:** LLM은 악의적으로 우회하지 않습니다. 습관적으로 `vim`, `python`을 칩니다. 따라서 흔한 실수 상위 몇 개를 0비용으로 막는 것만으로도 효과가 큽니다.
+   - **[AI 코드 추론]** LLM은 악의적으로 우회하지 않습니다. 습관적으로 `vim`, `python`을 칩니다. 따라서 흔한 실수 상위 몇 개를 0비용으로 막는 것만으로도 효과가 큽니다.
    - 보안 격리는 샌드박스 컨테이너가 담당합니다.
 2. **계층 방어로 답합니다.**
    - **1층:** env 무력화(`PAGER=cat` 등). 블록 없이 대화형 동작 자체를 제거하며, 가장 효과가 큽니다.
    - **2층:** 블록리스트 + `block_unless_regex`로 흔한 실수를 차단합니다.
    - **3층:** stdin을 `/dev/null`로 닫고 TTY를 할당하지 않습니다. 이렇게 하면 래핑 우회로 들어온 대화형 프로세스도 입력 대기 대신 즉시 종료됩니다.
-   - **4층:** 타임아웃 + 원인 힌트 메시지(📌 `command_cancelled_timeout_template`)로 마지막 실패를 학습 가능한 피드백으로 바꿉니다.
+   - **4층:** 타임아웃 + 원인 힌트 메시지( `command_cancelled_timeout_template`)로 마지막 실패를 학습 가능한 피드백으로 바꿉니다.
 3. **트레이드오프를 언급합니다.** `make` 같은 정당한 명령이 과차단되는 문제는 `block_unless_regex`처럼 **조건부 허용**으로 풉니다. 차단 메시지에는 대안 명령(예: `make -n`, 특정 타깃 지정)을 함께 넣어 거짓 양성의 비용을 낮춥니다.
 4. **결론:** "완벽한 차단"이 아니라 **"갇혔을 때 빨리 빠져나오고, 왜 갇혔는지 LLM이 알게 하는 것"**이 ACI 관점의 목표입니다.

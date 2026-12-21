@@ -84,18 +84,18 @@ tags: [lost-update, reducer, keyed-lock, unique-constraint, single-writer, state
   - 메시지 누적, 병렬 검색 결과 합산, 투표 집계처럼 결합/교환 법칙이 성립하거나 순서가 결정론적이면 충분한 집계 연산.
   - 상태가 엔진 메모리와 체크포인트 안에 갇혀 있는 워크플로.
 
-- **⚠️ 검증 포인트:**
+- **⚠ 검증 포인트:**
   - 입력 분석은 `LastValue`를 "마지막 쓰기 승리"로 기술합니다.
   - 그러나 이번 수집 데이터에는 `LastValue.update` 본문이 포함되어 있지 않습니다.
   - 같은 스텝에서 여러 write가 들어올 때 조용히 덮어쓰는지, 예외를 던지는지는 해당 커밋의 채널 구현을 직접 확인한 뒤 의존하십시오. 이 차이에 따라 "조용한 데이터 손실"과 "즉시 실패"가 갈립니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `writes_sort_key` docstring에 이렇게 적혀 있습니다. *"Live execution applies a super-step's tasks in this order, so a saver that replays stored writes... must sort them by it too, or an order-sensitive reducer rebuilds a different value"*.
     - 즉 순서 민감 reducer의 재현성이 명시적 설계 목표입니다.
     - func/__init__.py의 예시 코드는 `futures = [add_one_task(n) for n in numbers]; results = [f.result() for f in futures]` 패턴을 공식 사용법으로 제시합니다.
     - 이 설계를 결정한 Issue/PR은 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `LastValue`를 기본으로 두고 reducer를 opt-in으로 만든 것은 단일 노드 쓰기라는 흔한 케이스의 사용성을 우선한 선택입니다. 대신 "병렬 쓰기 필드를 식별하는 책임"을 사용자에게 넘깁니다.
     - `task_id`가 경로 기반 해시라면, 같은 경로의 태스크가 반복 실행될 때 정렬 키 충돌 가능성을 검토해야 합니다.
 
@@ -187,7 +187,7 @@ LightRAG에는 두 메커니즘이 있습니다. (B-1) 그래프 쓰기 충돌 �
   - 동기 SDK 기반 벡터 DB를 다중 워커 서버에서 쓰는 배포.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - mongo_impl.py docstring: 정렬된 쌍이 `(A,B)`와 `(B,A)`를 같은 값으로 매핑하므로, compound unique index가 방향과 무관하게 경합 삽입 중 두 번째를 거부합니다.
     - utils_graph.py docstring: 두 철자를 모두 락하는 이유는 doc-ingest 파이프라인이 같은 GraphDB 네임스페이스에서 정규화 이름을 락하기 때문입니다.
     - utils_graph.py docstring: 빈 description 검증과 같은 계층, 즉 keyed lock 이전에 거부하므로 거부된 요청은 아무것도 쓰지 않습니다.
@@ -195,7 +195,7 @@ LightRAG에는 두 메커니즘이 있습니다. (B-1) 그래프 쓰기 충돌 �
     - milvus_impl.py docstring: 쓰기 중 호출자가 락을 놓으면, 아직 실행 중인 호출이 다른 writer가 쓴 행을 지울 수 있습니다.
     - shared_storage.py docstring: 취소된 executor 스레드가 결국 락을 잡으면 해제할 소유자가 없어 모든 프로세스가 데드락에 빠집니다.
     - PR #3103(아래 3장)에서 리뷰어가 쓰기 시점 엣지 정규화를 요구했습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 충돌 판정을 DB 제약으로 내린 것은, 다중 프로세스에서 앱 락만으로는 막기 어려운 check-then-insert 경합을 근본적으로 차단하려는 설계입니다.
     - 앱 레벨 keyed lock은 "정확성의 마지막 보루"가 아니라 "불필요한 충돌을 줄이는 최적화"이자 "읽고-수정-쓰기 구간 보호" 역할로 보입니다.
     - 검증을 락 밖으로 뺀 것은 락 보유 시간을 최소화해 처리량을 지키려는 선택입니다.
@@ -241,12 +241,12 @@ LightRAG에는 두 메커니즘이 있습니다. (B-1) 그래프 쓰기 충돌 �
 - **적용하기 좋은 상황:** 단일 프로세스 안에서 여러 에이전트·스레드가 하나의 Memory 인스턴스를 공유하고, 쓰기 빈도가 처리 용량보다 충분히 낮은 크루.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - unified_memory.py L303-L307 주석: *"The future is tracked so that drain_writes() can wait for it. If the pool has been shut down ... the save runs synchronously as a fallback so late saves still succeed"*.
     - unified_memory.py L180 주석: *"Deepcopy that handles unpickleable private attrs (ThreadPoolExecutor, Lock)"*.
     - flow/runtime/__init__.py L196-L197 주석: *"Isolate nested values. A shallow dict() copy leaves inner containers shared across flows built from the same declaration"*.
     - PR #4420(아래 3장)에서 락 보호 상태 프록시의 타입 호환성 문제를 수정했습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - "쓰기는 직렬, 읽기는 병렬"이라는 단순 모델로 consolidation의 원자성을 세밀한 락 없이 보장하려는 의도입니다.
     - `contextvars.copy_context()`는 이벤트 버스와 트레이싱의 부모 스코프를 백그라운드 저장 이벤트까지 이어주기 위한 것으로 추정됩니다.
     - `can_parallelize`의 `> 1` 조건은 병렬 실행을 "의존성이 없는 단계"로 제한합니다. 같은 산출물을 건드리는 단계끼리의 충돌을 계획 단계에서 줄이려는 것으로 보입니다. 다만 "의존성이 없다 = 같은 자원을 안 건드린다"는 보장은 없습니다.
@@ -294,12 +294,12 @@ LightRAG에는 두 메커니즘이 있습니다. (B-1) 그래프 쓰기 충돌 �
 - **적용하기 좋은 상황:** 하나의 대화 상태를 공유하면서 도구 호출, MCP 갱신, 설정 변경이 비동기로 겹치는 단일 사용자 에이전트 런타임(CLI, IDE 에이전트).
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - session.rs L78 주석: *"A session has at most 1 running task at a time, and can be interrupted by user input."*
     - L104-L105 주석: *"Serializes rebuild/apply cycles for the running proxy; each cycle rebuilds from the current SessionState while holding this lock."*
     - L116 주석: *"Owns invalidation and serializes refreshes without blocking captured calls."*
     - 이 설계를 결정한 Issue/PR은 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `FuturesOrdered` import로 미루어, 병렬 실행된 도구 결과를 원래 호출 순서대로 히스토리에 기록해 모델의 `call_id` 순서 기대를 지키는 것으로 추정됩니다. 회수 루프 본문은 제공되지 않았습니다.
     - 락 분할과 멱등 재빌드 조합은 "락의 범위를 좁게, 락 안의 작업은 결정론적으로"라는 원칙의 적용으로 읽힙니다.
 
@@ -319,12 +319,12 @@ flowchart LR
 ```
 
 - **링크:** [PR #3103 feat(kg): add PGTableGraphStorage — PostgreSQL-native graph backend (no AGE dependency)](https://github.com/HKUDS/LightRAG/pull/3103)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 관리형 PostgreSQL에는 AGE를 설치할 수 없어 그래프 계층을 쓸 수 없다는 문제에서 출발했습니다.
   - 일반 테이블과 B-tree 기반 백엔드를 추가했고, 무방향 엣지는 SQL `LEAST/GREATEST` 대신 Python `min/max`로 정규화했습니다.
   - 리뷰에서 **쓰기 시점 엣지 정규화**와 공유 커넥션 풀 사용이 요구되었습니다.
   - 일시적 쓰기 오류(deadlock/serialization)는 재시도로 대응합니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - PR #3103에서 주목할 점은 정규화를 SQL 함수(`LEAST/GREATEST`)가 아니라 Python `min/max`로 처리했다는 것입니다. 이렇게 하면 MongoDB 백엔드의 `_canonical_edge_endpoints`와 같은 계층, 즉 애플리케이션에서 같은 규칙으로 정규화할 수 있습니다. 백엔드마다 DB 함수의 정렬 규칙(collation)이 달라 같은 쌍이 다른 순서로 정렬되는 위험을 줄이려는 선택으로 보입니다.
   - 리뷰어가 "쓰기 시점 정규화"를 요구한 것은 **불변식을 읽기가 아니라 쓰기에 걸어야 DB 제약이 심판 역할을 할 수 있기** 때문입니다. 읽기 시점 정규화(`$or` 양방향 질의)만으로는 중복 행이 이미 저장된 뒤라서 막을 수 없습니다.
   - deadlock/serialization 오류를 재시도로 처리한다는 것은, PostgreSQL 백엔드가 비관적 락 대신 "DB가 충돌을 감지하면 다시 시도"하는 낙관적 모델을 받아들였다는 뜻입니다. 이 경우 재시도 대상 쓰기 연산이 멱등이어야 합니다. upsert와 정규화된 키 조합이 그 멱등성을 제공합니다.
@@ -340,10 +340,10 @@ flowchart LR
 ```
 
 - **링크:** [PR #4420](https://github.com/crewAIInc/crewAI/pull/4420)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 2장 C에서 언급한 대로, 이 PR은 락으로 보호되는 상태 프록시의 **타입 호환성 문제**를 수정했습니다.
   - 수집된 데이터에는 이 PR의 상세 diff, 리뷰 코멘트, 구체적인 실패 사례가 포함되어 있지 않습니다. 따라서 위 다이어그램의 "영향" 단계는 일반적인 패턴을 정리한 것이고, PR 본문을 인용한 것이 아닙니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 공유 상태를 락으로 감싸는 가장 쉬운 방법은 프록시 객체로 접근을 가로채는 것입니다. 하지만 프록시는 `isinstance` 검사, Pydantic 검증, `json.dumps`, `copy.deepcopy` 같은 경로에서 원본 `dict`/`list`/모델과 다르게 행동하기 쉽습니다.
   - 이 PR은 **동시성 보호 장치가 사용자에게 보이면 안 된다**는 원칙을 보여줍니다. 보호 장치가 타입을 바꾸면 사용자는 결국 프록시를 우회해 원본을 꺼내 쓰게 되고, 보호가 무력화됩니다.
   - 이는 2장 C의 `Memory.__deepcopy__`가 `ThreadPoolExecutor`·`Lock`을 복사하지 않고 재생성하는 처리와 같은 계열의 문제입니다. 동시성 프리미티브는 직렬화와 복제 경로에서 특별 처리가 필요합니다.
@@ -388,7 +388,7 @@ flowchart LR
 | **처리량** | 높음 (노드 완전 병렬) | 키 단위 병렬 | 단일 워커 상한 | 도구 병렬, 턴 직렬 |
 | **재현성 (replay)** | **결정론적** (`writes_sort_key`) | DB 상태 의존 | 큐 순서 의존 | 턴 순서로 보장 |
 | **read-your-writes** | 다음 슈퍼스텝부터 | 커밋 후 즉시 | `drain_writes()` 필요 | 턴 내 보장 |
-| **외부 부작용 보호** | ❌ (파일·API 미보호) | ✅ (저장소 한정) | 메모리 저장소 한정 | 부분적 (파일 패치 충돌은 미확인) |
+| **외부 부작용 보호** | ❌ (파일·API 미보호) | (저장소 한정) | 메모리 저장소 한정 | 부분적 (파일 패치 충돌은 미확인) |
 | **실수 시 실패 모드** | reducer 누락 → 조용한 손실 가능 | 백엔드별 정규화 누락 → 중복 | 큐 적체 → 지연 | 락 순서 역전 → 교착 |
 | **구현·운영 난도** | 낮음 | 높음 | 낮음 | 중간 |
 

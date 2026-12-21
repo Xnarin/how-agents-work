@@ -46,8 +46,8 @@ Local Search는 쿼리(필요하면 이전 사용자 질문 포함)를 임베딩
 - [mixed_context.py (L174-L217)](https://github.com/microsoft/graphrag/blob/9f837908c0cac04e3673f52db5f64800ac1cadb9/packages/graphrag/graphrag/query/structured_search/local_search/mixed_context.py#L174-L217) — `LocalSearchMixedContext.build_context`: community/local/text_unit 세 섹션에 토큰 예산을 비율로 분할해 순차 조립
 - [defaults.py (L260-L272)](https://github.com/microsoft/graphrag/blob/9f837908c0cac04e3673f52db5f64800ac1cadb9/packages/graphrag/graphrag/config/defaults.py#L260-L272) — `LocalSearchDefaults`: Local Search 토큰 비율과 히스토리 턴 기본값
 
-- 📌 **개발자 직접 근거:** mixed_context.py L0119 docstring: 'Build a context by combining community reports and entity/relationship/covariate tables, and text units using a predefined ratio' / mixed_context.py L0132 주석: 'if there is conversation history, attached the previous user questions to the current query' / PR #2051: 모델 프로바이더에 맞는 Tokenizer를 팩토리로 선택하도록 변경. 토큰 예산 계산의 기반
-- 🧠 **AI 코드 추론:** 섹션마다 토큰 상한을 따로 두어, 한 소스(예: 긴 원문)가 컨텍스트를 독점하지 못하게 하려는 설계로 보임 / 엔티티 매핑에 이전 사용자 질문을 섞은 것은, 후속 질문의 대명사나 생략된 주어를 별도 쿼리 재작성 LLM 호출 없이 임베딩 검색으로 해소하려는 저비용 선택으로 추정됨
+- **[개발자 직접 근거]** mixed_context.py L0119 docstring: 'Build a context by combining community reports and entity/relationship/covariate tables, and text units using a predefined ratio' / mixed_context.py L0132 주석: 'if there is conversation history, attached the previous user questions to the current query' / PR #2051: 모델 프로바이더에 맞는 Tokenizer를 팩토리로 선택하도록 변경. 토큰 예산 계산의 기반
+- **[AI 코드 추론]** 섹션마다 토큰 상한을 따로 두어, 한 소스(예: 긴 원문)가 컨텍스트를 독점하지 못하게 하려는 설계로 보임 / 엔티티 매핑에 이전 사용자 질문을 섞은 것은, 후속 질문의 대명사나 생략된 주어를 별도 쿼리 재작성 LLM 호출 없이 임베딩 검색으로 해소하려는 저비용 선택으로 추정됨
 
 ### [Ch.01] 토큰 초과 커뮤니티를 하위 커뮤니티 리포트로 대체하는 계층적 요약 컨텍스트
 인덱싱 단계에서 커뮤니티 리포트를 만들 때, 각 커뮤니티의 로컬 컨텍스트(노드/엣지/클레임 또는 텍스트유닛)가 max_context_tokens를 넘으면 CONTEXT_EXCEED_FLAG가 켜집니다. 이 경우 바로 아래 레벨(level+1) 하위 커뮤니티의 이미 생성된 리포트로 원문 컨텍스트를 대체합니다. 대체할 수 없으면 정렬 후 잘라내기(_sort_and_trim_context / sort_context)로 한도에 맞춥니다.
@@ -66,8 +66,8 @@ Local Search는 쿼리(필요하면 이전 사용자 질문 포함)를 임베딩
 - [context_builder.py (L38-L60)](https://github.com/microsoft/graphrag/blob/9f837908c0cac04e3673f52db5f64800ac1cadb9/packages/graphrag/graphrag/index/operations/summarize_communities/graph_context/context_builder.py#L38-L60) — `build_local_context`: 레벨별 로컬 컨텍스트 생성(기본 16_000 토큰)
 - [context_builder.py (L86-L237)](https://github.com/microsoft/graphrag/blob/9f837908c0cac04e3673f52db5f64800ac1cadb9/packages/graphrag/graphrag/index/operations/summarize_communities/text_unit_context/context_builder.py#L86-L237) — `build_level_context`: 텍스트유닛 기반 경로의 동일한 하위 리포트 대체 전략(build_mixed_context 사용)
 
-- 📌 **개발자 직접 근거:** graph_context/context_builder.py L0207-L0209 docstring: 'If local context exceeds the limit, iteratively replace local context with sub-community reports, starting from the biggest sub-community' / graph_context/context_builder.py L0224-L0225 주석: 대체할 리포트가 없는 경우는 'should only happen at the bottom level of the community hierarchy' / L0253-L0254 주석: 대체 불가 잔여 항목은 'rare'하며 trim으로 처리
-- 🧠 **AI 코드 추론:** 계층 커뮤니티 구조를 요약 압축 트리로 활용해, 상위 노드 요약 시 원문 대신 이미 압축된 하위 요약을 쓰는 bottom-up map-reduce로 해석됨 / trim은 최후 수단으로만 두어 정보 손실을 줄이고, 대체를 우선해 커버리지를 유지하려는 트레이드오프
+- **[개발자 직접 근거]** graph_context/context_builder.py L0207-L0209 docstring: 'If local context exceeds the limit, iteratively replace local context with sub-community reports, starting from the biggest sub-community' / graph_context/context_builder.py L0224-L0225 주석: 대체할 리포트가 없는 경우는 'should only happen at the bottom level of the community hierarchy' / L0253-L0254 주석: 대체 불가 잔여 항목은 'rare'하며 trim으로 처리
+- **[AI 코드 추론]** 계층 커뮤니티 구조를 요약 압축 트리로 활용해, 상위 노드 요약 시 원문 대신 이미 압축된 하위 요약을 쓰는 bottom-up map-reduce로 해석됨 / trim은 최후 수단으로만 두어 정보 손실을 줄이고, 대체를 우선해 커버리지를 유지하려는 트레이드오프
 
 ### [Ch.10] 커뮤니티 리포트 map-reduce 글로벌 검색과 동적 커뮤니티 선별
 Global Search는 커뮤니티 리포트를 shuffle 후 max_context_tokens 단위의 여러 배치로 나누고, 각 배치를 map 단계에 넣습니다. 이를 통해 전체 코퍼스 수준의 '글로벌' 질문에 답합니다. dynamic_community_selection을 켜면 LLM이 커뮤니티 리포트의 관련도를 평가해 임계값 이상만 남기므로 불필요한 map 호출이 줄어듭니다. 선별에 쓴 LLM 호출과 토큰도 결과에 합산됩니다.
@@ -86,8 +86,8 @@ Global Search는 커뮤니티 리포트를 shuffle 후 max_context_tokens 단위
 - [global_search_config.py (L47-L67)](https://github.com/microsoft/graphrag/blob/9f837908c0cac04e3673f52db5f64800ac1cadb9/packages/graphrag/graphrag/config/models/global_search_config.py#L47-L67) — `GlobalSearchConfig`: 동적 커뮤니티 선별 설정과 필드 설명
 - [query.py (L127-L187)](https://github.com/microsoft/graphrag/blob/9f837908c0cac04e3673f52db5f64800ac1cadb9/packages/graphrag/graphrag/api/query.py#L127-L187) — `global_search_streaming`: community_level과 dynamic_community_selection에 따라 리포트를 로드하고 검색 엔진 생성
 
-- 📌 **개발자 직접 근거:** api/query.py L0087 docstring: 'Enable dynamic community selection instead of using all community reports at a fixed level. Note that you can still provide community_level cap the maximum level to search.' / global_search_config.py L0049, L0065: threshold는 'Rating threshold to include a community report', max_level은 'maximum level of community hierarchy to consider if none of the processed communities are relevant'
-- 🧠 **AI 코드 추론:** 커뮤니티 계층을 위에서 아래로 내려가며 관련도를 평가하는 구조(max_level, keep_parent)로 보아, 고정 레벨 전체 스캔보다 적은 비용으로 적절한 세분화 수준을 찾으려는 의도로 추정됨 / 선별 단계의 토큰을 결과에 합산하는 것은 검색 모드 간 비용을 공정하게 비교하기 위한 계측 설계
+- **[개발자 직접 근거]** api/query.py L0087 docstring: 'Enable dynamic community selection instead of using all community reports at a fixed level. Note that you can still provide community_level cap the maximum level to search.' / global_search_config.py L0049, L0065: threshold는 'Rating threshold to include a community report', max_level은 'maximum level of community hierarchy to consider if none of the processed communities are relevant'
+- **[AI 코드 추론]** 커뮤니티 계층을 위에서 아래로 내려가며 관련도를 평가하는 구조(max_level, keep_parent)로 보아, 고정 레벨 전체 스캔보다 적은 비용으로 적절한 세분화 수준을 찾으려는 의도로 추정됨 / 선별 단계의 토큰을 결과에 합산하는 것은 검색 모드 간 비용을 공정하게 비교하기 위한 계측 설계
 
 ### [Ch.10] DRIFT: 커뮤니티 primer와 후속 질의를 반복하는 동적 그래프 탐색
 DRIFT는 먼저 쿼리 임베딩과 커뮤니티 리포트 임베딩의 코사인 유사도로 top-k 리포트를 고르고, primer가 중간 답변과 follow_up_queries를 생성합니다. 이후 QueryState에서 미완료 액션을 점수 순으로 정렬해 상위 drift_k_followups개를 LocalSearch로 병렬 실행합니다. 이렇게 새로 얻은 후속 질의로 n_depth 에폭까지 반복하며 초기 검색의 부족한 부분을 보완합니다.
@@ -108,8 +108,8 @@ DRIFT는 먼저 쿼리 임베딩과 커뮤니티 리포트 임베딩의 코사�
 - [search.py (L219-L263)](https://github.com/microsoft/graphrag/blob/9f837908c0cac04e3673f52db5f64800ac1cadb9/packages/graphrag/graphrag/query/structured_search/drift_search/search.py#L219-L263) — `DRIFTSearch.search`: primer 실행과 n_depth 반복 루프(액션 랭킹, 병렬 로컬 검색, 상태 갱신)
 - [search.py (L71-L109)](https://github.com/microsoft/graphrag/blob/9f837908c0cac04e3673f52db5f64800ac1cadb9/packages/graphrag/graphrag/query/structured_search/drift_search/search.py#L71-L109) — `DRIFTSearch.init_local_search`: DRIFT 전용 로컬 검색 파라미터(text_unit_prop 0.9, JSON 응답 강제)
 
-- 📌 **개발자 직접 근거:** PR #1285: 'This PR adds a dynamic, graph reasoning module for performing GraphRAG queries.' / PR #1285: 'The QueryState and DRIFTAction objects were built to accommodate experimenting with different forms of reasoning chains.' / drift_context.py L0216 주석: 'Vectorized cosine similarity computation'
-- 🧠 **AI 코드 추론:** follow-up을 점수로 랭킹해 상위 k개만 확장하는 방식은 beam search형 탐색으로, 비용 폭증을 drift_k_followups와 n_depth 두 축으로 제한함 / DRIFT의 로컬 검색에서 text_unit_prop을 0.9로 높인 것은, 커뮤니티 요약은 이미 primer에서 소비했으니 후속 단계에서는 원문 근거로 환각을 줄이려는 의도로 보임
+- **[개발자 직접 근거]** PR #1285: 'This PR adds a dynamic, graph reasoning module for performing GraphRAG queries.' / PR #1285: 'The QueryState and DRIFTAction objects were built to accommodate experimenting with different forms of reasoning chains.' / drift_context.py L0216 주석: 'Vectorized cosine similarity computation'
+- **[AI 코드 추론]** follow-up을 점수로 랭킹해 상위 k개만 확장하는 방식은 beam search형 탐색으로, 비용 폭증을 drift_k_followups와 n_depth 두 축으로 제한함 / DRIFT의 로컬 검색에서 text_unit_prop을 0.9로 높인 것은, 커뮤니티 요약은 이미 primer에서 소비했으니 후속 단계에서는 원문 근거로 환각을 줄이려는 의도로 보임
 
 ### [Ch.13] 플러그형 LLM 캐시와 정렬 기반 캐시 키 안정화, 단계별 토큰 계측
 인덱싱 LLM 호출은 CacheConfig(기본 Json, base_dir 'cache')로 캐싱되며, CLI의 --cache/--no-cache로 켜고 끌 수 있습니다. PR #2570은 WAL 모드 SQLite 캐시를 추가했고, PR #1456은 리포트 컨텍스트를 매번 정렬해 동일 입력이 같은 캐시 키를 갖도록 했습니다. 쿼리 측에서는 build_context, response 등 단계별로 llm_calls와 토큰을 카테고리로 집계합니다. 각 단계는 completion_model_id와 model_instance_name으로 모델을 분리할 수 있습니다.
@@ -130,5 +130,5 @@ DRIFT는 먼저 쿼리 임베딩과 커뮤니티 리포트 임베딩의 코사�
 - [search.py (L114-L131)](https://github.com/microsoft/graphrag/blob/9f837908c0cac04e3673f52db5f64800ac1cadb9/packages/graphrag/graphrag/query/structured_search/local_search/search.py#L114-L131) — `LocalSearch.search`: 단계별 llm_calls, prompt_tokens, output_tokens 카테고리 집계
 - [defaults.py (L128-L152)](https://github.com/microsoft/graphrag/blob/9f837908c0cac04e3673f52db5f64800ac1cadb9/packages/graphrag/graphrag/config/defaults.py#L128-L152) — `ExtractClaimsDefaults / ExtractGraphDefaults`: 단계별 completion_model_id와 model_instance_name 분리(단계별 모델 라우팅 지점)
 
-- 📌 **개발자 직접 근거:** PR #1456: 'Stabilize cache entries by sorting the report context every time it is created' / PR #2570: 'WAL mode and short-lived connections for safe concurrent access', 'Automatic removal of corrupted cache entries' / cli/main.py L0175 help: 'Use LLM cache.'
-- 🧠 **AI 코드 추론:** 캐시 키 안정화를 위해 컨텍스트 조립을 결정적으로 만드는 것은, 프롬프트 기반 캐시의 대표적 무효화 함정(입력 순서 비결정성)을 피하는 실무적 해법 / 단계마다 completion_model_id를 분리해 둔 구조는, 예컨대 그래프 추출에는 경량 모델, 커뮤니티 리포트에는 고성능 모델처럼 단계별 라우팅을 설정만으로 가능하게 하려는 의도로 보임. 다만 기본값은 모든 단계가 DEFAULT_COMPLETION_MODEL_ID를 공유함
+- **[개발자 직접 근거]** PR #1456: 'Stabilize cache entries by sorting the report context every time it is created' / PR #2570: 'WAL mode and short-lived connections for safe concurrent access', 'Automatic removal of corrupted cache entries' / cli/main.py L0175 help: 'Use LLM cache.'
+- **[AI 코드 추론]** 캐시 키 안정화를 위해 컨텍스트 조립을 결정적으로 만드는 것은, 프롬프트 기반 캐시의 대표적 무효화 함정(입력 순서 비결정성)을 피하는 실무적 해법 / 단계마다 completion_model_id를 분리해 둔 구조는, 예컨대 그래프 추출에는 경량 모델, 커뮤니티 리포트에는 고성능 모델처럼 단계별 라우팅을 설정만으로 가능하게 하려는 의도로 보임. 다만 기본값은 모든 단계가 DEFAULT_COMPLETION_MODEL_ID를 공유함

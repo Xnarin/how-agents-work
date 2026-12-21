@@ -11,7 +11,7 @@ tags: [self-editing-memory, memfs, working-memory, observational-memory, bi-temp
 
 > **Core question:** How do self-editing memory and temporal knowledge graphs change long-term memory?
 
-> ⚠️ **Data scope notice:** Mem0 appears in the title, but **the Pass 1 input contains no Mem0 repository analysis data.** As a stand-in for the external-extraction family, where a separate extractor manages memory behind the pipeline, this chapter uses **Zep Graphiti**. Graphiti is an external extraction pipeline that runs LLM extraction → entity merging → contradiction detection → storage. However, the Graphiti mechanisms in the input were originally collected for Problem 19-02 (temporal graphs) (score 5). The Graphiti analysis here is therefore limited to **how extraction results are normalized and stored**. Mem0's own ADD/UPDATE/DELETE decision logic is not covered, so that we make no claims without evidence.
+> ⚠ **Data scope notice:** Mem0 appears in the title, but **the Pass 1 input contains no Mem0 repository analysis data.** As a stand-in for the external-extraction family, where a separate extractor manages memory behind the pipeline, this chapter uses **Zep Graphiti**. Graphiti is an external extraction pipeline that runs LLM extraction → entity merging → contradiction detection → storage. However, the Graphiti mechanisms in the input were originally collected for Problem 19-02 (temporal graphs) (score 5). The Graphiti analysis here is therefore limited to **how extraction results are normalized and stored**. Mem0's own ADD/UPDATE/DELETE decision logic is not covered, so that we make no claims without evidence.
 
 ---
 
@@ -70,10 +70,10 @@ Here is how the three repos approach the problem.
 - **Best fit:** A personal coding agent that manages persona, user preferences, and project knowledge itself and must retain them for months. The fact that users can open and fix memory files directly is also a significant benefit.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Wording at `local-backend.ts` L132: *"Treat the following freshly rendered memory context as authoritative from now on; where it conflicts with earlier memory context, this newer memory context wins."* The code itself shows the intent to resolve conflicts by declaring precedence rather than removing the old context.
     - PR #5306: *"Agents edit memory directly using the memory skills. The memory builtin remains available to the harness for automatic conflict and invalid-tree repair"*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - This looks like a redesign of MemGPT's core memory blocks (labeled text blocks) as **files + Git**. It layers mature collaboration tooling (versioning, diff, merge) directly on top of self-editing memory.
     - `promptRecompile` is split out as a capability flag. This is inferred to be an abstraction that lets the cloud and local backends apply memory changes differently.
     - Mid-conversation injection appears to be a compromise between **preserving the KV/prompt cache** and **immediate reflection**. Replacing the whole system prompt breaks the prefix cache, while appending a block at the end of the conversation keeps it (this is not stated in the input; it is inferred from the structure).
@@ -115,11 +115,11 @@ Here is how the three repos approach the problem.
 - **Best fit:** Long-running conversational agents that must maintain structured user profiles or task state. Coding agents whose sessions stretch to hundreds of thousands of tokens.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #9254: Migrated memory to processors so that memory features **behave the same way** as other agent processors.
     - PR #33141: States that the default thresholds are *15% of messages before observation and 20% of observations before reflection*, which correspond to Mastra Code's 30,000/40,000 tokens on a 200,000-token window.
     - Comment in `thread-title.ts`: Titles pinned by the user via `session.thread.rename()` (`titlePinned`) are not changed by the OM cycle.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - This looks like a compromise that **splits Letta-style self-editing (the Working Memory tool) and Mem0-style external extraction (Observer/Reflector) by layer within one framework**. A "small structured state the agent must manage consciously" and a "large history that should be compressed automatically" are assigned to different writers.
     - Setting thresholds as a **ratio of the context window** rather than as absolute tokens is inferred to be a design that scales the forgetting point proportionally when you move a model from 128k to 1M.
     - Setting the Reflector threshold (20%) higher than the Observer's (15%) appears intended to limit Reflector call frequency by re-compressing only after a fair amount of observations has accumulated.
@@ -161,11 +161,11 @@ Here is how the three repos approach the problem.
 - **Best fit:** Agents that must keep **time-varying facts** such as user status, job title, contracts, and owners in long-term memory. Enterprise environments with audit requirements.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `temporal_edge_utils.py` docstring (L47-51): For plans, commitments, and scheduled future facts, `valid_at` is the **reference time of the statement**, not the future occurrence date. It states explicitly that soft deadlines like *"will complete by Friday"* are not invalidation points.
     - `bulk_utils.py` comment (L192-195): Explains that `attributes` may contain stale string versions of typed fields such as `reference_time`, so the merge is done so as not to overwrite the explicit fields.
     - Issue/PR: **No explicit mention in the collected PR/Issue data**
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Because the event time axis and the record time axis are separated, **soft invalidation** is possible: stamping only `expired_at` rather than deleting the fact. This is one answer to the "cannot express deletion" problem that Mastra's deep merge carries.
     - Placing regex post-processing (deterministic) after LLM extraction (probabilistic) looks like a pragmatic choice to protect the quality of external-extraction memory with **code-level invariants, not just prompt tuning**.
 
@@ -185,19 +185,19 @@ flowchart LR
 ```
 
 - **[PR #4634 — feat(memory): route incidental memory upkeep to the background worker](https://github.com/letta-ai/letta-code/pull/4634)**
-  - 📌 **Developer Evidence:** The problem raised was that incidental "remember this" requests made during work delayed the main task. The decisions were:
+  - **[Developer Evidence]** The problem raised was that incidental "remember this" requests made during work delayed the main task. The decisions were:
     - Delegate incidental requests to the memory worker.
     - When memory is the primary request, the primary agent edits directly and **stages and commits by explicit path**.
     - Remove the dedicated `memory` / `memory_apply_patch` tools from the default toolset.
 
     The recorded remaining limitation was that policy compliance varies by model (`letta/auto` edits directly instead of delegating). A reviewer also pointed out that persona changes can affect the current turn before they are committed.
-  - 🧠 **AI Code Inference:** Removing the dedicated memory tools and having the agent edit through general file/shell tools **demotes memory editing from a "special API" to an "ordinary coding act."** Coding agents are already skilled at file editing and git, so there is less need to teach them a separate schema. In exchange, deciding "which files to stage" is left to the model, which creates the risk that mistakes like `git add -A` mix unrelated changes into a memory commit. That is likely why the "stage by explicit path" convention is emphasized.
+  - **[AI Code Inference]** Removing the dedicated memory tools and having the agent edit through general file/shell tools **demotes memory editing from a "special API" to an "ordinary coding act."** Coding agents are already skilled at file editing and git, so there is less need to teach them a separate schema. In exchange, deciding "which files to stage" is left to the model, which creates the risk that mistakes like `git add -A` mix unrelated changes into a memory commit. That is likely why the "stage by explicit path" convention is emphasized.
 
 - **[PR #5306 — feat(memory): hide the memory subagent from agents; keep it for automatic repair](https://github.com/letta-ai/letta-code/pull/5306)**
-  - 📌 **Developer Evidence:** The problem raised was that the memory-subagent delegation path was needlessly complex. The decision was *"Agents edit memory directly using the memory skills. The memory builtin remains available to the harness for automatic conflict and invalid-tree repair"*. Reviewers raised two questions:
+  - **[Developer Evidence]** The problem raised was that the memory-subagent delegation path was needlessly complex. The decision was *"Agents edit memory directly using the memory skills. The memory builtin remains available to the harness for automatic conflict and invalid-tree repair"*. Reviewers raised two questions:
     - The concurrent-writer warning text was removed.
     - Can user corrections be reflected accurately from transcript inference alone?
-  - 🧠 **AI Code Inference:** Letta ultimately arrived at the role split **"the agent writes, the harness repairs."** Delegation (#4634) reduced latency, but it cost per-model variance in policy compliance and added complexity to the delegation path. #5306 appears to judge that this cost outweighs the latency gain. The reviewers' two questions point at the design's real residual risks.
+  - **[AI Code Inference]** Letta ultimately arrived at the role split **"the agent writes, the harness repairs."** Delegation (#4634) reduced latency, but it cost per-model variance in policy compliance and added complexity to the delegation path. #5306 appears to judge that this cost outweighs the latency gain. The reviewers' two questions point at the design's real residual risks.
     - **Concurrent-write consistency**
     - **Accuracy of corrections based on after-the-fact inference**
 
@@ -213,23 +213,23 @@ flowchart LR
 ```
 
 - **[PR #9254 — feat(@mastra/memory): migrate memory to processors](https://github.com/mastra-ai/mastra/pull/9254)**
-  - 📌 **Developer Evidence:** Fixed the problem that conversation history, semantic recall, and Working Memory ran on a different path from other agent processors. They are now added automatically based on config, and users can also set the order explicitly. An LRU-based embedding cache was added to `SemanticRecall`. The example config is `lastMessages: 10`. The remaining limitation is that users must understand processor ordering.
-  - 🧠 **AI Code Inference:** Once memory is a processor, policies such as **"run guardrails before memory injection"** can be expressed through pipeline order. Conversely, a wrong order (for example, a PII filter placed after memory injection) can let unfiltered past information flow into the model. The decision trades flexibility for room for mistakes.
+  - **[Developer Evidence]** Fixed the problem that conversation history, semantic recall, and Working Memory ran on a different path from other agent processors. They are now added automatically based on config, and users can also set the order explicitly. An LRU-based embedding cache was added to `SemanticRecall`. The example config is `lastMessages: 10`. The remaining limitation is that users must understand processor ordering.
+  - **[AI Code Inference]** Once memory is a processor, policies such as **"run guardrails before memory injection"** can be expressed through pipeline order. Conversely, a wrong order (for example, a PII filter placed after memory injection) can let unfiltered past information flow into the model. The decision trades flexibility for room for mistakes.
 
 - **[PR #33141 — feat(opencode): rewrite the plugin for OpenCode 2 with Observational Memory](https://github.com/mastra-ai/mastra/pull/33141)**
-  - 📌 **Developer Evidence:** In OpenCode sessions, Observational Memory had to work in step with compaction, revert, and fork. The decisions were:
+  - **[Developer Evidence]** In OpenCode sessions, Observational Memory had to work in step with compaction, revert, and fork. The decisions were:
     - Mirror session messages into a local LibSQL.
     - Run the Observer/Reflector as hidden OpenCode agents.
     - Add a recall tool.
     - Set thresholds at 15%/20% of the session model's context window.
 
     The cost: OpenCode 1 support was dropped, the `memory_status` and `memory_observations` tools were removed, and the package became ESM-only.
-  - 🧠 **AI Code Inference:** "Running the Observer/Reflector as hidden agents" is **convergence in the same direction** as Letta #5306's "hide the memory subagent from agents." Both projects hide the memory-managing actor inside the harness instead of exposing it in the main agent's tool list. Removing the tools that query memory state (`memory_status`, etc.) reads the same way. The intent is inferred to be reducing the surface area that makes the agent treat the memory system itself as something to manage.
+  - **[AI Code Inference]** "Running the Observer/Reflector as hidden agents" is **convergence in the same direction** as Letta #5306's "hide the memory subagent from agents." Both projects hide the memory-managing actor inside the harness instead of exposing it in the main agent's tool list. Removing the tools that query memory state (`memory_status`, etc.) reads the same way. The intent is inferred to be reducing the surface area that makes the agent treat the memory system itself as something to manage.
 
 ### 3-3. Graphiti: Insufficient PR data
 
-- 📌 **Developer Evidence:** No explicit mention in the collected PR/Issue data. The code docstring (L47-51) and comment (L192-195) are the only primary evidence.
-- 🧠 **AI Code Inference:** The existence of a normalization function aimed at a specific failure pattern (misreading deadlines), like `normalize_future_temporal_bounds`, suggests that **premature-invalidation bug reports** may have occurred in production. Nothing confirms this, however.
+- **[Developer Evidence]** No explicit mention in the collected PR/Issue data. The code docstring (L47-51) and comment (L192-195) are the only primary evidence.
+- **[AI Code Inference]** The existence of a normalization function aimed at a specific failure pattern (misreading deadlines), like `normalize_future_temporal_bounds`, suggests that **premature-invalidation bug reports** may have occurred in production. Nothing confirms this, however.
 - **Suggested search keywords for further investigation:** `invalid_at deadline`, `future tense valid_at`, `temporal invalidation false positive`, `reference_time stale attributes`, `edge contradiction`, `bi-temporal`
 
 ---

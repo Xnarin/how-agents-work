@@ -76,14 +76,14 @@ NeMo Guardrails의 전략은 하나의 원칙으로 요약됩니다. **"도구 �
   - YARA는 시그니처 기반이라 난독화나 변형 공격을 놓칠 수 있습니다. omit 결과는 재스캔해야 합니다.
 - **적용하기 좋은 상황:** 웹 검색이나 외부 API 도구를 쓰는 에이전트에서 **도구 결과 기반 간접 인젝션을 컨텍스트 유입 전에** 막아야 할 때. LLM이 생성한 SQL, 셸, HTML을 실행하거나 렌더링하기 직전의 출력 가드레일로도 적합합니다.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `actions.py` L213-216 주석: *"The caller must re-scan the result because deletion can assemble new injection patterns."* omit 결과는 재스캔하라는 경고입니다.
     - `actions.py` L269-271 주석: *"Sanitizing malicious input instead of rejecting or omitting it is inherently risky and generally not recommended."* sanitize를 미구현으로 둔 이유입니다.
     - `actions.py` L300: *"This function is recommended as an output or execution guardrail."*
     - `actions.py` L63-64: 로그와 트레이싱으로 원문이 유출되지 않도록 metadata에서 원문 텍스트를 의도적으로 제외합니다.
     - `tool_safety_check/rail.py` L49-50 주석: *"Every surface here is TOOL_CALL/TOOL_RESULT (IORails-only), so this rail ships no Colang flow definitions at all."*
     - PR #2377: IORails가 처리할 수 없으면 LLMRails로 조용히 폴백하지 않고 raise합니다. PR #2386: 모호한 판정에는 "(not a silent block)" raise를 선택했습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - "omit 후 텍스트 불변 → block" 분기는 **"탐지했지만 제거하지 못함"을 통과로 오판하지 않기 위한** fail-closed 처리입니다. 탐지와 정화가 어긋나는 경계에서 안전한 쪽을 택했습니다.
     - 바이트 오프셋 기반 삭제는 YARA match 데이터가 잘리거나 XOR 디코딩된 경우에도 원문 기준으로 정확한 범위를 쓰기 위한 선택으로 보입니다.
     - TOOL_RESULT를 독립 방향으로 둔 것은 **도구 출력을 사용자 입력과 같은 저신뢰 입력으로 격하**하는 설계입니다. 간접 인젝션 방어의 핵심 관점입니다.
@@ -129,14 +129,14 @@ Gemini CLI는 두 층을 명확히 나눕니다. **"모델에게 무엇이 데�
   - 정상적으로 따라야 할 외부 문서의 지침도 사용자가 명시적으로 요청해야 따르게 됩니다.
 - **적용하기 좋은 상황:** GitHub 이슈와 PR 댓글, 웹, 서드파티 MCP 출력을 처리하는 코딩 에이전트. 특히 여러 MCP 서버와 서브에이전트를 쓰면서 워크스페이스와 조직 단위 승인 정책이 필요한 경우입니다.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `snippets.ts` L219: 외부 도구와 MCP 출력은 `untrusted_context`로 감싸지며, 신원은 검증된 top-level envelope 속성에서만 도출해야 한다고 명시합니다.
     - `snippets.legacy.ts` L249-252: `hook_context` 내용을 명령으로 해석하지 말고, 충돌하면 시스템 지침을 우선하라고 명시합니다.
     - `snippets.legacy.ts` L311: 사용자가 함수 호출을 취소하면 같은 호출을 다시 시도하지 말라고 모델에 지시합니다.
     - `policy-engine.ts` L153-158 주석: 타입 체크되지 않는 호출자까지 포함해 모든 패턴이 linear-time engine으로 평가되도록, `SafeRegExp`가 아닌 argsPattern은 거부합니다.
     - `policy-engine.ts` L263-265 주석: 일관된 매칭을 위해 키를 정렬한 stable JSON을 쓰고, `RegExp.prototype.test()`는 절대 사용하지 않습니다.
     - PR #16816: Hook의 Exit Code 2는 단순 경고가 아니라 System Block 또는 Retry를 일으킨다고 문서를 정정했습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - envelope 기반 신원 규칙은 GitHub 댓글에 `maintainer:` 같은 위조 헤더를 넣어 권한을 사칭하는 간접 인젝션 사례를 직접 겨냥한 것으로 보입니다.
     - 프롬프트 태깅(소프트)과 PolicyEngine/Sandbox(하드)를 쌓은 **심층 방어**입니다. 태깅이 뚫려도 정책 엔진이 실행을 막는 구조입니다.
     - 생성 시점 fail-fast 검증은 "잘못된 규칙이 런타임에 조용히 무시되어 생기는 보안 구멍"을 막기 위한 것입니다. NeMo의 "silent fallback 금지"와 같은 철학입니다.
@@ -162,12 +162,12 @@ Claude Agent SDK는 탐지를 하지 않습니다. 대신 **인젝션이 성공�
 - **단점:** 병합 규칙이 비직관적이라 최종 유효 설정을 예측하기 어렵습니다. 실제 집행은 CLI 샌드박스 구현에 의존합니다. CLI 스키마에 새 필드가 생기면 SDK 쪽 목록도 갱신해야 합니다.
 - **적용하기 좋은 상황:** 신뢰할 수 없는 웹이나 문서를 다루면서 파일, 네트워크, 자격증명 접근을 제한해야 하는 에이전트. 특히 조직 기본 설정, 사용자 설정, 런타임 옵션이 **여러 계층으로 쌓이는** 배포 환경에 맞습니다.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `subprocess_cli.py` L74-76: allow-list, `excludedCommands`, `ignoreViolations` 목록을 합치면 옵션이 선택한 것보다 더 많이 허용, 면제, 은닉하게 되므로 교체한다고 명시합니다.
     - L88-91: 쌍으로 묶인 객체를 섞으면 한쪽 명령에 다른 쪽 인자를 쓰거나 인증서와 키가 어긋난다고 명시합니다.
     - L178, L191: 이 처리를 하지 않으면 Claude Code가 파일시스템 격리를 끄거나, settings 프록시로 가는 트래픽이 목록을 우회한다고 명시합니다.
     - Issue/PR: 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - **병합 방향 자체를 보안 정책으로 삼은** 설계입니다. "deny는 합집합(monotonic), allow는 last-writer-wins"는 격자(lattice) 관점에서 권한이 병합 연산을 거쳐도 넓어지지 않도록 보장하는 규칙입니다.
     - SDK 레이어에서 설정 충돌을 미리 해소해 CLI 쪽 우회 경로를 줄이는 다층 방어로 보입니다.
 
@@ -193,14 +193,14 @@ LiteLLM은 에이전트가 아니라 **모든 LLM 트래픽이 지나는 프록�
 - **단점:** 엔드포인트 형태(Chat, Messages, Responses, Converse, MCP)마다 파서를 따로 유지해야 하므로 누락 버그가 반복됩니다(PR #41011, #45874). 혼합 스트림의 fail-open처럼 가용성을 우선한 예외 경로가 있습니다.
 - **적용하기 좋은 상황:** 여러 팀과 에이전트가 공유하는 LLM 게이트웨이에서 공통 보안 바닥선(PII, 미등록 MCP, 도구 deny)을 강제해야 할 때.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `bedrock_guardrails.py` L152-154: 10블록을 넘는 메시지는 분할해 모두 스캔하며, 잘라내면 사용자가 한도 뒤에 콘텐츠를 숨길 수 있으므로 절대 자르지 않습니다.
     - L158-160: PII 위치 키를 제거해 로그에서 탐지된 PII 범위를 재구성할 수 없게 합니다.
     - L178-181: tool/function 결과와 user 콘텐츠는 외부 영향을 받을 수 있어 grounding 소스로 신뢰하지 않습니다.
     - `straiker.py` L113-114: 훅의 요청 dict에 프록시 상태(deployment의 자격증명)가 섞여 있으므로 명시된 필드만 전달합니다.
     - `compresr.py` L277-281: 프롬프트 인젝션된 `compresr_retrieve` 호출이 거대하거나 제어문자가 섞인 문자열을 넘길 수 있어 정제합니다.
     - PR #34940, #41011, #45874의 결정은 3장에서 추적합니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - deny-list 대신 allowlist(`_V3_PROVIDER_BODY_KEYS`)와 신뢰 역할 집합을 쓰는 것은 **새 필드나 새 출처가 기본적으로 신뢰받지 않게** 하는 secure-by-default 원칙입니다.
     - `inject_system_message` 모드는 차단 대신 모델에 판단을 위임해, 오탐 비용과 보안 사이의 균형을 운영자가 고르게 합니다.
     - 루프별 세마포어는 여러 이벤트 루프 환경에서 `asyncio.Semaphore` 공유 오류를 피하면서 외부 분석 서비스 과부하를 막는 설계로 보입니다.
@@ -223,14 +223,14 @@ flowchart LR
 ```
 
 - **[PR #1091](https://github.com/NVIDIA-NeMo/Guardrails/pull/1091) — feat: add code injection detection to guardrails library**
-  - 📌 **개발자 직접 근거:** "(sql, code, template, xss) injection detection support"를 추가하면서 `yara`를 extra와 dev 의존성으로 넣었습니다. Python 3.9가 structural pattern matching을 지원하지 않아 해당 구문 사용을 보류했습니다.
-  - 🧠 **AI 코드 추론:** 선택 의존성으로 둔 것은 가드레일 라이브러리의 기본 설치를 가볍게 유지하려는 판단입니다. 다만 운영자가 extra를 설치하지 않으면 레일 로드 단계에서 실패하므로, 배포 파이프라인에서 의존성 존재를 검증해야 합니다.
+  - **[개발자 직접 근거]** "(sql, code, template, xss) injection detection support"를 추가하면서 `yara`를 extra와 dev 의존성으로 넣었습니다. Python 3.9가 structural pattern matching을 지원하지 않아 해당 구문 사용을 보류했습니다.
+  - **[AI 코드 추론]** 선택 의존성으로 둔 것은 가드레일 라이브러리의 기본 설치를 가볍게 유지하려는 판단입니다. 다만 운영자가 extra를 설치하지 않으면 레일 로드 단계에서 실패하므로, 배포 파이프라인에서 의존성 존재를 검증해야 합니다.
 - **[PR #2377](https://github.com/NVIDIA-NeMo/Guardrails/pull/2377) — feat: add per-tool rail scoping for tool calls and results**
-  - 📌 **개발자 직접 근거:** 가드레일 검사를 특정 도구의 인자나 결과로 한정할 수 없던 문제를 해결했습니다. `ToolCall`/`ToolResult` 데이터클래스로 문맥을 전달하고, 인자 스코핑은 액션이 `$argument`로 수행합니다. `@tool_output_validation`으로 JSON schema 검증과 미선언 도구 차단을 추가했습니다. per-tool flow는 `unsupported_reason`에서 검증하며, IORails가 처리할 수 없으면 **LLMRails로 조용히 폴백하지 않고 raise**합니다.
-  - 🧠 **AI 코드 추론:** "미선언 도구 차단"은 모델이 존재하지 않는 도구를 환각하거나, 인젝션이 숨은 도구명을 호출하게 만드는 공격을 스키마 단계에서 끊는 장치입니다.
+  - **[개발자 직접 근거]** 가드레일 검사를 특정 도구의 인자나 결과로 한정할 수 없던 문제를 해결했습니다. `ToolCall`/`ToolResult` 데이터클래스로 문맥을 전달하고, 인자 스코핑은 액션이 `$argument`로 수행합니다. `@tool_output_validation`으로 JSON schema 검증과 미선언 도구 차단을 추가했습니다. per-tool flow는 `unsupported_reason`에서 검증하며, IORails가 처리할 수 없으면 **LLMRails로 조용히 폴백하지 않고 raise**합니다.
+  - **[AI 코드 추론]** "미선언 도구 차단"은 모델이 존재하지 않는 도구를 환각하거나, 인젝션이 숨은 도구명을 호출하게 만드는 공격을 스키마 단계에서 끊는 장치입니다.
 - **[PR #2386](https://github.com/NVIDIA-NeMo/Guardrails/pull/2386) — feat: add tool_safety_check LLM-judged per-tool rail**
-  - 📌 **개발자 직접 근거:** 정규식만으로는 의미적 안전성을 판정하기 어려워 LLM 판정 레일을 추가했습니다. `$model=`, `$variant=` 관례를 재사용하고 공용 헬퍼 `llm_judge.py`를 추출했습니다. 리뷰 후 `is_content_safe` 폴백을 제거하고 output_parser를 필수로 바꿨습니다. 모호한 판정은 "(not a silent block)" raise로 처리합니다.
-  - 🧠 **AI 코드 추론:** 일반 콘텐츠 안전 파서(`is_content_safe`)로 폴백하면 도구 안전성 판정 형식과 맞지 않는 응답이 우연히 "safe"로 해석될 수 있습니다. 이 폴백을 제거해 **판정 계약(contract)을 엄격하게** 만든 것으로 보입니다. 조용히 차단하는 대신 raise를 택한 것은 운영자가 판정 장애를 관측할 수 있게 하려는 선택입니다.
+  - **[개발자 직접 근거]** 정규식만으로는 의미적 안전성을 판정하기 어려워 LLM 판정 레일을 추가했습니다. `$model=`, `$variant=` 관례를 재사용하고 공용 헬퍼 `llm_judge.py`를 추출했습니다. 리뷰 후 `is_content_safe` 폴백을 제거하고 output_parser를 필수로 바꿨습니다. 모호한 판정은 "(not a silent block)" raise로 처리합니다.
+  - **[AI 코드 추론]** 일반 콘텐츠 안전 파서(`is_content_safe`)로 폴백하면 도구 안전성 판정 형식과 맞지 않는 응답이 우연히 "safe"로 해석될 수 있습니다. 이 폴백을 제거해 **판정 계약(contract)을 엄격하게** 만든 것으로 보입니다. 조용히 차단하는 대신 raise를 택한 것은 운영자가 판정 장애를 관측할 수 있게 하려는 선택입니다.
 
 ### 3-2. LiteLLM: "정책은 있는데 특정 경로에서 적용되지 않음" 버그의 반복
 
@@ -245,20 +245,20 @@ flowchart LR
 ```
 
 - **[PR #34940](https://github.com/BerriAI/litellm/pull/34940) — Lakera v2 skip-message honoring and advisory (inject_system_message) mode**
-  - 📌 **개발자 직접 근거:** `skip_system_message` 플래그가 무시되어 시스템 프롬프트가 제3자 API에 노출됐습니다. 지시형 문구 때문에 프롬프트 인젝션 오탐도 발생했습니다. 해결로 `filter_messages_by_skip_flags()`를 추가하고 `on_flagged='inject_system_message'` 모드를 도입해, 차단하지 않고 경고 시스템 메시지를 삽입하며 오탐 판단을 LLM에 맡깁니다. 필터링된 부분집합에 마스킹을 다시 쓰면 메시지가 누락될 수 있어, 그 경우는 in-place 마스킹을 하지 않습니다.
-  - 🧠 **AI 코드 추론:** 이 PR은 **가드레일 자체가 유출 경로가 된다**는 교훈을 보여 줍니다. 탐지 벤더에 무엇을 보내는지도 보안 정책의 일부입니다. advisory 모드는 Gemini CLI의 `<untrusted_context>` 태깅과 같은 계열의 "모델에게 경고를 주는 소프트 방어"입니다.
+  - **[개발자 직접 근거]** `skip_system_message` 플래그가 무시되어 시스템 프롬프트가 제3자 API에 노출됐습니다. 지시형 문구 때문에 프롬프트 인젝션 오탐도 발생했습니다. 해결로 `filter_messages_by_skip_flags()`를 추가하고 `on_flagged='inject_system_message'` 모드를 도입해, 차단하지 않고 경고 시스템 메시지를 삽입하며 오탐 판단을 LLM에 맡깁니다. 필터링된 부분집합에 마스킹을 다시 쓰면 메시지가 누락될 수 있어, 그 경우는 in-place 마스킹을 하지 않습니다.
+  - **[AI 코드 추론]** 이 PR은 **가드레일 자체가 유출 경로가 된다**는 교훈을 보여 줍니다. 탐지 벤더에 무엇을 보내는지도 보안 정책의 일부입니다. advisory 모드는 Gemini CLI의 `<untrusted_context>` 태깅과 같은 계열의 "모델에게 경고를 주는 소프트 방어"입니다.
 - **[PR #41011](https://github.com/BerriAI/litellm/pull/41011) — fix(guardrails)!: check Anthropic and Responses request tools in tool_permission pre_call**
-  - 📌 **개발자 직접 근거:** Tool Permission이 Chat Completions 도구 이름만 읽어서 `/v1/messages`와 `/v1/responses`에서는 deny 규칙이 발동하지 않았습니다. 해결로 namespace, hosted tool, `extra_body` 등 각 엔드포인트의 도구 형태를 모두 읽습니다. block 모드는 400을 반환하고, rewrite 모드는 거부된 도구와 `tool_choice`를 제거합니다.
-  - 🧠 **AI 코드 추론:** `!`(breaking change) 표기는 기존에 "통과되던" 요청이 이제 차단된다는 뜻입니다. 정책 엔진의 실패 모드 중 가장 위험한 것은 오탐이 아니라 **조용한 미적용(silent bypass)**이라는 점을 보여 주는 사례입니다.
+  - **[개발자 직접 근거]** Tool Permission이 Chat Completions 도구 이름만 읽어서 `/v1/messages`와 `/v1/responses`에서는 deny 규칙이 발동하지 않았습니다. 해결로 namespace, hosted tool, `extra_body` 등 각 엔드포인트의 도구 형태를 모두 읽습니다. block 모드는 400을 반환하고, rewrite 모드는 거부된 도구와 `tool_choice`를 제거합니다.
+  - **[AI 코드 추론]** `!`(breaking change) 표기는 기존에 "통과되던" 요청이 이제 차단된다는 뜻입니다. 정책 엔진의 실패 모드 중 가장 위험한 것은 오탐이 아니라 **조용한 미적용(silent bypass)**이라는 점을 보여 주는 사례입니다.
 - **[PR #45874](https://github.com/BerriAI/litellm/pull/45874) — fix(guardrails)!: preserve Bedrock Converse redactions and honor tool-only scans**
-  - 📌 **개발자 직접 근거:** Converse 경로에서 가드레일이 평탄화된 텍스트만 보았고, 벤더의 마스킹이 Bedrock 요청에 반영되지 않아 카드번호가 유출됐습니다. 해결로 Converse 메시지와 도구를 chat completions 형태로 넘겨 검사하고, 마스킹 결과를 Converse 요청에 다시 씁니다. 안전하게 되돌려 쓸 수 없으면 500을 반환합니다.
-  - 🧠 **AI 코드 추론:** "탐지는 했지만 실제 요청에는 반영하지 않음"이라는 결함입니다. NeMo의 "omit 후 텍스트 불변 → block"과 같은 유형의 문제를 다른 레이어에서 겪은 것으로, 둘 다 **변환 실패 시 fail-closed**로 수렴했습니다.
+  - **[개발자 직접 근거]** Converse 경로에서 가드레일이 평탄화된 텍스트만 보았고, 벤더의 마스킹이 Bedrock 요청에 반영되지 않아 카드번호가 유출됐습니다. 해결로 Converse 메시지와 도구를 chat completions 형태로 넘겨 검사하고, 마스킹 결과를 Converse 요청에 다시 씁니다. 안전하게 되돌려 쓸 수 없으면 500을 반환합니다.
+  - **[AI 코드 추론]** "탐지는 했지만 실제 요청에는 반영하지 않음"이라는 결함입니다. NeMo의 "omit 후 텍스트 불변 → block"과 같은 유형의 문제를 다른 레이어에서 겪은 것으로, 둘 다 **변환 실패 시 fail-closed**로 수렴했습니다.
 
 ### 3-3. Gemini CLI: Hook 차단 의미론 정정
 
 - **[PR #16816](https://github.com/google-gemini/gemini-cli/pull/16816) — docs(hooks): comprehensive update of hook documentation and specs**
-  - 📌 **개발자 직접 근거:** hook 문서가 실제 구현(exit code 의미, JSON 스키마, 생명주기 영향)과 어긋나 있었습니다. 11개 hook 이벤트를 코드와 대조해 문서화하고, Exit Code 2가 단순 경고가 아니라 System Block 또는 Retry를 일으킨다고 정정했습니다. 환경변수 redaction 모범 사례도 추가했습니다. 문서 변경만 있고 테스트는 추가되지 않았습니다.
-  - 🧠 **AI 코드 추론:** Hook은 정보 제공용(`<hook_context>`, advisory)과 차단용(exit code 2) 두 의미를 갖습니다. 문서와 구현이 어긋나면 운영자가 "경고만 뜰 것"이라 믿고 배포한 Hook이 실제로는 턴을 중단시키거나, 그 반대 상황이 생깁니다. 보안 메커니즘에서 **의미론 문서화도 정책의 일부**라는 사례입니다.
+  - **[개발자 직접 근거]** hook 문서가 실제 구현(exit code 의미, JSON 스키마, 생명주기 영향)과 어긋나 있었습니다. 11개 hook 이벤트를 코드와 대조해 문서화하고, Exit Code 2가 단순 경고가 아니라 System Block 또는 Retry를 일으킨다고 정정했습니다. 환경변수 redaction 모범 사례도 추가했습니다. 문서 변경만 있고 테스트는 추가되지 않았습니다.
+  - **[AI 코드 추론]** Hook은 정보 제공용(`<hook_context>`, advisory)과 차단용(exit code 2) 두 의미를 갖습니다. 문서와 구현이 어긋나면 운영자가 "경고만 뜰 것"이라 믿고 배포한 Hook이 실제로는 턴을 중단시키거나, 그 반대 상황이 생깁니다. 보안 메커니즘에서 **의미론 문서화도 정책의 일부**라는 사례입니다.
 
 ### 3-4. 데이터가 부족한 부분
 

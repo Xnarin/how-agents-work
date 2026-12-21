@@ -48,8 +48,8 @@ Phoenix는 OpenTelemetry와 OpenInference semconv 기반의 LLM 관측·평가 �
 - [subscriptions.py (L112-L169)](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/server/api/subscriptions.py#L112-L169) — `_stream_single_chat_completion`: 반복 실행마다 Tracer를 만들고, 스트림이 끝나면 DB trace를 저장한 뒤 Span 결과를 반환
 - [span_cost_summary_by_experiment.py (L21-L57)](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/server/api/dataloaders/span_cost_summary_by_experiment.py#L21-L57) — `SpanCostSummaryByExperimentDataLoader._load_fn`: ExperimentRun.trace_id = Trace.trace_id 조인으로 실험별 비용과 토큰을 합산
 
-- 📌 **개발자 직접 근거:** telemetry.py docstring: upstream BaseInstrumentor는 프로세스 전역 싱글턴이라 uninstrument() 시 리스너를 전역에서 해제하고, 이 때문에 임베디드 launch_app 세션과 멀티 엔진 구성이 깨진다고 명시 / telemetry.py docstring: 서버 APM과 in-process OpenInference 트레이싱 두 플레인을 같은 이벤트 루프에서 돌리며, OpenInference 실행 중에는 detached_otel_context()가 앰비언트 Context를 교체한다고 명시 / tracers.py 주석(L0176-0179): 긴 멀티스텝 대화의 전체 메시지 이력을 LLM 스팬에 기록할 때 속성이 축출되지 않도록 기본 한도 128을 상향 / tracers.py Tracer docstring: 누적 카운트가 버퍼 기준이므로 트레이스를 여러 get_db_traces 호출로 나누지 말라고 경고
-- 🧠 **AI 코드 추론:** 메모리 버퍼 후 일괄 저장 방식은 수집 파이프라인(BulkInserter)을 거치지 않으므로, 실험 run과 trace를 같은 트랜잭션 문맥에서 연결하기 쉬움 / WeakKeyDictionary 기반 조상 레지스트리는 end() 호출 누락에도 메모리 누수를 막기 위한 방어적 선택으로 보임
+- **[개발자 직접 근거]** telemetry.py docstring: upstream BaseInstrumentor는 프로세스 전역 싱글턴이라 uninstrument() 시 리스너를 전역에서 해제하고, 이 때문에 임베디드 launch_app 세션과 멀티 엔진 구성이 깨진다고 명시 / telemetry.py docstring: 서버 APM과 in-process OpenInference 트레이싱 두 플레인을 같은 이벤트 루프에서 돌리며, OpenInference 실행 중에는 detached_otel_context()가 앰비언트 Context를 교체한다고 명시 / tracers.py 주석(L0176-0179): 긴 멀티스텝 대화의 전체 메시지 이력을 LLM 스팬에 기록할 때 속성이 축출되지 않도록 기본 한도 128을 상향 / tracers.py Tracer docstring: 누적 카운트가 버퍼 기준이므로 트레이스를 여러 get_db_traces 호출로 나누지 말라고 경고
+- **[AI 코드 추론]** 메모리 버퍼 후 일괄 저장 방식은 수집 파이프라인(BulkInserter)을 거치지 않으므로, 실험 run과 trace를 같은 트랜잭션 문맥에서 연결하기 쉬움 / WeakKeyDictionary 기반 조상 레지스트리는 end() 호출 누락에도 메모리 누수를 막기 위한 방어적 선택으로 보임
 
 ### [Ch.11] 평가 우선·백오프 재시도 기반의 백그라운드 실험 러너 상태 머신
 `ExperimentRunner`는 DB에서 실험을 claim한 뒤 `RunningExperiment`를 만들고, 전역 세마포어 좌석을 먼저 확보한 다음 작업을 고릅니다. 작업 선택 우선순위는 eval 큐 > 준비된 재시도 > 태스크 큐입니다. 초기에는 '성공했지만 평가가 누락된 run'을 페이지네이션으로 끝까지 재조정하고, 그 스캔이 소진된 뒤에야 태스크 단계로 넘어갑니다. 재시도 가능한 오류는 min-heap 지수 백오프로 처리하고, 레이트리밋은 프로바이더 키별 AdaptiveTokenBucket으로 제어합니다.
@@ -70,8 +70,8 @@ Phoenix는 OpenTelemetry와 OpenInference semconv 기반의 LLM 관측·평가 �
 - [experiment_runner.py (L253-L270)](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/server/daemons/experiment_runner.py#L253-L270) — `EvaluatorRunSpec`: 실험 시작 시 평가자 입력 매핑, 출력 설정, 트레이스 프로젝트를 고정
 - [experiment_runner.py (L279-L288)](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/server/daemons/experiment_runner.py#L279-L288) — `AutoCreateTokenBucketRegistry`: 레이트리밋 키별 AdaptiveTokenBucket을 LRU로 자동 생성
 
-- 📌 **개발자 직접 근거:** experiment_runner.py docstring: 선택 시점에 전역 동시성을 제한해 아직 실행할 수 없는 작업을 고르지 않도록 세마포어를 먼저 획득한다고 명시 / experiment_runner.py docstring: 평가 출력은 사용자에게 보이는 피드백이므로 신선도를 위해 우선 처리하고, 백오프를 지키기 위해 재시도를 새 태스크보다 먼저 처리한다고 명시 / experiment_runner.py docstring: 재조정 단계와 반응형 eval 생산자가 겹치지 않도록 2단계 시퀀싱을 둔다고 명시 / _sanitize_error_message docstring: 서드파티 SDK 오류 문자열에 내부 경로나 API 키가 섞일 수 있어 클래스명만 반환한다고 명시
-- 🧠 **AI 코드 추론:** 완료 판정을 큐, 재시도, in-flight, DB 소진 플래그로 데이터 기반 처리해 분산 재시작에 강한 eventual consistency 모델을 택함 / EvaluatorRunSpec을 frozen dataclass로 만든 것은 실험 도중 평가자 정의가 바뀌어도 결과 재현성을 지키기 위한 스냅샷 전략으로 보임
+- **[개발자 직접 근거]** experiment_runner.py docstring: 선택 시점에 전역 동시성을 제한해 아직 실행할 수 없는 작업을 고르지 않도록 세마포어를 먼저 획득한다고 명시 / experiment_runner.py docstring: 평가 출력은 사용자에게 보이는 피드백이므로 신선도를 위해 우선 처리하고, 백오프를 지키기 위해 재시도를 새 태스크보다 먼저 처리한다고 명시 / experiment_runner.py docstring: 재조정 단계와 반응형 eval 생산자가 겹치지 않도록 2단계 시퀀싱을 둔다고 명시 / _sanitize_error_message docstring: 서드파티 SDK 오류 문자열에 내부 경로나 API 키가 섞일 수 있어 클래스명만 반환한다고 명시
+- **[AI 코드 추론]** 완료 판정을 큐, 재시도, in-flight, DB 소진 플래그로 데이터 기반 처리해 분산 재시작에 강한 eventual consistency 모델을 택함 / EvaluatorRunSpec을 frozen dataclass로 만든 것은 실험 도중 평가자 정의가 바뀌어도 결과 재현성을 지키기 위한 스냅샷 전략으로 보임
 
 ### [Ch.11] 스팬·트레이스·세션 단위 온라인 평가 큐와 quiet-period 스케줄링
 프로덕션 트레이스를 대상으로 `EvaluationTarget`(SPAN/TRACE/SESSION)별 온라인 평가를 수행합니다. 스팬은 도착 즉시 평가합니다. 세션은 마지막 스팬 수집 후 지연 시간(기본 300초, 최소 10초)이 지나면 평가합니다. 작업 단위는 `EvalWorkStatus` 상태 머신을 따르는 DB 행으로 관리되며, 세션 평가는 다중 턴 대화 전사를 입력으로 LLM/CODE/BUILTIN 평가자에 전달합니다.
@@ -89,8 +89,8 @@ Phoenix는 OpenTelemetry와 OpenInference semconv 기반의 LLM 관측·평가 �
 - [models.py (L222-L243)](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/db/models.py#L222-L243) — `EvalWorkStatus / EvaluationTarget / DEFAULT_EVALUATION_DELAY_SECONDS`: 평가 작업 상태, 평가 대상 단위, quiet-period 상수 정의
 - [app.py (L175-L185)](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/server/app.py#L175-L185) — `EvaluationConsumer / SpanEvaluationProducer / SessionEvaluationProducer`: 온라인 평가 생산자·소비자와 동시성 메트릭을 서버에 연결
 
-- 📌 **개발자 직접 근거:** models.py 주석(L0238-0239): 트레이스와 세션은 평가 전 quiet period를 두고, 스팬은 도착 즉시 평가해 0을 저장한다고 명시 / PR #14501: 일시적 프로바이더 실패는 attempt를 소모하지 않고, stale 구성은 실행 전에 만료시킨다고 명시 / PR #14460: liveness 쓰기 실패가 이미 삽입된 스팬을 롤백하지 않도록 savepoint로 격리한다고 명시
-- 🧠 **AI 코드 추론:** 세션 종료 신호가 없는 대화형 에이전트에서 지연 기반 휴리스틱으로 '완료된 궤적'을 정의하는 실용적 절충 / EvalWorkStatus를 세분화(SAMPLED_OUT, CONTENT_LOST 등)해 평가되지 않은 이유를 관측 가능하게 만든 것으로 보임
+- **[개발자 직접 근거]** models.py 주석(L0238-0239): 트레이스와 세션은 평가 전 quiet period를 두고, 스팬은 도착 즉시 평가해 0을 저장한다고 명시 / PR #14501: 일시적 프로바이더 실패는 attempt를 소모하지 않고, stale 구성은 실행 전에 만료시킨다고 명시 / PR #14460: liveness 쓰기 실패가 이미 삽입된 스팬을 롤백하지 않도록 savepoint로 격리한다고 명시
+- **[AI 코드 추론]** 세션 종료 신호가 없는 대화형 에이전트에서 지연 기반 휴리스틱으로 '완료된 궤적'을 정의하는 실용적 절충 / EvalWorkStatus를 세분화(SAMPLED_OUT, CONTENT_LOST 등)해 평가되지 않은 이유를 관측 가능하게 만든 것으로 보임
 
 ### [Ch.12] ReadableSpan.__init__ 참조 카운트 몽키패치로 실험 스팬에 프로젝트 리소스 주입
 클라이언트 실험 실행 시 `capture_spans(resource)` 컨텍스트 안에서 생성되는 모든 스팬에 실험 프로젝트 리소스를 병합합니다. 사용자 코드가 어떤 TracerProvider를 쓰든 태스크 실행 스팬이 해당 실험 프로젝트로 귀속됩니다. 패치는 전역 lock과 참조 카운트로 첫 진입 시 설치하고 마지막 해제 시 복원하며, 활성 modifier는 ContextVar로 격리합니다.
@@ -107,8 +107,8 @@ Phoenix는 OpenTelemetry와 OpenInference semconv 기반의 LLM 관측·평가 �
 - [__init__.py (L93-L125)](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/packages/phoenix-client/src/phoenix/client/resources/experiments/__init__.py#L93-L125) — `SpanModifier / _patched_span_init`: 유효한 스팬에 리소스 속성을 병합
 - [__init__.py (L128-L166)](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/packages/phoenix-client/src/phoenix/client/resources/experiments/__init__.py#L128-L166) — `_monkey_patch_span_init / capture_spans`: lock과 참조 카운트로 패치를 설치·복원하고 ContextVar로 modifier를 활성화
 
-- 📌 **개발자 직접 근거:** _monkey_patch_span_init 주석: 첫 호출자가 패치를 설치하고 마지막 호출자가 원본을 복원한다고 명시
-- 🧠 **AI 코드 추론:** TracerProvider를 교체하지 않고 스팬 생성자 단계에서 개입해, 사용자가 이미 설정한 전역 프로바이더와 공존하도록 설계한 것으로 보임 / OpenInference 리소스의 PROJECT_NAME 병합이 실험 run과 trace를 연결하는 핵심 키 역할을 하는 것으로 추정
+- **[개발자 직접 근거]** _monkey_patch_span_init 주석: 첫 호출자가 패치를 설치하고 마지막 호출자가 원본을 복원한다고 명시
+- **[AI 코드 추론]** TracerProvider를 교체하지 않고 스팬 생성자 단계에서 개입해, 사용자가 이미 설정한 전역 프로바이더와 공존하도록 설계한 것으로 보임 / OpenInference 리소스의 PROJECT_NAME 병합이 실험 run과 trace를 연결하는 핵심 키 역할을 하는 것으로 추정
 
 ### [Ch.11] span_id와 문서 position을 인덱스로 한 중간 단계 평가 결과 컨테이너
 `SpanEvaluations`는 개별 스팬(LLM, 도구 등 중간 단계)에 대한 score/label/explanation을 `context.span_id`로 인덱싱합니다. `DocumentEvaluations`는 여기에 `document_position`을 더해 검색 스팬의 개별 문서 relevance까지 평가합니다. 인덱스 별칭 정규화와 dtype 검증을 거친 뒤 Parquet 메타데이터에 eval_id, eval_name, eval_type을 담아 저장하고 복원합니다.
@@ -126,5 +126,5 @@ Phoenix는 OpenTelemetry와 OpenInference semconv 기반의 LLM 관측·평가 �
 - [span_evaluations.py (L125-L156)](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/trace/span_evaluations.py#L125-L156) — `Evaluations._clean_dataframe`: 인덱스 자동 설정, 검증, 별칭 정규화
 - [span_evaluations.py (L252-L319)](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/trace/span_evaluations.py#L252-L319) — `SpanEvaluations / DocumentEvaluations`: span 단위와 span+문서 position 단위의 평가 인덱스 정의
 
-- 📌 **개발자 직접 근거:** SpanEvaluations docstring: toxicity, hallucination 같은 단일 평가 작업의 스팬별 어노테이션이며, TraceDatasets에 붙여 스팬과 함께 조인·분석할 수 있다고 명시 / DocumentEvaluations docstring: relevance 같은 문서 단위 평가를 위한 컨테이너라고 명시
-- 🧠 **AI 코드 추론:** `__init_subclass__`로 인덱스 스키마를 선언적으로 주입해 평가 대상 단위 확장을 쉽게 만든 구조 / 평가 결과를 trace 데이터와 같은 키 체계(context.span_id)로 맞춘 것이 궤적 단위 평가의 기반이 됨
+- **[개발자 직접 근거]** SpanEvaluations docstring: toxicity, hallucination 같은 단일 평가 작업의 스팬별 어노테이션이며, TraceDatasets에 붙여 스팬과 함께 조인·분석할 수 있다고 명시 / DocumentEvaluations docstring: relevance 같은 문서 단위 평가를 위한 컨테이너라고 명시
+- **[AI 코드 추론]** `__init_subclass__`로 인덱스 스키마를 선언적으로 주입해 평가 대상 단위 확장을 쉽게 만든 구조 / 평가 결과를 trace 데이터와 같은 키 체계(context.span_id)로 맞춘 것이 궤적 단위 평가의 기반이 됨

@@ -90,13 +90,13 @@ Apply edit → `Linter.lint(fname)` → detect language via `filename_to_lang` �
 
 **Separating design intent**
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - `base_coder.py` L156-159 comment: *"If the edit format changes, we can't leave old ASSISTANT messages in the chat history. The old edit format will confused the new LLM. It may try and imitate it, disobeying the system prompt."*
   - `base_coder.py` L79 comment: the quadruple-backtick fence is *"LLMs ignore and revert to triple-backtick, causing #2879"*
   - `args.py` L43-45 comment: *"Dynamically gather them from the registered coder classes so the list stays in sync if new formats are added."*
   - `linter.py` L202-204 docstring: *"Use tree-sitter to look for syntax errors, display them with tree context."*
   - `linter.py` L210 comment: *"Tree-sitter linter is not capable of working with typescript #1132"*
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - Aider treats edit_format not as "prompt wording" but as a **swappable ACI module**. Per-model empirical results are externalized into configuration (`ModelSettings`), so tuning requires no code changes.
   - For compile tracebacks, frames before the `# USE TRACEBACK BELOW HERE` marker are cut off to hide aider's internal stack. This **curates the output** so the LLM sees only frames about the user's code.
   - Regardless of language or linter, feedback is normalized into "error text + structured code context," so the reflection prompt keeps a single format.
@@ -150,12 +150,12 @@ Collect `ToolConfig.commands` (add `BASH_COMMAND` if `enable_bash_tool` → excl
 
 **Separating design intent**
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - `ToolFilterConfig` docstring: *"Filter out commands that are blocked by the environment (for example interactive commands like `vim`)."*
   - `parsing.py` module docstring: *"If you do not use the FunctionCallingParser, you need to include documentation about the available tools in your system prompt ... {{command_docs}}"* (the docstring references #1130)
   - `agents.py` `command_cancelled_timeout_template`: *"A common source of this error is if the command is interactive or requires user input"*. The developers recognized that interactive commands outside the blocklist cause timeouts, and put a cause hint in the error message.
   - The collected data contains no explicit mention of Issue/PR discussion for this mechanism.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - Injecting environment variables like `PAGER=cat` makes all git/man output non-interactive without building new tool wrappers. It is the **lowest-cost ACI improvement**.
   - Because both the schema and the docs are generated from a single `Command` definition, schema–description drift cannot arise structurally. This is the same philosophy as Aider's dynamic `edit_format_choices` collection: a **single source of truth**.
   - Returning a "not supported" message after a block turns the event into a signal to try a different approach, rather than breaking the loop with an exception. This is a feedback design.
@@ -208,11 +208,11 @@ Rather than fixing the environment, OpenManus changes **how failures are deliver
 
 **Separating design intent**
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - `execute_tool` docstring: *"Execute a single tool call with robust error handling"*
   - `sb_browser_tool.py` description: *"Each action requires specific parameters as defined in the tool's dependencies"*
   - [PR #864](https://github.com/FoundationAgents/OpenManus/pull/864): *"the gpt4o and claude3 maybe max token desc this patch simple the prompt"*. The tool description could exceed the model's maximum tool-description length, so it was simplified.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - Passing errors down as observations rather than raising exceptions puts **ReAct loop continuity first** and delegates recovery decisions to the LLM.
   - If the same bad call repeats, only error observations pile up. In particular, when the assistant content is empty, there is a Doom Loop risk that even the duplicate-response-based `is_stuck` won't catch.
   - Bundling the action enum and `dependencies` into one tool shifts the "tool selection problem" into an "argument combination validation problem." That is why the validation logic (the check inside `execute`) moved into the tool.
@@ -260,13 +260,13 @@ ADK addresses the **budget axis** of ACI. As tool definitions grow in number or 
 
 **Separating design intent**
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - `mcp_tool.py` comment: *"Server-generated schemas reach about 70,000 characters and Gemini expands each $ref when tokenizing, so eighteen such tools exceeded its 1,048,576-token input limit."* This is direct evidence that the 16KB cap came from a real incident.
   - LAZY docstring: *"Costs a model turn before the first load_skill, and keeps the system instruction free of skill names. Preferable for a large or changing catalog."*
   - `revalidate_skills` description: *"Off by default: a registry lookup per active skill per turn, and re-stating one invalidates the prompt cache."*
   - `_skill_lifecycle_state_key` docstring: *"Deliberately not under the _adk_activated_skill_ prefix: consumers elsewhere scan for that prefix"*
   - The collected data contains no explicit mention of Issue/PR discussion.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - Because active skills are kept in session state, the loaded tool set is restored when a session resumes. This combines progressive disclosure with state management.
   - The EPHEMERAL expiry criterion is `invocation_id` rather than time. This lets multiple model steps within one user turn share the same skill, balancing accuracy against token reclamation.
   - `_UNLOADED_SKILL_NOTICE` turns "a tool silently disappears" into "the model is told the tool disappeared." It is an ACI device that reduces repeated calls (hallucinated calls) to vanished tools.
@@ -291,11 +291,11 @@ flowchart LR
 ### Aider PR #3828 — Fixing edit block detection in diff-fenced mode
 
 - Link: [Aider-AI/aider PR #3828](https://github.com/Aider-AI/aider/pull/3828)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - Edit blocks being misrecognized as commands in diff-fenced mode was reported repeatedly as #3785, #3811, and #3793.
   - The cause was that the `<<<<<<< SEARCH` match only checked the line right after the fence, whereas in the diff-fenced format this marker sits two lines below the fence.
   - It was fixed by checking one more line.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - This bug shows the **structural cost of text-based ACI**. Each time a format is added, layout assumptions like "which line does the marker appear on" spread throughout the parser. The fact that the same problem arrived as three separate Issues also shows that parser failures looked like "unexplained odd behavior" to users.
   - The fundamental fix would be per-format fixture-based parser regression tests, but the collected data shows no discussion in that direction.
   - This context connects to the design of broadly tolerant `all_fences`, and to the problem of LLMs ignoring the quadruple-backtick fence and reverting to triple (#2879, code comment). **"A parser that accepts the format the LLM naturally produces" is more robust than "a format forced on the LLM"**; this appears to be the principle Aider learned from experience.
@@ -303,8 +303,8 @@ flowchart LR
 ### OpenManus PR #864 — Simplifying the browser tool description
 
 - Link: [FoundationAgents/OpenManus PR #864](https://github.com/FoundationAgents/OpenManus/pull/864)
-- 📌 **Developer Evidence:** The browser tool description could exceed the maximum tool-description length for gpt4o/claude3 (#787). The PR body reads *"the gpt4o and claude3 maybe max token desc this patch simple the prompt"*, and it was approved with LGTM in the direction of simplifying the description.
-- 🧠 **AI Code Inference:**
+- **[Developer Evidence]** The browser tool description could exceed the maximum tool-description length for gpt4o/claude3 (#787). The PR body reads *"the gpt4o and claude3 maybe max token desc this patch simple the prompt"*, and it was approved with LGTM in the direction of simplifying the description.
+- **[AI Code Inference]**
   - This is the same class of problem as ADK's 16KB MCP schema cap: tool metadata itself eats the budget.
   - However, OpenManus's response was **manual**, with a human shortening the description, whereas ADK **drops automatically** based on a size threshold.
   - Shortening the description removes per-action usage information, so the `dependencies` schema and `execute`'s required-argument validation (`fail_response`) end up compensating for that information loss with runtime feedback.
@@ -417,19 +417,19 @@ Assume an **"internal monorepo bug-fixing agent."**
 
 - **Blocklist bypass:**
   - Execution via `sh -c "vim file"`, `alias`, `env python`, `bash -lc`, or `xargs` slips past prefix string matching.
-  - 🧠 **AI Code Inference:** SWE-agent's `blocklist_standalone` only blocks "bare execution without arguments," so wrapped execution isn't caught. In the end, a **command timeout + cause-hint message** (`command_cancelled_timeout_template`) is the final line of defense.
+  - **[AI Code Inference]** SWE-agent's `blocklist_standalone` only blocks "bare execution without arguments," so wrapped execution isn't caught. In the end, a **command timeout + cause-hint message** (`command_cancelled_timeout_template`) is the final line of defense.
 - **Tail loss from observation truncation:**
   - In Python tracebacks, the decisive information is on the **last line**.
-  - 🧠 **AI Code Inference:** Truncating from the front, like OpenManus's `max_observe`, throws away exactly that line. Truncation should be "first N lines + `... (k lines omitted) ...` + last M lines."
+  - **[AI Code Inference]** Truncating from the front, like OpenManus's `max_observe`, throws away exactly that line. Truncation should be "first N lines + `... (k lines omitted) ...` + last M lines."
 - **History loss after a format switch:**
-  - 📌 **Developer Evidence:** Aider replaces old assistant messages with a summary when the format changes (`base_coder.py` L156-159 comment).
-  - 🧠 **AI Code Inference:** If details such as "approaches already tried and failed" are dropped from the summary, the new model can repeat the same failure.
+  - **[Developer Evidence]** Aider replaces old assistant messages with a summary when the format changes (`base_coder.py` L156-159 comment).
+  - **[AI Code Inference]** If details such as "approaches already tried and failed" are dropped from the summary, the new model can repeat the same failure.
 - **Misreading output after a schema drop:**
-  - 📌 **Developer Evidence:** ADK doesn't send an `outputSchema` larger than 16KB (`mcp_tool.py` comment).
-  - 🧠 **AI Code Inference:** The model then interprets results without knowing the response field structure. On a drop, a compensating measure is needed: substitute a **condensed schema**, such as a list of top-level field names.
+  - **[Developer Evidence]** ADK doesn't send an `outputSchema` larger than 16KB (`mcp_tool.py` comment).
+  - **[AI Code Inference]** The model then interprets results without knowing the response field structure. On a drop, a compensating measure is needed: substitute a **condensed schema**, such as a list of top-level field names.
 - **Per-language lint gaps:**
-  - 📌 **Developer Evidence:** TypeScript is excluded from tree-sitter's default linting (#1132, `linter.py` L210 comment).
-  - 🧠 **AI Code Inference:** In a mixed monorepo, reflection feedback for TS files can be empty. You need to wire in an external linter (such as `tsc --noEmit`) in `file:line` format.
+  - **[Developer Evidence]** TypeScript is excluded from tree-sitter's default linting (#1132, `linter.py` L210 comment).
+  - **[AI Code Inference]** In a mixed monorepo, reflection feedback for TS files can be empty. You need to wire in an external linter (such as `tsc --noEmit`) in `file:line` format.
 - **Misclassification of transient errors:**
   - If transient errors like a network timeout or an MCP server 503 are passed along as `Error:` observations, the LLM misreads them as its own bad arguments and wastes effort changing arguments.
   - Transient errors should be **retried by the framework**; only logic errors should be handed to the LLM.
@@ -466,7 +466,7 @@ Assume an **"internal monorepo bug-fixing agent."**
    - With native JSON, code must be escaped as strings. That causes escaping errors and token growth in long code edits.
    - Text formats are closer to what LLMs naturally produce. In exchange, you take on the regression cost of parser heuristics (PR #3828: a marker-position assumption bug reported repeatedly across 3 Issues).
 3. **Conclusion:** It's not a choice of one or the other. The better answer is a structure like Aider's, where **the format is externalized as per-model configuration** and chosen by experiment. The cost of maintaining format polymorphism is controlled with fixture-based regression tests.
-4. **Bonus points:** Mention that leaving old-format history in place when switching formats makes the model imitate it (📌 `base_coder.py` comment). It helps to show the view that the format is a contract over **the entire conversation history**, not just the prompt.
+4. **Bonus points:** Mention that leaving old-format history in place when switching formats makes the model imitate it ( `base_coder.py` comment). It helps to show the view that the format is a contract over **the entire conversation history**, not just the prompt.
 
 ### Q2. "Why not just return every tool error to the LLM as an observation string? What should remain an exception?"
 
@@ -486,7 +486,7 @@ Assume an **"internal monorepo bug-fixing agent."**
 
 **Model reasoning flow:**
 
-1. **Quantify the size of the problem with a real case.** 📌 According to the ADK comment, a single server-generated schema was about 70,000 characters, and because of `$ref` expansion, just 18 tools exceeded the 1,048,576-token input limit.
+1. **Quantify the size of the problem with a real case.**  According to the ADK comment, a single server-generated schema was about 70,000 characters, and because of `$ref` expansion, just 18 tools exceeded the 1,048,576-token input limit.
 2. **Compare the options.**
 
    | Option | What you gain | What you lose |
@@ -503,12 +503,12 @@ Assume an **"internal monorepo bug-fixing agent."**
 **Model reasoning flow:**
 
 1. **Redefine the purpose.** A blocklist is a **UX guardrail, not a security boundary**.
-   - 🧠 **AI Code Inference:** LLMs don't bypass maliciously. They habitually type `vim` and `python`. So simply blocking the top few common mistakes at zero cost is already very effective.
+   - **[AI Code Inference]** LLMs don't bypass maliciously. They habitually type `vim` and `python`. So simply blocking the top few common mistakes at zero cost is already very effective.
    - Security isolation is the sandbox container's job.
 2. **Answer with layered defense.**
    - **Layer 1:** env neutralization (`PAGER=cat`, etc.). It removes interactive behavior itself without blocking anything, and has the biggest effect.
    - **Layer 2:** blocklist + `block_unless_regex` to stop common mistakes.
    - **Layer 3:** close stdin to `/dev/null` and don't allocate a TTY. That way, even an interactive process that arrives via a wrapped bypass exits immediately instead of waiting for input.
-   - **Layer 4:** timeout + cause-hint message (📌 `command_cancelled_timeout_template`) turns the last failure into learnable feedback.
+   - **Layer 4:** timeout + cause-hint message ( `command_cancelled_timeout_template`) turns the last failure into learnable feedback.
 3. **Mention the trade-offs.** The over-blocking of legitimate commands like `make` is solved with **conditional allow**, as in `block_unless_regex`. Including alternative commands in the block message (e.g., `make -n`, specifying a particular target) lowers the cost of false positives.
 4. **Conclusion:** From an ACI standpoint, the goal is not "perfect blocking" but **"getting out quickly when trapped, and letting the LLM know why it got trapped."**

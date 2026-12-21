@@ -43,8 +43,8 @@ supervisor는 ConductResearch를 도구로 호출해 연구 주제를 위임합�
 - [state.py (L15-L22)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/state.py#L15-L22) — `ConductResearch / ResearchComplete`: 위임 및 완료 신호를 Pydantic 도구 스키마로 정의
 - [prompts.py (L123-L136)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/prompts.py#L123-L136) — `lead_researcher_prompt <Scaling Rules>`: 질문 유형별 서브에이전트 수 가이드와 독립(standalone) 지시 요구
 
-- 📌 **개발자 직접 근거:** deep_researcher.py L0290 주석: 'Limit concurrent research units to prevent resource exhaustion' / configuration.py L0073: 'with more concurrency, you may run into rate limits.' / prompts.py L0105: 'Bias towards single agent - Use single agent for simplicity unless the user request has clear opportunity for parallelization'
-- 🧠 **AI 코드 추론:** 위임 대상과 개수의 결정은 LLM에 맡기고, 상한 슬라이싱이라는 결정적 가드는 코드가 담당하는 이중 통제 구조로 보입니다. / 프롬프트로 단일 에이전트 쪽에 편향시켜 불필요한 팬아웃 비용을 억제하는 비용·품질 트레이드오프를 선택한 것으로 추론됩니다.
+- **[개발자 직접 근거]** deep_researcher.py L0290 주석: 'Limit concurrent research units to prevent resource exhaustion' / configuration.py L0073: 'with more concurrency, you may run into rate limits.' / prompts.py L0105: 'Bias towards single agent - Use single agent for simplicity unless the user request has clear opportunity for parallelization'
+- **[AI 코드 추론]** 위임 대상과 개수의 결정은 LLM에 맡기고, 상한 슬라이싱이라는 결정적 가드는 코드가 담당하는 이중 통제 구조로 보입니다. / 프롬프트로 단일 에이전트 쪽에 편향시켜 불필요한 팬아웃 비용을 억제하는 비용·품질 트레이드오프를 선택한 것으로 추론됩니다.
 
 ### [Ch.08] 서브에이전트 컨텍스트 격리와 압축 결과만 반환하는 핸드오프
 researcher는 supervisor와 별도의 researcher_messages 공간에서 research_topic 하나만 받아 시작합니다. 종료 시에는 ResearcherOutputState(compressed_research, raw_notes)만 출력하므로, 검색 원문과 도구 호출 히스토리가 supervisor 컨텍스트로 넘어가지 않습니다. 압축 프롬프트는 요약이 아니라 출처를 보존한 정제를 요구해, 이후 병합 단계에서 인용 정보가 손실되지 않도록 합니다.
@@ -64,8 +64,8 @@ researcher는 supervisor와 별도의 researcher_messages 공간에서 research_
 - [deep_researcher.py (L294-L305)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/deep_researcher.py#L294-L305) — `supervisor_tools`: 서브그래프에는 research_topic 하나만 전달 (최소 컨텍스트 핸드오프)
 - [prompts.py (L186-L226)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/prompts.py#L186-L226) — `compress_research_system_prompt / compress_research_simple_human_message`: 요약 금지, 정제와 출처 보존을 요구하는 압축 지침
 
-- 📌 **개발자 직접 근거:** prompts.py L0134: 'provide complete standalone instructions - sub-agents can't see other agents' work' / prompts.py L0202: 'A later LLM will be used to merge this report with others, so having all of the sources is critical.' / prompts.py L0191: 'The purpose of this step is just to remove any obviously irrelevant or duplicative information.'
-- 🧠 **AI 코드 추론:** 입력은 최소 컨텍스트(주제 1개), 출력은 압축본만 넘기는 비대칭 핸드오프로 08-01 문제를 해결합니다. 대신 서브에이전트 간 협업은 포기한 설계입니다. / '요약하지 말라'는 반복 강조는 압축 단계에서 사실과 출처가 손실되는 것이 품질 저하의 주원인이라고 판단했기 때문으로 보입니다.
+- **[개발자 직접 근거]** prompts.py L0134: 'provide complete standalone instructions - sub-agents can't see other agents' work' / prompts.py L0202: 'A later LLM will be used to merge this report with others, so having all of the sources is critical.' / prompts.py L0191: 'The purpose of this step is just to remove any obviously irrelevant or duplicative information.'
+- **[AI 코드 추론]** 입력은 최소 컨텍스트(주제 1개), 출력은 압축본만 넘기는 비대칭 핸드오프로 08-01 문제를 해결합니다. 대신 서브에이전트 간 협업은 포기한 설계입니다. / '요약하지 말라'는 반복 강조는 압축 단계에서 사실과 출처가 손실되는 것이 품질 저하의 주원인이라고 판단했기 때문으로 보입니다.
 
 ### [Ch.01] 검색 도구 내부에서 URL 중복 제거와 페이지별 병렬 요약
 tavily_search는 raw_content를 포함해 검색한 뒤 URL 기준으로 중복을 제거합니다. 이어 각 페이지 원문을 max_content_length로 자르고, 별도 요약 모델(Summary: summary + key_excerpts)로 병렬 요약합니다. 요약이 60초를 넘기거나 실패하면 원문으로 폴백합니다. 결과적으로 researcher의 도구 결과 토큰이 크게 줄어듭니다.
@@ -85,8 +85,8 @@ tavily_search는 raw_content를 포함해 검색한 뒤 URL 기준으로 중복�
 - [configuration.py (L121-L152)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/configuration.py#L121-L152) — `summarization_model / max_content_length`: 요약 모델과 콘텐츠 길이 한도 설정
 - [state.py (L24-L28)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/state.py#L24-L28) — `Summary`: summary와 key_excerpts 2필드 구조화 출력
 
-- 📌 **개발자 직접 근거:** utils.py L0070 주석: 'Deduplicate results by URL to avoid processing the same content multiple times' / utils.py L0081 주석: 'Character limit to stay within model token limits (configurable)' / utils.py L0192 주석: 'Execute summarization with timeout to prevent hanging'
-- 🧠 **AI 코드 추론:** 압축을 도구 내부에 캡슐화해 에이전트 루프 코드는 결과 크기를 신경 쓰지 않게 만든 설계입니다. / key_excerpts 필드를 따로 둔 것은 요약 과정의 의역 손실을 원문 발췌로 보완하려는 의도로 추론됩니다.
+- **[개발자 직접 근거]** utils.py L0070 주석: 'Deduplicate results by URL to avoid processing the same content multiple times' / utils.py L0081 주석: 'Character limit to stay within model token limits (configurable)' / utils.py L0192 주석: 'Execute summarization with timeout to prevent hanging'
+- **[AI 코드 추론]** 압축을 도구 내부에 캡슐화해 에이전트 루프 코드는 결과 크기를 신경 쓰지 않게 만든 설계입니다. / key_excerpts 필드를 따로 둔 것은 요약 과정의 의역 손실을 원문 발췌로 보완하려는 의도로 추론됩니다.
 
 ### [Ch.03] think_tool 반성 루프와 반복 예산 기반 동적 재계획
 supervisor는 고정된 계획 없이 매 반복마다 think_tool로 진척과 공백을 평가합니다. 그 결과에 따라 ConductResearch로 추가 위임하거나 ResearchComplete로 종료합니다. think_tool 자체는 'Reflection recorded'만 반환하는 무동작 도구이며, 반성 내용을 히스토리에 남겨 다음 결정의 근거로 삼습니다. 종료는 반복 초과, 도구 호출 없음, ResearchComplete 호출 중 하나가 충족되면 강제됩니다.
@@ -106,8 +106,8 @@ supervisor는 고정된 계획 없이 매 반복마다 think_tool로 진척과 �
 - [prompts.py (L92-L121)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/prompts.py#L92-L121) — `lead_researcher_prompt`: ConductResearch 전후 think_tool 사용 강제, Hard Limits, 진척 평가 질문
 - [configuration.py (L94-L106)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/configuration.py#L94-L106) — `max_researcher_iterations`: supervisor 반성 및 후속 질문 반복 상한
 
-- 📌 **개발자 직접 근거:** utils.py L0224 docstring: 'This creates a deliberate pause in the research workflow for quality decision-making.' / configuration.py L0103: 'This is the number of times the Research Supervisor will reflect on the research and ask follow-up questions.' / prompts.py L0092: 'Use think_tool before calling ConductResearch to plan your approach, and after each ConductResearch to assess progress.'
-- 🧠 **AI 코드 추론:** 반성을 별도 노드가 아닌 '도구'로 구현해 ReAct 루프 안에서 자연스럽게 사고 기록을 남기게 한 저비용 설계입니다. 별도의 critic 모델 없이 자기 평가에 의존합니다. / 명시적 재계획 로직 대신 '매 반복 재평가'와 '하드 리밋'의 조합으로 적응성과 안정성을 동시에 확보하려는 트레이드오프로 보입니다.
+- **[개발자 직접 근거]** utils.py L0224 docstring: 'This creates a deliberate pause in the research workflow for quality decision-making.' / configuration.py L0103: 'This is the number of times the Research Supervisor will reflect on the research and ask follow-up questions.' / prompts.py L0092: 'Use think_tool before calling ConductResearch to plan your approach, and after each ConductResearch to assess progress.'
+- **[AI 코드 추론]** 반성을 별도 노드가 아닌 '도구'로 구현해 ReAct 루프 안에서 자연스럽게 사고 기록을 남기게 한 저비용 설계입니다. 별도의 critic 모델 없이 자기 평가에 의존합니다. / 명시적 재계획 로직 대신 '매 반복 재평가'와 '하드 리밋'의 조합으로 적응성과 안정성을 동시에 확보하려는 트레이드오프로 보입니다.
 
 ### [Ch.10] 광역 → 협소 검색과 정지 조건을 명시한 재검색 프로토콜
 researcher 프롬프트는 넓은 쿼리로 시작해 매 검색 후 think_tool로 공백을 평가하고, 더 좁은 쿼리로 빈 곳을 채우도록 지시합니다. 과잉 검색은 정량 예산과 정지 조건으로 막습니다. 예산은 단순 질의 2~3회, 복잡 질의 최대 5회이며, 정지 조건은 '3개 이상의 출처 확보' 또는 '직전 2회 검색 결과 유사'입니다. 코드 레벨에서는 max_react_tool_calls가 상한 역할을 합니다.
@@ -126,5 +126,5 @@ researcher 프롬프트는 넓은 쿼리로 시작해 매 검색 후 think_tool�
 - [configuration.py (L107-L119)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/configuration.py#L107-L119) — `max_react_tool_calls`: researcher 단일 단계의 도구 호출 반복 상한
 - [utils.py (L125-L136)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/utils.py#L125-L136) — `tavily_search`: 빈 결과 시 쿼리 변경을 유도하는 메시지 반환
 
-- 📌 **개발자 직접 근거:** prompts.py L0165: 'Tool Call Budgets (Prevent excessive searching)' / prompts.py L0151: 'Use think_tool after each search to reflect on results and plan next steps.'
-- 🧠 **AI 코드 추론:** 재검색 정책을 코드가 아닌 프롬프트에 두고, 코드는 max_react_tool_calls라는 안전망만 제공하는 소프트/하드 이중 제어 구조입니다. / 평가 벤치마크(PR #154)와 함께 프롬프트를 튜닝한 이력으로 보아, 검색 예산 수치는 경험적으로 조정된 값일 가능성이 높습니다.
+- **[개발자 직접 근거]** prompts.py L0165: 'Tool Call Budgets (Prevent excessive searching)' / prompts.py L0151: 'Use think_tool after each search to reflect on results and plan next steps.'
+- **[AI 코드 추론]** 재검색 정책을 코드가 아닌 프롬프트에 두고, 코드는 max_react_tool_calls라는 안전망만 제공하는 소프트/하드 이중 제어 구조입니다. / 평가 벤치마크(PR #154)와 함께 프롬프트를 튜닝한 이력으로 보아, 검색 예산 수치는 경험적으로 조정된 값일 가능성이 높습니다.

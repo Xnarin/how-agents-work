@@ -11,8 +11,8 @@ You have access to a verified engineering knowledge base distilled from **34 pro
 1. **Progressive Disclosure (Read Only What Matches):** Never load all reference files at once. Identify the 1–2 relevant chapters from the routing table below and read ONLY those `references/<chapter-slug>.md` playbooks first.
 2. **Ground Every Design Claim with Permalinks:** When recommending a pattern, cite concrete mechanisms, thresholds/constants, PR numbers, AND copy the **exact GitHub permalink URLs** from the loaded `references/` file. **Never fabricate** commit SHAs, line numbers, PR numbers, or constants.
 3. **Separate Evidence from Inference:** Distinguish explicitly between:
-   - `📌 Developer Evidence`: directly stated in PRs, issues, or source comments
-   - `🧠 Architecture Inference`: engineering trade-off inferred from code structure
+   - `[Developer Evidence]`: directly stated in PRs, issues, or source comments
+   - `[Architecture Inference]`: engineering trade-off inferred from code structure
 4. **Actionable & Concise Architecture Output (Always Finish Every Section):** Keep prose and comparison tables crisp (max 4–5 rows) so you ALWAYS complete all 4 parts:
    - **Recommended Pattern & Trade-off Comparison** (comparing 2–3 real open-source approaches with exact constants & GitHub permalinks)
    - **Concrete Failure Modes & Guardrails** (citing real production bugs/PRs from the references)

@@ -80,11 +80,11 @@ Left unaddressed, this leads to runaway token costs, lower accuracy, and securit
 - **Good fit:** Interactive products where several task agents sit under a coordinator and the user must hold multi-turn conversations with a specific task agent.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `_find_active_task_scope` docstring: *"A FunctionResponse containing an 'error' key (tool validation failure) keeps the run active so the task agent can retry. Keying finished runs by (scope, invocation_id) lets a workflow task node open a fresh scoped run on a later invocation in the same session."*
     - Comment: *"get_active_events never adds events, so a history with no scoped event has no active task scope and both passes below can be skipped."* This is the justification for why the fast path is safe.
     - Beyond these two, there is no explicit mention in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Isolation is implemented not by splitting sessions but through **event tags and view filtering within the same session**. This looks like a choice to keep a single source of truth (auditability) while splitting only the per-agent views.
     - The `(scope, invocation_id)` key is a trade-off to avoid the bug where "a node that has finished once stays closed forever." The cost is that the termination logic is coupled to invocation boundaries.
 
@@ -132,11 +132,11 @@ Left unaddressed, this leads to runaway token costs, lower accuracy, and securit
   - Fork, when the subagent must continue from the parent's context for deeper work and prompt-cache cost matters.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `subagents.py` L65-73 `_FORK_EXCLUDED_STATE_KEYS` comment: *"The summarization event is folded into the fork's messages instead. Dropping the session ID lets the subagent generate its own, and dropping a prior structured response ensures it cannot be mistaken for the fork's result."* This design explicitly targets pollution where the parent's result is mistaken for the subagent's.
     - `subagents.py` L82-89 `_FORK_INSTRUCTIONS_KEY` comment: *"Changing the system message would put the difference ahead of the history and stop the fork from reusing the parent's cached prompt prefix."*
     - PR [#6853](https://github.com/langchain-ai/deepagents/pull/6853) addresses the problem of notifying the parent about async subagent status (see Section 3).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Pinning the system prompt in fork mode is a cost optimization that **prioritizes cache hit rate over isolation**. The price is that the subagent's identity instructions move from the system level to the user-message level, so they may bind less strongly.
     - Using `_REQUIRED_MIDDLEWARE` to prevent removal of `FilesystemMiddleware` appears intended to keep users from accidentally bypassing the permission-enforcement layer. The fact that the `task` tool handler depends on this middleware likely contributed as well.
     - However, as the risk analysis points out, omitting a subagent's `permissions` setting may grant broader filesystem access than the parent has. **Whether the default is least privilege (deny-by-default) cannot be confirmed from the input data.**
@@ -177,10 +177,10 @@ Left unaddressed, this leads to runaway token costs, lower accuracy, and securit
 - **Good fit:** Customer-support workflows where a triage agent hands conversation ownership itself to a specialist agent. Systems that handle tools gated by human approval (HITL).
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR [#5954](https://github.com/openai/openai-agents-python/pull/5954): *"A handoff can select the input the next agent receives while the session keeps the original history."*
     - PR [#5954](https://github.com/openai/openai-agents-python/pull/5954): *"A restored session still needs current approval before it can use a tool."*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Separating "model input view ≠ persisted log" shares the philosophy of ADK's "single log + view filter." The difference is that the filter point is **once, at handoff time**.
     - Carrying approvals over as data rather than state appears intended to **bind permission to the current execution context, not to the session**. This is the core principle that prevents permission spread.
 
@@ -222,13 +222,13 @@ Left unaddressed, this leads to runaway token costs, lower accuracy, and securit
 - **Good fit:** Running several teams or nested teams in a single process. When you want to model "subagent = independent team" and isolate at the channel level.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - L105-108 comment: *"The team ID is a UUID that is used to identify the team and its participants in the agent runtime. It is used to create unique topic types for each participant."*
     - L140 comment: *"Background exceptions must not be ignored as it results in non-surfaced exceptions and early team termination."*
     - Runtime docstring: *"Messages are delivered in the order they are received... not suitable for high-throughput or high-concurrency scenarios."*
     - `AssistantAgent` warning: *"The assistant agent is not thread-safe or coroutine-safe. It should not be shared between multiple tasks or coroutines"*
     - There is no explicit mention of Issue/PR evidence in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Instead of locking shared memory, it avoids pollution with an actor model: **per-agent owned state + message passing**.
     - It separates the group topic (broadcast) from direct topics (speak requests), splitting a "history-sharing channel" from a "control channel."
     - `ignore_unhandled_exceptions=False` is a debugging-first trade-off that prefers a loud failure over a silent early termination.
@@ -248,11 +248,11 @@ flowchart LR
 ```
 
 - PR link: [#5954 Carry native Python history across checkpoints and handoffs](https://github.com/openai/openai-agents-python/pull/5954)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - *"A handoff can select the input the next agent receives while the session keeps the original history."*
   - *"A restored session still needs current approval before it can use a tool."*
   - Remaining limitation: checkpoints of in-flight sessions are rejected.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - This PR ties the two axes of this chapter into one principle: **"Context can be reduced and passed on, but permissions are not passed on."**
   - If approval is carried over as state, a tool can run even when the threat model at restore time differs from the one at approval time. Re-approval closes this time-gap attack surface.
   - The reason for rejecting in-flight checkpoints is likely that serializing partial state in the middle of a tool execution would blur the approval boundary.
@@ -268,13 +268,13 @@ flowchart LR
 ```
 
 - PR link: [#6853 feat(sdk): tell the main agent about async subagent status updates](https://github.com/langchain-ai/deepagents/pull/6853)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - Problem: async task status was not reported to the parent.
   - Decision 1: Incomplete tasks are polled in parallel at three points — before the run starts, before model calls, and after the final answer (5-second timeout).
   - Decision 2: An internal notifier middleware is auto-attached; when a subagent completes, it starts a new run on the parent thread.
   - Decision 3: `multitask_strategy='reject'` wakes only a parent that is idle or in an error state.
   - Reviewer (injuly0) comment: if `threads.get` fails after `runs.get` succeeds, the task may be recorded as success/no output and excluded from later automatic checks.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - The stronger the isolation, the more you face the reverse information-sharing problem of **"how do we learn the isolated side's status again?"** This PR is an example.
   - It passes only a status **signal**, not the subagent's internal logs. This is a pattern that gains visibility without pollution.
   - The `reject` strategy can be read as a concurrency-isolation device that prevents interrupting a running parent and disturbing its context.
@@ -384,16 +384,16 @@ flowchart LR
 ### Edge cases
 
 - **Stuck scope (ADK-style routing):** Scope termination depends on the model calling `finish_task`. If the model skips the call, all subsequent user input keeps flowing into the view of a task that has already ended.
-  - 📌 **Developer Evidence:** The `_find_active_task_scope` docstring states that a FunctionResponse with an `'error'` key keeps the scope open. This is designed for retries, but if retries repeat indefinitely, the same stuck state results.
-  - 🧠 **AI Code Inference:** In production you need turn-count or time-based forced termination, plus an escape path that lets the user explicitly "return to the coordinator."
+  - **[Developer Evidence]** The `_find_active_task_scope` docstring states that a FunctionResponse with an `'error'` key keeps the scope open. This is designed for retries, but if retries repeat indefinitely, the same stuck state results.
+  - **[AI Code Inference]** In production you need turn-count or time-based forced termination, plus an escape path that lets the user explicitly "return to the coordinator."
 - **Denylist omissions (Deep Agents fork):** `_FORK_EXCLUDED_STATE_KEYS` is an exclusion list. If a team adds a new parent-only state key (e.g., internal audit metadata) and forgets to update the list, it leaks silently.
-  - 🧠 **AI Code Inference:** If you build your own, it is safer to flip it into an allowlist of "keys to pass," or to attach metadata such as `fork_policy` to the state schema so that new keys default to "excluded."
+  - **[AI Code Inference]** If you build your own, it is safer to flip it into an allowlist of "keys to pass," or to attach metadata such as `fork_policy` to the state schema so that new keys default to "excluded."
 - **Sensitive-data propagation on fork:** Fork copies the entire parent history. If the parent history contains tokens or customer PII the user pasted in, they can flow to the subagent and then on to the external tools that subagent calls. In the context-isolation experiment, group C carries this risk most heavily.
 - **Reverse visibility gap (a side effect of isolation):** With a strongly isolated async subagent, the parent doesn't know its status.
-  - 📌 **Developer Evidence:** In the PR [#6853](https://github.com/langchain-ai/deepagents/pull/6853) review, it was pointed out that if `threads.get` fails after `runs.get` succeeds, the task is recorded as success/no output and may drop out of later automatic checks.
-  - 🧠 **AI Code Inference:** Since the status-signal channel can fail too, "success with no output" should be classified as something to re-check, not as success.
+  - **[Developer Evidence]** In the PR [#6853](https://github.com/langchain-ai/deepagents/pull/6853) review, it was pointed out that if `threads.get` fails after `runs.get` succeeds, the task is recorded as success/no output and may drop out of later automatic checks.
+  - **[AI Code Inference]** Since the status-signal channel can fail too, "success with no output" should be classified as something to re-check, not as success.
 - **Intra-team broadcast (AutoGen):** Team-level namespaces prevent pollution only **between** teams. Participants in the same team share messages over the group topic, so a long output from an exploration-type participant fills every participant's context.
-  - 📌 **Developer Evidence:** [`AssistantAgent`](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/agents/_assistant_agent.py#L117-L120) warns that it is neither thread-safe nor coroutine-safe and must not be shared across multiple tasks. State pollution from instance sharing is the user's responsibility.
+  - **[Developer Evidence]** [`AssistantAgent`](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/agents/_assistant_agent.py#L117-L120) warns that it is neither thread-safe nor coroutine-safe and must not be shared across multiple tasks. State pollution from instance sharing is the user's responsibility.
 - **In-flight checkpoints:** The OpenAI Agents SDK rejects checkpoints of in-progress sessions (PR [#5954](https://github.com/openai/openai-agents-python/pull/5954)). If the process dies during a long tool execution, you must restart from the last stable point, and the application must guarantee idempotency for any write tools executed in between.
 
 ### Production checklist
@@ -420,7 +420,7 @@ flowchart LR
 ### Q2. "Deep Agents' fork mode keeps the system prompt identical to the parent's and appends instructions at the tail. Why might this be risky from an isolation standpoint, and why was it designed this way anyway?"
 
 **Model line of reasoning:**
-- 📌 Evidence: The `_FORK_INSTRUCTIONS_KEY` comment states that changing the system message would put the difference ahead of the history and prevent reuse of the parent's cached prompt prefix. So the intent is **cache hit rate**.
+-  Evidence: The `_FORK_INSTRUCTIONS_KEY` comment states that changing the system message would put the difference ahead of the history and prevent reuse of the parent's cached prompt prefix. So the intent is **cache hit rate**.
 - Risk 1: The subagent's identity and constraints move from the system level to the message level. Instructions placed after a long parent history may bind relatively weakly.
 - Risk 2: The entire parent history is copied, so sensitive data and even the parent's reasoning biases come along. It is unsuitable where you need an "independent second opinion."
 - So the decision criterion is **"does the subagent's value lie in independence or in continuity?"** For independent verification or exploration, use isolated; for deeper work that continues the parent's context, use fork.
@@ -439,7 +439,7 @@ flowchart LR
 ### Q4. "Explain why a session restored from a checkpoint must not reuse earlier approvals, including the cost-side counterargument."
 
 **Model line of reasoning:**
-- 📌 Evidence: PR #5954 states that a restored session also needs current approval before using a tool, and that past hosted MCP approvals are carried over as data only.
+-  Evidence: PR #5954 states that a restored session also needs current approval before using a tool, and that past hosted MCP approvals are carried over as data only.
 - The core logic is that **an approval is a judgment about the threat model at a specific point in time**. Between approval time and restore time, the deployment state, traffic, on-call owner, and even the executing agent can change. An approval carried over as state ignores this time gap.
 - Counterargument: "If you re-approve every time, operators get fatigued and end up clicking approve unconditionally (approval fatigue)."
 - Response:

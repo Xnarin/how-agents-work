@@ -23,7 +23,7 @@ features:
   - title: "2,621 Commit-Pinned Permalinks (100% Verified)"
     details: "Every file path and line range is pinned to an exact commit SHA and verified automatically against local git clones."
   - title: "Developer Evidence vs. Code Inference"
-    details: "Direct GitHub PR/Issue reasoning (📌) is explicitly separated from code-structure inference (🧠) in every chapter."
+    details: "Direct GitHub PR/Issue reasoning ([Developer Evidence]) is explicitly separated from code-structure inference ([AI Code Inference]) in every chapter."
   - title: "19 Playbooks & Benchmark-Proven Skill"
     details: "Distilled into progressive-disclosure decision matrices and runnable code sketches validated at 91.7% win rate in Blind A/B eval."
   - title: "Open-Source Analysis Harness"

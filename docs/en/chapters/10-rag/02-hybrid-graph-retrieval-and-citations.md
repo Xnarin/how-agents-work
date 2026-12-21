@@ -86,11 +86,11 @@ In other words, the "material for answering global questions" is built by **prep
   - When to use: Global summary questions such as "What are the main issues across the whole dataset?"
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `api/query.py` docstring: *"Enable dynamic community selection instead of using all community reports at a fixed level. Note that you can still provide community_level cap the maximum level to search."*
     - `global_search_config.py` field descriptions: threshold is *"Rating threshold to include a community report"*, max_level is *"maximum level of community hierarchy to consider if none of the processed communities are relevant"*.
     - No PR/Issue discussing the Global Search design itself is explicitly mentioned in the collected data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Judging from the `max_level` and `keep_parent` combination, the structure **descends the community hierarchy top-down, rating relevance as it goes**. The apparent intent is to find the right granularity at lower cost than scanning an entire fixed level.
     - Adding selection cost into the result is a **instrumentation design** that makes the claim "dynamic selection is actually cheaper" verifiable. It appears aimed at fair cost comparison across search modes.
 
@@ -128,11 +128,11 @@ In other words, the "material for answering global questions" is built by **prep
   - When to use: Compound queries where a single search can't gather enough evidence and the question must be decomposed into sub-questions.
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #1285: *"This PR adds a dynamic, graph reasoning module for performing GraphRAG queries."*
     - PR #1285: *"The QueryState and DRIFTAction objects were built to accommodate experimenting with different forms of reasoning chains."*
     - `drift_context.py` comment: *"Vectorized cosine similarity computation"*.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Ranking follow-up queries by score and expanding only the top k is a **beam-search-style exploration**. It bounds cost explosion along two axes: `drift_k_followups` (width) and `n_depth` (depth).
     - Raising `text_unit_prop` to 0.9 in local search seems intended to **reduce hallucination with raw-text evidence**, since the community summaries were already consumed in the primer. It guards against the information distortion that comes from re-reading summaries of summaries.
 
@@ -181,12 +181,12 @@ We focus on **evidence correction in the retrieval layer** and **4-arm memory fu
   - When to use: Knowledge bases such as internal policies or manuals, where the proper nouns and identifiers in the question appear verbatim in the answer chunk.
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `retrieval.go` comments: *"evidenceBoost is applied only to the ordering score, never to the reported similarity or its threshold."*
     - *"Candidates with no lexical support keep their original score instead of being discarded."*, *"never let the majority gate remove a semantically relevant vector hit."*
     - `retrieval_nlp.go` comment: *"fallback KNNTopK=TopN\*4 so rerank has headroom"*
     - PR #23663 (Section 3 below): when introducing the figure-description child chunk, *"retaining its earliest valid evidence position"*. This explicitly treats evidence position as a signal that must be preserved.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - A conservative design that uses evidence checking **only as a tie-breaker, not a filter**. It avoids regressions in threshold semantics, and it also avoids the recall loss that an aggressive "discard if lexically mismatched" rule would inflict on semantic hits.
     - The branch that preserves numeric questions as identifiers is presumably there to stop employee IDs or clause numbers from being corrupted by stemming and stopword handling.
 
@@ -220,13 +220,13 @@ We focus on **evidence correction in the retrieval layer** and **4-arm memory fu
   - When to use: Long-running multi-session conversation memory where facts must be recalled by person, entity, or time period.
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Header comment: *"One hybrid query ... misses what a long conversation needs: a subject reached through the entity network, and a period reached through the time window."*
     - Cap comment: *"at 40 a single session's newest rows filled the whole arm ... (measured on BEAM: 49 of 60 retrieved rows came from the last session)"*
     - Temporal comment: *"Measured on BEAM, 42.9% of the rows it contributed carried the newest date"* → it gets a vote only when a time window exists.
     - *"one unavailable arm costs its own recall only, while every arm failing means the query could not run."*
     - No PR/Issue about this mechanism itself is explicitly mentioned in the collected data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Choosing **Go-side RRF** over in-engine fusion seems aimed at guaranteeing identical behavior across engines such as ES and Infinity, and at making each arm's contribution observable.
     - Raising the cap from 40 to 120 is a **constant tuned from measurement (BEAM)**. That also means it needs re-measuring on other data distributions.
 
@@ -257,12 +257,12 @@ We focus on **evidence correction in the retrieval layer** and **4-arm memory fu
   - When to use: Exploratory deep research that needs a multi-step chain of questions.
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `deep_research.py` L17 comment: the max context is set to 25k words to leave a safety margin.
     - L101-102 comment: values are normalized before validation so whitespace-only input isn't truncated into an empty string after passing.
     - `prompts.py` L310: requires a source citation on every substantive claim, figure, and quote, and forbids citing sources not in the provided information.
     - No PR/Issue is explicitly mentioned in the collected data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - A lightweight approach that tackles hallucination without a separate verifier, using **"structured extraction + prompt citation rules."** The weight falls on prevention at generation time.
     - The concurrency default of 2 looks like a conservative setting made with API rate limits and cost in mind.
 
@@ -292,12 +292,12 @@ We focus on **evidence correction in the retrieval layer** and **4-arm memory fu
   - When to use: When you scrape many web pages and must fit only the essentials into a limited context window.
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `compression.py` docstring: for small document sets, skip the expensive compression pipeline and use the documents as-is.
     - `retriever.py` comment: large documents such as scraped PDFs can exceed an embedding API's token limit (e.g., OpenAI's 300000 tokens per request), so content is capped at 50000 characters by default.
     - `lexical.py` docstring: a dependency-free filter that runs locally in milliseconds, with no API, model, or embeddings.
     - `lexical.py` L93-95: `relative_threshold` exists so that a page with only one relevant paragraph doesn't pull in miscellaneous content just to fill the budget.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - A design that treats the compression stage as a **cost-optimization point** and calls embeddings "only when needed."
     - `relative_threshold` is a **ratio against the page's top score** rather than an absolute score, so it reduces noise chunks leaking into the context from pages with thin evidence, indirectly suppressing hallucination.
 
@@ -334,9 +334,9 @@ DeepEval doesn't improve retrieval. Instead, it serves as the verification layer
   - When to use: Offline regression evaluation, before/after comparisons of prompt or retrieval config changes, and sampling-based production monitoring.
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - No PR/Issue discussing the Faithfulness metric's judging criteria or its `idk` handling policy is explicitly mentioned in the collected data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Extracting truths and claims **separately and then cross-checking** them seems designed to reduce the attention dilution that a judge LLM suffers when comparing "the whole long context vs. the whole long answer" in one shot.
     - Defaulting `idk` to pass is presumably a **false-positive suppression** choice, so that common-sense statements and connective sentences typically found in answers aren't branded as hallucination. Conversely, in domains like legal or medical, where "unsupported claim = risk," this default must be flipped.
 
@@ -360,9 +360,9 @@ DeepEval doesn't improve retrieval. Instead, it serves as the verification layer
   - When to use: Any product where citations are shown to users (research reports, legal and policy QA).
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - No PR/Issue or comments about the citation cross-check judging logic are explicitly mentioned in the collected data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - DeepEval's metric design favors **a combination of scores decomposed by cause** over a single aggregate score. This reads as a signal to use evaluation as a **debugging tool**, not a pass/fail gate.
 
 ---
@@ -375,35 +375,35 @@ The decision records of all four repos share a common pattern: **decisions that 
 
 - **Problem recognition:** Global Search is strong on global themes but weak on source evidence; Local Search is strong on source evidence but has a narrow field of view. Compound queries need both.
 - **Decision:** Use community reports as a **primer** to set direction, then introduce an iterative structure that descends to source text via Local Search for each follow-up query.
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - PR #1285: *"This PR adds a dynamic, graph reasoning module for performing GraphRAG queries."*
   - PR #1285: *"The QueryState and DRIFTAction objects were built to accommodate experimenting with different forms of reasoning chains."*
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - The word "experimenting" and the separation of `QueryState` mean DRIFT was designed as **an experimentation platform, not a finished algorithm**. That's why exploration axes like `n_depth` and `drift_k_followups` are all exposed as settings.
   - The ambiguity in the `llm_call_offset` calculation noted in Section 2 also looks like a remnant of an early design that prioritized experimenting with exploration structure over instrumentation.
 
 ### 3-2. RAGFlow: BEAM measurements determine constants and gating
 
 - **Problem recognition 1 — latest-session bias:** With a per-arm candidate cap of 40, rows from the last session filled the entire arm.
-  - 📌 **Developer Evidence:** *"at 40 a single session's newest rows filled the whole arm ... (measured on BEAM: 49 of 60 retrieved rows came from the last session)"*
+  - **[Developer Evidence]** *"at 40 a single session's newest rows filled the whole arm ... (measured on BEAM: 49 of 60 retrieved rows came from the last session)"*
   - **Decision:** Raise `memoryArmCandidateCap` to 120.
 - **Problem recognition 2 — temporal arm's newest-date bias:** 42.9% of the rows the temporal arm contributed carried the newest date.
-  - 📌 **Developer Evidence:** *"Measured on BEAM, 42.9% of the rows it contributed carried the newest date"*
+  - **[Developer Evidence]** *"Measured on BEAM, 42.9% of the rows it contributed carried the newest date"*
   - **Decision:** Grant the temporal arm a vote only when the question contains a time window (gating).
 - **Problem recognition 3 — regression where lexical evidence kills semantic hits:**
-  - 📌 **Developer Evidence:** *"evidenceBoost is applied only to the ordering score, never to the reported similarity or its threshold."*, *"never let the majority gate remove a semantically relevant vector hit."*
+  - **[Developer Evidence]** *"evidenceBoost is applied only to the ordering score, never to the reported similarity or its threshold."*, *"never let the majority gate remove a semantically relevant vector hit."*
   - **Decision:** The evidence score feeds only the ordering score, not a filter.
 - **Problem recognition 4 — loss of evidence position during child-chunk enrichment (PR #23663):**
-  - 📌 **Developer Evidence:** When introducing the figure-description child chunk, *"retaining its earliest valid evidence position"*.
-  - 🧠 **AI Code Inference:** `evidenceRank` uses **appearance position** in its score via `64 / (64 + pos)`, so if position information is lost when chunks are merged or enriched, ordering silently breaks. PR #23663 was a decision made with awareness of this coupling, explicitly preserving the position.
+  - **[Developer Evidence]** When introducing the figure-description child chunk, *"retaining its earliest valid evidence position"*.
+  - **[AI Code Inference]** `evidenceRank` uses **appearance position** in its score via `64 / (64 + pos)`, so if position information is lost when chunks are merged or enriched, ordering silently breaks. PR #23663 was a decision made with awareness of this coupling, explicitly preserving the position.
 
 ### 3-3. GPT Researcher: defensive constants derived backward from production failures
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - `retriever.py` comment: large documents such as scraped PDFs can exceed the embedding API token limit (e.g., 300000 tokens per request), so content is capped at 50000 characters.
   - `deep_research.py` L101-102 comment: values are normalized before validation to prevent whitespace-only input from passing validation and then being truncated to an empty string.
   - No PR/Issue numbers tied to these decisions are explicitly mentioned in the collected data.
-- 🧠 **AI Code Inference:** Both constants are defensive code derived backward from "inputs that actually blew up." Notably, the investment went less into hallucination-prevention logic than into **preventing the pipeline from silently proceeding with an empty context midway**. An answer generated from an empty context is hallucination in its purest form.
+- **[AI Code Inference]** Both constants are defensive code derived backward from "inputs that actually blew up." Notably, the investment went less into hallucination-prevention logic than into **preventing the pipeline from silently proceeding with an empty context midway**. An answer generated from an empty context is hallucination in its purest form.
 
 ### 3-4. Decision flow summary
 

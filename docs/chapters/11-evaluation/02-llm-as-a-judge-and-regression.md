@@ -137,7 +137,7 @@ Phoenix는 두 개의 축으로 회귀를 막습니다.
 
 #### 설계 의도 분리
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - `experiment_runner.py` docstring:
     - 선택 시점에 전역 동시성을 제한하기 위해 세마포어를 먼저 획득한다고 명시합니다.
     - 평가 출력은 사용자에게 보이는 피드백이므로 신선도를 위해 우선 처리하고, 백오프를 지키기 위해 재시도를 새 태스크보다 먼저 처리한다고 명시합니다.
@@ -146,7 +146,7 @@ Phoenix는 두 개의 축으로 회귀를 막습니다.
   - `models.py` 주석(L238-239): 트레이스·세션은 quiet period를 두고, 스팬은 즉시 평가하며 0을 저장한다고 적혀 있습니다.
   - `_monkey_patch_span_init` 주석: 첫 호출자가 패치를 설치하고 마지막 호출자가 원본을 복원한다고 적혀 있습니다.
   - PR #14460 / #14467 / #14501의 결정 내용은 3장에서 자세히 다룹니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - **완료 판정이 데이터 기반입니다.** 큐, 재시도 heap, in-flight, DB 소진 플래그를 조합해 완료를 판정합니다. 분산 재시작에 강한 eventual consistency 모델로 보입니다.
   - **`EvaluatorRunSpec`은 일종의 스냅샷입니다.** 이를 frozen dataclass로 둔 것은, 실험 도중 평가자 정의가 바뀌어도 그 실험의 점수가 하나의 채점기 버전에서 나왔음을 보장하려는 장치로 보입니다. 회귀 비교의 전제 조건을 인프라 차원에서 지키는 셈입니다.
   - **quiet period는 실용적 절충입니다.** 세션 종료 신호가 없는 대화형 에이전트에서 "완료된 궤적"을 휴리스틱으로 정의하는 방법입니다.
@@ -206,13 +206,13 @@ Phoenix는 두 개의 축으로 회귀를 막습니다.
 
 #### 설계 의도 분리
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - `telemetry.ts` L102-L104 주석:
     > "Safeguard: All internal traces must use LangfuseInternalTraceEnvironment enum values / This prevents infinite eval loops (user trace → eval → eval trace → another eval)"
   - `OtelIngestionProcessorConfig` 주석(L136-L142): LLM-as-a-judge / prompt-experiment 실행을 Langfuse-internal telemetry로 표시합니다. 이 표시는 ingestion 큐를 통해 전파되어 예약된 `langfuse-` 환경 접두사를 보존합니다.
   - PR #13685, #2743, #2772의 결정 내용은 3장에서 다룹니다.
   - 실험 테이블 회귀 필터 자체의 설계 근거는 **수집된 PR/Issue 데이터에 명시적 언급 없음**입니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - **자기 참조적 관측성 패턴입니다.** 평가 트레이스를 같은 OTel ingestion으로 흘려, "채점기도 관측 대상"으로 만들었습니다.
   - **`isLangfuseInternal` 전파는 W3C TraceContext와 비슷한 구조입니다.** 큐 경계를 넘어 메타데이터를 들고 다니는 방식입니다.
   - **`collectPresentScoreKeys()`는 schema-on-read입니다.** 평가자 스키마를 미리 정의하지 않아도 됩니다.
@@ -279,7 +279,7 @@ Phoenix는 두 개의 축으로 회귀를 막습니다.
 
 #### 설계 의도 분리
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - `agent_judge.py` docstring(L1-L20):
     > "It is a higher-level way to evaluate than picking metrics yourself" / "The agent works through a small, fixed set of tools rather than one tool per evaluator"
   - 주석(L128-L129):
@@ -288,7 +288,7 @@ Phoenix는 두 개의 축으로 회귀를 막습니다.
     > "the judge prefers the one the user set globally, then this order: no model first, then the judge's own LLM."
   - `turn_faithfulness.py` `evaluator_info`(L73-L80): 응답 claim 중 retrieval_context가 뒷받침하는 비율을 대화 전체로 평균한다고 설명합니다.
   - PR/Issue 근거는 **수집된 PR/Issue 데이터에 명시적 언급 없음**입니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - **카탈로그 검색 방식은 도구 스키마 크기를 O(1)로 유지합니다.** 평가기 수가 늘어도 도구 스키마가 커지지 않습니다.
   - **`threshold`/`strict_mode`를 에이전트에게서 숨긴 것은 회귀 게이트 보호 장치로 보입니다.** 판정 에이전트가 통과 기준을 스스로 낮추는 "자기 채점 조작"을 막으려는 의도로 추정됩니다.
   - **슬라이딩 윈도우는 절충입니다.** 이전 턴 맥락을 일부 포함하면서 judge 프롬프트 길이를 제한하려는 선택입니다.
@@ -330,11 +330,11 @@ evaluation/evaluation_generator.py#L190-L231) — `_build_eval_runner_kwargs` (A
 
 #### 설계 의도 분리
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - PR #5316 → #5698: 도구 호출 이전에 나온 중간 텍스트가 최종 응답 루브릭에서 누락되는 문제를 다뤘습니다. 해결책은 `BaseCriterion` 수준의 `include_intermediate_responses_in_final` 플래그입니다.
   - Issue #2729: 추론이 실패한 케이스에서 `inferences=None`에 접근해 평가 전체가 예외로 중단되는 문제가 보고되었습니다. 실패 케이스를 not-evaluated 결과로 저장하는 경로가 이 문제와 연결됩니다.
   - 그 밖에 `app.model_copy(...)` 방식을 택한 이유는 **수집된 PR/Issue 데이터에 명시적 언급 없음**입니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - **"평가 하니스 = 프로덕션 하니스의 복사본"이라는 원칙입니다.** `App.model_construct`를 새로 만들지 않고 사용자 App을 복사하는 것은, 평가 결과가 실제 배포 구성의 동작을 반영하도록 하려는 선택으로 보입니다.
   - **턴 종료를 함수 호출로 판정하는 것은 멀티에이전트 궤적을 "핸드오프 단위의 서브 궤적"으로 나누려는 장치로 보입니다.** 덕분에 궤적 평가를 턴 단위로 정렬할 수 있습니다.
   - **누락 텍스트를 `None` 대신 빈 문자열로 처리하는 것은 judge 프롬프트 템플릿이 깨지지 않게 하려는 방어 코드로 보입니다.**
@@ -349,27 +349,27 @@ evaluation/evaluation_generator.py#L190-L231) — `_build_eval_runner_kwargs` (A
 
 - **문제:** 에이전트가 "계획 → 도구 호출 → 최종 답변" 순서로 움직이면, 계획 텍스트는 도구 호출 **이전**의 중간 응답으로 빠집니다. 최종 응답만 judge에게 넘기면 "계획을 제시했는가?" 같은 루브릭이 항상 실패합니다.
 - **결정:** 특정 메트릭에 예외 처리를 붙이지 않았습니다. 대신 `BaseCriterion` 수준 플래그(`include_intermediate_responses_in_final`)로 올려 모든 criterion이 같은 방식으로 선택하게 했습니다. 기본값은 `False`로 두어 기존 eval set의 점수가 바뀌지 않게 했습니다.
-- 📌 **개발자 직접 근거:** PR #5316에서 문제 제기와 1차 구현이 이루어졌고, #5698에서 criterion 공통 플래그로 정리되었습니다(1장·2장 D 절 참조).
-- 🧠 **AI 코드 추론:** 기본값 `False`는 **하위 호환이 곧 회귀 방지**라는 판단으로 보입니다. 채점 입력이 바뀌면 과거 점수와 비교할 수 없게 되기 때문입니다.
+- **[개발자 직접 근거]** PR #5316에서 문제 제기와 1차 구현이 이루어졌고, #5698에서 criterion 공통 플래그로 정리되었습니다(1장·2장 D 절 참조).
+- **[AI 코드 추론]** 기본값 `False`는 **하위 호환이 곧 회귀 방지**라는 판단으로 보입니다. 채점 입력이 바뀌면 과거 점수와 비교할 수 없게 되기 때문입니다.
 
 ### 3-2. ADK: 추론 실패 1건이 실험 전체를 죽였다 (#2729)
 
 - **문제:** 추론 단계에서 실패한 케이스가 `inferences=None`인 채로 채점 단계에 들어가면서 예외가 발생했습니다. 그 결과 나머지 케이스의 평가까지 중단되었습니다.
 - **결정:** 실패 케이스를 `InferenceStatus.FAILURE` → `_build_not_evaluated_eval_case_result`로 저장하는 경로를 두었습니다.
-- 🧠 **AI 코드 추론:** "점수 0"이 아니라 "not-evaluated"로 기록하는 것이 핵심입니다. 실패를 0점으로 넣으면 평균이 내려가 **추론 인프라 장애가 품질 회귀로 둔갑**합니다.
+- **[AI 코드 추론]** "점수 0"이 아니라 "not-evaluated"로 기록하는 것이 핵심입니다. 실패를 0점으로 넣으면 평균이 내려가 **추론 인프라 장애가 품질 회귀로 둔갑**합니다.
 
 ### 3-3. Langfuse: 평가가 평가를 부르는 무한 루프 (#2743, #2772 → telemetry 안전장치)
 
 - **문제:** LLM judge 실행도 트레이스를 만듭니다. 이 트레이스가 다시 평가 잡 생성 조건에 걸리면 `user trace → eval → eval trace → another eval` 루프가 생깁니다.
 - **결정:** 내부 트레이스는 반드시 `LangfuseInternalTraceEnvironment` enum 값만 쓰게 했습니다. 그리고 `'langfuse-'` 접두사 환경은 `isInternalEvalEnvironment()`에서 잡 생성 대상에서 제외됩니다. 큐 경계를 넘을 때는 `isLangfuseInternal` 플래그로 이 표시를 보존합니다.
-- 📌 **개발자 직접 근거:** `telemetry.ts` L102-L104 주석이 무한 평가 루프 방지를 명시합니다. PR #2743 / #2772는 초기 평가 파이프라인과 환경 기반 분리 결정의 맥락으로 수집되었습니다.
-- 🧠 **AI 코드 추론:** 문자열 접두사 하나에 의존하지 않고 enum과 큐 플래그를 **이중으로** 둔 것은, 사용자가 우연히 `langfuse-`로 시작하는 환경명을 쓰는 경우와 ingestion 스키마 검증이 접두사를 거부하는 경우를 모두 막기 위한 것으로 보입니다.
+- **[개발자 직접 근거]** `telemetry.ts` L102-L104 주석이 무한 평가 루프 방지를 명시합니다. PR #2743 / #2772는 초기 평가 파이프라인과 환경 기반 분리 결정의 맥락으로 수집되었습니다.
+- **[AI 코드 추론]** 문자열 접두사 하나에 의존하지 않고 enum과 큐 플래그를 **이중으로** 둔 것은, 사용자가 우연히 `langfuse-`로 시작하는 환경명을 쓰는 경우와 ingestion 스키마 검증이 접두사를 거부하는 경우를 모두 막기 위한 것으로 보입니다.
 
 ### 3-4. Langfuse: 결정론적 체크를 judge와 같은 스코어 모델로 (#13685)
 
 - **문제:** JSON 스키마 준수나 금지어 포함 여부처럼 LLM 없이 판단할 수 있는 항목까지 LLM judge로 채점하면 비용과 비결정성이 함께 늘어납니다.
 - **결정:** CODE 템플릿을 추가했습니다. 실행 큐는 Local/Lambda 디스패처로 분리하되, 저장·재시도는 `completeEvalExecution()`으로 LLM 평가자와 공유합니다.
-- 📌 **개발자 직접 근거:** PR #13685에서 CODE 템플릿이 도입되었고, 공개 API 계약이 준비될 때까지 내부 전용이라는 제한이 함께 명시되었습니다.
+- **[개발자 직접 근거]** PR #13685에서 CODE 템플릿이 도입되었고, 공개 API 계약이 준비될 때까지 내부 전용이라는 제한이 함께 명시되었습니다.
 
 ### 3-5. Phoenix: 서버 측 실험 러너와 온라인 평가 큐 (#14460 / #14467 / #14501 → #14903 이연)
 
@@ -379,8 +379,8 @@ evaluation/evaluation_generator.py#L190-L231) — `_build_eval_runner_kwargs` (A
   - 평가 우선 스케줄링, 키별 토큰 버킷, 2단계 시퀀싱을 docstring에 설계 규칙으로 명시했습니다.
   - 온라인 평가는 fingerprint 기반 멱등 작업 + quiet period로 설계했습니다.
   - 세션 재평가(evaluate-once 이후 활동이 생긴 경우)는 v1 범위에서 빼고 #14903으로 이연했습니다.
-- 📌 **개발자 직접 근거:** `experiment_runner.py` docstring(L1-L72)과 `models.py` L238-239 주석이 위 규칙을 직접 설명합니다. 세션 재평가 이연은 #14903으로 확인됩니다.
-- 🧠 **AI 코드 추론:** 세 PR은 "실행 인프라 → 온라인 큐 → 세션 타겟"의 단계적 확장으로 읽힙니다. evaluate-once를 먼저 택한 것은 **재평가 폭주로 judge 비용이 통제되지 않는 상황**을 v1에서 피하려는 보수적 선택으로 보입니다.
+- **[개발자 직접 근거]** `experiment_runner.py` docstring(L1-L72)과 `models.py` L238-239 주석이 위 규칙을 직접 설명합니다. 세션 재평가 이연은 #14903으로 확인됩니다.
+- **[AI 코드 추론]** 세 PR은 "실행 인프라 → 온라인 큐 → 세션 타겟"의 단계적 확장으로 읽힙니다. evaluate-once를 먼저 택한 것은 **재평가 폭주로 judge 비용이 통제되지 않는 상황**을 v1에서 피하려는 보수적 선택으로 보입니다.
 
 ### 3-6. 의사결정 흐름 요약
 
@@ -411,7 +411,7 @@ flowchart LR
 | **공략 층위** | 실행 인프라(스케줄링·재시도·레이트리밋) | 파이프라인 격리 + 비교 UI | 채점기 선택 로직·메트릭 카탈로그 | 평가 실행 경로의 프로덕션 동일성 |
 | **채점기 버전 고정** | `EvaluatorRunSpec` frozen 스냅샷, 온라인은 구성 fingerprint | 평가자 템플릿 단위(스냅샷 강제는 코드상 확인 범위 밖) | 메트릭 인스턴스 인자 고정, 단 AgentJudge는 선택 자체가 가변 | criterion 설정을 eval set과 함께 관리 |
 | **비결정성 대응** | 재시도 heap + 실패 사유 상태 분리 | LLM/CODE 이중 평가로 결정론 항목 분리 | `DETERMINISTIC` 우선 모드 선택, judge 비공개 threshold | not-evaluated 분리, 중간 응답 포함 옵션 |
-| **온라인(프로덕션) 평가** | ✅ 스팬 즉시 / 세션 quiet period | ✅ TraceQueue 기반 비동기 | ❌ (오프라인 테스트 중심) | ❌ (eval set 중심) |
+| **온라인(프로덕션) 평가** | 스팬 즉시 / 세션 quiet period | TraceQueue 기반 비동기 | ❌ (오프라인 테스트 중심) | ❌ (eval set 중심) |
 | **멀티턴/궤적 평가** | 세션 hydration(최대 1,000 트레이스) | 트레이스 단위 | `TurnFaithfulnessMetric` 슬라이딩 윈도우, TRAJECTORY 타겟 | 함수 호출 기반 턴 분할 |
 | **회귀 드릴다운** | run → 실제 궤적(`capture_spans`) | 베이스라인 diff 필터 + `DiffLabel` | 메트릭별 `reason` | eval case 결과 + 세션 이벤트 |
 | **무한 루프/자기 참조 방어** | 평가 트레이스를 `evaluator_project_id`로 분리 | internal env enum + 큐 플래그 | 해당 없음 | 내부 eval 플러그인 분리 |

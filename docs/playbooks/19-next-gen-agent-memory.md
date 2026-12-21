@@ -8,7 +8,7 @@ repos: [letta-ai/letta-code, mastra-ai/mastra, getzep/graphiti]
 
 > **한 줄 핵심 원칙:** 메모리 항목마다 **쓰기 주체(single writer)**를 하나로 고정하십시오. 바뀌는 사실은 **덮어쓰지 말고 구간을 닫으십시오(soft invalidation)**. 불변식은 프롬프트가 아니라 **코드로 강제(code-level invariant)**하십시오.
 
-> ⚠️ 범위: 원천 분석에 Mem0 레포 데이터가 없습니다. 그래서 외부 추출(external extraction) 계열은 **Graphiti**로 대표합니다. Mem0 고유 로직(ADD/UPDATE/DELETE 판정)은 이 플레이북에서 다루지 않습니다.
+> ⚠ 범위: 원천 분석에 Mem0 레포 데이터가 없습니다. 그래서 외부 추출(external extraction) 계열은 **Graphiti**로 대표합니다. Mem0 고유 로직(ADD/UPDATE/DELETE 판정)은 이 플레이북에서 다루지 않습니다.
 
 ## 1. If-Then 아키텍처 의사결정 트리 (Decision Matrix)
 

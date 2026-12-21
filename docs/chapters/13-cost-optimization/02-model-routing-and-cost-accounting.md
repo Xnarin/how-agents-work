@@ -82,14 +82,14 @@ tags: [model-routing, cost-tracking, token-accounting, prompt-caching, llm-cache
 - **적용하기 좋은 상황:** 여러 검색 API와 LLM provider를 섞어 쓰는 배치형 리서치 파이프라인. 실행 1회당 단계별 비용 리포트가 필요한 경우.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - agent.py L142-145 docstring: "'fast'(기본)는 성능을 위해 원 질문으로 MCP를 1회 실행하고, 'deep'은 철저함을 위해 모든 sub-query에 실행한다."
     - researcher.py L44-47 주석: "중복 호출을 피하려고 MCP 결과를 캐시하고, 동시 pass에서의 캐시 채우기를 락으로 보호한다."
     - mcp/retriever.py L35-36 docstring: "모든 도구를 호출하는 것보다 효율적이고 더 표적화된 결과를 준다."
     - compression.py L195-196 docstring: 작은 문서 집합에서는 비싼 압축 파이프라인을 건너뛴다.
     - retriever.py L10-12 주석: OpenAI의 요청당 300000토큰 같은 임베딩 API 한도 때문에 기본 50000자로 제한한다.
     - agent.py L199-200 주석: Jev 또는 no-op 필터를 쓰면 임베딩 자격증명이 필요 없다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 비용 관리를 "차단"이 아니라 "관측 + 보수적 기본값"으로 설계했습니다. `fast` 기본값, fast path, BM25 폴백이 모두 "켜지 않으면 돈이 안 나가는" 방향으로 정렬되어 있습니다.
     - MCP 실패 시 예외 대신 빈 리스트를 반환하고 웹 retriever로 계속 진행하는 것은, 가용성을 비용·품질보다 우선한 graceful degradation입니다.
     - 임베딩 비용까지 같은 `add_costs`로 흘려보내는 점이 중요합니다. 많은 에이전트가 LLM 비용만 세고 임베딩 비용을 누락하는데, 이 구조는 그 누락을 막습니다.
@@ -127,11 +127,11 @@ tags: [model-routing, cost-tracking, token-accounting, prompt-caching, llm-cache
 - **적용하기 좋은 상황:** 같은 저장소에서 긴 대화형 세션을 이어가며 큰 고정 컨텍스트를 반복 전송하는 Anthropic 계열 사용 환경.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - args.py L189-190 help: weak model은 "commit messages and chat history summarization"에 사용
     - args.py L242 help: "Number of times to ping at 5min intervals to keep prompt cache warm"
     - PR #1397 본문: 올바른 비용 계산을 위해 `cache_creation_input_token_cost`, `cache_read_input_token_cost` 메타데이터가 필요하다고 명시
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - Coder 전환 시 `ok_to_warm_cache=False`로 바꾸는 것은, 더 이상 쓰지 않는 접두부에 ping 비용이 계속 나가는 "좀비 워밍"을 막기 위한 장치로 보입니다.
     - `'{}'` 기록은 오프라인 내성과 비용 정확도 사이에서 오프라인 내성을 택한 트레이드오프입니다.
     - 라우팅을 모델 설정 테이블에 묶은 것은, 사용자가 main 모델 하나만 고르면 합리적인 weak/editor 조합이 따라오게 하려는 UX 중심 설계로 보입니다.
@@ -168,11 +168,11 @@ tags: [model-routing, cost-tracking, token-accounting, prompt-caching, llm-cache
 - **적용하기 좋은 상황:** 같은 코퍼스를 프롬프트나 파라미터를 바꿔가며 반복 인덱싱하는 배치 파이프라인. 문서가 점진적으로 추가되는 증분 환경.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #1456: "Stabilize cache entries by sorting the report context every time it is created"
     - PR #2570: "WAL mode and short-lived connections for safe concurrent access", "Automatic removal of corrupted cache entries"
     - cli/main.py help: "Use LLM cache."
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 컨텍스트 조립을 결정적으로 만든 것은, 프롬프트 기반 캐시의 대표적 함정인 입력 순서 비결정성을 정면으로 막는 실무 해법입니다.
     - 단계마다 `completion_model_id` 슬롯을 둔 구조는 "추출은 경량, 리포트는 고성능" 같은 라우팅을 코드 수정 없이 설정만으로 하게 하려는 의도로 보입니다. 다만 기본값을 공유 모델로 둔 것은 품질 회귀를 피하려는 보수적 선택입니다.
 
@@ -204,11 +204,11 @@ tags: [model-routing, cost-tracking, token-accounting, prompt-caching, llm-cache
 - **적용하기 좋은 상황:** Claude나 GPT-4o 계열을 대규모로 쓰며 프롬프트 캐시를 적극 활용하는 프로덕션. 여러 provider의 비용을 한 대시보드에서 봐야 하는 팀.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - types.ts L118-L123 주석: "The 5-minute and 1-hour writes are priced differently, so they are stored as input_cache_creation_5m / input_cache_creation_1h; the aggregate cache_creation_input_tokens keeps only the unattributed remainder so no write is priced twice"
     - types.ts L154-L158 주석: "...the aggregate input_cache_write_tokens keeps only the unattributed remainder so no write is counted or priced twice"
     - 수집된 PR/Issue 데이터에는 이 결정에 대한 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - TTL별 분리는 단순 추적을 넘어 캐시 전략(짧은 TTL vs 긴 TTL) 최적화를 데이터 기반으로 하려는 설계입니다.
     - `z.unknown()` 기반 느슨한 스키마는 provider API 변경에 대한 방어적 파싱입니다. "모르는 필드는 버리지 않고 보존한다"는 원칙으로 보입니다.
 
@@ -238,32 +238,32 @@ flowchart LR
 ### GPT Researcher — PR #1019 "Default to the retriever set in config rather than just tavily"
 링크: [PR #1019](https://github.com/assafelovic/gpt-researcher/pull/1019)
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - **제기된 문제:** `RETRIEVER` 환경변수가 없으면 config 설정을 무시하고 tavily를 기본값으로 썼습니다. 그래서 사용자가 Bing/Google을 설정해도 Tavily API 한도가 소진됐습니다.
   - **결정:** `os.environ.get('RETRIEVER', config.get('RETRIEVER', 'tavily'))`로 config 값을 중간 우선순위에 반영했고, 새 버전으로 릴리스했습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 비용 사고는 모델 단가가 아니라 **설정 해석 순서**에서 터졌습니다.
   - 같은 레포의 `_resolve_mcp_strategy`가 4단계 우선순위를 명시적 함수로 분리한 것도, 이런 "암묵적 기본값" 사고를 반복하지 않으려는 흐름과 맞닿아 있다고 볼 수 있습니다. 단, 직접 연결을 밝힌 근거는 없습니다.
 
 ### GPT Researcher — PR #726 "Add Support for Multiple Retrievers in GPTR"
 링크: [PR #726](https://github.com/assafelovic/gpt-researcher/pull/726)
 
-- 📌 **개발자 직접 근거:** 메인테이너가 별도 `RETRIEVERS` 변수를 만드는 대신, `RETRIEVER=tavily, bing, local`처럼 콤마 구분 리스트로 자동 인식하는 단순한 방식을 제안했습니다.
-- 🧠 **AI 코드 추론:** 설정 표면적을 늘리지 않는 선택입니다. 대신 retriever를 늘리면 검색 API 비용이 선형으로 증가하는데, 이를 제어하는 상한 장치는 이 PR 범위에 없습니다.
+- **[개발자 직접 근거]** 메인테이너가 별도 `RETRIEVERS` 변수를 만드는 대신, `RETRIEVER=tavily, bing, local`처럼 콤마 구분 리스트로 자동 인식하는 단순한 방식을 제안했습니다.
+- **[AI 코드 추론]** 설정 표면적을 늘리지 않는 선택입니다. 대신 retriever를 늘리면 검색 API 비용이 선형으로 증가하는데, 이를 제어하는 상한 장치는 이 PR 범위에 없습니다.
 
 ### Aider — PR #1397 "Enable prompt caching for OpenRouter"
 링크: [PR #1397](https://github.com/Aider-AI/aider/pull/1397)
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - OpenRouter 경유 Sonnet-3.5 캐싱을 활성화했습니다.
   - GA가 된 8k output 기능의 베타 헤더와 OpenRouter용 헤더를 제거했습니다.
   - 정확한 비용 계산에는 `cache_creation`/`cache_read` 단가가 담긴 `.aider.model.metadata.json`이 필요하다고 명시했습니다.
-- 🧠 **AI 코드 추론:** "캐싱을 켜는 것"과 "캐싱 비용을 정확히 세는 것"이 별개 문제임을 보여주는 사례입니다. Langfuse가 TTL별 단가까지 분리한 이유와 같은 문제의식입니다.
+- **[AI 코드 추론]** "캐싱을 켜는 것"과 "캐싱 비용을 정확히 세는 것"이 별개 문제임을 보여주는 사례입니다. Langfuse가 TTL별 단가까지 분리한 이유와 같은 문제의식입니다.
 
 ### GraphRAG — PR #1456 / #2153 / #2570
 링크: [PR #1456](https://github.com/microsoft/graphrag/pull/1456) · [PR #2153](https://github.com/microsoft/graphrag/pull/2153) · [PR #2570](https://github.com/microsoft/graphrag/pull/2570)
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - **#1456:** "Stabilize cache entries by sorting the report context every time it is created"
   - **#2153:** `graphrag_cache` 패키지를 분리했습니다. PR 본문에 상세 설명은 없습니다.
   - **#2570:** SQLite 캐시를 추가했습니다. 주요 내용은 다음과 같습니다.
@@ -273,7 +273,7 @@ flowchart LR
     - JsonCache와 동일한 JSON 직렬화
     - 손상 엔트리 자동 제거
   - 리뷰어는 copilot 코멘트 반영을 조건으로 승인 의견을 냈습니다.
-- 🧠 **AI 코드 추론:** 캐시는 "있다/없다"보다 **적중률**과 **동시성 안전성**이 실제 비용을 결정합니다. 그래서 진화 순서가 키 안정화(#1456) → 패키지화(#2153) → 동시성 백엔드(#2570)로 이어진 것으로 보입니다.
+- **[AI 코드 추론]** 캐시는 "있다/없다"보다 **적중률**과 **동시성 안전성**이 실제 비용을 결정합니다. 그래서 진화 순서가 키 안정화(#1456) → 패키지화(#2153) → 동시성 백엔드(#2570)로 이어진 것으로 보입니다.
 
 ### Langfuse
 - 수집된 PR/Issue 데이터에 명시적 언급이 없습니다. 코드 주석(위 D 섹션)만 근거로 사용했습니다.
@@ -308,7 +308,7 @@ flowchart LR
 - **If** 비용 폭주가 곧바로 사업 리스크인 환경이라면(멀티테넌트 SaaS, 사용자당 과금)
   → **Then** 위 네 레포 어디에도 기본 제공되지 않는 **budget cap(차단 계층)**을 직접 추가해야 합니다. 관측만으로는 사고를 막지 못합니다.
 
-> 🧠 **AI 코드 추론:** 네 레포는 각각 "라우팅(Aider)", "단계 계측(GPT Researcher)", "호출 제거(GraphRAG)", "정밀 회계(Langfuse)"라는 서로 다른 층을 담당합니다. 실무에서는 하나를 고르는 것이 아니라 **계측 → 호출 제거 → 라우팅 → 차단** 순서로 층을 쌓는 것이 일반적인 성숙 경로입니다.
+> **[AI 코드 추론]** 네 레포는 각각 "라우팅(Aider)", "단계 계측(GPT Researcher)", "호출 제거(GraphRAG)", "정밀 회계(Langfuse)"라는 서로 다른 층을 담당합니다. 실무에서는 하나를 고르는 것이 아니라 **계측 → 호출 제거 → 라우팅 → 차단** 순서로 층을 쌓는 것이 일반적인 성숙 경로입니다.
 
 ---
 
@@ -420,12 +420,12 @@ class BudgetExceeded(Exception):
 ### 엣지 케이스
 
 - **정적 라우팅의 사각지대:** "쉬운 단계"로 분류한 호출 중에도 가끔 어려운 입력이 들어옵니다. 예를 들어 다국어가 섞인 긴 대화의 요약이 그렇습니다. GPT Researcher와 Aider 모두 단계·역할 기반 정적 할당이라, 입력 난이도에 따라 모델을 올리는 에스컬레이션 경로가 없습니다.
-  - 🧠 **AI 코드 추론:** 경량 모델 출력의 형식 검증(JSON 스키마, 길이, 인용 존재 여부)이 실패하면 고성능 모델로 1회 재시도하는 "검증 기반 에스컬레이션"이 현실적인 보완책입니다. 단, 재시도 비용까지 원장에 같은 단계 키로 기록해야 절감액이 과대평가되지 않습니다.
+  - **[AI 코드 추론]** 경량 모델 출력의 형식 검증(JSON 스키마, 길이, 인용 존재 여부)이 실패하면 고성능 모델로 1회 재시도하는 "검증 기반 에스컬레이션"이 현실적인 보완책입니다. 단, 재시도 비용까지 원장에 같은 단계 키로 기록해야 절감액이 과대평가되지 않습니다.
 - **타임아웃 이후의 유령 비용:** GPT Researcher의 `_invoke_with_timeout`([compression.py L36-L74](https://github.com/assafelovic/gpt-researcher/blob/972de01cdb27dd5008f165d54cf813189b2a2d2e/gpt_researcher/context/compression.py#L36-L74))은 호출자에게 타임아웃을 돌려주지만, 백그라운드 작업이 계속 돌면 비용은 그대로 발생합니다. 원장에는 기록되지 않는데 청구서에는 찍히는 비용이 생깁니다.
 - **캐시 쓰기만 하고 읽지 못하는 세션:** 캐시 쓰기 단가는 일반 입력보다 비쌉니다. 접두부가 매 턴 바뀌거나 세션이 짧으면 캐시는 순손실입니다. Aider의 repo map 갱신처럼 접두부가 바뀌는 이벤트가 잦은 워크로드에서 특히 그렇습니다.
 - **stale 응답 캐시:** GraphRAG식 응답 캐시는 프롬프트가 같으면 이전 응답을 돌려줍니다. 모델 버전을 올리거나 외부 사실이 바뀌어도 프롬프트가 같으면 옛 답이 재사용됩니다. 캐시 키에 모델 ID와 프롬프트 템플릿 버전을 포함해야 합니다.
 - **provider 스키마 변경:** Langfuse의 split 함수([types.ts L118-L152](https://github.com/langfuse/langfuse/blob/e0b416bccfdd68e3287a3d529816338a340502b1/packages/shared/src/server/ingestion/types.ts#L118-L152), [L154-L192](https://github.com/langfuse/langfuse/blob/e0b416bccfdd68e3287a3d529816338a340502b1/packages/shared/src/server/ingestion/types.ts#L154-L192))는 알려진 TTL 필드만 분리합니다. 새 TTL 구간이 생기면 aggregate remainder로 떨어지고, 잘못된 단가로 과금 계산될 수 있습니다.
-  - 📌 **개발자 직접 근거:** 해당 주석은 aggregate 키가 "unattributed remainder"만 보관한다고 명시합니다. 즉 분리되지 않은 토큰은 aggregate 단가로 계산됩니다.
+  - **[개발자 직접 근거]** 해당 주석은 aggregate 키가 "unattributed remainder"만 보관한다고 명시합니다. 즉 분리되지 않은 토큰은 aggregate 단가로 계산됩니다.
 
 ### 프로덕션 체크리스트
 

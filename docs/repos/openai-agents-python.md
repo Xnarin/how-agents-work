@@ -43,8 +43,8 @@ chapters: ["06", "14", "12", "15", "08"]
 - [run.py (L145-L159)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run.py#L145-L159) — `finalize_max_turns_handler_output`: max_turns 초과 시 핸들러 출력을 확정하는 내부 헬퍼를 import합니다.
 - [run_loop.py (L31-L50)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_internal/run_loop.py#L31-L50) — `MaxTurnsExceeded`: 루프 내부에서 사용하는 종료·오류 예외를 import합니다.
 
-- 📌 **개발자 직접 근거:** 수집된 PR/Issue·주석에 명시적 언급 없음
-- 🧠 **AI 코드 추론:** 턴 단위 상한은 구현이 단순하면서도 모든 도구·Handoff 경로에 공통으로 적용됩니다. 그래서 일차 안전장치로 선택된 것으로 보입니다. / 예외와 핸들러를 분리한 구조는 라이브러리 기본 동작은 엄격하게 두고, 정책은 애플리케이션에 위임하려는 트레이드오프로 보입니다.
+- **[개발자 직접 근거]** 수집된 PR/Issue·주석에 명시적 언급 없음
+- **[AI 코드 추론]** 턴 단위 상한은 구현이 단순하면서도 모든 도구·Handoff 경로에 공통으로 적용됩니다. 그래서 일차 안전장치로 선택된 것으로 보입니다. / 예외와 핸들러를 분리한 구조는 라이브러리 기본 동작은 엄격하게 두고, 정책은 애플리케이션에 위임하려는 트레이드오프로 보입니다.
 
 ### [Ch.14] 턴 내 함수 도구 병렬 실행과 선택적 동시성 상한, 형제 실패 시 완료 결과 보존
 한 턴에 나온 함수 도구 호출은 기본적으로 모두 동시에 시작되며, `gather_with_cancel`로 묶어 실행합니다. `ToolExecutionConfig.max_function_tool_concurrency`로 로컬 동시 실행 수를 제한할 수 있습니다. PR #5332 이후에는 형제 도구 하나가 실패해도 이미 완료된 call/output 쌍이 세션 히스토리와 `RunState`에 보존됩니다.
@@ -63,8 +63,8 @@ chapters: ["06", "14", "12", "15", "08"]
 - [run_config.py (L78-L112)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L78-L112) — `ToolNotFoundBehavior / ToolErrorFormatterArgs`: 도구 미존재·예외·승인 거부를 모델용 메시지로 변환하는 정책 타입을 정의합니다.
 - [tool_execution.py (L113-L119)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_internal/tool_execution.py#L113-L119) — `gather_with_cancel`: 병렬 실행 유틸과 함수 도구 작업 진행 데드라인 헬퍼를 import합니다.
 
-- 📌 **개발자 직접 근거:** run_config.py L147-150 docstring: 'Set to None to preserve the default behavior, which starts all function tool calls emitted in a turn. This does not change provider-side parallel_tool_calls behavior.' / PR #5332: 'The run still reports the failure, and rejected input or tool output is not published.' / run_config.py L105-108: 원본 예외에는 민감 데이터가 포함될 수 있으므로 애플리케이션이 승인한 정보만 반환하라고 명시합니다.
-- 🧠 **AI 코드 추론:** 기본값을 무제한 병렬로 두어 지연을 최소화하고, 상한은 선택 사항으로 남겨 하위 호환성을 지킨 것으로 보입니다. / 오류를 예외가 아닌 모델 입력으로 되돌리는 경로를 두어, LLM이 잘못된 도구명이나 인자를 스스로 교정할 기회를 주려는 의도로 보입니다.
+- **[개발자 직접 근거]** run_config.py L147-150 docstring: 'Set to None to preserve the default behavior, which starts all function tool calls emitted in a turn. This does not change provider-side parallel_tool_calls behavior.' / PR #5332: 'The run still reports the failure, and rejected input or tool output is not published.' / run_config.py L105-108: 원본 예외에는 민감 데이터가 포함될 수 있으므로 애플리케이션이 승인한 정보만 반환하라고 명시합니다.
+- **[AI 코드 추론]** 기본값을 무제한 병렬로 두어 지연을 최소화하고, 상한은 선택 사항으로 남겨 하위 호환성을 지킨 것으로 보입니다. / 오류를 예외가 아닌 모델 입력으로 되돌리는 경로를 두어, LLM이 잘못된 도구명이나 인자를 스스로 교정할 기회를 주려는 의도로 보입니다.
 
 ### [Ch.12] agent/task/turn/function/handoff span으로 구성된 내장 트레이스 트리
 Runner는 `create_trace_for_run`으로 실행 단위 트레이스를 만들고, 그 아래에 `agent_span`, `task_span`, `turn_span`을 중첩합니다. 도구 실행은 `function_span`, Guardrail은 `guardrail_span`, Handoff는 `handoff_span`으로 기록됩니다. 민감 데이터 포함 여부는 환경변수로, task/turn span 생성 여부는 `TracingConfig`로 조절합니다.
@@ -85,8 +85,8 @@ Runner는 `create_trace_for_run`으로 실행 단위 트레이스를 만들고, 
 - [openai_responses.py (L190-L200)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/models/openai_responses.py#L190-L200) — `_tools_for_logging`: 디버그 로그에서 hosted MCP 자격증명을 마스킹합니다.
 - [codex_tool.py (L63-L72)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/extensions/experimental/codex/codex_tool.py#L63-L72) — `SPAN_TRIM_KEYS`: span에 기록할 때 잘라낼 대용량 필드 키 목록입니다.
 
-- 📌 **개발자 직접 근거:** openai_responses.py L191 docstring: 'Leave wire payloads intact when redacting hosted MCP credentials for debug logs.' / PR #5513: 'Processor failures report delivery loss while preserving agent results. Credentials stay out of lifecycle records and saved Session state.'
-- 🧠 **AI 코드 추론:** turn span을 옵션으로 둔 것은 span 수가 늘어날 때의 오버헤드와 세밀한 진단 사이의 트레이드오프로 보입니다. / 트레이싱 실패가 에이전트 결과를 깨지 않도록 관측성 경로를 실행 경로와 격리한 설계로 보입니다.
+- **[개발자 직접 근거]** openai_responses.py L191 docstring: 'Leave wire payloads intact when redacting hosted MCP credentials for debug logs.' / PR #5513: 'Processor failures report delivery loss while preserving agent results. Credentials stay out of lifecycle records and saved Session state.'
+- **[AI 코드 추론]** turn span을 옵션으로 둔 것은 span 수가 늘어날 때의 오버헤드와 세밀한 진단 사이의 트레이드오프로 보입니다. / 트레이싱 실패가 에이전트 결과를 깨지 않도록 관측성 경로를 실행 경로와 격리한 설계로 보입니다.
 
 ### [Ch.15] 입력/출력/도구 Guardrail tripwire와 샌드박스 리소스 한도
 에이전트 수준의 Input/Output Guardrail과 도구 수준의 Tool Input/Output Guardrail이 tripwire 예외로 실행을 중단합니다. Input guardrail이 발동하면 `cancel_tools_on_input_guardrail_rejection`으로 진행 중인 도구를 취소합니다. Output guardrail이 차단한 출력은 데이터 없는 placeholder로 교체됩니다. 셸·파일 작업은 `SandboxRunConfig`의 동시성·아카이브 한도 아래에서 실행됩니다.
@@ -106,8 +106,8 @@ Runner는 `create_trace_for_run`으로 실행 단위 트레이스를 만들고, 
 - [run_config.py (L191-L222)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L191-L222) — `SandboxArchiveLimits`: 아카이브 입력·추출 바이트와 멤버 수 한도를 검증합니다.
 - [run_config.py (L261-L272)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L261-L272) — `SandboxRunConfig.cwd`: cwd가 격리 경계가 아님을 명시하는 docstring입니다.
 
-- 📌 **개발자 직접 근거:** run_config.py L132-136: 'Awaiting application code at that boundary can leave the rejected output reachable through cancellation traceback locals or partially sanitized state.' / run_config.py L269-271: 'This setting changes relative-path resolution only. It does not confine the run to cwd...' / run_config.py L155-156: 'The same guardrails still run again immediately before tool execution after approval.'
-- 🧠 **AI 코드 추론:** Input guardrail을 모델 호출과 병렬로 돌려 지연을 숨기는 대신, 발동하면 이미 시작된 작업을 취소해야 하는 복잡성을 감수한 설계로 보입니다. / 승인 전후로 guardrail을 두 번 실행하는 것은 승인 대기 중 상태가 바뀌는 TOCTOU 문제를 피하기 위한 것으로 추론됩니다.
+- **[개발자 직접 근거]** run_config.py L132-136: 'Awaiting application code at that boundary can leave the rejected output reachable through cancellation traceback locals or partially sanitized state.' / run_config.py L269-271: 'This setting changes relative-path resolution only. It does not confine the run to cwd...' / run_config.py L155-156: 'The same guardrails still run again immediately before tool execution after approval.'
+- **[AI 코드 추론]** Input guardrail을 모델 호출과 병렬로 돌려 지연을 숨기는 대신, 발동하면 이미 시작된 작업을 취소해야 하는 복잡성을 감수한 설계로 보입니다. / 승인 전후로 guardrail을 두 번 실행하는 것은 승인 대기 중 상태가 바뀌는 TOCTOU 문제를 피하기 위한 것으로 추론됩니다.
 
 ### [Ch.08] Handoff 입력 필터와 히스토리 중첩으로 이양 컨텍스트 제어
 Handoff는 도구 호출 형태로 표현됩니다. 이양 시 `HandoffInputFilter`와 `HandoffHistoryMapper`로 다음 에이전트가 받을 입력을 가공합니다. `nest_handoff_history`는 이전 대화를 중첩·요약된 형태로 감싸 전달하며, 이양 과정은 `handoff_span`으로 추적됩니다.
@@ -125,5 +125,5 @@ Handoff는 도구 호출 형태로 표현됩니다. 이양 시 `HandoffInputFilt
 - [run_config.py (L19-L19)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L19-L19) — `HandoffHistoryMapper / HandoffInputFilter`: RunConfig 수준에서 Handoff 입력 정책을 주입하는 지점입니다.
 - [turn_resolution.py (L140-L140)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_internal/turn_resolution.py#L140-L140) — `handoff_span`: Handoff를 트레이스 span으로 기록합니다.
 
-- 📌 **개발자 직접 근거:** PR #5954: 'A handoff can select the input the next agent receives while the session keeps the original history.' / PR #5954: 'A restored session still needs current approval before it can use a tool.'
-- 🧠 **AI 코드 추론:** 모델이 보는 입력과 영속 히스토리를 분리해, 컨텍스트 축소와 감사 가능성을 동시에 확보하려는 설계로 보입니다. / 승인을 데이터로만 이월하고 권한은 재검증하게 한 것은 권한 확산(08-03)을 막기 위한 의도로 추론됩니다.
+- **[개발자 직접 근거]** PR #5954: 'A handoff can select the input the next agent receives while the session keeps the original history.' / PR #5954: 'A restored session still needs current approval before it can use a tool.'
+- **[AI 코드 추론]** 모델이 보는 입력과 영속 히스토리를 분리해, 컨텍스트 축소와 감사 가능성을 동시에 확보하려는 설계로 보입니다. / 승인을 데이터로만 이월하고 권한은 재검증하게 한 것은 권한 확산(08-03)을 막기 위한 의도로 추론됩니다.

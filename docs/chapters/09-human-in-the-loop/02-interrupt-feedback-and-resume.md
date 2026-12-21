@@ -57,10 +57,10 @@ tags: [interrupt-resume, checkpoint, human-feedback, idempotency, state-serializ
 - **적용하기 좋은 상황:** 워크플로우가 명시적 그래프로 모델링되어 있고, 사람이 수정할 대상이 상태 스키마의 특정 필드로 정의되는 경우입니다. 예: 승인 대기 중인 `pending_tool_call.args`.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - 수집된 PR/Issue 데이터에 명시적 언급 없음.
     - 코드 측 근거는 두 가지입니다. 첫째, `types.py`의 `Durability` 타입 docstring(L100-106)이 `'sync'`/`'async'`/`'exit'` 각 모드의 영속화 시점을 명시합니다. 둘째, `_loop.py` L193-194에서 `interrupt_after`, `interrupt_before`가 `PregelLoop` 클래스 레벨 필드로 선언되어 있습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - INTERRUPT를 별도 채널 상수로 분리한 이유는 인터럽트 상태를 일반 채널 값과 **동일한 체크포인트 메커니즘**에 실어 영속화하기 위한 것으로 보입니다. 이렇게 하면 "멈춤" 전용 저장 경로를 따로 만들 필요가 없습니다.
     - `interrupt_before/after`는 컴파일 시점의 정적 게이트라 런타임 판단 비용이 없습니다. 대신 "금액 > 100만원일 때만 멈춤" 같은 조건부 중단은 노드 내부 `interrupt()`로만 표현할 수 있습니다.
     - `CONFIG_KEY_STRICT_RESUME`이 존재한다는 점은, 재개 값과 interrupt 지점의 불일치(잘못된 재개)를 감지하는 엄격 모드가 선택적으로 필요했음을 시사합니다. 미설정 시 이전 interrupt 값이 그대로 소비되는 상황을 감지하지 못할 위험이 있습니다.
@@ -94,12 +94,12 @@ tags: [interrupt-resume, checkpoint, human-feedback, idempotency, state-serializ
 - **적용하기 좋은 상황:** 이메일 리뷰처럼 비동기로 사람 승인을 받아 수 시간 뒤 재개되는 대화형 에이전트입니다. 특히 사람 피드백이 자연어(대안 지시)로 들어오는 경우에 맞습니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - agent_executor.py L293-298 주석: 재개된 턴은 승인 결과로 시작하는데, *"a plan made from the request and the earlier turns alone does the request again: the same call, approved or not"*.
     - agent_executor.py L298-299 주석: *"A long message keeps both ends: the answer to a call comes after its arguments"*.
     - core.py L176-177 주석: *"Deliberate stops, not transient errors: never swallowed into the max_retry_limit loop"*.
     - [PR #8142](https://github.com/crewAIInc/crewAI/pull/8142): *"A strict distillation failure on resume keeps the review pending and undoes the recorded reply, so a retry records it once"*.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 승인 상태를 실행기 내부 플래그가 아니라 **대화 메시지**로 표현한 것은 직렬화 대상을 하나(메시지 로그)로 통일하려는 선택으로 보입니다. 그 대가로 "이미 실행됨" 판정이 LLM 해석에 맡겨집니다.
     - `_both_ends` 절단은 토큰 예산 제약 안에서 **판정에 필요한 신호(인자 + 결과)의 위치**를 알고 설계한 휴리스틱입니다.
     - 일시정지·재개를 학습(레슨)과 연결한 것은 HITL 빈도 자체를 장기적으로 줄이려는 개선 루프를 노린 것으로 보입니다.
@@ -139,13 +139,13 @@ tags: [interrupt-resume, checkpoint, human-feedback, idempotency, state-serializ
 - **적용하기 좋은 상황:** 웹 세션 간 대화 지속, 멀티에이전트 팀에서 특정 에이전트가 사람에게 넘기는 HITL 흐름, 사람 응답이 수 시간에서 수 일 걸리는 경우입니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `_states.py` L7 docstring: *"Base class for all saveable state"*.
     - `_base_group_chat.py` L59-61 docstring: *"handles high-level features like running, pausing, resuming, and resetting the team."*
     - `_base_group_chat.py` L291 예시 주석: *"Run the team again without a task to continue the previous task."*
     - `_swarm_group_chat.py` L66-69: HandoffTermination에서 재개할 때 유효한 target의 HandoffMessage를 새 task로 주라는 안내.
     - [PR #4005](https://github.com/microsoft/autogen/pull/4005): .NET 런타임에서 *"AgentState: persistent state for agents"*를 별도 서비스로 명시.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 메시지를 `dump()` dict로 저장하고 `MessageFactory`로 타입을 복원하는 구조는 저장 포맷과 런타임 클래스의 결합을 끊으려는 의도로 보입니다.
     - 각 매니저가 `BaseGroupChatManagerState`를 상속해 최소한의 커서만 추가하게 한 것은, 새 팀 타입을 추가할 때 상태 설계 비용을 낮추려는 의도로 보입니다.
     - HITL을 "실행 중 블로킹 대기"가 아니라 "종료 → 상태 보존 → 사람 응답을 메시지로 재입력"으로 푼 것은 이벤트 루프를 붙잡지 않으려는 pub/sub 런타임의 특성에서 나온 선택으로 보입니다.
@@ -174,11 +174,11 @@ tags: [interrupt-resume, checkpoint, human-feedback, idempotency, state-serializ
 - **적용하기 좋은 상황:** 사람이 IDE 앞에 상주하며 즉시 응답하는 대화형 코딩 에이전트처럼 대기 시간이 짧은 HITL입니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - [PR #13799](https://github.com/cline/cline/pull/13799) 본문: *"Cloud tasks use the existing conversation, History, and notification UI. They run in Act mode with automatic tool approval and never fall back to Local."*
     - `sdk-cloud-session-coordinator.ts` L1-14 주석: *"Cloud sessions run in a hosted sandbox and keep going after the user moves on"*.
     - 도구 인자 수정 후 재개에 대한 직접 근거는 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `TOOL_REJECTION_SUFFIX`를 도구 결과에 넣는 방식은 모델이 거부 사실을 컨텍스트로 인식하고 대안 행동을 취하게 하는 설계입니다.
     - `isToolAutoApproved`(SdkController.ts L108 임포트)는 VSCode 측에서 정책을 사전 평가해 불필요한 gRPC 왕복을 줄이는 최적화로 추정됩니다.
     - "사용자가 떠나도 계속 도는" 클라우드 세션에서 자동 승인을 택한 것은, 장기 대기 재개 문제를 해결하기보다 **회피**한 선택으로 읽힙니다.
@@ -199,7 +199,7 @@ flowchart LR
 ```
 
 **① CrewAI [PR #8142](https://github.com/crewAIInc/crewAI/pull/8142) — "fix(flow): learn from resumed human feedback and keep the reviewed output's type"**
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 제기된 문제는 세 가지였습니다.
     - resume으로 전달된 피드백은 레슨을 남기지 않았습니다.
     - pre-review가 Pydantic/dict 출력을 repr 문자열로 바꿨습니다.
@@ -210,28 +210,28 @@ flowchart LR
     - 리뷰 코멘트를 반영해 secret, `exclude=True` 필드, 기본값에서 바뀐 private attribute가 있는 모델은 변경 없이 보여줍니다.
     - strict 증류에 실패하면 리뷰를 pending으로 유지하고 기록된 응답을 되돌립니다.
   - 남은 한계는 레슨이 리뷰의 영속 완료 전에 저장되어 at-least-once 전달이 된다는 점입니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 이 PR의 본질은 **"재개 경로가 in-run 경로와 다른 코드를 타면서 생긴 비대칭"**을 제거한 것입니다. 재개 경로는 테스트가 덜 되는 경로라 이런 비대칭 버그가 자주 생깁니다.
   - "pending 유지 + 응답 되돌리기"는 재개 처리를 사실상 트랜잭션처럼 다룹니다. 실패하면 사람 응답 소비를 롤백해서 재시도 시 정확히 한 번만 기록되게 합니다.
   - 타입 보존 이슈는 문제 02와 직결됩니다. 사람이 수정한 출력이 문자열로 변질되면 다음 단계가 구조화 데이터를 기대하다가 깨지기 때문입니다.
 
 **② CrewAI [PR #5896](https://github.com/crewAIInc/crewAI/pull/5896) — "Lorenze/feat/conversational flows"**
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 멀티턴 대화를 하나의 세션으로 다룰 방법이 없었습니다.
   - 그래서 각 사용자 입력을 같은 `session_id`의 새 kickoff로 처리하기로 했습니다. `ChatState`/`ConversationalConfig`와 LLM 라우터(`converse`/`end`)를 제공하고, `finalize_session_traces`로 세션당 트레이스 하나를 남깁니다.
   - 남은 한계는 experimental 단계라는 점과, 중첩 플로우의 트레이스 defer/finalize 오류 시 트레이스가 유실되거나 중복될 위험입니다.
-- 🧠 **AI 코드 추론:** "사람 입력마다 새 kickoff"는 AutoGen의 종료-재개 패턴과 같은 계열입니다. 실행을 붙잡아 두지 않고, 세션 ID로 상태를 이어 붙입니다.
+- **[AI 코드 추론]** "사람 입력마다 새 kickoff"는 AutoGen의 종료-재개 패턴과 같은 계열입니다. 실행을 붙잡아 두지 않고, 세션 ID로 상태를 이어 붙입니다.
 
 **③ Cline [PR #13799](https://github.com/cline/cline/pull/13799) — "feat(vscode): Cline Cloud sessions"**
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 원격 샌드박스에서는 로컬과 같은 대화형 승인이 불가능했습니다.
   - 그래서 클라우드는 Act 모드 + 자동 승인으로 실행하고, 로컬 전용 편집/리셋 컨트롤은 숨겼습니다. 로컬-클라우드 핸드오프는 별도 PR #14418로 분리했습니다.
   - 남은 한계는 두 가지입니다. 60초 grace period 때문에 다른 클라이언트의 빠른 재개가 숨겨질 수 있습니다. 트랜스크립트 아카이빙은 뷰어가 샌드박스 종료 전에 연결을 해제하는지에 의존합니다.
-- 🧠 **AI 코드 추론:** "실행 중 멈춤 → 사람 수정 → 재개"를 원격 환경에서 구현하는 비용이 너무 커서 **HITL을 제거하는 쪽**으로 결정한 사례입니다. 문제 02의 난이도를 반증적으로 보여줍니다.
+- **[AI 코드 추론]** "실행 중 멈춤 → 사람 수정 → 재개"를 원격 환경에서 구현하는 비용이 너무 커서 **HITL을 제거하는 쪽**으로 결정한 사례입니다. 문제 02의 난이도를 반증적으로 보여줍니다.
 
 **④ AutoGen [PR #4005](https://github.com/microsoft/autogen/pull/4005) — "Refactoring the services and implementing an in-memory runtime for .NET"**
-- 📌 **개발자 직접 근거:** Worker/Gateway/Registry/AgentState로 서비스 역할을 정리하면서 *"AgentState: persistent state for agents"*를 독립 서비스로 명시했습니다. Management/Scheduling/Discovery는 로드맵으로 남았습니다.
-- 🧠 **AI 코드 추론:** 상태 영속화를 런타임의 1급 서비스로 분리한 결정은 Python 쪽 `save_state/load_state` 패턴을 분산 환경으로 확장하려는 방향과 일치합니다.
+- **[개발자 직접 근거]** Worker/Gateway/Registry/AgentState로 서비스 역할을 정리하면서 *"AgentState: persistent state for agents"*를 독립 서비스로 명시했습니다. Management/Scheduling/Discovery는 로드맵으로 남았습니다.
+- **[AI 코드 추론]** 상태 영속화를 런타임의 1급 서비스로 분리한 결정은 Python 쪽 `save_state/load_state` 패턴을 분산 환경으로 확장하려는 방향과 일치합니다.
 
 **LangGraph — 수집된 PR 데이터 없음.** 코드 구조로 보면 `RESUME`, `CONFIG_KEY_STRICT_RESUME`, `CONFIG_KEY_RESUME_MAP`이 따로 존재합니다. 이는 "단일 interrupt 재개"에서 "다중 interrupt 매핑 재개"와 "엄격 검증"으로 진화해 왔음을 시사합니다. 추가 조사 키워드는 다음과 같습니다.
 - `interrupt resume map multiple interrupts`
@@ -324,11 +324,11 @@ flowchart LR
 - 멱등성 가드는 **외부 시스템이 멱등 키를 받거나, 실행 결과를 조회해 "이미 적용됨"을 확인할 수 있을 때** 완전해집니다. 예를 들어 `rollout restart`는 재실행해도 의미가 크게 달라지지 않지만, 결제나 메일 발송은 외부 API에 멱등 키를 넘길 수 없으면 "실행 직후, 기록 직전" 크래시 구간을 완전히 막을 수 없습니다.
 
 **엣지 케이스:**
-- **노드 재실행 함정 (LangGraph):** 재개하면 중단된 노드가 처음부터 다시 돕니다. 따라서 같은 노드 안에서 `interrupt()` 앞에 둔 외부 호출(예: 티켓 생성)은 재개 때마다 반복됩니다. 🧠 **AI 코드 추론:** `CONFIG_KEY_RESUME_MAP`이 따로 있다는 점으로 보아, 한 노드에 `interrupt()`가 여러 개 있으면 재개 값을 순서나 키로 매칭합니다. 따라서 조건문으로 interrupt 호출 순서가 바뀌는 코드는 다른 질문의 답을 받을 위험이 있습니다.
-- **승인 맥락 절단 (CrewAI):** 📌 **개발자 직접 근거:** 요청 이후 메시지는 20개, 메시지당 2000자로 제한되고, 긴 메시지는 "인자 뒤에 답이 오므로" 양끝을 보존합니다(agent_executor.py L298-299 주석). 🧠 **AI 코드 추론:** 메시지 개수 제한은 양끝 보존과 별개입니다. 승인 이후 대화가 20개를 넘으면 승인 메시지 자체가 블록에서 빠질 수 있습니다.
+- **노드 재실행 함정 (LangGraph):** 재개하면 중단된 노드가 처음부터 다시 돕니다. 따라서 같은 노드 안에서 `interrupt()` 앞에 둔 외부 호출(예: 티켓 생성)은 재개 때마다 반복됩니다. **[AI 코드 추론]** `CONFIG_KEY_RESUME_MAP`이 따로 있다는 점으로 보아, 한 노드에 `interrupt()`가 여러 개 있으면 재개 값을 순서나 키로 매칭합니다. 따라서 조건문으로 interrupt 호출 순서가 바뀌는 코드는 다른 질문의 답을 받을 위험이 있습니다.
+- **승인 맥락 절단 (CrewAI):** **[개발자 직접 근거]** 요청 이후 메시지는 20개, 메시지당 2000자로 제한되고, 긴 메시지는 "인자 뒤에 답이 오므로" 양끝을 보존합니다(agent_executor.py L298-299 주석). **[AI 코드 추론]** 메시지 개수 제한은 양끝 보존과 별개입니다. 승인 이후 대화가 20개를 넘으면 승인 메시지 자체가 블록에서 빠질 수 있습니다.
 - **취소 중 저장 (AutoGen):** 턴 경계 스냅샷이라, 취소로 중단된 팀의 `save_state()`는 메시지 스레드와 커서가 서로 맞지 않는 상태를 저장할 수 있습니다. `version` 필드는 있지만 마이그레이션 로직은 보이지 않으므로, 스키마를 바꾼 배포 이후 `model_validate` 실패는 사용자가 직접 처리해야 합니다.
-- **정책 오설정 (Cline):** 📌 **개발자 직접 근거:** 클라우드 세션은 *"automatic tool approval"*로 실행됩니다([PR #13799](https://github.com/cline/cline/pull/13799)). 와일드카드 `'*'`의 `autoApprove`가 잘못 병합되면, 로컬에서 승인받던 파괴적 도구가 원격에서는 확인 없이 실행됩니다.
-- **동시 재개 경쟁:** 같은 `thread_id`/`session_id`에 운영자 두 명이 동시에 응답하는 경우입니다. 📌 **개발자 직접 근거:** Cline의 60초 grace period가 "다른 클라이언트의 빠른 재개"를 가릴 수 있다는 한계가 PR #13799에 명시되어 있습니다. 🧠 **AI 코드 추론:** 체크포인트 기반 재개도 낙관적 동시성 제어(체크포인트 ID 비교)가 없으면 마지막 쓰기가 이기는(last-write-wins) 문제가 생깁니다.
+- **정책 오설정 (Cline):** **[개발자 직접 근거]** 클라우드 세션은 *"automatic tool approval"*로 실행됩니다([PR #13799](https://github.com/cline/cline/pull/13799)). 와일드카드 `'*'`의 `autoApprove`가 잘못 병합되면, 로컬에서 승인받던 파괴적 도구가 원격에서는 확인 없이 실행됩니다.
+- **동시 재개 경쟁:** 같은 `thread_id`/`session_id`에 운영자 두 명이 동시에 응답하는 경우입니다. **[개발자 직접 근거]** Cline의 60초 grace period가 "다른 클라이언트의 빠른 재개"를 가릴 수 있다는 한계가 PR #13799에 명시되어 있습니다. **[AI 코드 추론]** 체크포인트 기반 재개도 낙관적 동시성 제어(체크포인트 ID 비교)가 없으면 마지막 쓰기가 이기는(last-write-wins) 문제가 생깁니다.
 
 **프로덕션 체크리스트:**
 1. **부작용 격리:** 외부 부작용이 있는 도구는 승인 게이트 이후의 별도 노드나 턴에서만 실행하고, `interrupt()` 이전에는 읽기 전용 동작만 두십시오.
@@ -350,7 +350,7 @@ flowchart LR
 **Q2. "CrewAI는 '이미 승인·실행된 호출'을 결정론적 플래그가 아니라 대화 메시지와 프롬프트 지시로 처리합니다. 이 설계를 옹호한다면, 그리고 비판한다면 각각 어떻게 말하겠습니까?"**
 
 - **모범 사고 흐름:**
-  1. **옹호:** 상태의 단일 진실 공급원(source of truth)이 메시지 로그 하나라서, 직렬화나 체크포인트, 프로세스 경계 문제가 단순해집니다. 사람 피드백이 "보내지 말고 초안만 저장해" 같은 자연어 대안이면 어차피 LLM이 재계획해야 하므로, 판단 근거를 같은 컨텍스트에 두는 것이 일관적입니다. 📌 주석이 밝히듯, 이 장치는 "요청과 이전 턴만으로 세운 계획은 같은 호출을 반복한다"는 실제 실패를 겨냥합니다.
+  1. **옹호:** 상태의 단일 진실 공급원(source of truth)이 메시지 로그 하나라서, 직렬화나 체크포인트, 프로세스 경계 문제가 단순해집니다. 사람 피드백이 "보내지 말고 초안만 저장해" 같은 자연어 대안이면 어차피 LLM이 재계획해야 하므로, 판단 근거를 같은 컨텍스트에 두는 것이 일관적입니다.  주석이 밝히듯, 이 장치는 "요청과 이전 턴만으로 세운 계획은 같은 호출을 반복한다"는 실제 실패를 겨냥합니다.
   2. **비판:** 프롬프트 준수는 확률적입니다. 20개, 2000자 절단 경계를 넘으면 근거 자체가 사라집니다. 결제나 배포 같은 비가역 작업에서 "대부분 안 반복한다"는 보장으로는 부족합니다.
   3. **결론(하이브리드):** 판단(무엇을 할지)은 LLM 컨텍스트에, 차단(같은 것을 다시 하지 않기)은 실행 계층의 결정론적 가드에 맡겨 계층을 나눕니다. 이렇게 하면 LLM이 지시를 어겨도 실행기가 막고, LLM은 "왜 막혔는지"를 관측으로 받아 다음 계획에 반영합니다.
 
@@ -364,7 +364,7 @@ flowchart LR
 **Q4. "Cline은 클라우드 세션에서 HITL을 아예 자동 승인으로 대체했습니다. 당신이 리뷰어라면 승인하겠습니까?"**
 
 - **모범 사고 흐름:**
-  1. **맥락 이해:** 📌 PR #13799와 코드 주석에 따르면 클라우드 세션은 "사용자가 떠나도 계속 도는" 원격 샌드박스입니다. 실행 중 동기 승인 대기를 원격에서 구현하려면 장기 대기, 다중 클라이언트 재개, 연결 끊김 처리가 모두 필요합니다. 이 비용을 감안하면 HITL을 제거하는 것은 합리적인 범위 축소입니다.
+  1. **맥락 이해:**  PR #13799와 코드 주석에 따르면 클라우드 세션은 "사용자가 떠나도 계속 도는" 원격 샌드박스입니다. 실행 중 동기 승인 대기를 원격에서 구현하려면 장기 대기, 다중 클라이언트 재개, 연결 끊김 처리가 모두 필요합니다. 이 비용을 감안하면 HITL을 제거하는 것은 합리적인 범위 축소입니다.
   2. **조건부 승인 기준:** 샌드박스가 실제로 격리되어 있는가(외부 자격 증명이나 프로덕션 네트워크에 접근할 수 없는가)를 확인하겠습니다. 격리가 보장되면 자동 승인의 피해 반경이 샌드박스 안으로 한정되므로 승인합니다. 격리가 보장되지 않으면 승인하지 않습니다.
   3. **보완 요구:** (a) `resolveToolPolicy` 수준에서 파괴적 도구 목록을 클라우드에서도 비활성화하는 deny 정책을 둡니다. (b) 장기적으로는 동기 대기가 아니라 B·C식 "종료 → 상태 저장 → 사람 응답으로 재개" 경로를 마련합니다. (c) 60초 grace period 같은 타이밍 의존 한계는 명시적 세션 소유권(lease)으로 대체합니다.
   4. **핵심 메시지:** HITL은 "모든 곳에 넣는 것"이 아닙니다. **피해 반경과 대기 비용을 저울질해 어디에 둘지 고르는 것**입니다. 자동 승인 자체보다 그 결정의 전제(격리)를 검증하지 않는 것이 더 위험합니다.

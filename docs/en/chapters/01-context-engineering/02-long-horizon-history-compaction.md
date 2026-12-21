@@ -122,14 +122,14 @@ The four open-source projects compared in this chapter (Letta Code, Deep Agents,
 
 **Separating design intent**
 
-- 📌 **Developer Evidence**
+-  **Developer Evidence**
   - The fallback warning text in `compaction.ts` (within L131-214; L174-175 in the dataset): *"older messages were dropped because compaction could not reduce the context. The latest turn was kept."*
     → States explicitly that the purpose of the truncation fallback is **preserving the latest turn**.
   - The error message in `compaction.ts` (L122-123 in the dataset): *"Irreducible context: full compaction would not reduce the message count or estimated tokens."*
   - The error message in `pi-stream-adapter.ts` (L173 in the dataset): *"The engine would silently truncate the prompt, dropping memory and persona before the model sees them."*
     → Preventing silent truncation is the direct motivation for the floor check.
   - Issue/PR: No explicit mention in the collected PR/Issue data
-- 🧠 **AI Code Inference**
+-  **AI Code Inference**
   - Making `sliding_window` the default appears to prioritize "keep recent context verbatim rather than summarized."
   - The `self_compact_*` modes are presumably meant to have the same model summarize its own conversation, reusing the prompt cache and keeping the narrative consistent.
   - Splitting the no-progress error by mode appears to support a branch in the upstream logic that escalates from "sliding window failed" to full mode.
@@ -196,11 +196,11 @@ The four open-source projects compared in this chapter (Letta Code, Deep Agents,
 
 **Separating design intent**
 
-- 📌 **Developer Evidence**
+-  **Developer Evidence**
   - `summarization.py` L44-51 docstring: *"Offloaded messages are stored as markdown at /conversation_history/{session_id}.md ... Base64 media in evicted messages is written separately under <artifacts_root>/conversation_history/media/ and referenced by path from the markdown, so the history file stays text-only"*
   - `summarization.py` L231-258 `TruncateArgsSettings` comment: *"This is a lightweight, pre-summarization optimization that fires at a lower token threshold than full conversation compaction. When triggered, only the args values on AIMessage.tool_calls in messages before the keep window are shortened"*
   - Issue/PR: No explicit mention in the collected PR/Issue data
-- 🧠 **AI Code Inference**
+-  **AI Code Inference**
   - The fraction trigger is designed to adapt automatically to each model's different window size, which is more maintainable than hardcoding absolute token counts.
   - Separating media and referencing it via XML tags is a trade-off: the summarization model only has to process text, yet the **location** of the media isn't lost.
   - The agent can re-read the offloaded file with Deep Agents' `FilesystemMiddleware` file tools. This can be viewed as a **tiered memory structure**: "the summary is the index, the original is the file."
@@ -250,12 +250,12 @@ The four open-source projects compared in this chapter (Letta Code, Deep Agents,
 
 **Separating design intent**
 
-- 📌 **Developer Evidence**
+-  **Developer Evidence**
   - `loop.py` L4 docstring: *"compaction (server-side, else a summary checkpoint)"*
   - `service.py` L235-237: *"past 75% of this many characters of conversation the agent compacts its history into a summary checkpoint (default 4 per token ... not used where the provider compacts server-side)"*
   - `loop.py` L158 comment: *"consume a context-window error only once, even across 429 retries"*
   - Issue/PR: No explicit mention in the collected PR/Issue data
-- 🧠 **AI Code Inference**
+-  **AI Code Inference**
   - Removing the separate memory module and making "the conversation itself the single source of truth" appears to be a simplification that **eliminates an entire class of state-inconsistency bugs** where memory and conversation drift apart.
   - `usage_after` separates measurements taken before and after the checkpoint. This keeps the next threshold decision right after compaction from being polluted by pre-compaction numbers.
 
@@ -310,11 +310,11 @@ The four open-source projects compared in this chapter (Letta Code, Deep Agents,
 
 **Separating design intent**
 
-- 📌 **Developer Evidence**
+-  **Developer Evidence**
   - PR [#10651](https://github.com/cline/cline/pull/10651) description: *"messages.json remains the canonical transcript: full-fidelity, append-only session history. The compaction sidecar stores derived working context plus source-prefix metadata."*
   - `sdk-compaction-coordinator.ts` L1-25 comment: *"Before this, the VSCode button sent the literal text /compact to the model, which the SDK does not treat as a runtime command, so the model improvised a fake Conversation Summary instead of compacting (CLINE-2503)."*
     → A real incident showing that **if you ask the model to compact via text, it fabricates a fake summary**.
-- 🧠 **AI Code Inference**
+-  **AI Code Inference**
   - The sidecar separation is directly tied to the checkpoint (Time Travel) feature. You can only roll back to a specific point if the original is preserved.
   - Forbidding the agentic strategy during `overflowRecovery` reflects the safety principle that "the recovery path must not depend on yet another probabilistic LLM request."
 
@@ -337,21 +337,21 @@ flowchart LR
 ```
 
 - **PR:** [#10651 Preserve canonical session history during compaction ENG-1967](https://github.com/cline/cline/pull/10651)
-  - 📌 **Developer Evidence**
+  -  **Developer Evidence**
     - **Problem statement:** Existing compaction overwrote or replaced the canonical session history, so the original transcript was lost.
     - **Decision:**
       - Keep `messages.json` append-only.
       - Store the compaction sidecar separately.
       - Limit `prepareTurn` to being "a projection used only when building the model request."
     - **Review comment (@saoudrizwan):** In a session with `--compaction off`, running `/compact` writes the sidecar but the runtime ignores it. The reviewer's point — that it should either emit a clear failure message or enable the projection path — is recorded as a remaining limitation.
-  - 🧠 **AI Code Inference**
+  -  **AI Code Inference**
     - The key shift in this PR is a **paradigm change from "compaction = a storage operation" to "compaction = a read-time view (projection)."** In database terms, the original table stays as is and a materialized view is added.
     - The cost is a consistency problem — "is the view in sync with the original?" — which is why source-prefix metadata validation is necessary.
     - The reviewer's comment is a classic example of the **combinatorial-explosion bugs that appear when a configuration axis (compaction on/off) and a command axis (/compact) exist independently**.
 
 ### 3-2. Repos without PR data: evolution as seen through code traces
 
-| Repo | Evolution traces left in code | 📌 Evidence | 🧠 Inference |
+| Repo | Evolution traces left in code |  Evidence |  Inference |
 |---|---|---|---|
 | Letta | No-progress error, fallback warning text, prompt floor error | Error/warning strings in compaction.ts and pi-stream-adapter.ts | Defensive code appears to have been added after actually hitting the failures "compacted but didn't shrink" and "Ollama silently truncated" on local models |
 | Deep Agents | Added args-truncation stage, media separation | `TruncateArgsSettings` comment, module docstring | Full summarization cost appears to have been a burden, so a cheaper first stage was inserted ahead of it |

@@ -80,11 +80,11 @@ tags: ["context-isolation", "subagent", "handoff", "permission-boundary", "promp
 - **적용하기 좋은 상황:** 코디네이터 아래 여러 태스크 에이전트가 있고, 사용자가 특정 태스크 에이전트와 여러 턴 대화해야 하는 대화형 제품.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `_find_active_task_scope` docstring: *"A FunctionResponse containing an 'error' key (tool validation failure) keeps the run active so the task agent can retry. Keying finished runs by (scope, invocation_id) lets a workflow task node open a fresh scoped run on a later invocation in the same session."*
     - 주석: *"get_active_events never adds events, so a history with no scoped event has no active task scope and both passes below can be skipped."* fast path가 안전하다는 근거입니다.
     - 위 두 가지 외 Issue/PR 근거는 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 격리를 별도 세션 분리가 아니라 **같은 세션 안의 이벤트 태그와 뷰 필터링**으로 구현했습니다. 단일 진실 소스(감사 가능성)를 유지하면서 에이전트별 뷰만 나누려는 선택으로 보입니다.
     - `(scope, invocation_id)` 키는 "한 번 종료된 노드가 영원히 닫히는" 버그를 피하려는 트레이드오프입니다. 그 대가로 종료 판정 로직이 invocation 경계에 결합됩니다.
 
@@ -132,11 +132,11 @@ tags: ["context-isolation", "subagent", "handoff", "permission-boundary", "promp
   - 부모의 맥락을 이어받아 심화 작업을 해야 하고, 프롬프트 캐시 비용이 중요한 경우에는 fork.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `subagents.py` L65-73 `_FORK_EXCLUDED_STATE_KEYS` 주석: *"The summarization event is folded into the fork's messages instead. Dropping the session ID lets the subagent generate its own, and dropping a prior structured response ensures it cannot be mistaken for the fork's result."* 부모 결과를 서브에이전트 결과로 오인하는 오염을 명시적으로 겨냥한 설계입니다.
     - `subagents.py` L82-89 `_FORK_INSTRUCTIONS_KEY` 주석: *"Changing the system message would put the difference ahead of the history and stop the fork from reusing the parent's cached prompt prefix."*
     - PR [#6853](https://github.com/langchain-ai/deepagents/pull/6853)은 비동기 서브에이전트 상태 통지 문제를 다룹니다(3절 참조).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - fork 모드에서 시스템 프롬프트를 고정한 것은 **캐시 히트율을 격리보다 우선한** 비용 최적화입니다. 그 대가로 서브에이전트의 정체성 지시는 시스템 레벨이 아니라 유저 메시지 레벨로 내려갑니다. 지시의 구속력이 약해질 수 있습니다.
     - `_REQUIRED_MIDDLEWARE`로 `FilesystemMiddleware` 제거를 막는 것은 권한 강제 레이어를 사용자 실수로 우회할 수 없게 하려는 장치로 보입니다. `task` 도구 핸들러가 이 미들웨어에 의존한다는 점도 함께 작용한 것으로 추정합니다.
     - 다만 위험 요소로 지적되었듯, 서브에이전트 `permissions` 설정을 누락하면 부모보다 넓은 파일시스템 접근이 가능해질 수 있습니다. **기본값이 최소 권한(deny-by-default)인지는 입력 데이터로 확인할 수 없습니다.**
@@ -177,10 +177,10 @@ tags: ["context-isolation", "subagent", "handoff", "permission-boundary", "promp
 - **적용하기 좋은 상황:** 트리아지 에이전트가 전문 에이전트로 대화 소유권 자체를 넘기는 고객 지원형 워크플로. 사람 승인(HITL)이 걸린 도구를 다루는 시스템.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR [#5954](https://github.com/openai/openai-agents-python/pull/5954): *"A handoff can select the input the next agent receives while the session keeps the original history."*
     - PR [#5954](https://github.com/openai/openai-agents-python/pull/5954): *"A restored session still needs current approval before it can use a tool."*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - "모델 입력 뷰 ≠ 영속 로그" 분리는 ADK의 "단일 로그 + 뷰 필터"와 같은 철학입니다. 차이는 필터 지점이 **이양 시점 1회**라는 것입니다.
     - 승인을 상태가 아닌 데이터로 이월하는 것은 권한을 **세션이 아니라 현재 실행 컨텍스트에 바인딩**하려는 의도로 보입니다. 권한 확산을 막는 핵심 원칙입니다.
 
@@ -222,13 +222,13 @@ tags: ["context-isolation", "subagent", "handoff", "permission-boundary", "promp
 - **적용하기 좋은 상황:** 단일 프로세스에서 여러 팀이나 중첩 팀을 운영할 때. "서브에이전트 = 독립 팀"으로 모델링해 채널 레벨에서 격리하고 싶을 때.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - L105-108 주석: *"The team ID is a UUID that is used to identify the team and its participants in the agent runtime. It is used to create unique topic types for each participant."*
     - L140 주석: *"Background exceptions must not be ignored as it results in non-surfaced exceptions and early team termination."*
     - 런타임 docstring: *"Messages are delivered in the order they are received... not suitable for high-throughput or high-concurrency scenarios."*
     - `AssistantAgent` 경고: *"The assistant agent is not thread-safe or coroutine-safe. It should not be shared between multiple tasks or coroutines"*
     - Issue/PR 근거는 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 공유 메모리에 락을 거는 대신, **에이전트별 소유 상태 + 메시지 전달**이라는 액터 모델로 오염을 회피합니다.
     - 그룹 토픽(브로드캐스트)과 직접 토픽(발화 요청)을 분리해 "히스토리 공유 채널"과 "제어 채널"을 나눴습니다.
     - `ignore_unhandled_exceptions=False`는 조용한 조기 종료보다 시끄러운 실패를 택한 디버깅 우선 트레이드오프입니다.
@@ -248,11 +248,11 @@ flowchart LR
 ```
 
 - PR 링크: [#5954 Carry native Python history across checkpoints and handoffs](https://github.com/openai/openai-agents-python/pull/5954)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - *"A handoff can select the input the next agent receives while the session keeps the original history."*
   - *"A restored session still needs current approval before it can use a tool."*
   - 남은 한계: in-flight 세션 체크포인트 거부.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 이 PR은 이 챕터의 두 축을 하나의 원칙으로 묶습니다. **"컨텍스트는 축소해서 넘길 수 있지만, 권한은 넘기지 않는다."**
   - 승인이 상태로 이월되면 복원 시점의 위협 모델이 승인 시점과 달라도 도구가 실행됩니다. 재승인은 이 시간차 공격면을 닫습니다.
   - in-flight 체크포인트를 거부하는 이유는, 도구 실행 도중의 부분 상태를 직렬화하면 승인 경계가 모호해지기 때문으로 보입니다.
@@ -268,13 +268,13 @@ flowchart LR
 ```
 
 - PR 링크: [#6853 feat(sdk): tell the main agent about async subagent status updates](https://github.com/langchain-ai/deepagents/pull/6853)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 문제: 비동기 태스크 상태가 부모에게 통지되지 않았습니다.
   - 결정 1: 실행 시작 전, 모델 호출 전, 최종 답변 후 세 시점에 미완료 태스크를 병렬 폴링합니다(5초 타임아웃).
   - 결정 2: 서브에이전트가 완료되면 부모 스레드에 새 실행을 시작하는 내부 notifier 미들웨어를 자동 부착합니다.
   - 결정 3: `multitask_strategy='reject'`로 유휴 또는 오류 상태의 부모만 깨웁니다.
   - 리뷰어(injuly0) 코멘트: `runs.get` 성공 후 `threads.get`이 실패하면 success/출력없음으로 기록되어 이후 자동 체크에서 제외될 수 있습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 격리를 강하게 할수록 **"격리된 쪽의 상태를 어떻게 다시 알 것인가"**라는 역방향 정보 공유 문제가 생깁니다. 이 PR이 그 예입니다.
   - 상태 **신호**만 전달하고 서브에이전트 내부 로그는 전달하지 않습니다. 오염 없이 가시성만 확보하는 패턴입니다.
   - `reject` 전략은 부모가 실행 중일 때 끼어들어 컨텍스트를 교란하는 것을 막는 동시성 격리 장치로 해석됩니다.
@@ -385,16 +385,16 @@ flowchart LR
 ### 엣지 케이스
 
 - **스코프 고착 (ADK형 라우팅):** 스코프 종료가 모델의 `finish_task` 호출에 의존합니다. 모델이 호출을 빼먹으면 이후 모든 사용자 입력이 끝난 태스크 뷰로 계속 들어갑니다.
-  - 📌 **개발자 직접 근거:** `_find_active_task_scope` docstring은 `'error'` 키가 있는 FunctionResponse는 스코프를 열어 둔다고 명시합니다. 재시도를 위한 설계이지만, 재시도가 무한히 반복되면 같은 고착이 생깁니다.
-  - 🧠 **AI 코드 추론:** 프로덕션에서는 턴 수 또는 시간 기반 강제 종료와, 사용자가 명시적으로 "코디네이터로 돌아가기"를 할 수 있는 탈출 경로가 필요합니다.
+  - **[개발자 직접 근거]** `_find_active_task_scope` docstring은 `'error'` 키가 있는 FunctionResponse는 스코프를 열어 둔다고 명시합니다. 재시도를 위한 설계이지만, 재시도가 무한히 반복되면 같은 고착이 생깁니다.
+  - **[AI 코드 추론]** 프로덕션에서는 턴 수 또는 시간 기반 강제 종료와, 사용자가 명시적으로 "코디네이터로 돌아가기"를 할 수 있는 탈출 경로가 필요합니다.
 - **블랙리스트 누락 (Deep Agents fork):** `_FORK_EXCLUDED_STATE_KEYS`는 제외 목록입니다. 팀이 새 부모 전용 상태 키(예: 내부 감사 메타데이터)를 추가하고 목록 갱신을 잊으면 조용히 누출됩니다.
-  - 🧠 **AI 코드 추론:** 자체 구현이라면 "넘길 키" 화이트리스트로 뒤집거나, 상태 스키마에 `fork_policy` 같은 메타데이터를 붙여 신규 키의 기본값을 "제외"로 두는 편이 안전합니다.
+  - **[AI 코드 추론]** 자체 구현이라면 "넘길 키" 화이트리스트로 뒤집거나, 상태 스키마에 `fork_policy` 같은 메타데이터를 붙여 신규 키의 기본값을 "제외"로 두는 편이 안전합니다.
 - **fork 시 민감 정보 전파:** fork는 부모 히스토리 전체를 복사합니다. 부모 히스토리에 사용자가 붙여 넣은 토큰이나 고객 PII가 있으면 서브에이전트로, 다시 그 서브에이전트가 호출하는 외부 도구로 흘러갈 수 있습니다. 컨텍스트 격리 실험에서 C군이 이 위험을 가장 크게 가집니다.
 - **역방향 가시성 공백 (격리의 부작용):** 강하게 격리된 비동기 서브에이전트는 부모가 그 상태를 모릅니다.
-  - 📌 **개발자 직접 근거:** PR [#6853](https://github.com/langchain-ai/deepagents/pull/6853) 리뷰에서 `runs.get` 성공 후 `threads.get`이 실패하면 success/출력없음으로 기록되어 이후 자동 체크에서 빠질 수 있다는 지적이 나왔습니다.
-  - 🧠 **AI 코드 추론:** 상태 신호 채널도 실패할 수 있으므로, "출력 없음 성공"은 성공이 아니라 재확인 대상으로 분류해야 합니다.
+  - **[개발자 직접 근거]** PR [#6853](https://github.com/langchain-ai/deepagents/pull/6853) 리뷰에서 `runs.get` 성공 후 `threads.get`이 실패하면 success/출력없음으로 기록되어 이후 자동 체크에서 빠질 수 있다는 지적이 나왔습니다.
+  - **[AI 코드 추론]** 상태 신호 채널도 실패할 수 있으므로, "출력 없음 성공"은 성공이 아니라 재확인 대상으로 분류해야 합니다.
 - **팀 내부 브로드캐스트 (AutoGen):** 팀 단위 네임스페이스는 팀 **사이**의 오염만 막습니다. 같은 팀 참가자끼리는 그룹 토픽으로 메시지를 공유하므로, 탐색형 참가자의 긴 출력이 모든 참가자의 컨텍스트를 채웁니다.
-  - 📌 **개발자 직접 근거:** [`AssistantAgent`](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/agents/_assistant_agent.py#L117-L120)는 thread-safe도 coroutine-safe도 아니며 여러 태스크 간에 공유하면 안 된다고 경고합니다. 인스턴스 공유로 인한 상태 오염은 사용자 책임입니다.
+  - **[개발자 직접 근거]** [`AssistantAgent`](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/agents/_assistant_agent.py#L117-L120)는 thread-safe도 coroutine-safe도 아니며 여러 태스크 간에 공유하면 안 된다고 경고합니다. 인스턴스 공유로 인한 상태 오염은 사용자 책임입니다.
 - **in-flight 체크포인트:** OpenAI Agents SDK는 진행 중인 세션의 체크포인트를 거부합니다(PR [#5954](https://github.com/openai/openai-agents-python/pull/5954)). 장시간 도구 실행 중 프로세스가 죽으면 마지막 안정 지점부터 다시 시작해야 하며, 그 사이 실행된 쓰기 도구의 멱등성은 애플리케이션이 보장해야 합니다.
 
 ### 프로덕션 체크리스트
@@ -421,7 +421,7 @@ flowchart LR
 ### Q2. "Deep Agents의 fork 모드는 시스템 프롬프트를 부모와 똑같이 두고 지시를 꼬리에 붙입니다. 이게 격리 관점에서 왜 위험할 수 있고, 그래도 왜 그렇게 설계했을까요?"
 
 **모범 사고 흐름:**
-- 📌 근거: `_FORK_INSTRUCTIONS_KEY` 주석은 시스템 메시지를 바꾸면 차이가 히스토리 앞에 오게 되어 부모의 캐시된 프롬프트 prefix를 재사용할 수 없다고 명시합니다. 즉 의도는 **캐시 히트율**입니다.
+-  근거: `_FORK_INSTRUCTIONS_KEY` 주석은 시스템 메시지를 바꾸면 차이가 히스토리 앞에 오게 되어 부모의 캐시된 프롬프트 prefix를 재사용할 수 없다고 명시합니다. 즉 의도는 **캐시 히트율**입니다.
 - 위험 1: 서브에이전트의 정체성과 제약이 시스템 레벨이 아니라 메시지 레벨로 내려갑니다. 긴 부모 히스토리 뒤에 붙은 지시는 상대적으로 구속력이 약할 수 있습니다.
 - 위험 2: 부모 히스토리 전체가 복사되므로 민감 정보와 부모의 추론 편향까지 함께 넘어갑니다. "독립적인 두 번째 의견"이 필요한 상황에는 부적합합니다.
 - 그래서 판단 기준은 **"서브에이전트의 가치가 독립성에 있는가, 연속성에 있는가"**입니다. 독립 검증·탐색이면 isolated, 부모 맥락을 이어받은 심화 작업이면 fork입니다.
@@ -440,7 +440,7 @@ flowchart LR
 ### Q4. "체크포인트에서 복원한 세션이 이전 승인을 재사용하면 안 되는 이유를, 비용 측면 반론까지 고려해서 설명해 보세요."
 
 **모범 사고 흐름:**
-- 📌 근거: PR #5954는 복원된 세션도 도구를 쓰기 전에 현재 승인이 필요하다고 명시하며, 과거 hosted MCP 승인은 데이터로만 이월합니다.
+-  근거: PR #5954는 복원된 세션도 도구를 쓰기 전에 현재 승인이 필요하다고 명시하며, 과거 hosted MCP 승인은 데이터로만 이월합니다.
 - 핵심 논리는 **승인은 특정 시점의 위협 모델에 대한 판단**이라는 것입니다. 승인 시점과 복원 시점 사이에 배포 상태, 트래픽, 담당자, 심지어 실행하는 에이전트가 바뀔 수 있습니다. 상태로 이월된 승인은 이 시간차를 무시합니다.
 - 반론: "매번 재승인하면 운영자가 피로해지고 결국 무조건 승인 버튼을 누르게 된다(approval fatigue)."
 - 대응:

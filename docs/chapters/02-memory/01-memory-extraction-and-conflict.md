@@ -77,7 +77,7 @@ Mem0는 이 문제의 "교과서적 2단계 파이프라인"을 처음 대중화
   - **ADD-only 방식:** 기억 손실이 치명적인 장기 이력 보존 환경
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - prompts.py L67-68: "GENERATE FACTS SOLELY BASED ON THE USER'S MESSAGES ... YOU WILL BE PENALIZED IF YOU INCLUDE INFORMATION FROM ASSISTANT OR SYSTEM MESSAGES"
     - prompts.py L62: "Enhanced version based on platform implementation"
     - prompts.py L217: "keep the fact which has the most information."
@@ -85,7 +85,7 @@ Mem0는 이 문제의 "교과서적 2단계 파이프라인"을 처음 대중화
     - storage.py L279-281: "Evict old messages beyond the most recent 10 for this scope. Wrapped in a derived table to force SQLite to materialize the ORDER BY before the outer NOT IN evaluates it."
     - PR #4811은 "ADD-only extraction, entity linking, multi-signal retrieval"을 채택하고, OSS breaking change로 "ADD-only events"를 명시했습니다.
     - PR #5494는 "decay usage notice for repeated deletes / bulk deletes"를 추가했습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 실제 UUID 대신 정수 ID(`'0'`, `'1'`)를 보여주는 것은 LLM의 ID 환각과 토큰 낭비를 줄이려는 의도로 보입니다.
     - 화자별 프롬프트 분리는 멀티 에이전트·롤플레이 환경에서 "누구의 기억인가"를 명확히 하려는 설계로 보입니다.
     - ADD-only 전환은 **파괴적 쓰기를 쓰기 경로에서 제거하는 트레이드오프**로 해석됩니다. 모순 해결은 읽기 시점의 multi-signal 랭킹과 비동기 consolidation(`/mem0-dream`)으로 미룹니다.
@@ -128,11 +128,11 @@ CrewAI는 PR #4420에서 ShortTerm/LongTerm/Entity/External 4종 메모리를 �
 - **적용하기 좋은 상황:** 여러 실행에 걸쳐 레슨·선호를 별도 스키마 없이 재사용하는 멀티에이전트 크루/플로우. 특히 재시도·재개 경로가 많아 중복 쓰기가 불가피한 환경에 적합합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #4420: 결과를 "composite score blending semantic similarity, recency, and importance -- not just vector distance"로 정렬합니다. ConsolidationFlow는 "detects near-duplicate records and merges/updates/deletes them automatically"합니다.
     - PR #8142: "delivery is at least once ... and memory consolidation normally merges the repeat"
     - unified_memory.py 필드 주석(L76-L164 범위 내): "Recency score halves every N days (exponential decay)"
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 망각을 삭제가 아닌 점수 감쇠로 구현해 데이터 손실 위험을 피했습니다. 그 대가로 스토리지 증가와 회상 노이즈를 감수한 설계입니다.
     - `root_scope`는 LLM 추론 scope가 다른 크루 영역을 오염시키지 않도록 **구조적 prefix로 신뢰 경계를 긋는 장치**입니다.
     - 분석용 LLM을 `stream=False`로 복사해 쓰는 `_non_streaming_analysis_llm`은 에이전트의 스트리밍 설정이 내부 JSON 분석에 새지 않게 하려는 의도로 보입니다.
@@ -172,11 +172,11 @@ LightRAG는 대화 메모리가 아니라 **문서 지식 그래프**입니다. 
 - **적용하기 좋은 상황:** 사내 위키·런북·장애 보고서처럼 문서가 지속 누적되고, "무엇이 최신인가"보다 "무엇이 근거인가"가 중요한 장기 지식 베이스.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - constants.py 주석: KEEP은 가장 오래된 것을 유지하며 병합 작업이 적고 더 빠릅니다. file_path 필드는 표시용일 뿐 질의 성능에 영향을 주지 않습니다.
     - utils_graph.py docstring: 관계 weight는 증거 수에 선택적 수동 boost를 더한 값이며, 음수 weight는 항상 무효입니다.
     - PR #3836: 이전 순서에서는 일시적 백엔드 실패가 추적 행 없는 살아있는 객체를 남겨, 다른 문서가 참조하는 엔티티를 삭제할 수 있었습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 기본값을 FIFO가 아닌 KEEP으로 둔 것은 정보의 신선도보다 쓰기 증폭 감소를 우선한 트레이드오프입니다.
     - 요약 트리거를 조각 수(8)와 토큰(1200) 두 축으로 둔 것은 두 경우를 모두 잡기 위한 것으로 보입니다. 하나는 짧은 조각이 많이 쌓이는 경우, 다른 하나는 긴 조각 몇 개가 쌓이는 경우입니다.
     - 이 설계는 **충돌을 개별 판정하지 않고 요약 LLM에 일괄 위임**합니다. 판정 비용은 줄지만 모순 처리 품질은 요약 프롬프트에 종속됩니다.
@@ -185,7 +185,7 @@ LightRAG는 대화 메모리가 아니라 **문서 지식 그래프**입니다. 
 
 ### 해결 방식 D. Deep Agents — 절차적 기억(Skill)의 소스 레이어링 "last one wins" + 읽은 뒤에만 도구 공개
 
-> ⚠️ **범위 주의:** Deep Agents의 수집 메커니즘은 대화에서 사실을 *추출*하는 장치가 아닙니다. 사람이 작성한 SKILL.md라는 **절차적(procedural) 장기 기억**을 로드하고 공개 범위를 제어하는 장치입니다. 이 문제와의 접점은 **"같은 이름의 기억이 여러 출처에서 충돌할 때 결정적 우선순위로 해결한다"**는 한 지점입니다. 그 관점에서만 비교에 포함합니다.
+> ⚠ **범위 주의:** Deep Agents의 수집 메커니즘은 대화에서 사실을 *추출*하는 장치가 아닙니다. 사람이 작성한 SKILL.md라는 **절차적(procedural) 장기 기억**을 로드하고 공개 범위를 제어하는 장치입니다. 이 문제와의 접점은 **"같은 이름의 기억이 여러 출처에서 충돌할 때 결정적 우선순위로 해결한다"**는 한 지점입니다. 그 관점에서만 비교에 포함합니다.
 
 - **동작 흐름:**
   `sources 경로(base → user → project → team) 순으로 SKILL.md 로드 → 동일 이름 스킬은 나중 소스가 덮어씀 → 시스템 프롬프트에 이름/설명만 공개 → 에이전트가 스킬 읽기 도구 호출 시 _find_skill_reads로 감지 → metadata.include_tools로 _plan_disclosure → _acall_resolver/_call_resolver(SkillToolResolver)로 실제 도구 획득 → 다음 모델 호출에 도구 포함`
@@ -208,11 +208,11 @@ LightRAG는 대화 메모리가 아니라 **문서 지식 그래프**입니다. 
   - 리졸버가 매 모델 호출마다 실행되므로 캐시가 없으면 지연이 생깁니다. 반환 도구가 바뀌면 프롬프트 캐시가 깨집니다.
 - **적용하기 좋은 상황:** 프로젝트 규칙·런북처럼 **사람이 큐레이션하는 절차적 기억**에 base/project/team 계층의 우선순위를 줘야 할 때.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - skills.py L8-13: "Sources are loaded in order, with later sources overriding earlier ones when skills have the same name (last one wins). This enables layering: base -> user -> project -> team skills."
     - skills.py L160-161: "# Security: Maximum size for SKILL.md files to prevent DoS attacks (10MB)"
     - PR #6552: 스킬을 읽은 후에만 `metadata.include_tools` 도구를 공개합니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 자동 추출 기억(Mem0·CrewAI)과 달리 **신뢰도가 높은 사람 작성 기억에는 LLM 판정 대신 결정적 우선순위가 맞다**는 설계 판단으로 읽힙니다.
     - 점진적 공개는 도구 선택 혼란을 줄이는 장치이기도 합니다.
 
@@ -233,19 +233,19 @@ flowchart LR
 ```
 
 - **[PR #4811 — docs: new algorithm migration guides + memory evaluation](https://github.com/mem0ai/mem0/pull/4811)**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - 새 알고리즘으로 ADD-only extraction, entity linking, multi-signal retrieval, `score_breakdown` 응답을 채택했습니다.
     - OSS breaking change로 "ADD-only events", `top_k → limit`, threshold/rerank 기본값 변경을 명시했습니다.
     - 기존 사용자는 이벤트 의미와 score 의미 변경에 대응해야 하며, 롤백 절차가 따로 필요합니다.
-  - 🧠 **AI 코드 추론:** 코드에서 `ADDITIVE_EXTRACTION_PROMPT`, `generate_additive_extraction_prompt`, `extract_entities`를 import하는 것([main.py (L17-L24)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L17-L24), [main.py (L61-L61)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L61-L61))이 이 전환을 뒷받침합니다. UPDATE/DELETE 이벤트가 사라지면 `history` 테이블의 old→new 기록도 대부분 ADD가 됩니다. 결과적으로 **감사 이력의 의미가 "변경 추적"에서 "추가 로그"로 바뀝니다.**
+  - **[AI 코드 추론]** 코드에서 `ADDITIVE_EXTRACTION_PROMPT`, `generate_additive_extraction_prompt`, `extract_entities`를 import하는 것([main.py (L17-L24)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L17-L24), [main.py (L61-L61)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L61-L61))이 이 전환을 뒷받침합니다. UPDATE/DELETE 이벤트가 사라지면 `history` 테이블의 old→new 기록도 대부분 ADD가 됩니다. 결과적으로 **감사 이력의 의미가 "변경 추적"에서 "추가 로그"로 바뀝니다.**
 - **[PR #5459 — feat: add @mem0/pi-agent-plugin for Pi Agent memory](https://github.com/mem0ai/mem0/pull/5459)**
-  - 📌 **개발자 직접 근거:** `/mem0-dream` 명령으로 "merge duplicates, prune stale, resolve contradictions"를 수행합니다. 플러그인(TS) 레벨에 구현되었습니다.
-  - 🧠 **AI 코드 추론:** ADD-only로 쌓인 모순을 정리하는 책임이 **사용자가 명시적으로 호출하는 오프라인 배치**로 옮겨졌습니다. 다른 통합(Python SDK 등)에서는 같은 정리를 재구현해야 합니다.
+  - **[개발자 직접 근거]** `/mem0-dream` 명령으로 "merge duplicates, prune stale, resolve contradictions"를 수행합니다. 플러그인(TS) 레벨에 구현되었습니다.
+  - **[AI 코드 추론]** ADD-only로 쌓인 모순을 정리하는 책임이 **사용자가 명시적으로 호출하는 오프라인 배치**로 옮겨졌습니다. 다른 통합(Python SDK 등)에서는 같은 정리를 재구현해야 합니다.
 - **[PR #5494 — feat(memory): add OSS-to-Platform notices](https://github.com/mem0ai/mem0/pull/5494)**
-  - 📌 **개발자 직접 근거:** 사용자가 반복 삭제로 decay를 우회하고 있었습니다. 이에 "decay usage notice for repeated deletes / bulk deletes"를 추가했고, posthog >= 7.14.0 의존성이 생겼습니다.
-  - 🧠 **AI 코드 추론:** "언제 잊을까"를 OSS가 해결하지 않고 사용자 행동 신호로 감지만 한다는 점은 이 문제 영역의 **미해결 지점**을 보여줍니다.
+  - **[개발자 직접 근거]** 사용자가 반복 삭제로 decay를 우회하고 있었습니다. 이에 "decay usage notice for repeated deletes / bulk deletes"를 추가했고, posthog >= 7.14.0 의존성이 생겼습니다.
+  - **[AI 코드 추론]** "언제 잊을까"를 OSS가 해결하지 않고 사용자 행동 신호로 감지만 한다는 점은 이 문제 영역의 **미해결 지점**을 보여줍니다.
 - **[PR #910 — [Improvement] Use SQLite for chat memory](https://github.com/mem0ai/mem0/pull/910)**
-  - 📌 **개발자 직접 근거:** embedchain 시절, 채팅 히스토리를 로컬 SQLite에 저장해 이전 문답을 맥락으로 활용하게 한 변경입니다. 현재의 10개 제한 정책과는 별개 이력입니다.
+  - **[개발자 직접 근거]** embedchain 시절, 채팅 히스토리를 로컬 SQLite에 저장해 이전 문답을 맥락으로 활용하게 한 변경입니다. 현재의 10개 제한 정책과는 별개 이력입니다.
 
 ### 3-2. CrewAI: 4종 분리 메모리 → 통합 Memory + consolidation, 그리고 중복 허용 정책
 
@@ -259,14 +259,14 @@ flowchart LR
 ```
 
 - **[PR #4420 — New Unified Memory System](https://github.com/crewAIInc/crewAI/pull/4420)**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - 4종 메모리를 단일 `Memory`로 교체했습니다. 저장 시 LLM이 scope/카테고리/중요도를 추론하고, RecallFlow는 적응형 심화 회상을, ConsolidationFlow는 근접 중복 병합/갱신/삭제를 맡습니다.
     - 계층형 scope(MemoryScope, MemorySlice)를 도입했습니다.
     - 남은 한계로 LLM 분석 의존과 textual 코어 의존성 추가가 기록되어 있습니다.
-  - 🧠 **AI 코드 추론:** 충돌 판정 범위를 `consolidation_threshold = 0.85`와 `consolidation_limit = 5`로 좁힌 것은 Mem0 레거시 방식의 "유사 메모리 전부를 프롬프트에 넣기"보다 비용을 통제한 설계입니다. 대신 **유사도가 낮은 모순(반의 문장)**은 놓칠 수 있습니다.
+  - **[AI 코드 추론]** 충돌 판정 범위를 `consolidation_threshold = 0.85`와 `consolidation_limit = 5`로 좁힌 것은 Mem0 레거시 방식의 "유사 메모리 전부를 프롬프트에 넣기"보다 비용을 통제한 설계입니다. 대신 **유사도가 낮은 모순(반의 문장)**은 놓칠 수 있습니다.
 - **[PR #8142 — fix(flow): learn from resumed human feedback and keep the reviewed output's type](https://github.com/crewAIInc/crewAI/pull/8142)**
-  - 📌 **개발자 직접 근거:** "delivery is at least once ... and memory consolidation normally merges the repeat"
-  - 🧠 **AI 코드 추론:** 쓰기 경로의 정확히-한-번(exactly-once) 보장을 포기하고, 멱등성을 메모리 계층의 consolidation에 떠넘긴 결정입니다. 분산 시스템의 "at-least-once + 멱등 소비자" 패턴을 메모리에 적용한 것입니다.
+  - **[개발자 직접 근거]** "delivery is at least once ... and memory consolidation normally merges the repeat"
+  - **[AI 코드 추론]** 쓰기 경로의 정확히-한-번(exactly-once) 보장을 포기하고, 멱등성을 메모리 계층의 consolidation에 떠넘긴 결정입니다. 분산 시스템의 "at-least-once + 멱등 소비자" 패턴을 메모리에 적용한 것입니다.
 
 ### 3-3. LightRAG: 삭제 순서 버그와 출처 추적
 
@@ -279,12 +279,12 @@ flowchart LR
 ```
 
 - **[PR #3836 — fix: clear chunk tracking on entity and relation deletion](https://github.com/HKUDS/LightRAG/pull/3836)**
-  - 📌 **개발자 직접 근거:** - **[PR #3836 — fix: clear chunk tracking on entity and relation deletion](https://github.com/HKUDS/LightRAG/pull/3836)**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]** - **[PR #3836 — fix: clear chunk tracking on entity and relation deletion](https://github.com/HKUDS/LightRAG/pull/3836)**
+  - **[개발자 직접 근거]**
     - 엔티티·관계를 삭제해도 청크 추적 행이 남아 있었습니다. 그래서 같은 대상을 다시 삽입하면 이미 삭제된 세대의 청크가 출처로 되살아났습니다.
     - 수정 과정에서 순서 문제도 함께 다뤘습니다. 추적 행을 먼저 지우는 순서에서는 일시적 백엔드 실패가 추적 행 없는 살아있는 객체를 남깁니다. 그러면 다른 문서가 참조하는 엔티티까지 삭제될 수 있습니다.
     - 최종 순서는 `그래프 commit → 청크 추적 행 삭제·commit → 벡터 flush`입니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 이 PR이 보여주는 핵심은 **"망각도 쓰기"**라는 점입니다. 삭제 연산은 여러 저장소(그래프·추적 테이블·벡터)에 걸친 분산 쓰기입니다. 원자성이 없다면 *어느 쪽이 먼저 실패해도 덜 위험한가*를 기준으로 순서를 정해야 합니다.
     - LightRAG는 "참조 정보가 남아 있는 것"보다 "참조 정보 없이 객체가 남는 것"을 더 위험하다고 판단했습니다. 참조 정보가 남아 있으면 재시도로 수렴하지만, 참조 정보 없이 남은 객체는 다른 문서의 엔티티를 지우는 오삭제로 번질 수 있기 때문입니다.
     - [utils_graph.py (L173-L239)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/utils_graph.py#L173-L239)의 증거 수 기반 weight 하한은 같은 맥락에 있습니다. 출처 추적이 정확해야 weight 하한 계산도 정확해집니다.
@@ -300,8 +300,8 @@ flowchart LR
 ```
 
 - **PR #6552 — 스킬 읽기 이후 도구 공개**
-  - 📌 **개발자 직접 근거:** 스킬을 읽은 후에만 `metadata.include_tools`에 선언된 도구를 공개합니다. 레이어링 규칙은 skills.py L8-13의 "later sources overriding earlier ones ... (last one wins)" 주석으로 명시되어 있습니다([skills.py (L1-L98)](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/skills.py#L1-L98)).
-  - 🧠 **AI 코드 추론:** 충돌 해결(어떤 기억이 이기는가)과 공개 범위(그 기억을 언제 컨텍스트에 올리는가)를 **서로 다른 단계로 분리한 설계**입니다. 이 분리는 대화형 메모리에도 그대로 이식할 수 있습니다. 예를 들어 "어떤 사실이 유효한가"는 저장 계층이 결정하고, "그 사실을 지금 보여줄 것인가"는 회상 계층이 결정하는 식입니다.
+  - **[개발자 직접 근거]** 스킬을 읽은 후에만 `metadata.include_tools`에 선언된 도구를 공개합니다. 레이어링 규칙은 skills.py L8-13의 "later sources overriding earlier ones ... (last one wins)" 주석으로 명시되어 있습니다([skills.py (L1-L98)](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/skills.py#L1-L98)).
+  - **[AI 코드 추론]** 충돌 해결(어떤 기억이 이기는가)과 공개 범위(그 기억을 언제 컨텍스트에 올리는가)를 **서로 다른 단계로 분리한 설계**입니다. 이 분리는 대화형 메모리에도 그대로 이식할 수 있습니다. 예를 들어 "어떤 사실이 유효한가"는 저장 계층이 결정하고, "그 사실을 지금 보여줄 것인가"는 회상 계층이 결정하는 식입니다.
 
 ### 3-5. 네 프로젝트의 공통 궤적
 
@@ -316,7 +316,7 @@ flowchart LR
   W -.->|"사람 작성 기억"| DET["결정적 우선순위 (Deep Agents)"]
 ```
 
-🧠 **AI 코드 추론:** 자동 추출 기억은 **"쓰기 경로에서 파괴를 빼고, 정리를 읽기 시점과 비동기 배치로 밀어내는 방향"**으로 수렴하고 있습니다. 반면 사람이 작성한 신뢰도 높은 기억은 LLM 판정을 아예 쓰지 않습니다. 이 둘의 차이는 결국 **"기억의 출처 신뢰도에 따라 충돌 해결 메커니즘을 다르게 고른다"**는 원칙으로 요약됩니다.
+**[AI 코드 추론]** 자동 추출 기억은 **"쓰기 경로에서 파괴를 빼고, 정리를 읽기 시점과 비동기 배치로 밀어내는 방향"**으로 수렴하고 있습니다. 반면 사람이 작성한 신뢰도 높은 기억은 LLM 판정을 아예 쓰지 않습니다. 이 둘의 차이는 결국 **"기억의 출처 신뢰도에 따라 충돌 해결 메커니즘을 다르게 고른다"**는 원칙으로 요약됩니다.
 
 ---
 
@@ -336,7 +336,7 @@ flowchart LR
 | 저장소 증가 | 억제됨 | 선형 증가 | 선형 증가 + 근접 중복 병합 | 엔티티 수에 비례, 출처는 상한 | 거의 없음 |
 | 결정성 | 낮음 | 쓰기는 높음, 랭킹은 점수 기반 | 낮음 (LLM 병합) | 병합 키는 높음, 요약은 낮음 | 완전 결정적 |
 
-🧠 **AI 코드 추론:** 표의 "쓰기당 LLM 호출" 행은 각 코드 경로의 구조에서 추론한 값입니다. 구현 버전과 설정(예: consolidation 후보 유무, 엔티티 추출 활성화)에 따라 달라질 수 있습니다.
+**[AI 코드 추론]** 표의 "쓰기당 LLM 호출" 행은 각 코드 경로의 구조에서 추론한 값입니다. 구현 버전과 설정(예: consolidation 후보 유무, 엔티티 추출 활성화)에 따라 달라질 수 있습니다.
 
 ### If-Then 아키텍처 선택 가이드
 
@@ -407,7 +407,7 @@ flowchart LR
 - **H4 (비용):** D는 해시 중복 제거와 결정적 경로 덕분에 LLM Calls/Write가 B보다 낮고, 동기 경로 p95는 C와 비슷할 것입니다.
 - **H5 (화자 분리):** 화자 분리 프롬프트를 쓰는 B·C·D는 A 대비 Speaker Leakage를 유의미하게 줄일 것입니다. 단, 사용자가 어시스턴트 발화를 인용하는 경우("네가 말한 대로 Python 쓸게")가 잔존 오류의 주 원인일 것입니다.
 
-🧠 **AI 코드 추론:** 위 가설의 방향성은 각 구현의 구조적 특성에서 도출한 것입니다. 수치 효과 크기는 실험 전에는 알 수 없습니다. 특히 H2·H3는 임베딩 모델과 도메인 어휘에 강하게 의존하므로 반드시 자체 데이터로 측정해야 합니다.
+**[AI 코드 추론]** 위 가설의 방향성은 각 구현의 구조적 특성에서 도출한 것입니다. 수치 효과 크기는 실험 전에는 알 수 없습니다. 특히 H2·H3는 임베딩 모델과 도메인 어휘에 강하게 의존하므로 반드시 자체 데이터로 측정해야 합니다.
 
 ---
 
@@ -415,7 +415,7 @@ flowchart LR
 
 ### 6-1. 엣지 케이스
 
-- **시간 표현의 상대성.** "다음 주에 이사 가"는 저장 시점 기준으로 절대 날짜로 정규화해야 합니다. 분석 데이터상 Mem0 추출 프롬프트의 날짜가 모듈 로드 시점에 고정되는 구조라면, 장기 실행 프로세스에서 정규화 날짜가 틀어질 수 있습니다(🧠 AI 코드 추론). 날짜는 요청 시점마다 주입해야 합니다.
+- **시간 표현의 상대성.** "다음 주에 이사 가"는 저장 시점 기준으로 절대 날짜로 정규화해야 합니다. 분석 데이터상 Mem0 추출 프롬프트의 날짜가 모듈 로드 시점에 고정되는 구조라면, 장기 실행 프로세스에서 정규화 날짜가 틀어질 수 있습니다([AI 코드 추론]). 날짜는 요청 시점마다 주입해야 합니다.
 - **조건부·범위 한정 사실.** "회사 프로젝트에서는 Vitest, 개인 프로젝트에서는 Jest"는 모순이 아닙니다. scope 없이 저장하면 UPDATE 판정이 한쪽을 지웁니다. CrewAI의 계층형 scope와 `root_scope` 같은 구조적 구분이 필요합니다.
 - **일시적 상태 vs 영구 선호.** "오늘은 피곤해서 짧게 답해줘"가 장기 선호로 저장되면 이후 모든 세션이 오염됩니다. 추출 단계에서 "지속성" 판정이 필요하지만 네 구현 모두 이를 명시적 필드로 다루지 않습니다.
 - **엔티티 정규화 실패.** "PG", "Postgres", "PostgreSQL"이 별도 노드로 갈라지면 LightRAG식 키 병합도 중복 탐지를 놓칩니다. 그 결과 모순이 서로 다른 노드에 숨어 버립니다.
@@ -431,7 +431,7 @@ flowchart LR
 
 ### 6-3. 남은 한계
 
-- **"언제 잊을까"는 여전히 미해결입니다.** 📌 Mem0 PR #5494는 OSS에 decay가 없어 사용자가 반복 삭제로 우회하는 현상을 notice로 감지할 뿐입니다. CrewAI의 감쇠는 순위만 낮추고, LightRAG의 상한은 출처만 자릅니다. **의미 단위의 망각(이 사실은 더 이상 참이 아님)을 정확히 판정하는 구현은 네 프로젝트 어디에도 코어 기능으로 존재하지 않습니다.**
+- **"언제 잊을까"는 여전히 미해결입니다.**  Mem0 PR #5494는 OSS에 decay가 없어 사용자가 반복 삭제로 우회하는 현상을 notice로 감지할 뿐입니다. CrewAI의 감쇠는 순위만 낮추고, LightRAG의 상한은 출처만 자릅니다. **의미 단위의 망각(이 사실은 더 이상 참이 아님)을 정확히 판정하는 구현은 네 프로젝트 어디에도 코어 기능으로 존재하지 않습니다.**
 - **모순 해소 품질은 결국 LLM 프롬프트에 종속됩니다.** 쓰기 시점 판정(Mem0 레거시), 근접 이웃 병합(CrewAI), 요약(LightRAG), dream 배치(Mem0 플러그인) 모두 마지막 판단은 LLM이 합니다. 판정의 재현성을 확보하려면 판정 모델과 프롬프트 버전을 고정하고 회귀 골든셋을 운영해야 합니다.
 
 ---
@@ -442,7 +442,7 @@ flowchart LR
 
 **모범 사고 흐름**
 1. **문제 재정의:** 쓰기 시점 판정의 실패 비용은 비대칭입니다. 잘못된 ADD는 노이즈 하나를 늘리지만, 잘못된 DELETE는 복구 불가능한 손실입니다. 그 판정을 확률적 LLM이 매 쓰기마다 합니다.
-2. **근거 제시:** 📌 PR #4811은 "ADD-only events"를 OSS breaking change로 명시했고, multi-signal retrieval과 `score_breakdown`을 함께 도입했습니다. 📌 PR #5459는 "merge duplicates, prune stale, resolve contradictions"를 `/mem0-dream`에 맡겼습니다.
+2. **근거 제시:**  PR #4811은 "ADD-only events"를 OSS breaking change로 명시했고, multi-signal retrieval과 `score_breakdown`을 함께 도입했습니다.  PR #5459는 "merge duplicates, prune stale, resolve contradictions"를 `/mem0-dream`에 맡겼습니다.
 3. **트레이드오프:** 얻은 것은 쓰기 경로의 안전성과 LLM 호출 1회 절감입니다. 잃은 것은 저장소 선형 증가, 읽기 시점의 모순 노출 가능성, 그리고 감사 이력 의미의 약화입니다. `history`가 "변경 추적"에서 "추가 로그"로 바뀝니다.
 4. **내 판단:** 모순 해결은 세 층으로 나뉩니다. 읽기 시점 랭킹이 1차로 최신·관련 기억을 위로 올리고, 오프라인 dream이 2차로 정리하며, 사람 승인이 3차로 파괴적 삭제를 통제합니다. 다만 dream이 코어가 아닌 TS 플러그인에만 있다는 점은 다른 통합에서 재구현이 필요한 공백입니다.
 
@@ -451,21 +451,21 @@ flowchart LR
 **모범 사고 흐름**
 1. **직관 점검:** 임계값을 낮추면 후보 재현율은 오릅니다. 하지만 두 가지 비용이 함께 커집니다. 하나는 LLM 입력 크기와 호출 빈도이고, 다른 하나는 **관련은 있지만 별개인 기억이 병합·삭제되는 오병합 위험**입니다.
 2. **근본 원인 지적:** 문제는 임계값이 아니라 **신호의 종류**입니다. 임베딩 유사도는 주제 근접성을 재는 지표이지 논리적 모순을 재는 지표가 아닙니다. "치즈 좋아함"과 "치즈 끊음"의 유사도는 주제가 같아서 높을 수도 있고, 표현이 달라서 낮을 수도 있습니다. 이것은 측정해야 알 수 있습니다.
-3. **대안:** 후보 선정을 다중 신호로 바꿉니다. 같은 attribute 키, 같은 엔티티, 일정 유사도 이상 중 하나라도 해당하면 후보로 삼습니다. 판정은 LLM 대신 가벼운 NLI 분류기로 먼저 거르고, 모순으로 판정된 쌍만 LLM 병합에 넘깁니다. 📌 `consolidation_limit = 5` 같은 상한은 유지해 비용을 통제합니다.
+3. **대안:** 후보 선정을 다중 신호로 바꿉니다. 같은 attribute 키, 같은 엔티티, 일정 유사도 이상 중 하나라도 해당하면 후보로 삼습니다. 판정은 LLM 대신 가벼운 NLI 분류기로 먼저 거르고, 모순으로 판정된 쌍만 LLM 병합에 넘깁니다.  `consolidation_limit = 5` 같은 상한은 유지해 비용을 통제합니다.
 4. **검증:** 반의 쌍·조건부 쌍·무관 쌍으로 구성된 골든셋에서 후보 재현율과 오병합률을 함께 측정합니다. 두 지표를 동시에 봐야 임계값 조정의 효과를 판단할 수 있습니다.
 
 ### Q3. "LightRAG는 source_id 상한 정책 기본값으로 왜 FIFO가 아니라 KEEP을 골랐을까요? 당신이라면 바꾸겠습니까?"
 
 **모범 사고 흐름**
-1. **근거:** 📌 constants.py 주석은 KEEP이 가장 오래된 것을 유지하며 병합 작업이 적고 더 빠르다고 설명합니다([constants.py (L87-L107)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/constants.py#L87-L107)).
-2. **해석:** 🧠 상한에 도달한 엔티티에 새 출처가 들어올 때 KEEP은 기존 목록을 건드리지 않습니다. FIFO는 매번 목록을 재작성해야 합니다. 즉 **쓰기 증폭 vs 정보 신선도**의 트레이드오프이며, 기본값은 대규모 적재 처리량 쪽을 택했습니다.
+1. **근거:**  constants.py 주석은 KEEP이 가장 오래된 것을 유지하며 병합 작업이 적고 더 빠르다고 설명합니다([constants.py (L87-L107)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/constants.py#L87-L107)).
+2. **해석:**  상한에 도달한 엔티티에 새 출처가 들어올 때 KEEP은 기존 목록을 건드리지 않습니다. FIFO는 매번 목록을 재작성해야 합니다. 즉 **쓰기 증폭 vs 정보 신선도**의 트레이드오프이며, 기본값은 대규모 적재 처리량 쪽을 택했습니다.
 3. **도메인별 판단:** 학술 문헌처럼 원전이 중요하면 KEEP이 맞습니다. 장애 보고서·런북처럼 최신 근거가 중요하면 FIFO가 맞습니다. 다만 FIFO로 바꿔도 **description 요약에는 이미 오래된 정보가 녹아 있으므로** 출처 목록만 최신화될 뿐 내용의 최신성이 보장되지는 않습니다.
 4. **보완책:** 출처에 타임스탬프를 붙입니다. 요약 프롬프트에는 "충돌 시 최신 출처 우선"을 명시합니다. 상한에 걸린 엔티티는 오프라인 재요약 대상으로 표시합니다.
 
 ### Q4. "자동 추출 기억과 사람 작성 규칙이 충돌하면 어느 쪽이 이겨야 합니까? 시스템으로 어떻게 강제하겠습니까?"
 
 **모범 사고 흐름**
-1. **원칙:** 신뢰도가 높은 출처가 이겨야 합니다. 사람이 리뷰해 커밋한 규칙은 LLM이 대화에서 추론한 사실보다 신뢰 수준이 높습니다. 📌 Deep Agents가 사람 작성 스킬에 LLM 판정 없이 "last one wins" 레이어링을 쓴 것도 같은 판단입니다([skills.py (L1-L98)](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/skills.py#L1-L98)).
+1. **원칙:** 신뢰도가 높은 출처가 이겨야 합니다. 사람이 리뷰해 커밋한 규칙은 LLM이 대화에서 추론한 사실보다 신뢰 수준이 높습니다.  Deep Agents가 사람 작성 스킬에 LLM 판정 없이 "last one wins" 레이어링을 쓴 것도 같은 판단입니다([skills.py (L1-L98)](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/skills.py#L1-L98)).
 2. **구조적 강제:** 두 저장소를 물리적으로 분리하고, 컨텍스트 조립 시 사람 작성 규칙을 항상 상위 섹션에 고정합니다. 자동 추출 경로는 규칙 저장소에 쓰기 권한이 없게 합니다. CrewAI의 `root_scope`나 `read_only`처럼 신뢰 경계를 코드 구조로 긋는 방식입니다.
 3. **예외 처리:** 대화에서 "이제 Vitest로 바꿨어"처럼 규칙 변경 신호가 감지되면 자동 기억이 규칙을 덮게 두지 않습니다. 대신 규칙 파일 수정 제안(PR)을 생성합니다. 그 결과 변경이 사람 승인을 거쳐 높은 신뢰 레이어로 승격됩니다.
 4. **트레이드오프:** 반영 속도는 느려집니다. 그 대신 "에이전트가 폐기된 규칙과 새 규칙 사이에서 흔들리는" 비결정성이 사라지고 변경 이력이 버전관리에 남습니다. 팀 규모가 클수록 이 속도 손실은 감수할 가치가 커집니다.

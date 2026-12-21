@@ -48,8 +48,8 @@ Graphiti는 대화나 문서를 Episode(EpisodicNode) 단위로 받아 지식 �
 - [bulk_utils.py (L172-L200)](https://github.com/getzep/graphiti/blob/2019b9229f3a7a32ffe1d760da53235dc66ad4f4/graphiti_core/utils/bulk_utils.py#L172-L200) — `_entity_edge_record`: bi-temporal 필드를 명시적으로 저장하고, attributes의 오래된 문자열 값이 덮어쓰지 못하게 함
 - [edge_db_queries.py (L173-L187)](https://github.com/getzep/graphiti/blob/2019b9229f3a7a32ffe1d760da53235dc66ad4f4/graphiti_core/models/edges/edge_db_queries.py#L173-L187) — `get_entity_edge_return_query`: expired_at, valid_at, invalid_at, reference_time 반환
 
-- 📌 **개발자 직접 근거:** temporal_edge_utils.py docstring(L47-51): 계획, 약속, 예정된 미래 사실의 valid_at은 미래 발생일이 아니라 진술의 reference time이며, 'will complete by Friday' 같은 soft deadline은 invalidation 시점이 아니라고 명시 / bulk_utils.py 주석(L192-195): attributes에 reference_time 등 typed 필드의 stale 문자열 버전이 있을 수 있어 명시 필드를 덮어쓰지 않도록 병합한다고 설명
-- 🧠 **AI 코드 추론:** 사건 시간축과 기록 시간축을 분리했기 때문에, 사실을 삭제하지 않고 expired_at만 찍는 소프트 무효화가 가능함 / LLM이 자주 저지르는 '마감일을 종료일로 해석하는' 오류를 결정적 규칙으로 후처리한 실용적 하이브리드 설계로 보임
+- **[개발자 직접 근거]** temporal_edge_utils.py docstring(L47-51): 계획, 약속, 예정된 미래 사실의 valid_at은 미래 발생일이 아니라 진술의 reference time이며, 'will complete by Friday' 같은 soft deadline은 invalidation 시점이 아니라고 명시 / bulk_utils.py 주석(L192-195): attributes에 reference_time 등 typed 필드의 stale 문자열 버전이 있을 수 있어 명시 필드를 덮어쓰지 않도록 병합한다고 설명
+- **[AI 코드 추론]** 사건 시간축과 기록 시간축을 분리했기 때문에, 사실을 삭제하지 않고 expired_at만 찍는 소프트 무효화가 가능함 / LLM이 자주 저지르는 '마감일을 종료일로 해석하는' 오류를 결정적 규칙으로 후처리한 실용적 하이브리드 설계로 보임
 
 ### [Ch.02] 후보 엣지 대비 중복과 모순 판정 후 EndEdge로 옛 사실 소프트 무효화
 새로 추출된 엣지는 같은 노드 쌍의 기존 엣지(duplicate 후보)와 모순 가능 엣지(invalidation 후보)를 함께 LLM에 제시받습니다. 판정 결과 중복이면 `AddEpisodesToEdge`로 출처 에피소드만 추가합니다. 모순이면 `EndEdge`로 기존 엣지에 `invalid_at`/`expired_at`을 설정합니다. 동시 수집에서는 ResolutionTrace가 분석 시점에 본 후보와 연산을 기록하고, 커밋 시 ChangeSet으로 적용합니다.
@@ -72,8 +72,8 @@ Graphiti는 대화나 문서를 Episode(EpisodicNode) 단위로 받아 지식 �
 - [phases.py (L105-L127)](https://github.com/getzep/graphiti/blob/2019b9229f3a7a32ffe1d760da53235dc66ad4f4/graphiti_core/ingestion/phases.py#L105-L127) — `REPORT_KEYS`: 병합, 중복 제거, 종료 처리 카운터
 - [edge_db_queries.py (L138-L148)](https://github.com/getzep/graphiti/blob/2019b9229f3a7a32ffe1d760da53235dc66ad4f4/graphiti_core/models/edges/edge_db_queries.py#L138-L148) — `get_entity_edge_update_bulk_query`: 삭제된 엣지를 재생성하지 않는 MATCH 기반 갱신
 
-- 📌 **개발자 직접 근거:** change_set.py 주석(L112-113): edges_ended_by_candidate는 분석이 본 모순의 시작을 end date로 갖는 생성 엣지이며, 에피소드가 직접 준 end date는 포함하지 않는다고 명시 / edge_db_queries.py docstring(L139-143): 동시 수집이 저장된 엣지를 갱신할 때 다른 writer가 삭제한 엣지가 다시 생성되지 않도록 MATCH 쿼리를 사용한다고 설명 / PR #1224: 'allow duplicate candidates to also be contradicted', 'continuous indexing'
-- 🧠 **AI 코드 추론:** 판정(분석)과 적용(커밋)을 분리하고 본 후보 목록을 기록해 두는 방식은 낙관적 동시성 제어의 일종으로 보임. 커밋 시 스냅샷과 비교해 충돌을 탐지하려는 의도로 추정 / EndEdge의 only_if_open은 이미 종료된 사실의 종료 시점을 덮어쓰지 않기 위한 멱등성 장치로 보임
+- **[개발자 직접 근거]** change_set.py 주석(L112-113): edges_ended_by_candidate는 분석이 본 모순의 시작을 end date로 갖는 생성 엣지이며, 에피소드가 직접 준 end date는 포함하지 않는다고 명시 / edge_db_queries.py docstring(L139-143): 동시 수집이 저장된 엣지를 갱신할 때 다른 writer가 삭제한 엣지가 다시 생성되지 않도록 MATCH 쿼리를 사용한다고 설명 / PR #1224: 'allow duplicate candidates to also be contradicted', 'continuous indexing'
+- **[AI 코드 추론]** 판정(분석)과 적용(커밋)을 분리하고 본 후보 목록을 기록해 두는 방식은 낙관적 동시성 제어의 일종으로 보임. 커밋 시 스냅샷과 비교해 충돌을 탐지하려는 의도로 추정 / EndEdge의 only_if_open은 이미 종료된 사실의 종료 시점을 덮어쓰지 않기 위한 멱등성 장치로 보임
 
 ### [Ch.02] 다단계 엔티티 병합: 정확 일치 축약 → 임베딩 후보 → LLM 해소 → union-find 정규화
 추출 직후 `_collapse_exact_duplicate_extracted_nodes`로 같은 에피소드 안의 정확 중복을 합칩니다. 이어서 이름 임베딩 유사도(`NODE_DEDUP_COSINE_MIN_SCORE = 0.6`)로 기존 노드 후보를 찾고, identity 속성, 유사도, LLM 순서로 해소합니다. 벌크 수집에서는 alias→canonical 매핑이 체인을 이룰 수 있습니다. 이를 경로 압축이 있는 방향성 union-find로 최종 canonical UUID까지 접습니다.
@@ -93,8 +93,8 @@ Graphiti는 대화나 문서를 Episode(EpisodicNode) 단위로 받아 지식 �
 - [bulk_utils.py (L62-L91)](https://github.com/getzep/graphiti/blob/2019b9229f3a7a32ffe1d760da53235dc66ad4f4/graphiti_core/utils/bulk_utils.py#L62-L91) — `_build_directed_uuid_map`: 경로 압축 방향성 union-find로 alias 체인 정규화
 - [change_set.py (L175-L194)](https://github.com/getzep/graphiti/blob/2019b9229f3a7a32ffe1d760da53235dc66ad4f4/graphiti_core/ingestion/change_set.py#L175-L194) — `record_node_candidates/record_node_resolution`: 후보와 라벨 스냅샷 기록, 병합 시 PatchNode 생성
 
-- 📌 **개발자 직접 근거:** bulk_utils.py docstring(L63-67): alias가 사전순으로 더 작은 경우에도 모든 source UUID가 최종 canonical target으로 해소되도록 반복적 경로 압축 union-find를 쓴다고 명시 / PR #1129 코멘트: 청크 수준 병합은 명백한 중복만 막고, 전체 의미적 dedup은 resolve_extracted_nodes의 LLM이 담당
-- 🧠 **AI 코드 추론:** 비용 순으로 계층화된 해소 파이프라인(exact → identity → similarity → LLM)은 정확도와 비용 사이의 트레이드오프를 반영한 설계로 보임 / seen_node_labels를 첫 읽기 시점에 고정하는 것은 메모리 내 라벨 승격이 동시성 충돌 검출을 오염시키지 않게 하려는 의도로 추정
+- **[개발자 직접 근거]** bulk_utils.py docstring(L63-67): alias가 사전순으로 더 작은 경우에도 모든 source UUID가 최종 canonical target으로 해소되도록 반복적 경로 압축 union-find를 쓴다고 명시 / PR #1129 코멘트: 청크 수준 병합은 명백한 중복만 막고, 전체 의미적 dedup은 resolve_extracted_nodes의 LLM이 담당
+- **[AI 코드 추론]** 비용 순으로 계층화된 해소 파이프라인(exact → identity → similarity → LLM)은 정확도와 비용 사이의 트레이드오프를 반영한 설계로 보임 / seen_node_labels를 첫 읽기 시점에 고정하는 것은 메모리 내 라벨 승격이 동시성 충돌 검출을 오염시키지 않게 하려는 의도로 추정
 
 ### [Ch.10] 범위별 BM25·벡터·그래프 BFS 병렬 검색과 플러그형 리랭커 조합
 검색은 edges, nodes, episodes, communities 네 범위를 `semaphore_gather`로 병렬 실행합니다. 각 범위는 bm25, cosine_similarity, breadth_first_search 중 지원되는 방법만 허용하며, 이는 `_SCOPE_SEARCH_SUPPORT`로 검증됩니다. 결과는 rrf, mmr, node_distance, episode_mentions, cross_encoder 리랭커로 재정렬합니다. BFS는 중심 노드에서 RELATES_TO와 MENTIONS 관계를 따라 이웃을 확장해 그래프 맥락을 보강합니다.
@@ -114,8 +114,8 @@ Graphiti는 대화나 문서를 Episode(EpisodicNode) 단위로 받아 지식 �
 - [search_config.py (L139-L171)](https://github.com/getzep/graphiti/blob/2019b9229f3a7a32ffe1d760da53235dc66ad4f4/graphiti_core/search/search_config.py#L139-L171) — `EdgeSearchConfig/SearchConfig`: sim_min_score, mmr_lambda, bfs_max_depth, limit 설정
 - [search_ops.py (L252-L310)](https://github.com/getzep/graphiti/blob/2019b9229f3a7a32ffe1d760da53235dc66ad4f4/graphiti_core/driver/operations/search_ops.py#L252-L310) — `node_bfs_search`: RELATES_TO|MENTIONS 가변 길이 경로로 그래프 이웃 확장
 
-- 📌 **개발자 직접 근거:** search.py docstring(L106-111): 각 group ID는 비어 있으면 안 되며, 1.0 이전에 빈 group ID로 저장된 레코드는 이름 있는 그룹으로 옮겨야 검색된다고 명시
-- 🧠 **AI 코드 추론:** 임베딩이 필요할 때만 생성하는 조건 분기는 BM25나 BFS 전용 질의의 지연과 비용을 줄이려는 최적화로 보임 / MENTIONS를 BFS 경로에 포함해, 같은 에피소드에서 함께 언급된 엔티티로 맥락을 확장하는 그래프 RAG 효과를 노린 것으로 추정
+- **[개발자 직접 근거]** search.py docstring(L106-111): 각 group ID는 비어 있으면 안 되며, 1.0 이전에 빈 group ID로 저장된 레코드는 이름 있는 그룹으로 옮겨야 검색된다고 명시
+- **[AI 코드 추론]** 임베딩이 필요할 때만 생성하는 조건 분기는 BM25나 BFS 전용 질의의 지연과 비용을 줄이려는 최적화로 보임 / MENTIONS를 BFS 경로에 포함해, 같은 에피소드에서 함께 언급된 엔티티로 맥락을 확장하는 그래프 RAG 효과를 노린 것으로 추정
 
 ### [Ch.02] 에피소드 출처(provenance) 기반 망각: 근거가 모두 사라질 때만 사실 삭제
 각 엔티티는 MENTIONS 에피소드 엣지로, 각 사실은 `edge.episodes` 목록으로 출처 에피소드를 추적합니다. 에피소드를 삭제하면 해당 UUID만 `edge.episodes`에서 빼고, 목록이 비었을 때만 엣지를 지웁니다. 남은 엔티티의 요약은 남은 에피소드로 `SUMMARY_REBUILD_BATCH_SIZE = 10` 단위 점진 재구축합니다.
@@ -135,5 +135,5 @@ Graphiti는 대화나 문서를 Episode(EpisodicNode) 단위로 받아 지식 �
 - [graphiti.py (L143-L151)](https://github.com/getzep/graphiti/blob/2019b9229f3a7a32ffe1d760da53235dc66ad4f4/graphiti_core/graphiti.py#L143-L151) — `SUMMARY_REBUILD_BATCH_SIZE 등`: 요약 재구축 배치 크기와 saga 요약 프롬프트 한도
 - [edge_db_queries.py (L19-L39)](https://github.com/getzep/graphiti/blob/2019b9229f3a7a32ffe1d760da53235dc66ad4f4/graphiti_core/models/edges/edge_db_queries.py#L19-L39) — `EPISODIC_EDGE_SAVE/_BULK`: Episodic→Entity MENTIONS 관계 저장
 
-- 📌 **개발자 직접 근거:** PR #2025: 'deletes the edge only when edge.episodes is empty', 100개 에피소드는 10번의 순차 모델 호출이 필요하다고 명시 / graphiti.py 주석(L143-146): 에피소드 텍스트를 100k자 이하로 묶고, 전체 프롬프트가 128 KiB 이하가 될 때까지 축소하며, 8192 출력 토큰을 요청한다고 설명
-- 🧠 **AI 코드 추론:** 망각을 시간 기반 TTL이 아닌 출처 참조 카운팅으로 설계해, 근거 없는 기억만 제거하는 추적 가능한 삭제를 구현함 / 요약을 점진적 배치로 재구축하는 것은 프롬프트 크기 상한과 정보 보존 사이의 트레이드오프로 보임
+- **[개발자 직접 근거]** PR #2025: 'deletes the edge only when edge.episodes is empty', 100개 에피소드는 10번의 순차 모델 호출이 필요하다고 명시 / graphiti.py 주석(L143-146): 에피소드 텍스트를 100k자 이하로 묶고, 전체 프롬프트가 128 KiB 이하가 될 때까지 축소하며, 8192 출력 토큰을 요청한다고 설명
+- **[AI 코드 추론]** 망각을 시간 기반 TTL이 아닌 출처 참조 카운팅으로 설계해, 근거 없는 기억만 제거하는 추적 가능한 삭제를 구현함 / 요약을 점진적 배치로 재구축하는 것은 프롬프트 크기 상한과 정보 보존 사이의 트레이드오프로 보임

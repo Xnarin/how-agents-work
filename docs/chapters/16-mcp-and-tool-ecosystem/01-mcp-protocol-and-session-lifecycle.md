@@ -86,7 +86,7 @@ tags: ["MCP", "Streamable HTTP", "세션 수명주기", "프로토콜 버전 협
 - **적용하기 좋은 상황:** 서로 다른 spec 버전을 쓰는 다수의 MCP 서버와 공존하면서, 원격 서버를 서버리스나 로드밸런서 뒤 무상태 배포로 옮겨가려는 경우.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `session.py` L101-106 docstring: 버전 독립 결과 타입은 모든 revision 필드를 담습니다. 그래서 구버전 세션에서 2026-07-28의 `ttlMs`/`cacheScope` 같은 키가 협상된 계약 밖인데도 파싱되어 나중 revision의 제약을 발동시킬 수 있다고 설명합니다.
     - `session.py` L173-187 주석: 2026 logging은 요청 단위 opt-in입니다. streamable-HTTP에서는 `notifications/cancelled` 대신 해당 POST를 중단하는 것이 취소 신호이며, spec이 협상 메서드의 취소를 금지한다고 명시합니다.
     - `client.py` L152-154 docstring: *"legacy mode drives the stream loop ... any other mode drives the modern per-request path through a DirectDispatcher peer pair (no streams, no JSON-RPC framing, no initialize handshake)"*
@@ -94,7 +94,7 @@ tags: ["MCP", "Streamable HTTP", "세션 수명주기", "프로토콜 버전 협
     - `_streamable_http_modern.py` L278: *"A gateway may have allowed this POST because of the method in the header."* 헤더와 본문 메서드 불일치를 거부하는 이유입니다.
     - `streamable_http.py` L287: *"A traceback could contain tokens."* 인증 오류를 로깅할 때 traceback을 남기지 않는 근거입니다.
     - PR #4170: `json.loads` 대신 `pydantic_core.from_json()`을 써서 과도한 중첩을 모델 검증 전에 거부합니다 (3장 참조).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - stamp를 클로저로 만들어 세션 생성 시 한 번만 바인딩합니다. 따라서 요청 경로에서는 버전 분기 없이 같은 인터페이스로 호출됩니다. 핫패스에서 `if version >= ...` 분기를 제거한 설계로 보입니다.
     - `_later_revision_fields`에 `@cache`를 적용했으므로, 버전 비교 비용은 요청 수가 아니라 (method, version) 조합 수에 비례합니다.
     - back-channel을 타입이 아니라 런타임 예외(`NoBackChannelError`)로 닫았습니다. 같은 handler 코드가 두 시대 transport에서 그대로 동작하고, 기능만 제한됩니다.
@@ -133,11 +133,11 @@ tags: ["MCP", "Streamable HTTP", "세션 수명주기", "프로토콜 버전 협
 - **위험:** 세션 하나가 비정상 종료되면 집계 dict와 실제 연결 상태가 어긋날 수 있습니다. 서버가 늘수록 컨텍스트에 들어가는 도구 정의가 급증합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `session_group.py` L6: *"This abstraction can handle naming collisions using a custom user-provided hook."*
     - `session_group.py` L129-131 주석: 서버 간 이름 충돌을 완화하기 위한 `(component_name, server_info)` 훅이라고 명시합니다.
     - 이 메커니즘에 대한 PR/Issue 논의는 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 세션별 exit stack은 "서버 하나의 실패나 분리가 전체 그룹을 무너뜨리지 않게" 하는 수명주기 격리 장치입니다.
     - 도구 필터링이나 검색 없이 단순 집계만 합니다. 도구 폭증 대응은 SDK가 아니라 상위 호스트 계층의 책임으로 의도적으로 남겨둔 것으로 보입니다.
 
@@ -170,11 +170,11 @@ tags: ["MCP", "Streamable HTTP", "세션 수명주기", "프로토콜 버전 협
 - **위험:** 도구 핸들러가 블로킹되면 쿼리 전체 스트림이 지연됩니다. 종료 시 grace 예산을 넘기면 대기 중인 호출이 실패 처리됩니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #1218: 필드 읽기를 하나씩 패치하면 메이저 버전마다 다르게 동작하는 dispatch 경로가 둘 남고, 2.x에서는 인자 검증과 예외→에러 결과 매핑을 잃게 된다고 설명합니다.
     - PR #1218 코멘트: 문서가 복구 능력을 과장하지 않도록 수정했으며, 정상 핸드셰이크 후 죽은 서버는 쿼리 동안 복구되지 않는다고 명시합니다.
     - PR #114: CLI의 `--mcp-config`는 JSON 파일과 문자열을 모두 받는데 SDK 옵션은 그렇지 않았다는 문제를 해결합니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 프로토콜 구현을 직접 소유하지 않고 업스트림 transport에 위임해, 호환성 부담과 결과 재인코딩 손실을 함께 줄였습니다. "프로토콜은 SDK가 아니라 프로토콜 라이브러리가 소유한다"는 경계 설정입니다.
     - 쿼리 수명과 MCP 세션 수명을 일치시켜 세션 관리 복잡도를 크게 줄였습니다. 대가로 장애 복구 단위가 쿼리 전체가 됩니다.
 
@@ -222,11 +222,11 @@ tags: ["MCP", "Streamable HTTP", "세션 수명주기", "프로토콜 버전 협
 - **위험:** 초기화 전에 MCP 서버가 준비되지 않아 프롬프트나 명령이 누락되는 타이밍 문제가 있습니다 (PR #8290). 서드파티 서버로의 환경변수 누출 위험은 `sanitizeEnvironment`로 완화됩니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `mcp-client.ts` L106-108 주석: 기본 호출 10분, 서버 handshake/connect 60초, discovery RPC 10초로 타임아웃을 구분한다고 명시합니다.
     - `mcp-client.ts` L185-188 주석: progress 토큰과 도구 호출 ID를 매핑해 진행 알림을 올바른 호출로 라우팅한다고 명시합니다.
     - PR #8290: 슬래시 명령을 초기화 전후 두 번 로드해 대부분을 즉시 사용 가능하게 하는 편이 낫다고 판단했습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 발견 타임아웃(10초)을 호출 타임아웃(10분)보다 60배 짧게 둔 것은, 느린 서버 하나가 CLI 시작 전체를 막지 않게 하려는 설계입니다. 발견은 "있으면 좋은 것"이고 호출은 "끝까지 기다려야 하는 것"이라는 비대칭 판단입니다.
     - RegistrySet 단위 등록(`registeredRegistries`)은 하나의 MCP 연결을 메인/서브에이전트 레지스트리에 공유하면서 노출 범위를 분리하기 위한 것으로 보입니다.
     - Skills의 점진적 공개는 MCP 도구 폭증에 대한 보완책입니다. 지침을 도구 스키마가 아닌 온디맨드 텍스트로 제공합니다.
@@ -248,10 +248,10 @@ flowchart LR
 ```
 
 - 링크: [PR #4170 — Decode modern Streamable HTTP bodies with pydantic_core.from_json()](https://github.com/modelcontextprotocol/python-sdk/pull/4170)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - `json.loads()`는 pydantic_core의 재귀 한도(255)를 넘는 중첩을 허용합니다. 그 결과 `clientCapabilities.extensions` 같은 재귀 필드에서 수만 개의 검증 오류가 연쇄적으로 발생했습니다.
   - legacy transport와 마찬가지로 `from_json()`을 써서 과도한 중첩을 Rust 단계에서 거부하기로 했습니다. PARSE_ERROR가 나면 `recover_request_id(body)`로 요청 id를 복구해 응답을 상관(correlate)시킵니다.
-- 🧠 **AI 코드 추론:** modern 경로는 요청마다 capabilities를 `_meta`에 실어 보냅니다. 그래서 **신뢰할 수 없는 클라이언트가 보내는 재귀 구조가 매 요청 파서를 통과**합니다. 무상태 설계가 파싱 공격면을 넓혔고, 이를 파서 단계 방어로 막은 사례입니다. 무상태 프로토콜을 설계할 때 "요청당 메타데이터 = 요청당 공격면"이라는 교훈을 줍니다.
+- **[AI 코드 추론]** modern 경로는 요청마다 capabilities를 `_meta`에 실어 보냅니다. 그래서 **신뢰할 수 없는 클라이언트가 보내는 재귀 구조가 매 요청 파서를 통과**합니다. 무상태 설계가 파싱 공격면을 넓혔고, 이를 파서 단계 방어로 막은 사례입니다. 무상태 프로토콜을 설계할 때 "요청당 메타데이터 = 요청당 공격면"이라는 교훈을 줍니다.
 
 ### 3-2. Claude Agent SDK PR #1218 / #114 — "프로토콜을 직접 소유하지 말 것"
 
@@ -265,12 +265,12 @@ flowchart LR
 ```
 
 - 링크: [PR #1218 — Support mcp 2.x alongside 1.x for in-process SDK MCP servers](https://github.com/anthropics/claude-agent-sdk-python/pull/1218) · [PR #114 — teach ClaudeCodeOptions.mcp_servers to accept a filepath](https://github.com/anthropics/claude-agent-sdk-python/pull/114)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 필드 단위 패치는 메이저 버전마다 dispatch 경로를 둘로 남기고, 2.x에서는 인자 검증과 예외→에러 결과 매핑을 잃는다는 이유로 기각했습니다.
   - 리뷰 후 `aclose`가 in-flight 호출을 취소하도록 보강했고, 취소도 같은 grace 예산을 쓰게 했습니다.
   - 문서가 복구 능력을 과장하지 않도록 수정했습니다. 실패한 핸드셰이크만 CLI의 턴별 initialize 재시도로 복구됩니다.
   - PR #114는 CLI `--mcp-config`와의 기능 격차(파일 경로 지원)를 메운 변경이며, 설정 검증은 CLI에 위임합니다.
-- 🧠 **AI 코드 추론:** 이 결정의 본질은 **"호환 계층의 표면적을 최소화"** 하는 것입니다. method switch를 직접 들고 있으면 스펙이 바뀔 때마다 SDK가 프로토콜의 의미론(검증, 에러 매핑)까지 재구현해야 합니다. transport만 연결하고 dispatch를 업스트림에 맡기면 호환 계층은 생성자와 import 수준의 차이만 흡수하면 됩니다. 또한 "복구 불가"를 문서에 정직하게 적은 것은, 세션 재연결을 구현하지 않는 대신 그 한계를 계약으로 명시한 선택입니다.
+- **[AI 코드 추론]** 이 결정의 본질은 **"호환 계층의 표면적을 최소화"** 하는 것입니다. method switch를 직접 들고 있으면 스펙이 바뀔 때마다 SDK가 프로토콜의 의미론(검증, 에러 매핑)까지 재구현해야 합니다. transport만 연결하고 dispatch를 업스트림에 맡기면 호환 계층은 생성자와 import 수준의 차이만 흡수하면 됩니다. 또한 "복구 불가"를 문서에 정직하게 적은 것은, 세션 재연결을 구현하지 않는 대신 그 한계를 계약으로 명시한 선택입니다.
 
 ### 3-3. Gemini CLI PR #8290 — 비동기 MCP 준비와 UI 초기화의 타이밍 경합
 
@@ -284,8 +284,8 @@ flowchart LR
 ```
 
 - 링크: [PR #8290 — Fix MCP prompt slash commands not appearing.](https://github.com/google-gemini/gemini-cli/pull/8290)
-- 📌 **개발자 직접 근거:** config 초기화까지 명령 로딩을 미루는 대안 대신, 초기화 전후로 두 번 로드해 대부분의 명령을 즉시 제공하는 쪽이 낫다고 판단했습니다. Windows/Linux 등 다수 환경은 검증하지 않았다고 명시했습니다.
-- 🧠 **AI 코드 추론:** "모든 서버가 준비될 때까지 기다린다(정확성 우선)"와 "준비된 만큼 먼저 보여준다(응답성 우선)" 사이에서 후자를 고른 결정입니다. 이는 10초 discovery 타임아웃과 같은 철학입니다. 다만 두 번 로드하는 방식은 근본적인 이벤트 기반 해결(서버 발견 완료 이벤트 → 명령 레지스트리 갱신)이 아닙니다. 늦게 준비되는 서버가 있으면 여전히 누락될 여지가 있습니다.
+- **[개발자 직접 근거]** config 초기화까지 명령 로딩을 미루는 대안 대신, 초기화 전후로 두 번 로드해 대부분의 명령을 즉시 제공하는 쪽이 낫다고 판단했습니다. Windows/Linux 등 다수 환경은 검증하지 않았다고 명시했습니다.
+- **[AI 코드 추론]** "모든 서버가 준비될 때까지 기다린다(정확성 우선)"와 "준비된 만큼 먼저 보여준다(응답성 우선)" 사이에서 후자를 고른 결정입니다. 이는 10초 discovery 타임아웃과 같은 철학입니다. 다만 두 번 로드하는 방식은 근본적인 이벤트 기반 해결(서버 발견 완료 이벤트 → 명령 레지스트리 갱신)이 아닙니다. 늦게 준비되는 서버가 있으면 여전히 누락될 여지가 있습니다.
 
 ### 3-4. 추가 조사 키워드
 

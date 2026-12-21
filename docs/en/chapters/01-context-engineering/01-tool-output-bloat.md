@@ -88,13 +88,13 @@ Deep Agents implements both layers in its middleware stack.
   - If the summarization call fails, `file_path` is recorded as None and the history cannot be recovered.
 - **Best suited for:** codebase-exploration agents with many large-output tools such as grep/execute, and long-running tasks.
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - summarization.py L44-51 docstring: *"Offloaded messages are stored as markdown at /conversation_history/{session_id}.md ... Base64 media in evicted messages is written separately under <artifacts_root>/conversation_history/media/ and referenced by path from the markdown, so the history file stays text-only"*
     - L231-258 `TruncateArgsSettings` comment: *"lightweight, pre-summarization optimization that fires at a lower token threshold than full conversation compaction"*
     - filesystem.py L126-135: *"make sure to only read part of the result at a time ... specifying an offset and limit"*
     - Nemotron harness L202-207: *"The file likely continues past this window. To read further, call read_file again with offset={offset + limit}"*
     - No explicit mention of the Issue/PR that introduced this design in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The two-stage structure of argument truncation followed by full summarization is a cost-ladder strategy: "use the cheap measures that need no LLM call first."
     - Isolating `ReadFileContinuationNoticeMiddleware` in a model-specific harness appears to address one model's failure mode: mistaking a result that hit the limit exactly for the end of the file. The fix avoids polluting the general-purpose logic.
     - This is evidence that the developers are aware of **the weakness of the offload approach: it depends on the model's "willingness to re-read."**
@@ -146,14 +146,14 @@ Browser Use 1.0 changed the approach at its root. In 0.x, the DOM tree was seria
   - Precisely extracting data from web pages of inconsistent structure with a model that is strong at coding
   - Long browser sessions that take screenshots frequently
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - session.py L42 comment: *"per cell, cut in the worker so a huge print never crosses the channel"*
     - L214 `_head` docstring: *"a cell may have printed gigabytes before it hung"*
     - worker.py L64 comment: *"full-page captures exceeded OpenAI's 30k-patch limit (bub2-002)"*
     - loop.py L88-91 comment: measured cache misses when pruning on every screenshot (*"BU Bench 1.0.3: 705 steps, 27.8M input, 1.6M cached"*), *"Not never: Anthropic rejects a request with more than 100 images."*
     - legacy.py L76: `browser_use.dom` → `_IN_PYTHON` mapping
     - PR [#4587](https://github.com/browser-use/browser-use/pull/4587), [#5541](https://github.com/browser-use/browser-use/pull/5541) (covered in detail in Section 3)
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - A series of patches to the performance and expressiveness of DOM serialization (PRs #4587 and #5541) appears to have ended in **"removing the serialization layer altogether."**
     - The pruning policy prioritizes **cache-prefix stability** over token savings. The design minimizes not "token count" but "billed tokens" (those not covered by cache).
 
@@ -184,10 +184,10 @@ Cline cares less about "how much you shrink" than about **"whether you still hav
   - **The input data shows no mechanism for capping the size of each individual tool result at the source.** It is an approach focused on the history level.
 - **Best suited for:** coding sessions that run tens of turns or more, and IDE agents where rollback, auditing, and reproducibility matter.
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR [#10651](https://github.com/cline/cline/pull/10651) description: *"messages.json remains the canonical transcript: full-fidelity, append-only session history. The compaction sidecar stores derived working context plus source-prefix metadata."*
     - sdk-compaction-coordinator.ts L1-25 comment: *"Before this, the VSCode button sent the literal text /compact to the model, which the SDK does not treat as a runtime command, so the model improvised a fake Conversation Summary instead of compacting (CLINE-2503)."*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The sidecar separation appears to be a prerequisite for the checkpoint (Time Travel) feature, since overwriting the original would make it impossible to roll back to a specific point.
     - Forbidding the agentic strategy during overflow reflects the safety principle that **"a recovery path must not depend on yet another LLM request."**
     - The CLINE-2503 case is a lesson that "asking the model to compact via text" fails. Compaction must be a runtime command.
@@ -222,12 +222,12 @@ OpenCode confronts head-on the fact that summarization is *slow* (30–60 second
   - If background summarization fails twice, the synchronous delay returns at the next compaction.
 - **Best suited for:** long coding sessions with repeated large file reads and tool outputs, and interactive agents where compaction latency hurts the UX.
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - compaction.ts L127-132: *"Single steps grew by up to ~22k tokens at p99 in real sessions. How far ahead to start depends on that growth, not on the window, so the lead is fixed."*
     - L155-164: *"Writing one takes 30-60 s, and in that time the conversation grows by a few thousand tokens at the median but by 25k or more one time in twenty"*
     - claude-context-caps.ts L6-10: the reason for capping 1M models at 432k (*"a session left to grow to the usual 850k pays for about twice the context per step"*)
     - PR [#8465](https://github.com/anomalyco/opencode/pull/8465)
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The `CACHE_LIFETIME`/`CACHE_MARGIN` combination appears designed to send the summarization request while the prompt cache is still alive, so that **the summarization call's own input cost gets a cache discount.**
     - `TRANSCRIPT_LEVELS` guards against the secondary failure where the summarization request itself overflows. The concern is the same as Cline's forced basic strategy, but OpenCode chose to keep LLM summarization and trim its input instead.
 
@@ -247,7 +247,7 @@ flowchart LR
 
 **[PR #4587](https://github.com/browser-use/browser-use/pull/4587) — perf: fix O(n²) bottlenecks in DOM capture for heavy pages**
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - Problem: With 20k elements, DOM capture took hundreds of seconds and timed out; five consecutive failures terminated the agent.
   - Fixes:
     - Convert the isClickable list to a set
@@ -258,10 +258,10 @@ flowchart LR
 
 **[PR #5541](https://github.com/browser-use/browser-use/pull/5541) — fix(dom): expose image context for clickable elements**
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - Problem: Image-only clickable elements with no text were indistinguishable from one another in the serialized output.
   - Fix: Exposed the alt/title/aria-label/filename of child images on the parent element, limited to 3 images, 100 traversed nodes, and 100 characters per value. This too is an improvement to the 0.x serializer.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - The two PRs show the **"speed vs. expressiveness" dilemma** facing the serializer.
     - Adding caps for performance (#4587) reduces information.
     - Adding more information (#5541) increases tokens and processing cost.
@@ -280,12 +280,12 @@ flowchart LR
 
 **[PR #10651](https://github.com/cline/cline/pull/10651) — Preserve canonical session history during compaction ENG-1967**
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - The old compaction replaced the canonical session history, so the original transcript was lost.
   - The fix keeps messages.json append-only, stores the compaction sidecar separately, and restricts prepareTurn to request projection only.
   - Reviewer @saoudrizwan's point: running `/compact` with `--compaction off` writes the sidecar, but the runtime ignores it. It should either emit a clear failure message or enable the projection path.
   - Coordinator comment (CLINE-2503): The VSCode button sent `/compact` as literal text, so the model invented a fake Conversation Summary.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - Separating the "original (storage)" from the "view sent to the model (projection)" mirrors the database pattern of **event sourcing + materialized views.**
   - The reviewer's point shows the typical side effect of this separation: "configuration mismatch between the write path and the read path."
 
@@ -301,17 +301,17 @@ flowchart LR
 
 **[PR #8465](https://github.com/anomalyco/opencode/pull/8465) — fix(opencode): add input limit for compaction**
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - The input limit from models.dev was not reflected in the compaction trigger, so auto-compaction did not work for some models.
   - Fixed by reading the optional input limit and using it in the threshold calculation.
   - The case where "the next outgoing message exceeds the limit" is a problem of integrating force auto-compaction into `SessionRetry.retryable`, and was left outside the scope of this PR.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - The current commit's `Trigger` type has a separate `overflow` value, along with the `SHRINK_STEPS` fallback. These look like traces of the work this PR left open being reflected in later structure. However, the collected data contains no directly linked follow-up PR.
   - Lesson: **the "context window" and the "input limit" are different values.** Confusing them in the trigger calculation means compaction never fires at all.
 
 ### 3-4. Deep Agents
 
-- 📌 **Developer Evidence:** No explicit mention in the collected PR/Issue data. The only evidence is the code docstrings and comments (see Section 2).
+- **[Developer Evidence]** No explicit mention in the collected PR/Issue data. The only evidence is the code docstrings and comments (see Section 2).
 - 🔎 **Suggested search keywords for further research:**
   - `deepagents "TruncateArgsSettings"`
   - `deepagents "conversation_history" offload`

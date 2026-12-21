@@ -76,14 +76,14 @@ NeMo Guardrails' strategy comes down to one principle: **"A tool result (TOOL_RE
   - YARA is signature-based, so it can miss obfuscated or mutated attacks. Omit output must be rescanned.
 - **Best suited for:** Agents using web search or external API tools, where **indirect injection via tool results must be stopped before it reaches the context**. It also fits as an output guardrail right before LLM-generated SQL, shell, or HTML is executed or rendered.
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Comment at `actions.py` L213-216: *"The caller must re-scan the result because deletion can assemble new injection patterns."* A warning to rescan omit output.
     - Comment at `actions.py` L269-271: *"Sanitizing malicious input instead of rejecting or omitting it is inherently risky and generally not recommended."* This is why sanitize is left unimplemented.
     - `actions.py` L300: *"This function is recommended as an output or execution guardrail."*
     - `actions.py` L63-64: The original text is deliberately excluded from metadata so logs and tracing cannot leak it.
     - Comment at `tool_safety_check/rail.py` L49-50: *"Every surface here is TOOL_CALL/TOOL_RESULT (IORails-only), so this rail ships no Colang flow definitions at all."*
     - PR #2377: If IORails cannot handle a config, it raises instead of silently falling back to LLMRails. PR #2386: For ambiguous verdicts, the authors chose to raise rather than block silently ("(not a silent block)").
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The "text unchanged after omit → block" branch is fail-closed handling that **refuses to misread "detected but not removed" as a pass**. At the boundary where detection and sanitization disagree, it chooses the safe side.
     - Byte-offset deletion appears intended to use exact ranges against the original text even when YARA match data is truncated or XOR-decoded.
     - Making TOOL_RESULT an independent direction **demotes tool output to the same low-trust class as user input**. That is the core perspective in indirect-injection defense.
@@ -129,14 +129,14 @@ Gemini CLI cleanly separates two layers: a **soft defense that tells the model w
   - Even legitimate instructions in external documents are followed only when the user explicitly asks.
 - **Best suited for:** Coding agents that process GitHub issue and PR comments, the web, and third-party MCP output. In particular, agents that use many MCP servers and subagents and need workspace- and organization-level approval policies.
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `snippets.ts` L219: States that external tool and MCP output is wrapped in `untrusted_context`, and that identity must be derived only from verified top-level envelope attributes.
     - `snippets.legacy.ts` L249-252: States that `hook_context` content must not be interpreted as commands, and that system instructions take precedence on conflict.
     - `snippets.legacy.ts` L311: Instructs the model not to retry the same call if the user cancels a function call.
     - Comment at `policy-engine.ts` L153-158: So that every pattern is evaluated by a linear-time engine, including from callers that are not type-checked, an argsPattern that is not a `SafeRegExp` is rejected.
     - Comment at `policy-engine.ts` L263-265: For consistent matching it uses stable JSON with sorted keys, and never uses `RegExp.prototype.test()`.
     - PR #16816: Corrected the docs to say that hook Exit Code 2 triggers a System Block or Retry, not merely a warning.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The envelope-based identity rule appears aimed directly at indirect-injection cases where a forged header like `maintainer:` in a GitHub comment impersonates authority.
     - This is **defense in depth**: prompt tagging (soft) stacked with PolicyEngine/Sandbox (hard). Even if tagging is breached, the policy engine blocks execution.
     - Fail-fast validation at construction time prevents "security holes created when a bad rule is silently ignored at runtime". It shares NeMo's "no silent fallback" philosophy.
@@ -162,12 +162,12 @@ Claude Agent SDK does no detection. Instead, it keeps the sandbox settings, whic
 - **Weaknesses:** The merge rules are unintuitive, making the final effective settings hard to predict. Actual enforcement depends on the CLI's sandbox implementation. When the CLI schema gains a new field, the SDK's lists must be updated too.
 - **Best suited for:** Agents that handle untrusted web content or documents and must restrict file, network, and credential access. It is especially suited to deployments where organization defaults, user settings, and runtime options **stack across multiple layers**.
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `subprocess_cli.py` L74-76: States that allow-lists, `excludedCommands`, and `ignoreViolations` lists are replaced because merging them would allow, exempt, or hide more than the options chose.
     - L88-91: States that mixing paired objects would pair one side's command with the other side's arguments, or mismatch a certificate and its key.
     - L178, L191: States that without this handling, Claude Code would turn off filesystem isolation, and traffic going through the settings proxy would bypass the lists.
     - Issue/PR: No explicit mention in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The design **makes the merge direction itself the security policy**. "Deny is a union (monotonic); allow is last-writer-wins" is a rule that, viewed as a lattice, guarantees permissions do not widen through the merge operation.
     - It appears to be a multi-layer defense that resolves configuration conflicts in the SDK layer up front, shrinking bypass paths on the CLI side.
 
@@ -193,14 +193,14 @@ LiteLLM is not an agent but a **proxy through which all LLM traffic flows**. Its
 - **Weaknesses:** A separate parser must be maintained for each endpoint shape (Chat, Messages, Responses, Converse, MCP), so omission bugs recur (PR #41011, #45874). There are availability-first exception paths, such as the fail-open on mixed streams.
 - **Best suited for:** LLM gateways shared by many teams and agents that need to enforce a common security baseline (PII, unregistered MCP, tool deny).
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `bedrock_guardrails.py` L152-154: Messages over 10 blocks are split and fully scanned; they are never truncated, because truncation would let users hide content behind the limit.
     - L158-160: PII location keys are removed so that the detected PII ranges cannot be reconstructed from logs.
     - L178-181: tool/function results and user content can be influenced externally, so they are not trusted as grounding sources.
     - `straiker.py` L113-114: The hook's request dict has proxy state mixed in (the deployment's credentials), so only explicitly named fields are forwarded.
     - `compresr.py` L277-281: A prompt-injected `compresr_retrieve` call can pass huge or control-character-laden strings, so they are sanitized.
     - The decisions in PR #34940, #41011, and #45874 are traced in Section 3.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Using an allowlist (`_V3_PROVIDER_BODY_KEYS`) and a trusted-role set instead of a deny-list is a secure-by-default principle: **new fields and new sources are untrusted by default**.
     - The `inject_system_message` mode delegates judgment to the model instead of blocking, letting operators balance false-positive cost against security.
     - Per-loop semaphores appear designed to avoid `asyncio.Semaphore` sharing errors across multiple event loops while keeping external analysis services from being overloaded.
@@ -223,14 +223,14 @@ flowchart LR
 ```
 
 - **[PR #1091](https://github.com/NVIDIA-NeMo/Guardrails/pull/1091) — feat: add code injection detection to guardrails library**
-  - 📌 **Developer Evidence:** Added "(sql, code, template, xss) injection detection support" and put `yara` in extra and dev dependencies. Because Python 3.9 does not support structural pattern matching, use of that syntax was deferred.
-  - 🧠 **AI Code Inference:** Making it an optional dependency is a call to keep the guardrail library's default install light. But if operators do not install the extra, the rail fails at load time, so deployment pipelines must verify that the dependency is present.
+  - **[Developer Evidence]** Added "(sql, code, template, xss) injection detection support" and put `yara` in extra and dev dependencies. Because Python 3.9 does not support structural pattern matching, use of that syntax was deferred.
+  - **[AI Code Inference]** Making it an optional dependency is a call to keep the guardrail library's default install light. But if operators do not install the extra, the rail fails at load time, so deployment pipelines must verify that the dependency is present.
 - **[PR #2377](https://github.com/NVIDIA-NeMo/Guardrails/pull/2377) — feat: add per-tool rail scoping for tool calls and results**
-  - 📌 **Developer Evidence:** Solved the problem that guardrail checks could not be scoped to a specific tool's arguments or results. Context is passed through `ToolCall`/`ToolResult` dataclasses, and argument scoping is performed by the action via `$argument`. `@tool_output_validation` added JSON schema validation and blocking of undeclared tools. Per-tool flows are validated in `unsupported_reason`, and if IORails cannot handle one, it **raises instead of silently falling back to LLMRails**.
-  - 🧠 **AI Code Inference:** "Blocking undeclared tools" cuts off, at the schema stage, attacks where the model hallucinates a nonexistent tool or an injection induces a call to a hidden tool name.
+  - **[Developer Evidence]** Solved the problem that guardrail checks could not be scoped to a specific tool's arguments or results. Context is passed through `ToolCall`/`ToolResult` dataclasses, and argument scoping is performed by the action via `$argument`. `@tool_output_validation` added JSON schema validation and blocking of undeclared tools. Per-tool flows are validated in `unsupported_reason`, and if IORails cannot handle one, it **raises instead of silently falling back to LLMRails**.
+  - **[AI Code Inference]** "Blocking undeclared tools" cuts off, at the schema stage, attacks where the model hallucinates a nonexistent tool or an injection induces a call to a hidden tool name.
 - **[PR #2386](https://github.com/NVIDIA-NeMo/Guardrails/pull/2386) — feat: add tool_safety_check LLM-judged per-tool rail**
-  - 📌 **Developer Evidence:** Regex alone cannot judge semantic safety, so an LLM-judged rail was added. It reuses the `$model=` and `$variant=` conventions and extracts a shared helper, `llm_judge.py`. After review, the `is_content_safe` fallback was removed and output_parser became mandatory. Ambiguous verdicts are handled with a "(not a silent block)" raise.
-  - 🧠 **AI Code Inference:** Falling back to the general content-safety parser (`is_content_safe`) could cause a response that does not match the tool-safety verdict format to be read as "safe" by accident. Removing the fallback appears to **make the verdict contract strict**. Choosing raise over a silent block lets operators observe judge failures.
+  - **[Developer Evidence]** Regex alone cannot judge semantic safety, so an LLM-judged rail was added. It reuses the `$model=` and `$variant=` conventions and extracts a shared helper, `llm_judge.py`. After review, the `is_content_safe` fallback was removed and output_parser became mandatory. Ambiguous verdicts are handled with a "(not a silent block)" raise.
+  - **[AI Code Inference]** Falling back to the general content-safety parser (`is_content_safe`) could cause a response that does not match the tool-safety verdict format to be read as "safe" by accident. Removing the fallback appears to **make the verdict contract strict**. Choosing raise over a silent block lets operators observe judge failures.
 
 ### 3-2. LiteLLM: Recurring Bugs Where "A Policy Exists but Is Not Applied on a Particular Path"
 
@@ -245,20 +245,20 @@ flowchart LR
 ```
 
 - **[PR #34940](https://github.com/BerriAI/litellm/pull/34940) — Lakera v2 skip-message honoring and advisory (inject_system_message) mode**
-  - 📌 **Developer Evidence:** The `skip_system_message` flag was ignored, exposing the system prompt to a third-party API. Imperative phrasing also caused prompt-injection false positives. The fix adds `filter_messages_by_skip_flags()` and introduces an `on_flagged='inject_system_message'` mode that inserts a warning system message instead of blocking and leaves the false-positive judgment to the LLM. Writing masking back into a filtered subset could drop messages, so in that case in-place masking is not performed.
-  - 🧠 **AI Code Inference:** This PR shows the lesson that **the guardrail itself can become a leak path**. What you send to the detection vendor is part of your security policy. Advisory mode is the same family as Gemini CLI's `<untrusted_context>` tagging: a soft defense that "gives the model a warning".
+  - **[Developer Evidence]** The `skip_system_message` flag was ignored, exposing the system prompt to a third-party API. Imperative phrasing also caused prompt-injection false positives. The fix adds `filter_messages_by_skip_flags()` and introduces an `on_flagged='inject_system_message'` mode that inserts a warning system message instead of blocking and leaves the false-positive judgment to the LLM. Writing masking back into a filtered subset could drop messages, so in that case in-place masking is not performed.
+  - **[AI Code Inference]** This PR shows the lesson that **the guardrail itself can become a leak path**. What you send to the detection vendor is part of your security policy. Advisory mode is the same family as Gemini CLI's `<untrusted_context>` tagging: a soft defense that "gives the model a warning".
 - **[PR #41011](https://github.com/BerriAI/litellm/pull/41011) — fix(guardrails)!: check Anthropic and Responses request tools in tool_permission pre_call**
-  - 📌 **Developer Evidence:** Tool Permission read only Chat Completions tool names, so deny rules did not fire on `/v1/messages` and `/v1/responses`. The fix reads every endpoint's tool shapes, including namespace, hosted tool, and `extra_body`. Block mode returns 400, and rewrite mode removes denied tools and `tool_choice`.
-  - 🧠 **AI Code Inference:** The `!` (breaking change) marker means requests that previously "passed" are now blocked. This case shows that the most dangerous failure mode of a policy engine is not a false positive but **silent bypass**.
+  - **[Developer Evidence]** Tool Permission read only Chat Completions tool names, so deny rules did not fire on `/v1/messages` and `/v1/responses`. The fix reads every endpoint's tool shapes, including namespace, hosted tool, and `extra_body`. Block mode returns 400, and rewrite mode removes denied tools and `tool_choice`.
+  - **[AI Code Inference]** The `!` (breaking change) marker means requests that previously "passed" are now blocked. This case shows that the most dangerous failure mode of a policy engine is not a false positive but **silent bypass**.
 - **[PR #45874](https://github.com/BerriAI/litellm/pull/45874) — fix(guardrails)!: preserve Bedrock Converse redactions and honor tool-only scans**
-  - 📌 **Developer Evidence:** On the Converse path, the guardrail saw only flattened text, and the vendor's masking was not reflected in the Bedrock request, leaking card numbers. The fix passes Converse messages and tools through in chat completions shape for inspection and writes the masking result back into the Converse request. If it cannot be written back safely, it returns 500.
-  - 🧠 **AI Code Inference:** This is a defect of "detected but not applied to the real request". It is the same kind of problem as NeMo's "text unchanged after omit → block", encountered at a different layer, and both converged on **fail-closed when conversion fails**.
+  - **[Developer Evidence]** On the Converse path, the guardrail saw only flattened text, and the vendor's masking was not reflected in the Bedrock request, leaking card numbers. The fix passes Converse messages and tools through in chat completions shape for inspection and writes the masking result back into the Converse request. If it cannot be written back safely, it returns 500.
+  - **[AI Code Inference]** This is a defect of "detected but not applied to the real request". It is the same kind of problem as NeMo's "text unchanged after omit → block", encountered at a different layer, and both converged on **fail-closed when conversion fails**.
 
 ### 3-3. Gemini CLI: Correcting Hook Blocking Semantics
 
 - **[PR #16816](https://github.com/google-gemini/gemini-cli/pull/16816) — docs(hooks): comprehensive update of hook documentation and specs**
-  - 📌 **Developer Evidence:** The hook docs had diverged from the real implementation (exit-code semantics, JSON schema, lifecycle effects). The PR documented the 11 hook events by checking them against the code, and corrected that Exit Code 2 triggers a System Block or Retry, not merely a warning. It also added best practices for environment-variable redaction. Only docs changed; no tests were added.
-  - 🧠 **AI Code Inference:** Hooks have two meanings: informational (`<hook_context>`, advisory) and blocking (exit code 2). When docs and implementation diverge, a hook that an operator deployed believing it "would only warn" can actually abort the turn, or the reverse. This is a case where, for security mechanisms, **documenting the semantics is part of the policy**.
+  - **[Developer Evidence]** The hook docs had diverged from the real implementation (exit-code semantics, JSON schema, lifecycle effects). The PR documented the 11 hook events by checking them against the code, and corrected that Exit Code 2 triggers a System Block or Retry, not merely a warning. It also added best practices for environment-variable redaction. Only docs changed; no tests were added.
+  - **[AI Code Inference]** Hooks have two meanings: informational (`<hook_context>`, advisory) and blocking (exit code 2). When docs and implementation diverge, a hook that an operator deployed believing it "would only warn" can actually abort the turn, or the reverse. This is a case where, for security mechanisms, **documenting the semantics is part of the policy**.
 
 ### 3-4. Where Data Is Lacking
 

@@ -103,13 +103,13 @@ Phoenix는 OTLP로 외부 스팬을 받는 관측 서버입니다. 동시에 플
 - **적용하기 좋은 상황:** 관측 서버나 플랫폼이 직접 LLM을 호출하는 경우(플레이그라운드, 실험, judge)에 그 결과를 외부 에이전트 트레이스와 같은 UI·스키마로 보여줘야 할 때 적합합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `telemetry.py` docstring은 upstream `BaseInstrumentor`를 쓰지 않는 이유를 설명합니다. `BaseInstrumentor`는 프로세스 전역 싱글턴이므로 `uninstrument()` 시 리스너를 전역에서 해제하고, 그 결과 임베디드 `launch_app` 세션과 멀티 엔진 구성이 깨진다는 것입니다.
     - 같은 docstring은 두 플레인을 같은 이벤트 루프에서 돌리고, OpenInference 실행 중에는 `detached_otel_context()`가 앰비언트 Context를 교체한다고 명시합니다.
     - `Tracer` 구성부(위 L133-L185 범위)의 주석은 긴 멀티스텝 대화의 전체 메시지 이력을 LLM 스팬에 기록할 때 속성이 축출되지 않도록 기본 한도 128을 올렸다고 설명합니다.
     - `Tracer` docstring은 누적 카운트가 버퍼 기준이므로 트레이스를 여러 `get_db_traces` 호출로 나누지 말라고 경고합니다.
     - `_monkey_patch_span_init` 주석은 첫 호출자가 패치를 설치하고 마지막 호출자가 원본을 복원한다고 명시합니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 메모리 버퍼 후 일괄 저장 방식은 BulkInserter를 거치지 않으므로, 실험 run 레코드와 trace를 **같은 DB 세션 문맥**에서 연결하기 쉽습니다. 비동기 수집이었다면 "run은 있는데 trace가 아직 없는" 경쟁 상태를 처리해야 했을 것입니다.
     - `_ProviderSpanRegistry`의 `WeakKeyDictionary` 기반 조상 레지스트리는 `end()`가 누락되어도 메모리 누수를 막기 위한 방어적 선택으로 보입니다.
     - A-2는 전역 TracerProvider를 교체하지 않고 생성자에 개입합니다. 사용자가 이미 설정한 프로바이더(Logfire, Datadog 등)와 공존하기 위한 선택으로 보입니다.
@@ -153,7 +153,7 @@ Phoenix는 OTLP로 외부 스팬을 받는 관측 서버입니다. 동시에 플
 - **적용하기 좋은 상황:** 중첩 에이전트와 다중 프로바이더를 쓰는 프로덕션 환경에서, PII 통제와 durable 실행까지 고려해야 하는 경우에 적합합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `Instrumentation` docstring: *"Other capabilities can add attributes to these spans using the OpenTelemetry API"*
     - `_agent_run_baggage` docstring: *"so the model request and tool spans started inside the run can copy them as attributes"*
     - `_conversation_cache_marks` 주석: *"Process-wide, because the Instrumentation capability can't carry the marks across runs"*
@@ -162,7 +162,7 @@ Phoenix는 OTLP로 외부 스팬을 받는 관측 서버입니다. 동시에 플
     - 복원 주석: *"Restoring it is a plain set rather than a reset (an interrupted streamed run finalizes the context manager in a different Context, where reset raises)"*
     - `_replay_safe_tracer_provider.py`: *"installing Temporal's provider there directly would make logfire.force_flush() silently skip span export"*
     - PR [#4640](https://github.com/pydantic/pydantic-ai/pull/4640)에서 Capability 추상화가 도입되었고, 계측도 그 위에 구성됩니다. 다만 수집된 본문에 계측 관련 세부 논의는 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 계측을 별도 레이어가 아닌 **capability**로 만들었기 때문에 `CapabilityOrdering`의 위상 정렬과 durable 규칙(`safe_at_runtime`)을 다른 미들웨어와 똑같이 적용받습니다. 사용자는 계측을 대체하거나 확장할 수 있습니다.
     - baggage를 쓰는 이유는 부모-자식 링크가 끊겨도(durable activity, 별도 프로세스) **속성 기반으로 재결합**할 수 있게 하려는 것으로 보입니다. 트리 링크와 식별자 속성이라는 이중 안전장치입니다.
     - `ContentPolicy`에 tracer를 함께 실은 이유는 비전역 TracerProvider를 쓸 때 하위 span이 다른 프로바이더로 새어 나가 트리가 갈라지는 문제를 막기 위해서로 보입니다.
@@ -199,11 +199,11 @@ Phoenix는 OTLP로 외부 스팬을 받는 관측 서버입니다. 동시에 플
 - **적용하기 좋은 상황:** 여러 팀과 언어의 LLM 호출을 단일 트레이스 저장소로 통합해야 하는 멀티 에이전트 조직에 적합합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `getObservationsForTrace` 내부 주석(L175)은 *"OTel projects use immutable spans - no need for deduplication"* 이라고 적고 있습니다.
     - `checkHeaderBasedDirectWrite` 범위의 주석(L77-L84)은 *"Legacy media processing follows legacy persistence, independently of whether the same batch also qualifies for a direct events-table write"* 라고 설명합니다.
     - PR [#13033](https://github.com/langfuse/langfuse/pull/13033)은 트레이스 다운로드를 백엔드 엔드포인트로 통합했습니다. 관측 수가 350개를 넘으면 대용량 필드를 제외합니다(`TRACE_DOWNLOAD_OMIT_LARGE_FIELDS_THRESHOLD=350`).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - append-only 저장과 `LIMIT 1 BY id` 조합은 분산 수집에서 이벤트 순서가 보장되지 않아도 최신 상태를 재구성할 수 있게 해 줍니다. CRDT와 유사한 설계입니다. OTel 스팬은 end 시점에 한 번만 export되므로 이 병합 자체가 필요 없다는 판단이 `shouldSkipObservationsFinal`로 이어진 것으로 보입니다.
     - dual-write와 SDK 버전·헤더 게이팅은 무중단 스키마 마이그레이션을 위한 점진적 롤아웃 전략으로 보입니다.
 
@@ -238,11 +238,11 @@ Phoenix는 OTLP로 외부 스팬을 받는 관측 서버입니다. 동시에 플
 - **적용하기 좋은 상황:** 이벤트 스트림을 yield하는 멀티에이전트 런타임을 Cloud Trace 등 OTel 백 엔드로 내보내야 하는 경우에 적합합니다. 특히 Gemini처럼 SDK 자체 계측이 이미 LLM 호출 스팬을 만들고, 프레임워크는 그 위의 에이전트·도구 라우팅 계층만 책임지면 되는 구성에서 효과가 큽니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `_instrumentation.py`의 스코프 구현부(L72-L111, L117-L189 범위) 주석은 yield를 가로질러 attach 상태를 유지하면 소비자 Context에서 detach가 실패하고, 이 실패가 예외가 아닌 로그로만 남는다고 설명합니다. 그래서 컨텍스트를 "값으로 보관했다가 스텝마다 attach/detach"하는 구조를 택했다고 밝힙니다.
     - 같은 범위의 주석은 `closing.__aexit__`를 스코프 컨텍스트 안에서 실행하는 이유를 적고 있습니다. 중첩 스코프 종료와 `after_agent` 콜백 스팬을 같은 트레이스에 남기기 위해서입니다.
     - `tracing.py` 모듈 상단(L15-L22)은 프레임워크 트레이싱의 범위를 정의합니다. SDK가 볼 수 없는 상위 구성요소를 기록하는 데 집중한다는 내용입니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 컨텍스트를 attach된 상태로 두지 않고 "스냅샷 값"으로 들고 다니면, 제너레이터가 어느 Task나 Context에서 재개되든 매 스텝이 자기 완결적인 attach/detach 쌍이 됩니다. 이 방식은 asyncio 실행 모델과 OTel의 토큰 기반 Context 관리 사이의 불일치를 프레임워크 경계에서 흡수합니다.
     - 소비자 예외를 `pending`에 담아 `athrow`로 넘기는 이유는 내부 제너레이터의 `try/finally`가 **스코프 Context 안에서** 실행되게 하려는 것으로 보입니다. 그래야 정리 단계에서 만들어진 스팬도 올바른 부모를 갖습니다.
     - MCP HTTP 바디 export를 별도 플래그로 기본 off에 둔 것은, 프롬프트 기록 동의와 외부 시스템 페이로드 기록 동의를 법적·운영적으로 다른 위험으로 본다는 뜻입니다.
@@ -280,27 +280,27 @@ flowchart LR
 
 **(1) Phoenix — "전역 계측기를 쓰지 않는다"**
 
-- 📌 **개발자 직접 근거:** `telemetry.py` docstring([L1-L20](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/server/telemetry.py#L1-L20))은 upstream `BaseInstrumentor`를 거부한 이유를 명시합니다. 프로세스 전역 싱글턴이라 `uninstrument()`가 리스너를 전역에서 해제하고, 그 결과 임베디드 `launch_app` 세션과 멀티 엔진 구성이 깨진다는 것입니다.
-- 📌 **개발자 직접 근거:** `Tracer` 구성부([L133-L185](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/tracers.py#L133-L185)) 주석은 긴 대화 이력의 속성 축출을 막으려고 한도를 128에서 100,000으로 올렸다고 설명합니다.
-- 🧠 **AI 코드 추론:** 결정 순서는 "편리한 표준 계측기 → 전역 상태 충돌 발견 → 레지스트리 기반 자체 구현"으로 보입니다. 관측 서버는 **자기 자신을 관측하는 동시에 남을 관측하는** 특수한 위치에 있기 때문에, 일반 애플리케이션이라면 문제가 없는 전역 싱글턴이 여기서는 버그가 됩니다.
+- **[개발자 직접 근거]** `telemetry.py` docstring([L1-L20](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/server/telemetry.py#L1-L20))은 upstream `BaseInstrumentor`를 거부한 이유를 명시합니다. 프로세스 전역 싱글턴이라 `uninstrument()`가 리스너를 전역에서 해제하고, 그 결과 임베디드 `launch_app` 세션과 멀티 엔진 구성이 깨진다는 것입니다.
+- **[개발자 직접 근거]** `Tracer` 구성부([L133-L185](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/tracers.py#L133-L185)) 주석은 긴 대화 이력의 속성 축출을 막으려고 한도를 128에서 100,000으로 올렸다고 설명합니다.
+- **[AI 코드 추론]** 결정 순서는 "편리한 표준 계측기 → 전역 상태 충돌 발견 → 레지스트리 기반 자체 구현"으로 보입니다. 관측 서버는 **자기 자신을 관측하는 동시에 남을 관측하는** 특수한 위치에 있기 때문에, 일반 애플리케이션이라면 문제가 없는 전역 싱글턴이 여기서는 버그가 됩니다.
 
 **(2) PydanticAI — "계측도 하나의 capability다"**
 
-- 📌 **개발자 직접 근거:** PR [#4640](https://github.com/pydantic/pydantic-ai/pull/4640)이 Capability 추상화를 도입했고, `Instrumentation`은 그 위에 구성됩니다([instrumentation.py L124-L132](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/capabilities/instrumentation.py#L124-L132)). 단, 수집된 PR 본문에는 계측 설계에 대한 세부 논의가 없습니다.
-- 📌 **개발자 직접 근거:** 복원 주석([\_instrumentation.py L171-L218](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/_instrumentation.py#L171-L218) 범위)은 중단된 스트리밍 run이 **다른 Context에서 finalize될 수 있고**, 그때 `reset`이 예외를 던지므로 plain set을 쓴다고 밝힙니다. ADK가 풀려던 것과 같은 근본 문제를 다른 층위에서 마주친 셈입니다.
-- 📌 **개발자 직접 근거:** `_replay_safe_tracer_provider.py`([L10-L46](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/durable_exec/temporal/_replay_safe_tracer_provider.py#L10-L46)) 주석은 Temporal provider를 직접 설치하면 `logfire.force_flush()`가 span export를 조용히 건너뛴다고 경고합니다.
-- 🧠 **AI 코드 추론:** "조용히 실패하는" 경로가 반복해서 발견되자 설계 원칙이 **fail-closed**로 수렴한 것으로 보입니다. 정책이 현재 span과 정확히 일치하지 않으면 콘텐츠를 내보내지 않고, provider는 교체하지 않고 위임하며, reset 대신 set을 씁니다.
+- **[개발자 직접 근거]** PR [#4640](https://github.com/pydantic/pydantic-ai/pull/4640)이 Capability 추상화를 도입했고, `Instrumentation`은 그 위에 구성됩니다([instrumentation.py L124-L132](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/capabilities/instrumentation.py#L124-L132)). 단, 수집된 PR 본문에는 계측 설계에 대한 세부 논의가 없습니다.
+- **[개발자 직접 근거]** 복원 주석([\_instrumentation.py L171-L218](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/_instrumentation.py#L171-L218) 범위)은 중단된 스트리밍 run이 **다른 Context에서 finalize될 수 있고**, 그때 `reset`이 예외를 던지므로 plain set을 쓴다고 밝힙니다. ADK가 풀려던 것과 같은 근본 문제를 다른 층위에서 마주친 셈입니다.
+- **[개발자 직접 근거]** `_replay_safe_tracer_provider.py`([L10-L46](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/durable_exec/temporal/_replay_safe_tracer_provider.py#L10-L46)) 주석은 Temporal provider를 직접 설치하면 `logfire.force_flush()`가 span export를 조용히 건너뛴다고 경고합니다.
+- **[AI 코드 추론]** "조용히 실패하는" 경로가 반복해서 발견되자 설계 원칙이 **fail-closed**로 수렴한 것으로 보입니다. 정책이 현재 span과 정확히 일치하지 않으면 콘텐츠를 내보내지 않고, provider는 교체하지 않고 위임하며, reset 대신 set을 씁니다.
 
 **(3) Langfuse — "수집 측은 교정이 아니라 보존과 재처리를 책임진다"**
 
-- 📌 **개발자 직접 근거:** `getObservationsForTrace` 주석([observations.ts L164-L216](https://github.com/langfuse/langfuse/blob/e0b416bccfdd68e3287a3d529816338a340502b1/packages/shared/src/server/repositories/observations.ts#L164-L216) 내 L175)은 *"OTel projects use immutable spans - no need for deduplication"* 이라고 적고 있습니다.
-- 📌 **개발자 직접 근거:** PR [#13033](https://github.com/langfuse/langfuse/pull/13033)은 트레이스 다운로드를 백엔드로 옮겼고, 관측이 350개를 넘으면 대용량 필드를 생략합니다. 트리가 커질수록 "트리 전체를 한 번에 본다"는 요구와 페이로드 크기 사이에서 절충이 필요하다는 증거입니다.
-- 🧠 **AI 코드 추론:** Langfuse는 클라이언트가 만든 트리의 정확성을 **보장할 수 없다**는 전제에서 출발합니다. 그래서 투자 방향을 "잘못된 트리를 고친다"가 아니라 "원본을 잃지 않는다(S3)"와 "스키마 이행 중에도 쓰기를 멈추지 않는다(dual-write)"에 두었습니다.
+- **[개발자 직접 근거]** `getObservationsForTrace` 주석([observations.ts L164-L216](https://github.com/langfuse/langfuse/blob/e0b416bccfdd68e3287a3d529816338a340502b1/packages/shared/src/server/repositories/observations.ts#L164-L216) 내 L175)은 *"OTel projects use immutable spans - no need for deduplication"* 이라고 적고 있습니다.
+- **[개발자 직접 근거]** PR [#13033](https://github.com/langfuse/langfuse/pull/13033)은 트레이스 다운로드를 백엔드로 옮겼고, 관측이 350개를 넘으면 대용량 필드를 생략합니다. 트리가 커질수록 "트리 전체를 한 번에 본다"는 요구와 페이로드 크기 사이에서 절충이 필요하다는 증거입니다.
+- **[AI 코드 추론]** Langfuse는 클라이언트가 만든 트리의 정확성을 **보장할 수 없다**는 전제에서 출발합니다. 그래서 투자 방향을 "잘못된 트리를 고친다"가 아니라 "원본을 잃지 않는다(S3)"와 "스키마 이행 중에도 쓰기를 멈추지 않는다(dual-write)"에 두었습니다.
 
 **(4) ADK — "제너레이터 경계에서 생긴 문제는 제너레이터 경계에서 막는다"**
 
-- 📌 **개발자 직접 근거:** 스코프 구현부([\_instrumentation.py L72-L111](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/telemetry/_instrumentation.py#L72-L111), [L117-L189](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/telemetry/_instrumentation.py#L117-L189)) 주석은 detach 실패가 로그만 남기는 조용한 실패이고, 이후 스팬이 이미 끝난 span의 자식이 된다고 설명합니다.
-- 🧠 **AI 코드 추론:** 이 버그는 단위 테스트에서는 잘 드러나지 않습니다. 소비자가 같은 Task에서 끝까지 순회하면 재현되지 않기 때문입니다. 웹 서버가 스트림을 중간에 끊거나 다른 Task로 넘기는 프로덕션 조건에서만 나타나므로, 실제 장애 보고에서 역추적해 들어간 수정으로 보입니다.
+- **[개발자 직접 근거]** 스코프 구현부([\_instrumentation.py L72-L111](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/telemetry/_instrumentation.py#L72-L111), [L117-L189](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/telemetry/_instrumentation.py#L117-L189)) 주석은 detach 실패가 로그만 남기는 조용한 실패이고, 이후 스팬이 이미 끝난 span의 자식이 된다고 설명합니다.
+- **[AI 코드 추론]** 이 버그는 단위 테스트에서는 잘 드러나지 않습니다. 소비자가 같은 Task에서 끝까지 순회하면 재현되지 않기 때문입니다. 웹 서버가 스트림을 중간에 끊거나 다른 Task로 넘기는 프로덕션 조건에서만 나타나므로, 실제 장애 보고에서 역추적해 들어간 수정으로 보입니다.
 
 ### 3-3. 공통 교훈
 

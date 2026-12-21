@@ -47,8 +47,8 @@ MCP Python SDK는 고수준 `Client`가 저수준 `ClientSession`을 감싸고, 
 - [client.py (L89-L92)](https://github.com/modelcontextprotocol/python-sdk/blob/8472c8a24364fe3015cae5948de5f58904edd708/src/mcp/client/client.py#L89-L92) — `ConnectMode`: legacy, auto, modern 연결 모드 정의
 - [client.py (L151-L168)](https://github.com/modelcontextprotocol/python-sdk/blob/8472c8a24364fe3015cae5948de5f58904edd708/src/mcp/client/client.py#L151-L168) — `_connect_inproc`: in-process 서버에 대해 legacy는 스트림 루프, modern은 DirectDispatcher로 연결
 
-- 📌 **개발자 직접 근거:** session.py L0101-0106 docstring: 버전 독립 결과 타입은 모든 revision 필드를 담기 때문에, 구버전 세션에서 2026-07-28의 `ttlMs`/`cacheScope` 같은 키가 협상된 계약 밖인데도 파싱되어 나중 revision의 제약을 발동시킬 수 있다고 설명 / session.py L0173-0187 주석: 2026 logging은 요청 단위 opt-in이며, streamable-HTTP에서는 `notifications/cancelled` 대신 해당 POST 중단이 취소 신호이고, spec이 협상 메서드의 취소를 금지한다고 명시 / client.py L0152-0154 docstring: 'legacy mode drives the stream loop ... any other mode drives the modern per-request path through a DirectDispatcher peer pair (no streams, no JSON-RPC framing, no initialize handshake)'
-- 🧠 **AI 코드 추론:** stamp를 클로저로 만들어 세션 생성 시 한 번만 바인딩하므로, 요청 경로에서는 버전 분기 없이 동일 인터페이스로 호출됨 / `@cache`로 revision 필드 차이를 메모이즈해, 버전 비교 비용이 요청 수가 아니라 (method, version) 조합 수에 비례하도록 함
+- **[개발자 직접 근거]** session.py L0101-0106 docstring: 버전 독립 결과 타입은 모든 revision 필드를 담기 때문에, 구버전 세션에서 2026-07-28의 `ttlMs`/`cacheScope` 같은 키가 협상된 계약 밖인데도 파싱되어 나중 revision의 제약을 발동시킬 수 있다고 설명 / session.py L0173-0187 주석: 2026 logging은 요청 단위 opt-in이며, streamable-HTTP에서는 `notifications/cancelled` 대신 해당 POST 중단이 취소 신호이고, spec이 협상 메서드의 취소를 금지한다고 명시 / client.py L0152-0154 docstring: 'legacy mode drives the stream loop ... any other mode drives the modern per-request path through a DirectDispatcher peer pair (no streams, no JSON-RPC framing, no initialize handshake)'
+- **[AI 코드 추론]** stamp를 클로저로 만들어 세션 생성 시 한 번만 바인딩하므로, 요청 경로에서는 버전 분기 없이 동일 인터페이스로 호출됨 / `@cache`로 revision 필드 차이를 메모이즈해, 버전 비교 비용이 요청 수가 아니라 (method, version) 조합 수에 비례하도록 함
 
 ### [Ch.09] Resolve/Elicit 리졸버 DI로 사람 입력과 LLM 샘플링을 선언적으로 요청하고 라운드 단위로 재개
 tool 파라미터를 `Annotated[T, Resolve(fn)]`로 선언하면 LLM 인자 대신 서버 측 리졸버가 값을 채웁니다. 리졸버는 `Elicit[T]`(사용자 질문), `Sample`(클라이언트 LLM 호출), `ListRoots` 중 하나의 마커를 반환할 수 있습니다. 2026-07-28 이상에서는 이 요청들이 `InputRequiredResult`로 묶여 반환되고, 클라이언트가 `input_responses`/`request_state`를 담아 재시도하면 이어서 실행됩니다. 이전 버전에서는 호출 중에 server-to-client 요청을 직접 보냅니다.
@@ -69,8 +69,8 @@ tool 파라미터를 `Annotated[T, Resolve(fn)]`로 선언하면 LLM 인자 대�
 - [session.py (L275-L320)](https://github.com/modelcontextprotocol/python-sdk/blob/8472c8a24364fe3015cae5948de5f58904edd708/src/mcp/server/session.py#L275-L320) — `ServerSession.create_message`: sampling 요청 전 `validate_sampling_tools`로 capability를 확인하고 tool_use/result 메시지 구조를 검증
 - [session.py (L251-L277)](https://github.com/modelcontextprotocol/python-sdk/blob/8472c8a24364fe3015cae5948de5f58904edd708/src/mcp/client/session.py#L251-L277) — `_default_sampling_callback / _default_elicitation_callback`: 콜백 미등록 시 기본값은 INVALID_REQUEST로 거부(opt-in)
 
-- 📌 **개발자 직접 근거:** resolve.py L0013-0016: 'Only asked outcomes ride request_state, so each question is asked once ... a resolver's own computation always wins over anything the client echoes back in request_state.' / resolve.py L0250-0253: Resolve와 수동 InputRequiredResult를 섞으면 'the two flows would overwrite each other's state and the call could never converge' / PR #2969: 리졸버는 skip_names로 JSON input schema에서 제외되어 Context처럼 인자 검증을 우회한다고 설명
-- 🧠 **AI 코드 추론:** 클라이언트가 되돌려 보낸 state보다 리졸버의 재계산 결과를 우선하는 설계는, 신뢰할 수 없는 클라이언트 echo로 인한 상태 위조를 줄이기 위한 방어로 보임 / sampling과 elicitation 기본 콜백을 거부로 둔 것은 사람 승인이나 LLM 비용이 발생하는 기능을 명시적 opt-in으로만 열기 위한 것
+- **[개발자 직접 근거]** resolve.py L0013-0016: 'Only asked outcomes ride request_state, so each question is asked once ... a resolver's own computation always wins over anything the client echoes back in request_state.' / resolve.py L0250-0253: Resolve와 수동 InputRequiredResult를 섞으면 'the two flows would overwrite each other's state and the call could never converge' / PR #2969: 리졸버는 skip_names로 JSON input schema에서 제외되어 Context처럼 인자 검증을 우회한다고 설명
+- **[AI 코드 추론]** 클라이언트가 되돌려 보낸 state보다 리졸버의 재계산 결과를 우선하는 설계는, 신뢰할 수 없는 클라이언트 echo로 인한 상태 위조를 줄이기 위한 방어로 보임 / sampling과 elicitation 기본 콜백을 거부로 둔 것은 사람 승인이나 LLM 비용이 발생하는 기능을 명시적 opt-in으로만 열기 위한 것
 
 ### [Ch.16] ClientSessionGroup으로 다중 서버 도구를 집계하고 이름 충돌을 훅으로 해결
 여러 MCP 서버 세션을 서버별 `AsyncExitStack`으로 독립 관리하면서 tools, resources, prompts를 단일 dict로 집계합니다. `component_name_hook(name, server_info)`으로 서버 접두어 같은 네임스페이스를 붙여 이름 충돌을 피할 수 있습니다. `_tool_to_session` 역인덱스로 집계된 이름에서 원래 세션과 원래 도구 이름을 찾아 호출합니다.
@@ -88,8 +88,8 @@ tool 파라미터를 `Annotated[T, Resolve(fn)]`로 선언하면 LLM 인자 대�
 - [session_group.py (L228-L257)](https://github.com/modelcontextprotocol/python-sdk/blob/8472c8a24364fe3015cae5948de5f58904edd708/src/mcp/client/session_group.py#L228-L257) — `call_tool`: 집계 이름에서 원본 세션과 도구 이름으로 라우팅하고 input_required 옵션을 전달
 - [session_group.py (L259-L292)](https://github.com/modelcontextprotocol/python-sdk/blob/8472c8a24364fe3015cae5948de5f58904edd708/src/mcp/client/session_group.py#L259-L292) — `disconnect_from_server`: 세션별 컴포넌트 정리와 exit stack 종료
 
-- 📌 **개발자 직접 근거:** session_group.py L0006: 'This abstraction can handle naming collisions using a custom user-provided hook.' / session_group.py L0129-0131 주석: 서버 간 이름 충돌을 완화하기 위한 (component_name, server_info) 훅
-- 🧠 **AI 코드 추론:** 세션마다 별도 exit stack을 두어 서버 하나를 떼어낼 때 다른 세션에 영향을 주지 않도록 수명주기를 격리함 / 도구 필터링이나 검색 없이 단순 집계만 하므로, 도구 폭증 대응은 상위 호스트 계층의 책임으로 남겨둔 설계로 보임
+- **[개발자 직접 근거]** session_group.py L0006: 'This abstraction can handle naming collisions using a custom user-provided hook.' / session_group.py L0129-0131 주석: 서버 간 이름 충돌을 완화하기 위한 (component_name, server_info) 훅
+- **[AI 코드 추론]** 세션마다 별도 exit stack을 두어 서버 하나를 떼어낼 때 다른 세션에 영향을 주지 않도록 수명주기를 격리함 / 도구 필터링이나 검색 없이 단순 집계만 하므로, 도구 폭증 대응은 상위 호스트 계층의 책임으로 남겨둔 설계로 보임
 
 ### [Ch.16] Streamable HTTP: SSE 재개, 제한된 재연결, modern 단일 교환 서버
 클라이언트 transport는 SSE 이벤트 id를 `Last-Event-ID`로 기억하고 서버가 준 `retry` 값을 존중하며, 재연결은 최대 2회로 제한합니다. 인증 실패로 보이는 오류(`PerRequestError`)가 나면 POST 성공으로 인가가 확인될 때까지 기다렸다가 한 번 재시작합니다. 서버 측 modern 경로는 요청 하나에 응답 하나를 돌려주며, 서버가 클라이언트로 요청을 보내는 back-channel이 구조적으로 막혀 있습니다. 응답 커밋은 handler가 알림을 보내거나 15초가 지날 때까지 미뤄 HTTP 상태 코드 규칙을 지킵니다.
@@ -110,8 +110,8 @@ tool 파라미터를 `Annotated[T, Resolve(fn)]`로 선언하면 LLM 인자 대�
 - [_streamable_http_modern.py (L89-L127)](https://github.com/modelcontextprotocol/python-sdk/blob/8472c8a24364fe3015cae5948de5f58904edd708/src/mcp/server/_streamable_http_modern.py#L89-L127) — `_SingleExchangeDispatchContext`: back-channel이 구조적으로 닫힌 dispatch 컨텍스트
 - [_streamable_http_modern.py (L238-L287)](https://github.com/modelcontextprotocol/python-sdk/blob/8472c8a24364fe3015cae5948de5f58904edd708/src/mcp/server/_streamable_http_modern.py#L238-L287) — `_acknowledge_notification`: 클라이언트 알림을 202로 수락하되, 다른 호출자의 요청 id로 취소하는 경로를 차단
 
-- 📌 **개발자 직접 근거:** _streamable_http_modern.py L0253-0255: 클라이언트가 정한 request id로 `notifications/cancelled`를 처리하면 'would let one anonymous caller cancel another's work' / _streamable_http_modern.py L0278 주석: 'A gateway may have allowed this POST because of the method in the header.' / streamable_http.py L0287 주석: 'A traceback could contain tokens.' / PR #4170: json.loads 대신 from_json을 써서 과도한 중첩을 모델 검증 전에 거부
-- 🧠 **AI 코드 추론:** back-channel을 타입 수준이 아니라 런타임 예외(`NoBackChannelError`)로 닫아, 같은 handler 코드가 두 시대 transport에서 그대로 동작하면서 기능만 제한되도록 함 / 인증 실패 뒤 POST 성공을 기다리는 설계는 토큰 갱신 경쟁 상황에서 GET 스트림이 영구 포기되는 것을 막기 위한 것으로 보임
+- **[개발자 직접 근거]** _streamable_http_modern.py L0253-0255: 클라이언트가 정한 request id로 `notifications/cancelled`를 처리하면 'would let one anonymous caller cancel another's work' / _streamable_http_modern.py L0278 주석: 'A gateway may have allowed this POST because of the method in the header.' / streamable_http.py L0287 주석: 'A traceback could contain tokens.' / PR #4170: json.loads 대신 from_json을 써서 과도한 중첩을 모델 검증 전에 거부
+- **[AI 코드 추론]** back-channel을 타입 수준이 아니라 런타임 예외(`NoBackChannelError`)로 닫아, 같은 handler 코드가 두 시대 transport에서 그대로 동작하면서 기능만 제한되도록 함 / 인증 실패 뒤 POST 성공을 기다리는 설계는 토큰 갱신 경쟁 상황에서 GET 스트림이 영구 포기되는 것을 막기 위한 것으로 보임
 
 ### [Ch.04] 광고된 inputSchema로 인자를 검증하고 outputSchema를 버전별로 정규화
 modern HTTP 서버는 tool 호출 인자를 검증할 때 서버 자신의 `tools/list` handler를 다시 실행해, 이 호출자에게 실제로 광고된 inputSchema를 사용합니다. 출력 쪽에서는 2026-07-28 이전 연결에 객체가 아닌 outputSchema를 보내야 할 때 `{result: ...}` 객체로 감쌉니다. 클라이언트는 outputSchema 변경을 JSON 정규 직렬화로 비교해, 오래된 validator가 남지 않도록 합니다.
@@ -132,5 +132,5 @@ modern HTTP 서버는 tool 호출 인자를 검증할 때 서버 자신의 `tool
 - [session.py (L120-L128)](https://github.com/modelcontextprotocol/python-sdk/blob/8472c8a24364fe3015cae5948de5f58904edd708/src/mcp/client/session.py#L120-L128) — `_same_schema`: outputSchema 변경 여부를 JSON 정규 직렬화로 판정
 - [client.py (L94-L95)](https://github.com/modelcontextprotocol/python-sdk/blob/8472c8a24364fe3015cae5948de5f58904edd708/src/mcp/client/client.py#L94-L95) — `_RELIST_PAGE_CAP`: HEADER_MISMATCH 이후 tools/list 재순회 페이지 상한
 
-- 📌 **개발자 직접 근거:** _streamable_http_modern.py L0306-0308: 'a visibility-scoped catalog yields exactly what this caller was advertised. Returns None (caller skips validation) when the listing fails...' / _streamable_http_modern.py L0293: 'a buggy paginator degrades to a logged skip, not a hang.' / server.py L0162: 'Before 2026-07-28 structured output has to be an object, and a RootModel can be any JSON value.' / session.py L0123-0126: Python == 비교는 JSON equality가 아니며, 판정이 'changed' 쪽으로 틀려도 'only costs a recompile, never a stale validator'
-- 🧠 **AI 코드 추론:** 오류 판정을 항상 '안전한 쪽'(재컴파일, 검증 생략 후 handler 검증)으로 기울여, 가용성과 정확성 사이에서 hang이나 stale 상태를 피하는 쪽을 우선함 / jsonschema lazy import(session.py L0068-0069 주석)는 검증을 쓰지 않는 다수 클라이언트의 시작 비용을 줄이기 위한 선택
+- **[개발자 직접 근거]** _streamable_http_modern.py L0306-0308: 'a visibility-scoped catalog yields exactly what this caller was advertised. Returns None (caller skips validation) when the listing fails...' / _streamable_http_modern.py L0293: 'a buggy paginator degrades to a logged skip, not a hang.' / server.py L0162: 'Before 2026-07-28 structured output has to be an object, and a RootModel can be any JSON value.' / session.py L0123-0126: Python == 비교는 JSON equality가 아니며, 판정이 'changed' 쪽으로 틀려도 'only costs a recompile, never a stale validator'
+- **[AI 코드 추론]** 오류 판정을 항상 '안전한 쪽'(재컴파일, 검증 생략 후 handler 검증)으로 기울여, 가용성과 정확성 사이에서 hang이나 stale 상태를 피하는 쪽을 우선함 / jsonschema lazy import(session.py L0068-0069 주석)는 검증을 쓰지 않는 다수 클라이언트의 시작 비용을 줄이기 위한 선택

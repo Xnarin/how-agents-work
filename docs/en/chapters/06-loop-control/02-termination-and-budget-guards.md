@@ -71,12 +71,12 @@ This chapter dissects which axis each of the four frameworks uses to attack the 
   - Best fit: conversational teams where multiple agents collaborate through dialogue and termination criteria differ by domain, so composition is needed.
 
 - **Separating Design Intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `_base_group_chat.py` L260-263: *"Setting the cancellation token potentially put the team in an inconsistent state... To gracefully stop the team, use ExternalTermination instead."* It explicitly distinguishes hard cancellation from graceful termination.
     - `_swarm_group_chat.py` L146: *"Without a termination condition, the group chat will run indefinitely."* The developers are aware of the unlimited default and warn about it in the docs.
     - `_assistant_agent.py` L146: *"The agent stops when either the model returns a text response (instead of tool calls) or the maximum number of iterations is reached."*
     - PR #688: *"There are a lot of ask for having more control on speaker selection... A parameter allow_repeat_speaker is also added"*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Making termination conditions Callables that receive only the delta makes it easy to combine atomic conditions such as `MaxMessage` and `TextMention` with composition operators. The design idea is "assemble termination policy like data."
     - Defaulting `max_tool_iterations` to 1 appears intended to constrain the agent's internal loop conservatively and shift responsibility for loop control up to team-level termination conditions.
     - `allow_repeated_speaker=False` is an indirect Doom Loop mitigation that **structurally** blocks monologue-style loops in which one agent keeps selecting itself.
@@ -112,11 +112,11 @@ This chapter dissects which axis each of the four frameworks uses to attack the 
   - Best fit: graph-style workflows with many nodes that wait on external APIs or make long LLM calls, where checkpoint-based resumption matters.
 
 - **Separating Design Intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `_retry.py` L124-137 docstring: *"Guarded writes are serialized with close() so cancelled background tasks cannot persist writes past the timeout boundary."*
     - `func/__init__.py` L162-169 timeout parameter docstring: *"Supported only for async tasks; sync tasks cannot be safely cancelled in-process"*
     - No explicit mention of the design background in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The structure guards send, stream, and call separately while running callbacks outside the lock. This appears aimed at both "preventing contamination after cancellation" and "preventing deadlocks caused by user callbacks."
     - Wiring the idle progress signal into LangChain callbacks leverages the existing ecosystem. The flip side is a coupling cost: pure-Python nodes that don't use LangChain must insert `heartbeat()` themselves.
     - `recursion_limit` counts "graph supersteps," not "agent turns." In a graph with many nodes, the same 25 can therefore mean far fewer actual agent turns.
@@ -147,8 +147,8 @@ This chapter dissects which axis each of the four frameworks uses to attack the 
   - Best fit: services built on tool-use loops with a single agent or a few agents, where you only need a firm guarantee on worst-case execution length.
 
 - **Separating Design Intent:**
-  - 📌 **Developer Evidence:** No explicit mention in the collected PR/Issue data. There is also no developer evidence in the form of code comments in the input.
-  - 🧠 **AI Code Inference:**
+  - **[Developer Evidence]** No explicit mention in the collected PR/Issue data. There is also no developer evidence in the form of code comments in the input.
+  - **[AI Code Inference]**
     - A turn-level cap is simple to implement and applies uniformly to both the tool path and the Handoff path, so it appears to have been chosen as the primary safety net.
     - The split "strict exceptions, policy in handlers" is a trade-off: the library defaults to fail-fast and delegates the graceful-stop strategy to the application domain.
 
@@ -181,12 +181,12 @@ This chapter dissects which axis each of the four frameworks uses to attack the 
   - Best fit: production services with sub-agent delegation and cost and time SLAs.
 
 - **Separating Design Intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `_run_context.py`: *"if no limits were passed, the run enforces the default UsageLimits() (e.g. request_limit=50)"*
     - `_run_context.py`: *"so tools and capabilities can disclose or adapt to the run's budget (e.g. a budget-disclosure capability) without having to be configured with a duplicate copy"*
     - `_run_context.py` deadline: *"its own timeout= can only make it earlier"*
     - No explicit mention of the design-background Issue/PR in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Exposing limits on `RunContext` appears intended to move termination from "being cut off externally" to "the agent reads its budget and wraps up on its own." It lays the foundation for implementing graceful stop at the policy level rather than as a runtime exception.
     - Allowing the deadline only to shrink is a structural safeguard against a sub-agent setting a large `timeout` of its own to get around the parent's time budget.
     - Splitting the retry budget into tools and output keeps output-schema validation failures and tool failures from eating into each other's budget.
@@ -208,12 +208,12 @@ flowchart LR
 ```
 
 - **[PR #688 — Update speaker selector in GroupChat and update some notebooks](https://github.com/microsoft/autogen/pull/688)**
-  - 📌 **Developer Evidence:** *"There are a lot of ask for having more control on speaker selection... A parameter allow_repeat_speaker is also added"*. It introduced the auto, manual, random, and round_robin selection methods and a parameter controlling whether consecutive speakers are allowed. This is a PR against the 0.2-era GroupChat; the logic is now split across per-team classes.
-  - 🧠 **AI Code Inference:** This decision addresses not the termination condition but **the structure that creates loops in the first place**. The current `SelectorGroupChatManager.select_speaker` (L194-217), which removes the previous speaker from the candidates and skips the LLM call when only one candidate remains, is its descendant. It illustrates the lesson that "keeping it from looping at all" comes before "cutting it off."
+  - **[Developer Evidence]** *"There are a lot of ask for having more control on speaker selection... A parameter allow_repeat_speaker is also added"*. It introduced the auto, manual, random, and round_robin selection methods and a parameter controlling whether consecutive speakers are allowed. This is a PR against the 0.2-era GroupChat; the logic is now split across per-team classes.
+  - **[AI Code Inference]** This decision addresses not the termination condition but **the structure that creates loops in the first place**. The current `SelectorGroupChatManager.select_speaker` (L194-217), which removes the previous speaker from the candidates and skips the LLM call when only one candidate remains, is its descendant. It illustrates the lesson that "keeping it from looping at all" comes before "cutting it off."
 
 - **[PR #4123 — Agent name termination](https://github.com/microsoft/autogen/pull/4123)**
-  - 📌 **Developer Evidence:** There was no condition to end a conversation based on the last speaking agent's name, so `AgentNameTermination` was added. Because it has no external dependencies, it was moved to the `autogen-agentchat` package at the reviewers' request.
-  - 🧠 **AI Code Inference:** The fact that a new termination criterion could be added as **a single condition class** without modifying the framework core shows the extensibility of the delta-based Callable design. However, the implementation of that condition isn't in the input, so its detailed behavior can't be verified.
+  - **[Developer Evidence]** There was no condition to end a conversation based on the last speaking agent's name, so `AgentNameTermination` was added. Because it has no external dependencies, it was moved to the `autogen-agentchat` package at the reviewers' request.
+  - **[AI Code Inference]** The fact that a new termination criterion could be added as **a single condition class** without modifying the framework core shows the extensibility of the delta-based Callable design. However, the implementation of that condition isn't in the input, so its detailed behavior can't be verified.
 
 - **Code-based observations for repos without PR data, and further research keywords**
   - LangGraph: The key design constraints are the serialized write protection after cancellation (the `_TimedAttemptScope` docstring) and the comment stating that sync tasks don't support timeouts. Further research keywords: `recursion_limit default`, `GraphRecursionError`, `TimeoutPolicy idle_timeout`, `heartbeat`, `NodeTimeoutError retry`
@@ -294,23 +294,23 @@ When an alert fires, the agent repeatedly calls log search, metric query, deploy
 1. **Failing to distinguish "slow but healthy" from "stalled"**
    - Idle monitoring depends on progress signals.
    - Model endpoints that don't support streaming, and pure HTTP calls that bypass LangChain callbacks, emit no progress signal until the response arrives. Healthy calls then trip `idle_timeout` as well.
-   - 📌 **Developer Evidence:** LangGraph's `_IdleProgressCallbackHandler` in `_retry.py` L270-308 converts callback events into progress signals. In `refresh_on='heartbeat'` mode, the user must call `runtime.heartbeat()` directly.
-   - 🧠 **AI Code Inference:** I/O outside the callback path needs manual heartbeats. If that isn't possible, it is safer to apply only a run timeout to that node instead of an idle timeout.
+   - **[Developer Evidence]** LangGraph's `_IdleProgressCallbackHandler` in `_retry.py` L270-308 converts callback events into progress signals. In `refresh_on='heartbeat'` mode, the user must call `runtime.heartbeat()` directly.
+   - **[AI Code Inference]** I/O outside the callback path needs manual heartbeats. If that isn't possible, it is safer to apply only a run timeout to that node instead of an idle timeout.
 2. **Sync code paths are a blind spot for time limits**
-   - 📌 **Developer Evidence:** LangGraph `func/__init__.py` L162-169 states explicitly: *"Supported only for async tasks; sync tasks cannot be safely cancelled in-process"*.
-   - 🧠 **AI Code Inference:** If a legacy SDK makes blocking calls, supplement with process isolation (a separate worker plus a hard kill) or client-level socket timeouts. Don't rely on the framework's deadline alone.
+   - **[Developer Evidence]** LangGraph `func/__init__.py` L162-169 states explicitly: *"Supported only for async tasks; sync tasks cannot be safely cancelled in-process"*.
+   - **[AI Code Inference]** If a legacy SDK makes blocking calls, supplement with process isolation (a separate worker plus a hard kill) or client-level socket timeouts. Don't rely on the framework's deadline alone.
 3. **After a hard cancel, a rerun ends immediately or starts from corrupted state**
-   - 📌 **Developer Evidence:** AutoGen `_base_group_chat.py` L260-263 warns that a `CancellationToken` can leave the team in an inconsistent state and recommends `ExternalTermination`.
-   - 🧠 **AI Code Inference:** As in [_magentic_one_orchestrator.py (L138-144)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_magentic_one/_magentic_one_orchestrator.py#L138-L144), there is a path that checks for the "already terminated" state. So rerunning without a reset can show up, from the user's perspective, as a symptom of "it ends without doing anything."
+   - **[Developer Evidence]** AutoGen `_base_group_chat.py` L260-263 warns that a `CancellationToken` can leave the team in an inconsistent state and recommends `ExternalTermination`.
+   - **[AI Code Inference]** As in [_magentic_one_orchestrator.py (L138-144)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_magentic_one/_magentic_one_orchestrator.py#L138-L144), there is a path that checks for the "already terminated" state. So rerunning without a reset can show up, from the user's perspective, as a symptom of "it ends without doing anything."
 4. **Mismatched limit units**
-   - 🧠 **AI Code Inference:** The numeric limits in each framework don't count the same thing.
+   - **[AI Code Inference]** The numeric limits in each framework don't count the same thing.
      - LangGraph `recursion_limit` counts supersteps.
      - OpenAI SDK `max_turns` counts model turns.
      - PydanticAI `request_limit` counts model requests.
      - AutoGen `max_turns` counts team speaking turns.
    - Even the same "10" permits a different amount of work. Copying the number as-is when migrating frameworks or composing a hybrid causes either early truncation or excessive allowance.
 5. **Budget leakage along delegation chains**
-   - 🧠 **AI Code Inference:** Time is inherited through PydanticAI's monotonically shrinking deadline ([_run_context.py (L297-320)](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/_run_context.py#L297-L320)).
+   - **[AI Code Inference]** Time is inherited through PydanticAI's monotonically shrinking deadline ([_run_context.py (L297-320)](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/_run_context.py#L297-L320)).
    - Request and token budgets, however, may start fresh with each sub-agent's own default limits unless the usage object is explicitly passed to it. In that case the "product of limits" problem reappears on the cost axis.
    - The input contains no evidence that usage is automatically aggregated. Be sure to verify this with integration tests.
 

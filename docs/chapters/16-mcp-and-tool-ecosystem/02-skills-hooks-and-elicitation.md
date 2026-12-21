@@ -84,11 +84,11 @@ tags: ["progressive-disclosure", "skills-allowlist", "tool-hooks", "elicitation"
   - 적용 상황: MCP 서버를 직접 만들면서 위험 동작 전 사용자 확인, 누락 자격정보 요청, 서버 측 LLM 보조 판단이 필요한 도구.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - resolve.py docstring: "Only asked outcomes ride request_state, so each question is asked once ... a resolver's own computation always wins over anything the client echoes back in request_state."
     - resolve.py 검증 로직 주석: Resolve와 수동 InputRequiredResult를 섞으면 "the two flows would overwrite each other's state and the call could never converge".
     - PR #2969: 리졸버는 `skip_names`로 JSON input schema에서 제외되어, `Context`처럼 인자 검증을 우회한다고 설명합니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 클라이언트가 되돌려 보낸 state보다 리졸버 재계산 결과를 우선하는 규칙은 **신뢰할 수 없는 클라이언트 echo에 의한 상태 위조를 줄이는 방어선**으로 보입니다. 클라이언트 state는 "이미 물어본 질문의 답"만 실어 나르고, 계산 가능한 값은 서버가 매번 다시 계산합니다.
     - sampling·elicitation 기본 콜백을 거부로 둔 것은 사람 승인이나 LLM 비용이 드는 역방향 기능을 **명시적 opt-in으로만** 열려는 의도로 읽힙니다.
 
@@ -126,12 +126,12 @@ tags: ["progressive-disclosure", "skills-allowlist", "tool-hooks", "elicitation"
   - 적용 상황: 프로젝트와 사용자 설정에 스킬이 많이 쌓여 있고, 서브에이전트나 용도별로 노출 범위를 정적으로 좁히고 싶을 때.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `_validate_skill_name` 주석: `--allowedTools` 토크나이저는 이스케이프를 지원하지 않습니다. 구분자가 포함된 이름은 안정적으로 전달할 수 없고, 매칭될 수 없는 죽은 규칙은 조용히 아무것도 허용하지 않는 대신 **큰 오류로 실패**시킨다고 명시합니다.
     - `_reject_non_list_skills` 주석: 문자열은 문자 단위로 순회되고, 리스트가 아닌 다른 iterable은 initialize에서 버려져 **스킬 필터가 아예 설치되지 않는다**고 명시합니다.
     - `_convert_hook_output_for_cli` 주석: Python은 키워드 충돌을 피하려 `async_`, `continue_`를 쓰지만 CLI는 `async`, `continue`를 기대한다고 명시합니다.
     - PR #226: Python 훅 출력 타입에 TypeScript SDK 대비 누락 필드(reason, continue_, suppressOutput, stopReason 등)를 추가했습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 같은 허용목록을 CLI 플래그와 initialize 양쪽으로 보내는 것은 "보이는 것(프롬프트)"과 "실행 가능한 것(권한)"을 **같은 원천으로 동기화**하려는 설계로 보입니다. 한쪽만 좁히면 숨겨진 스킬이 실행되거나, 실행 가능한 스킬이 모델에게 보이지 않는 불일치가 생깁니다.
     - fail-loud 검증의 본질은 보안 설정이 **조용히 무력화(silent no-op)**되는 것을 막는 데 있습니다. 특히 "필터 미설치 = 전부 허용"이라는 실패 모드는 권한 시스템에서 가장 위험합니다.
 
@@ -174,12 +174,12 @@ tags: ["progressive-disclosure", "skills-allowlist", "tool-hooks", "elicitation"
   - 적용 상황: 여러 원격·로컬 MCP 서버와 확장을 동적으로 붙였다 떼는 개발 환경, 스킬 카탈로그가 계속 커지는 조직.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - mcp-client.ts 타임아웃 상수 주석: 기본 호출 10분, 서버 handshake/connect 60초, discovery RPC 10초로 타임아웃을 구분한다고 명시합니다.
     - mcp-client.ts `McpClient` 필드 주석: progress 토큰과 도구 호출 ID를 매핑해 진행 알림을 올바른 호출로 라우팅한다고 명시합니다.
     - PR #8290: MCP 서버가 config 초기화 이후에 준비되는 문제에 대해 "초기화 전후로 두 번 로드해 대부분을 즉시 사용 가능하게 하는 것이 더 낫다"고 판단했습니다.
     - Skills 점진적 공개 자체의 도입 근거는 **수집된 PR/Issue 데이터에 명시적 언급 없음**.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 발견 타임아웃(10초)을 호출 타임아웃(10분)보다 60배 짧게 둔 것은 "목록 조회는 싸고 빨라야 하며, 실패하면 그 서버만 빠지고 나머지는 계속 간다"는 **부분 가용성 우선** 설계입니다.
     - Skills 점진적 공개는 MCP 도구 폭증에 대한 보완책으로 보입니다. "무엇을 할 수 있는지"는 상시 노출하고 "어떻게 하는지"는 필요할 때 로드합니다.
     - 하나의 MCP 연결을 메인·서브에이전트 레지스트리에 공유하면서 노출 범위만 분리하는 구조는 **연결 비용과 노출 범위를 분리**하려는 의도로 보입니다.
@@ -225,13 +225,13 @@ tags: ["progressive-disclosure", "skills-allowlist", "tool-hooks", "elicitation"
   - 적용 상황: 채팅 UI에서 토큰 스트리밍과 사람 승인(HITL) 흐름을 함께 보여줘야 하는 웹 제품.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `resolveToolApproval` 주석: 승인이 필요 없는 도구는 approval id를 소비하지 않아야 결정적 id 시퀀스에 의존하는 호출자에게 id 생성이 안정적으로 유지됩니다.
     - 같은 함수 주석: 서명이 있으면 이후 요청이 클라이언트 이력의 승인을 재생해 도구를 실행할 수 있으므로, **거부된 호출에는 서명을 붙이면 안 됩니다.**
     - `model-call-end` 주석: 다른 finish 이벤트가 같은 호출을 재실행하지 못하도록 큐를 소비합니다.
     - tool-loop-agent-settings.ts 주석: HMAC 서명으로 클라이언트가 위조한 승인을 방지합니다.
     - PR #11110: OpenAI 내장 MCP 도구의 사람 승인을 기존 도구 정의와 승인 흐름에 통합했습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 실행부 근처 주석은 "실행을 await하지 않는다"고 하지만 실제 코드는 `await executeToolCall`을 씁니다. 실행 시점을 `model-call-end`로 옮기면서 **주석만 남은 흔적**으로 보입니다. 코드를 읽을 때 주석보다 코드를 신뢰해야 하는 사례입니다.
     - 승인 판정을 별도 RPC가 아니라 **스트림 파트**로 표현했기 때문에, UI 계층은 같은 스트림 프로토콜만으로 승인 UI를 그릴 수 있습니다.
     - 재시도 경계를 일급 스트림 타입으로 만든 것은 "스트림 재시도"와 "도구 부수효과"를 타입 수준에서 분리하려는 설계입니다.
@@ -267,7 +267,7 @@ flowchart TD
 ```
 
 **MCP Python SDK — [PR #2969 Add resolver dependency injection for MCPServer tools](https://github.com/modelcontextprotocol/python-sdk/pull/2969)**
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 문제 제기: 로그인·확인 같은 파라미터는 LLM이 아니라 서버나 사용자에게서 받아야 하는데, 이를 선언적으로 표현할 수단이 없었습니다.
   - 결정 1: 기존 `Context` 주입 경로를 재사용합니다. `skip_names`로 schema에서 빼고 `arguments_to_pass_directly`로 주입합니다.
   - 결정 2 (리뷰 반영):
@@ -276,22 +276,22 @@ flowchart TD
     - 바운드 메서드는 (`__func__`, `__self__`) 키로 메모이즈합니다.
   - 후속: #2986에서 2026-07-28 input_required transport 지원이 스택으로 추가되었습니다.
   - 남은 한계: 각 리졸버는 `tools/call`당 최대 1회 실행되지만, 2026 transport에서는 라운드마다 본문이 다시 실행될 수 있습니다.
-- 🧠 **AI 코드 추론:** 새 주입 메커니즘을 만들지 않고 `Context` 경로를 재사용한 것은 schema 생성기·인자 검증기를 건드리지 않으려는 **최소 침습 결정**입니다. 바운드 메서드 메모이즈 키를 (`__func__`, `__self__`)로 잡은 것은 "같은 메서드여도 인스턴스가 다르면 다른 리졸버"라는 DAG 중복 제거 의미론을 정확히 하기 위한 것으로 보입니다.
+- **[AI 코드 추론]** 새 주입 메커니즘을 만들지 않고 `Context` 경로를 재사용한 것은 schema 생성기·인자 검증기를 건드리지 않으려는 **최소 침습 결정**입니다. 바운드 메서드 메모이즈 키를 (`__func__`, `__self__`)로 잡은 것은 "같은 메서드여도 인스턴스가 다르면 다른 리졸버"라는 DAG 중복 제거 의미론을 정확히 하기 위한 것으로 보입니다.
 
 **Claude Agent SDK — [PR #226 Add missing hook output fields to match TypeScript SDK](https://github.com/anthropics/claude-agent-sdk-python/pull/226)**
-- 📌 **개발자 직접 근거:** Python 훅 출력 타입이 TS SDK보다 부족했습니다(reason, continue_, suppressOutput, stopReason, approve 결정 등). 이에 누락 필드, `AsyncHookJSONOutput`, `hookSpecificOutput` discriminated union을 추가하고 E2E 테스트를 CI에 통합했습니다. 남은 한계는 TS 패리티를 수동으로 유지해야 한다는 점입니다.
-- 🧠 **AI 코드 추론:** 훅은 런타임(CLI)이 소비하는 **와이어 프로토콜**입니다. 그래서 언어 SDK 간 필드 누락은 곧 "그 언어에서는 해당 제어가 불가능"하다는 뜻이 됩니다. `_convert_hook_output_for_cli`의 키 변환과 이 PR의 필드 보강은 같은 문제, 즉 **훅 계약의 언어 중립성**을 두 층위에서 해결한 것입니다.
+- **[개발자 직접 근거]** Python 훅 출력 타입이 TS SDK보다 부족했습니다(reason, continue_, suppressOutput, stopReason, approve 결정 등). 이에 누락 필드, `AsyncHookJSONOutput`, `hookSpecificOutput` discriminated union을 추가하고 E2E 테스트를 CI에 통합했습니다. 남은 한계는 TS 패리티를 수동으로 유지해야 한다는 점입니다.
+- **[AI 코드 추론]** 훅은 런타임(CLI)이 소비하는 **와이어 프로토콜**입니다. 그래서 언어 SDK 간 필드 누락은 곧 "그 언어에서는 해당 제어가 불가능"하다는 뜻이 됩니다. `_convert_hook_output_for_cli`의 키 변환과 이 PR의 필드 보강은 같은 문제, 즉 **훅 계약의 언어 중립성**을 두 층위에서 해결한 것입니다.
 - 스킬 허용목록 fail-loud 검증의 도입 PR은 **수집된 PR/Issue 데이터에 명시적 언급 없음**. 근거는 코드 주석뿐입니다. 추가 조사 키워드: `allowedTools tokenizer`, `skills allowlist`, `Skill( rule`, `dead rule`.
 
 **Gemini CLI — [PR #8290 Fix MCP prompt slash commands not appearing.](https://github.com/google-gemini/gemini-cli/pull/8290)**
-- 📌 **개발자 직접 근거:** MCP 서버가 config 초기화 이후에 준비되어 프롬프트 기반 슬래시 명령이 보이지 않았습니다. "초기화까지 로딩 지연" 대안 대신, 초기화 전후로 두 번 로드해 대부분의 명령을 즉시 제공하는 방식을 채택했습니다. 테스트 매트릭스 대부분(Windows/Linux 등)은 미확인으로 남았습니다.
-- 🧠 **AI 코드 추론:** 이 결정은 "완전성"보다 **"초기 응답성"**을 택한 트레이드오프입니다. 이후 `list_changed` 기반 재발견과 `pendingToolRefresh` 병합 구조가 이런 이중 로드를 일반화한 형태라고 볼 수 있습니다. 다만 Skills 점진적 공개의 도입 PR은 수집 데이터에 없습니다. 추가 조사 키워드: `activate_skill`, `available_skills`, `progressive disclosure skills`.
+- **[개발자 직접 근거]** MCP 서버가 config 초기화 이후에 준비되어 프롬프트 기반 슬래시 명령이 보이지 않았습니다. "초기화까지 로딩 지연" 대안 대신, 초기화 전후로 두 번 로드해 대부분의 명령을 즉시 제공하는 방식을 채택했습니다. 테스트 매트릭스 대부분(Windows/Linux 등)은 미확인으로 남았습니다.
+- **[AI 코드 추론]** 이 결정은 "완전성"보다 **"초기 응답성"**을 택한 트레이드오프입니다. 이후 `list_changed` 기반 재발견과 `pendingToolRefresh` 병합 구조가 이런 이중 로드를 일반화한 형태라고 볼 수 있습니다. 다만 Skills 점진적 공개의 도입 PR은 수집 데이터에 없습니다. 추가 조사 키워드: `activate_skill`, `available_skills`, `progressive disclosure skills`.
 
 **Vercel AI SDK — [PR #734 Tool Calling and Parallel Function Calling](https://github.com/vercel/ai/pull/734) → [PR #11110 feat(openai): MCP tool approval](https://github.com/vercel/ai/pull/11110)**
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - #734: OpenAI `tool_calls`로 한 응답에 여러 함수 호출이 가능해지자, 초기 Svelte 구현부터 병렬 지원을 추가했습니다. 다른 프레임워크로의 확장은 리뷰에서 요청되었습니다.
   - #11110: OpenAI 내장 MCP 도구의 사람 승인을 기존 도구 정의에 통합했습니다. `mcp_approval_request`를 파싱하고 `mcp_approval_response`를 모델에 돌려줍니다. 리뷰어는 generate-text.ts/stream-text.ts 테스트 추가를 요청했고, 다른 프로바이더용 경고 시스템은 후속 PR로 미뤄졌습니다.
-- 🧠 **AI 코드 추론:** 병렬 호출(#734)이 먼저 들어오면서 "한 스텝에 여러 호출이 있고, 그중 일부만 승인이 필요하다"는 상황이 생겼습니다. 현재의 `toolCallsToExecute` 큐, 4분기 승인, `mapWithConcurrency`는 이 상황을 감당하기 위한 진화 결과로 보입니다. #11110은 승인 주체가 로컬 SDK가 아니라 **프로바이더 서버(원격 MCP)**인 경우까지 같은 파트 타입으로 흡수한 결정입니다.
+- **[AI 코드 추론]** 병렬 호출(#734)이 먼저 들어오면서 "한 스텝에 여러 호출이 있고, 그중 일부만 승인이 필요하다"는 상황이 생겼습니다. 현재의 `toolCallsToExecute` 큐, 4분기 승인, `mapWithConcurrency`는 이 상황을 감당하기 위한 진화 결과로 보입니다. #11110은 승인 주체가 로컬 SDK가 아니라 **프로바이더 서버(원격 MCP)**인 경우까지 같은 파트 타입으로 흡수한 결정입니다.
 
 ## 4. 기술 비교표 및 선택 기준
 

@@ -70,10 +70,10 @@ tags: ["time-travel", "checkpoint", "fork", "rewind", "event-sourcing", "replay"
 - **적용하기 좋은 상황:** 그래프 구조가 명확한 워크플로, HITL 승인 대기, 크래시 복구, "같은 시점에서 상태만 바꿔 A/B 재실행"이 잦은 실험형 에이전트
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #8548 본문: *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*
     - `_loop.py` L229-244 주석: *"a checkpoint never becomes durable before the writes that produced it. If a write or the previous save failed, the save fails too"*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `DeltaChannel`은 저장 공간과 브랜치 추적 복잡도를 맞바꾼 설계입니다. 선형 히스토리에서는 효율적이지만, 포크가 생기면 "ancestor"가 어느 브랜치의 조상인지가 정확성 문제로 바뀝니다.
     - `Durability='exit'`는 짧은 그래프에서 중간 저장을 생략해 성능을 얻습니다. 대신 중간 시점이 저장되지 않으므로 **그 실행에 대해서는 Time Travel 해상도가 사실상 사라집니다.** 디버깅 목적이라면 `sync`나 `async`가 전제입니다.
 
@@ -107,8 +107,8 @@ tags: ["time-travel", "checkpoint", "fork", "rewind", "event-sourcing", "replay"
 - **적용하기 좋은 상황:** 코딩 에이전트처럼 컨텍스트가 길어 컴팩션이 필수이고, 사용자가 특정 메시지 시점으로 자주 롤백하는 대화형 도구
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** PR #10651 본문: *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."* 체크포인트 탐색·복원 함수의 구체 구현이나 파일 상태 복원 방식은 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[개발자 직접 근거]** PR #10651 본문: *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."* 체크포인트 탐색·복원 함수의 구체 구현이나 파일 상태 복원 방식은 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
+  - **[AI 코드 추론]**
     - `createCoreSessionSnapshot`은 체크포인트를 만들 때 현재 상태를 스냅샷하는 함수로 보입니다. 기존 Cline의 shadow git과 비슷한 역할을 SDK 레벨에서 하는 것으로 추정됩니다.
     - `local-runtime-host.ts`의 `SessionVersioningService` 임포트는 세션 버전 간 sidecar 호환성 검증에 쓰이는 것으로 추정됩니다(Pass 1 추론이며 코드 링크는 입력에 없음).
     - "원본은 append-only, 파생 뷰는 버릴 수 있음"은 이벤트 소싱의 projection 원칙을 LLM 컨텍스트 압축에 적용한 것입니다. 그래서 sidecar가 깨져도 정확성은 유지되고, 성능만 떨어집니다.
@@ -144,12 +144,12 @@ tags: ["time-travel", "checkpoint", "fork", "rewind", "event-sourcing", "replay"
 - **적용하기 좋은 상황:** 멀티에이전트 라우팅이 있고, "마지막 N개 이벤트 취소 후 재시도" 수준의 롤백과 감사 추적이 중요한 서비스형 에이전트
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - runners.py docstring: *"It manages the execution of an agent within a session, handling message processing, event generation, and interaction with various services like artifact storage, session management, and memory."*
     - `_session_for_routing` docstring: *"_find_agent_to_run runs before new_message is appended to session.events, so a user FunctionResponse must be attached here to route back to the agent that issued the FunctionCall."*
     - fast_api.py: session_service_uri는 *"Defaults to per-agent local SQLite storage if None."*
     - rewind 정책 자체의 설계 논의는 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `model_copy`로 라우팅 전용 뷰를 만드는 패턴은 "판단은 복사본에서, 기록은 확정 후에"라는 원칙입니다. 덕분에 부분 실패가 세션을 오염시키지 않습니다. Time Travel 관점에서 보면, 되감은 뒤 재실행이 실패해도 로그가 반쯤 쓰인 상태로 남지 않는다는 의미입니다.
     - `memory_service`가 선택값인 이유는 장기 기억을 필수 경로에서 빼기 위해서로 보입니다. 그 대가로 rewind와 메모리 사이의 일관성은 애플리케이션 책임이 됩니다.
 
@@ -176,8 +176,8 @@ tags: ["time-travel", "checkpoint", "fork", "rewind", "event-sourcing", "replay"
 - **적용하기 좋은 상황:** Time Travel UI의 "타임라인 스크러빙"이나 디버깅 뷰어를 만들 때, 이벤트 위치를 가리키는 프로토콜로 참고합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** L167-183 주석: *"Durable and transient frames are unwrapped and returned for the caller's normal event handling; a durable frame also advances the resume cursor and stamps its seq on the event, so the UI can place a slot relative to it."* Time Travel(롤백/포크) 관련 내용은 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:** 세 프레임 타입으로 나눈 이유는 영구 이벤트와 휘발성 스트림의 재개 의미가 다르기 때문입니다. 이를 Time Travel로 확장하려면 서버 측에서 seq를 에이전트 상태 스냅샷과 매핑해야 합니다.
+  - **[개발자 직접 근거]** L167-183 주석: *"Durable and transient frames are unwrapped and returned for the caller's normal event handling; a durable frame also advances the resume cursor and stamps its seq on the event, so the UI can place a slot relative to it."* Time Travel(롤백/포크) 관련 내용은 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
+  - **[AI 코드 추론]** 세 프레임 타입으로 나눈 이유는 영구 이벤트와 휘발성 스트림의 재개 의미가 다르기 때문입니다. 이를 Time Travel로 확장하려면 서버 측에서 seq를 에이전트 상태 스냅샷과 매핑해야 합니다.
 
 ---
 
@@ -207,23 +207,23 @@ flowchart LR
 - **남은 조건:**
   - plain resume(재실행 없이 로드한 writes를 그대로 재사용)에는 스냅샷이 필요 없습니다.
   - `checkpoint_id`로 주소를 지정한 resume은 태스크를 재실행하므로 여전히 seal이 필요합니다.
-- 📌 **개발자 직접 근거:** *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*
-- 🧠 **AI 코드 추론:** 이 수정은 **"포크 지점에 전체 스냅샷을 두어 브랜치 경계를 물리적으로 만든다"**는 일반 원칙입니다. 델타 압축은 브랜치 경계를 넘지 않아야 하고, 경계를 넘는 순간 정확성이 깨집니다. 반대로 보면, 포크가 잦은 워크로드일수록 델타 저장의 공간 이득은 줄어듭니다.
+- **[개발자 직접 근거]** *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*
+- **[AI 코드 추론]** 이 수정은 **"포크 지점에 전체 스냅샷을 두어 브랜치 경계를 물리적으로 만든다"**는 일반 원칙입니다. 델타 압축은 브랜치 경계를 넘지 않아야 하고, 경계를 넘는 순간 정확성이 깨집니다. 반대로 보면, 포크가 잦은 워크로드일수록 델타 저장의 공간 이득은 줄어듭니다.
 
 ### 3-2. Cline [PR #10651 — Preserve canonical session history during compaction ENG-1967](https://github.com/cline/cline/pull/10651)
 
 - **문제:** 압축이 원본을 교체하는 구조에서는 체크포인트가 가리키는 과거 메시지가 사라집니다.
 - **결정:** 원본은 append-only로 두고, 압축은 sidecar projection으로만 존재하게 했습니다. 재개와 시작 경로는 최신 유효 sidecar만 사용합니다.
 - **남은 한계:** hub compaction sidecar 소유권 경쟁 조건은 별도 커밋에서 처리했습니다.
-- 📌 **개발자 직접 근거:** *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
-- 🧠 **AI 코드 추론:** Time Travel과 Context Compaction(챕터 간 교차 문제)이 충돌하는 지점을 저장 계층 분리로 풀었습니다. 체크포인트는 원본 좌표계를, sidecar는 성능 캐시를 담당합니다.
+- **[개발자 직접 근거]** *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
+- **[AI 코드 추론]** Time Travel과 Context Compaction(챕터 간 교차 문제)이 충돌하는 지점을 저장 계층 분리로 풀었습니다. 체크포인트는 원본 좌표계를, sidecar는 성능 캐시를 담당합니다.
 
 ### 3-3. ADK [PR #1644 — fix: issue 1641 database session service leaks events](https://github.com/google/adk-python/pull/1644)
 
 - **문제:** DB 세션 서비스가 이벤트를 누출했습니다.
 - **결정:** 구현을 수정했습니다. 리뷰에서는 단일 커밋 squash만 요구되었습니다.
-- 📌 **개발자 직접 근거:** PR 제목과 issue 1641 참조 외에 상세 원인은 수집 데이터에 명시적 언급이 없습니다.
-- 🧠 **AI 코드 추론:** 이벤트 로그를 단일 진실 소스로 삼는 시스템에서 저장소 격리 실패는 곧 "되감기 기준선의 오염"입니다. `get_active_events` 필터가 아무리 정확해도 입력 이벤트 집합이 틀리면 소용이 없습니다.
+- **[개발자 직접 근거]** PR 제목과 issue 1641 참조 외에 상세 원인은 수집 데이터에 명시적 언급이 없습니다.
+- **[AI 코드 추론]** 이벤트 로그를 단일 진실 소스로 삼는 시스템에서 저장소 격리 실패는 곧 "되감기 기준선의 오염"입니다. `get_active_events` 필터가 아무리 정확해도 입력 이벤트 집합이 틀리면 소용이 없습니다.
 
 ### 3-4. 추가 조사 키워드 (데이터 부족 영역)
 - ADK: `rewind`, `get_active_events`, `ResumabilityConfig`, `invocation_id rewind`. rewind 이후 같은 세션에서 계속 진행하는지, 세션 복제(fork)를 지원하는지 확인 필요
@@ -242,7 +242,7 @@ flowchart LR
 | 판단 기준 / 트리거 | 사용자가 config에 `checkpoint_id` 지정, 또는 상태 업데이트 → `source: 'fork'`/`'update'` | 사용자가 UI에서 체크포인트 복원 요청 | rewind 이벤트 발생 시 활성 뷰 재계산, `is_abort_event` 검사 | 재연결 시 마지막 seq 전송 |
 | 처리 시점 | 쓰기 시점(매 슈퍼스텝, `Durability`로 조절) + 읽기 시점 델타 재조합 | 쓰기 시점 원본 append, 읽기 시점 sidecar 선택 | 읽기 시점 필터링(뷰) | 읽기 시점 재전송 |
 | 원본 재참조 가능 여부 | 가능 (조상 체크포인트 유지, 브랜치 공존) | 가능 (canonical history 불변) | 가능 (되감긴 이벤트도 로그에 남는 구조로 추정) | 서버 보관 범위 내에서만 |
-| 명시적 포크(병렬 브랜치) | ✅ `source: 'fork'` | △ run 단위 재실행 이력 (계보 모델은 미확인) | 데이터상 미확인 | ❌ |
+| 명시적 포크(병렬 브랜치) | `source: 'fork'` | △ run 단위 재실행 이력 (계보 모델은 미확인) | 데이터상 미확인 | ❌ |
 | 추가 LLM 호출 비용 | 복원 자체는 0. 포크 후 재실행 노드만 비용 발생 | 복원은 0. sidecar가 stale하면 전체 히스토리 폴백으로 첫 턴 비용 증가 | 복원은 0. 되감은 뒤 재실행분만 발생 | 0 |
 | 예상 위험 / 실패 모드 | 델타 브랜치 누출(#8548), `checkpoint_id` 누락 시 최신 덮어쓰기, 긴 ancestor walk | sidecar 불일치, 샌드박스 24h 만료로 환경 복원 불가, 외부 부작용 비대칭 | 백엔드 격리 실패(#1644), `StaleSessionError`, 메모리 서비스와 불일치 | 보관 기간 초과 seq, 에이전트 상태 롤백 불가 |
 
@@ -347,7 +347,7 @@ flowchart LR
   - 델타를 재조합하려면 "내 조상이 누구인가"를 알아야 합니다.
   - 선형 히스토리에서는 조상이 하나뿐이라 문제가 없습니다.
   - 포크가 생기면 base 체크포인트에 원래 브랜치의 pending writes가 남아 있을 수 있습니다. ancestor walk가 이것까지 따라가면 버려진 브랜치의 write가 새 브랜치로 섞여 들어옵니다.
-- 📌 **개발자 직접 근거:** LangGraph PR #8548은 이 문제를 *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*로 해결했습니다.
+- **[개발자 직접 근거]** LangGraph PR #8548은 이 문제를 *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*로 해결했습니다.
 - **트레이드오프 결론:**
   - 포크 지점에는 반드시 전체 스냅샷을 둡니다. 브랜치 경계를 물리적으로 만드는 것입니다.
   - 그 외 구간은 델타로 저장합니다.
@@ -361,18 +361,18 @@ flowchart LR
 - **해법은 저장 계층 분리입니다.**
   - 원본은 append-only로 두고, 체크포인트는 원본 좌표만 가리킵니다.
   - 압축본은 언제든 버리고 다시 만들 수 있는 projection(캐시)으로 둡니다.
-- 📌 **개발자 직접 근거:** Cline PR #10651 *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
+- **[개발자 직접 근거]** Cline PR #10651 *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
 - **꼬리의 꼬리로 "그럼 sidecar가 깨지면?"이 나올 수 있습니다.**
   - prefix-hash로 유효성을 판정하고, 불일치하면 전체 히스토리로 폴백합니다.
   - 정확성은 유지되고 첫 턴의 토큰 비용과 지연만 늘어납니다.
-  - 🧠 **AI 코드 추론:** 이벤트 소싱의 "projection은 언제든 재생성 가능해야 한다" 원칙을 LLM 컨텍스트에 적용한 사례입니다.
+  - **[AI 코드 추론]** 이벤트 소싱의 "projection은 언제든 재생성 가능해야 한다" 원칙을 LLM 컨텍스트에 적용한 사례입니다.
 - **트레이드오프:** 저장 공간이 원본과 압축본 이중으로 듭니다. 그 대신 "정확성 실패"를 "성능 저하"로 강등시킬 수 있습니다. 시니어가 강조할 부분은 이 강등입니다.
 
 ### Q3. "대화 상태는 되돌렸는데 에이전트가 이미 파일을 지우거나 외부 API를 호출했다면요? Time Travel의 일관성을 어떻게 보장하나요?"
 
 **모범 사고 흐름:**
 - **먼저 한계를 인정합니다.** 외부 세계는 되돌릴 수 없습니다. Time Travel이 보장하는 범위는 "에이전트의 인지 상태"까지입니다.
-- 📌 **개발자 직접 근거:** 수집된 PR/Issue 데이터에는 대화 롤백과 파일·환경 롤백을 원자적으로 묶는 방식에 대한 명시적 언급이 없습니다. Cline의 경우 클라우드 샌드박스가 `CLOUD_SANDBOX_IDLE_HOURS = 24` 이후 만료되는 비대칭이 코드 상수로 확인될 뿐입니다.
+- **[개발자 직접 근거]** 수집된 PR/Issue 데이터에는 대화 롤백과 파일·환경 롤백을 원자적으로 묶는 방식에 대한 명시적 언급이 없습니다. Cline의 경우 클라우드 샌드박스가 `CLOUD_SANDBOX_IDLE_HOURS = 24` 이후 만료되는 비대칭이 코드 상수로 확인될 뿐입니다.
 - **설계 대안을 세 층으로 제시합니다.**
   1. **로컬에서 되돌릴 수 있는 환경:** 워크스페이스를 shadow git이나 파일 시스템 스냅샷으로 관리하고, 체크포인트 ID와 1:1로 묶습니다. 대화와 파일을 함께 복원합니다.
   2. **멱등한 외부 호출:** 멱등키를 체크포인트 계보에 포함시킵니다. 재실행할 때 중복 실행되지 않습니다.
@@ -389,8 +389,8 @@ flowchart LR
   - ADK는 `get_active_events`라는 읽기 시점 필터를 씁니다.
   - 장점: 원본이 보존되어 감사할 수 있습니다.
   - 단점: 모든 읽기 경로가 같은 필터를 거쳐야 합니다. 필터를 우회하는 코드 경로가 하나라도 생기면 되감긴 이벤트가 되살아납니다.
-- 📌 **개발자 직접 근거:** ADK `_session_for_routing` docstring은 판단을 `model_copy`로 만든 복사본 위에서 한다는 점을 보여줍니다. 다만 rewind 정책 자체의 설계 논의는 수집 데이터에 명시적 언급이 없습니다.
-- 🧠 **AI 코드 추론:** "판단은 복사본에서, 기록은 확정 후에" 패턴입니다. 되감은 뒤 재실행이 실패해도 로그가 반쯤 쓰인 상태로 남지 않습니다.
+- **[개발자 직접 근거]** ADK `_session_for_routing` docstring은 판단을 `model_copy`로 만든 복사본 위에서 한다는 점을 보여줍니다. 다만 rewind 정책 자체의 설계 논의는 수집 데이터에 명시적 언급이 없습니다.
+- **[AI 코드 추론]** "판단은 복사본에서, 기록은 확정 후에" 패턴입니다. 되감은 뒤 재실행이 실패해도 로그가 반쯤 쓰인 상태로 남지 않습니다.
 - **멀티 인스턴스 주의점:**
   1. **stale 쓰기:** 두 인스턴스가 같은 세션에 동시에 쓰면 `StaleSessionError`가 납니다. 낙관적 동시성 제어를 명시적으로 처리하지 않으면 rewind 마킹이 유실될 수 있습니다.
   2. **저장소 격리:** ADK PR #1644처럼 백엔드가 이벤트를 누출하면 활성 뷰 계산의 입력 자체가 오염됩니다. 필터의 정확성보다 저장소 격리 테스트가 먼저입니다.

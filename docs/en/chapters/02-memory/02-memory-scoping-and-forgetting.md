@@ -69,12 +69,12 @@ Mem0 runs two mechanisms side by side: (1) a SQLite-based short-term buffer with
 - **Good fit:** Multi-tenant services where many users and agents share one memory backend, or single-node embedded agents that need auditing.
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `storage.py` L279-281 comment: *"Evict old messages beyond the most recent 10 for this scope. Wrapped in a derived table to force SQLite to materialize the ORDER BY before the outer NOT IN evaluates it."*
     - `main.py` L138-139 comment: *"Tenant-scoping fields that caller-supplied metadata must never set, on either the creation or the update path (issues #4490, #6277, #6655)."* The comment records that scope leakage was **reported repeatedly in three separate issues**.
     - `main.py` L330-332 docstring: *"identity keys in input_metadata are dropped, so freeform metadata cannot place a memory into an unrequested scope."*
     - PR #5494: *"decay usage notice for repeated deletes / bulk deletes"*. It reflects the maintainers' recognition that OSS users were working around the lack of decay with repeated deletes.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Evicting immediately at write time trades code simplicity for a guaranteed cap. It eliminates the failure mode where a background job fails or lags.
     - The `history` table likely lives in its own SQLite store, separate from the vector store, so auditing behaves identically across the 15+ vector store adapters.
     - The intent appears to be `run_id` for task (working) memory and `user_id` for the long-term memory boundary. But there is no logic for per-scope forgetting policies (e.g., run scope expires after N days). The boundaries exist; the per-boundary lifetime policy is left to the user.
@@ -110,12 +110,12 @@ Mem0 runs two mechanisms side by side: (1) a SQLite-based short-term buffer with
 - **Good fit:** Crews/flows that need to reuse facts and preferences accumulated across many runs without designing a separate schema. Single-organization environments where a scope misclassification won't become a security incident.
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #4420: Results are ranked by a *"composite score blending semantic similarity, recency, and importance -- not just vector distance"*.
     - PR #4420: ConsolidationFlow *"detects near-duplicate records and merges/updates/deletes them automatically"*.
     - PR #8142: *"delivery is at least once ... and memory consolidation normally merges the repeat"*.
     - `unified_memory.py` L112-115 comment: *"Recency score halves every N days (exponential decay)"*.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Implementing forgetting as decay rather than deletion avoids data-loss risk. The price is storage growth and recall noise.
     - `root_scope` is a **safeguard that wraps the LLM-inferred scope in a deterministic prefix**, so it can't contaminate another crew's area. It layers a deterministic boundary on top of probabilistic classification.
     - `_non_streaming_analysis_llm`, which copies the analysis LLM and sets `stream=False`, appears intended to keep the agent's streaming settings from leaking into the internal analysis path.
@@ -150,11 +150,11 @@ Mem0 runs two mechanisms side by side: (1) a SQLite-based short-term buffer with
 - **Good fit:** Internal operations agents with many tools and runbooks. Enterprise environments where team-level customization sits on top of org-wide common skills.
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `skills.py` L8-13: *"Sources are loaded in order, with later sources overriding earlier ones when skills have the same name (last one wins). This enables layering: base -> user -> project -> team skills."*
     - `skills.py` L160-161: *"# Security: Maximum size for SKILL.md files to prevent DoS attacks (10MB)"*
     - PR #6552: Raised the problem that all tools linked to a skill were exposed from the start, wasting context and causing unnecessary tool calls → tools are declared via `metadata.include_tools` and disclosed only after the skill is read.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - This pattern ties the "long-term memory → working memory" promotion to **an explicit agent action (reading the skill)**. It yields fewer false retrievals than similarity-based auto-injection, and the reason for each promotion is easy to trace.
     - The 64-character name and 1024-character description limits serve security, and also bound "the size of the always-exposed index."
 
@@ -186,12 +186,12 @@ Mem0 runs two mechanisms side by side: (1) a SQLite-based short-term buffer with
 - **Good fit:** Long-running knowledge graphs where documents keep accumulating (internal wikis, postmortem archives, etc.).
 
 - **Design-intent separation:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `constants.py` comment: KEEP retains the oldest entries, with fewer merge operations and faster performance.
     - `constants.py` comment: the file_path field is display-only and does not affect query performance.
     - `utils_graph.py` docstring: relation weight is the evidence count plus an optional manual boost, and negative weights are always invalid.
     - PR #3836: Under the previous ordering, a transient backend failure could leave a live object with no tracking rows, and as a result an entity referenced by other documents could be deleted.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Defaulting to KEEP is a trade-off that prioritizes **reduced write amplification** over freshness. A node at the cap rarely needs its source list updated again.
     - Forgetting applies differently to "facts" (description) and "sources" (source_id). Facts are compressed by summarization; sources are truncated by count. This asymmetry can produce unsupported claims: "still present in the summary, but the source is gone."
 
@@ -231,28 +231,28 @@ flowchart LR
 ```
 
 #### Mem0 — PR [#910](https://github.com/mem0ai/mem0/pull/910) "[Improvement] Use SQLite for chat memory"
-- 📌 **Developer Evidence:** The app needed local persistent storage for chat history, so the change refactored it onto SQLite. The goal was to use earlier Q&A as context in later questions. According to the input data, this change dates from the embedchain era and is a separate history from the current 10-row limit policy on the `messages` table.
-- 🧠 **AI Code Inference:** The storage split of "short-term context in a local relational store, long-term facts in a vector store" appears to have continued from this point. However, the collected PR/Issue data says nothing explicit about when, or after what discussion, the 10-row cap was decided.
+- **[Developer Evidence]** The app needed local persistent storage for chat history, so the change refactored it onto SQLite. The goal was to use earlier Q&A as context in later questions. According to the input data, this change dates from the embedchain era and is a separate history from the current 10-row limit policy on the `messages` table.
+- **[AI Code Inference]** The storage split of "short-term context in a local relational store, long-term facts in a vector store" appears to have continued from this point. However, the collected PR/Issue data says nothing explicit about when, or after what discussion, the 10-row cap was decided.
 
 #### Mem0 — PR [#5494](https://github.com/mem0ai/mem0/pull/5494) "feat(memory): add OSS-to-Platform notices"
-- 📌 **Developer Evidence:** The OSS version has no decay/temporal features, so users were working around this with repeated deletes. The PR added *"decay usage notice for repeated deletes / bulk deletes"* and a decay feature-error notice. A posthog >= 7.14.0 dependency was added.
-- 🧠 **AI Code Inference:** This is a case where user behavior (repeated deletes) was read as **a signal of unmet forgetting needs**. From an engineering standpoint, long-term memory forgetting in OSS is a deliberately empty area. Teams adopting this library must implement TTL/decay themselves.
+- **[Developer Evidence]** The OSS version has no decay/temporal features, so users were working around this with repeated deletes. The PR added *"decay usage notice for repeated deletes / bulk deletes"* and a decay feature-error notice. A posthog >= 7.14.0 dependency was added.
+- **[AI Code Inference]** This is a case where user behavior (repeated deletes) was read as **a signal of unmet forgetting needs**. From an engineering standpoint, long-term memory forgetting in OSS is a deliberately empty area. Teams adopting this library must implement TTL/decay themselves.
 
 #### CrewAI — PR [#4420](https://github.com/crewAIInc/crewAI/pull/4420) "New Unified Memory System"
-- 📌 **Developer Evidence:** The problem was the four-way split into ShortTerm/LongTerm/Entity/External and retrieval centered on vector distance. The PR replaced them with a single Memory, RecallFlow (adaptive deep recall), ConsolidationFlow (merge/update/delete of near-duplicates), and hierarchical scopes (MemoryScope, MemorySlice), and simplified `Crew.memory` to a single field. The remaining limitations are the dependence on LLM analysis and a new textual core dependency.
-- 🧠 **AI Code Inference:** The paradigm shifted from "separate storage per tier" to "single storage + hierarchical scope paths + score-based forgetting." The boundary moved from physical tables to logical path prefixes.
+- **[Developer Evidence]** The problem was the four-way split into ShortTerm/LongTerm/Entity/External and retrieval centered on vector distance. The PR replaced them with a single Memory, RecallFlow (adaptive deep recall), ConsolidationFlow (merge/update/delete of near-duplicates), and hierarchical scopes (MemoryScope, MemorySlice), and simplified `Crew.memory` to a single field. The remaining limitations are the dependence on LLM analysis and a new textual core dependency.
+- **[AI Code Inference]** The paradigm shifted from "separate storage per tier" to "single storage + hierarchical scope paths + score-based forgetting." The boundary moved from physical tables to logical path prefixes.
 
 #### CrewAI — PR [#8142](https://github.com/crewAIInc/crewAI/pull/8142) "fix(flow): learn from resumed human feedback and keep the reviewed output's type"
-- 📌 **Developer Evidence:** Fixed a bug where lessons weren't learned from resumed human feedback. Lessons are saved before review is finalized, which makes delivery at-least-once, and duplicate handling is delegated with *"memory consolidation normally merges the repeat"*.
-- 🧠 **AI Code Inference:** A case of **the memory tier's forgetting/merging being used to simplify the delivery-guarantee design of the upper workflow**. Conversely, if consolidation fails (for example, a rephrasing that scores below 0.85 similarity), the duplicate stays forever. The word choice "normally" itself acknowledges this uncertainty.
+- **[Developer Evidence]** Fixed a bug where lessons weren't learned from resumed human feedback. Lessons are saved before review is finalized, which makes delivery at-least-once, and duplicate handling is delegated with *"memory consolidation normally merges the repeat"*.
+- **[AI Code Inference]** A case of **the memory tier's forgetting/merging being used to simplify the delivery-guarantee design of the upper workflow**. Conversely, if consolidation fails (for example, a rephrasing that scores below 0.85 similarity), the duplicate stays forever. The word choice "normally" itself acknowledges this uncertainty.
 
 #### Deep Agents — PR [#6552](https://github.com/langchain-ai/deepagents/pull/6552) "feat(sdk): load a skill's tools only when the skill is read"
-- 📌 **Developer Evidence:** To fix the context waste and unnecessary tool calls caused by exposing skill tools up front, the PR introduced a `metadata.include_tools` declaration and post-read disclosure. Combined with ProviderToolSearchMiddleware, deferred tools can also be disclosed without a search. A review (richardscarrott) pointed out that the resolver could misbehave when classifying already-bound deferred tools by identity comparison.
-- 🧠 **AI Code Inference:** It defines the moment of promotion from long-term storage into working context by "explicit read action" instead of "similarity." This is another axis of memory-boundary design.
+- **[Developer Evidence]** To fix the context waste and unnecessary tool calls caused by exposing skill tools up front, the PR introduced a `metadata.include_tools` declaration and post-read disclosure. Combined with ProviderToolSearchMiddleware, deferred tools can also be disclosed without a search. A review (richardscarrott) pointed out that the resolver could misbehave when classifying already-bound deferred tools by identity comparison.
+- **[AI Code Inference]** It defines the moment of promotion from long-term storage into working context by "explicit read action" instead of "similarity." This is another axis of memory-boundary design.
 
 #### LightRAG — PR [#3836](https://github.com/HKUDS/LightRAG/pull/3836) "fix: clear chunk tracking on entity and relation deletion"
-- 📌 **Developer Evidence:** After deletion, chunk tracking rows remained, so on re-insert the chunks of the deleted generation were reattached as sources. Under the previous ordering, a transient backend failure could leave a live object with no tracking rows, allowing an entity referenced by other documents to be deleted. Because each backend has different durability timing, the PR enforced the order graph commit → delete tracking rows and commit → vector flush.
-- 🧠 **AI Code Inference:** It teaches that **"forgetting is not a single operation but a multi-store transaction."** If the order across graph, tracking table, and vectors goes wrong at any point, knowledge you thought was forgotten comes back like a zombie.
+- **[Developer Evidence]** After deletion, chunk tracking rows remained, so on re-insert the chunks of the deleted generation were reattached as sources. Under the previous ordering, a transient backend failure could leave a live object with no tracking rows, allowing an entity referenced by other documents to be deleted. Because each backend has different durability timing, the PR enforced the order graph commit → delete tracking rows and commit → vector flush.
+- **[AI Code Inference]** It teaches that **"forgetting is not a single operation but a multi-store transaction."** If the order across graph, tracking table, and vectors goes wrong at any point, knowledge you thought was forgotten comes back like a zombie.
 
 **Suggested search keywords for further research:** `mem0 run_id expiration`, `mem0 issue 4490 metadata user_id`, `crewai consolidation_threshold false merge`, `crewai recency_half_life`, `deepagents skill tool unload`, `lightrag SOURCE_IDS_LIMIT `_METHOD FIFO`, `lightrag force_llm_summary_on_merge`, `lightrag deletion tracking zombie entity`
 
@@ -339,11 +339,11 @@ Assume an **internal SRE incident-response (RCA) agent**.
 ### 5-4. Hypotheses
 
 - **H1 (Boundary):** B and D will show zero leakage, A will show measurable leakage, and C will have near-zero cross-team leakage thanks to `root_scope`, but will still show within-team sub-scope misclassification.
-  - 🧠 **AI Code Inference:** In C, the prefix is deterministic and the sub-path is probabilistic. Cross-team leakage is blocked, but we expect misclassification to still hurt in-team recall quality.
+  - **[AI Code Inference]** In C, the prefix is deterministic and the sub-path is probabilistic. Cross-team leakage is blocked, but we expect misclassification to still hurt in-team recall quality.
 - **H2 (Stale facts):** C will have lower stale recall than A, but retired facts will still stay near the top for queries with high semantic similarity. D will cut stale recall to half or less of C's through supersede exclusion.
   - Basis: the calculation that decay can subtract at most 0.3 from the score (Chapter 2, Approach B).
 - **H3 (Duplicates):** C and D will have significantly lower top-k duplicate ratios than A and B, but duplicates phrased differently (similarity < 0.85) will remain.
-  - 📌 **Developer Evidence:** The wording *"normally merges"* in PR #8142 suggests this is not a guarantee.
+  - **[Developer Evidence]** The wording *"normally merges"* in PR #8142 suggests this is not a guarantee.
 - **H4 (Cost):** D will cut per-turn tokens substantially versus A thanks to lazy tool disclosure, and will use fewer LLM calls per write than C (because short-term buffer eviction and graph summarization are threshold-based).
 - **H5 (Trade-off):** In B, N=10 will lower RCA accuracy in long incidents (100+ turns), and D's "eviction + summary" combination will recover that loss.
 
@@ -357,7 +357,7 @@ Assume an **internal SRE incident-response (RCA) agent**.
 
 - **Decay is not deletion.** If you rely only on CrewAI-style score decay, you can't satisfy regulatory deletion requests. The data stays as is, and any other query can bring it back to the top at any time.
 - **False merges in consolidation.** Different facts that look alike on the surface, such as "the payments DB is in ap-northeast-2" and "the payments cache is in ap-northeast-2," can be merged into one if similarity exceeds 0.85. If the LLM decides to delete, there's nothing to roll back to.
-  - 🧠 **AI Code Inference:** Within the CrewAI code we collected, we couldn't find any audit mechanism that records state before and after a merge. It's safer to bolt on a separate layer that records old/new, like Mem0's `history`.
+  - **[AI Code Inference]** Within the CrewAI code we collected, we couldn't find any audit mechanism that records state before and after a merge. It's safer to bolt on a separate layer that records old/new, like Mem0's `history`.
 - **The freshness paradox of KEEP.** Under LightRAG's default `KEEP`, the more "popular" an entity is (more than 200 sources), the less its latest documents are reflected in sources. The most frequently referenced knowledge ends up updated the latest.
 - **Boundaries exist, but per-boundary lifetime policies don't.** Mem0 distinguishes `run_id` but provides no run-scope expiry logic. To keep working memory from piling up forever like long-term memory, you have to write your own TTL job.
 - **Default-value traps.** Mem0's `db_path = ':memory:'` loses the audit history on restart. CrewAI's default LLM/embedder fails to initialize without an OpenAI key. Explicitly override all defaults before a production deployment.

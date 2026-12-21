@@ -44,8 +44,8 @@ DeepEval은 `LLMTestCase`/`ConversationalTestCase`를 입력으로 받아 `BaseM
 - [agent_judge.py (L108-L176)](https://github.com/confident-ai/deepeval/blob/3b6a94b1a5e84e13b7fe40cf6a3f43b4d97524e7/deepeval/metrics/agent_judge/agent_judge.py#L108-L176) — `_MAX_RESULT_CHARS, _JUDGE_SET_ARGUMENTS, _TARGET_DESCRIPTIONS, _MODE_PREFERENCE`: 결과 크기 상한, judge 전용 인자, 대상 타입 설명, eval mode 우선순위
 - [agent_judge.py (L179-L222)](https://github.com/confident-ai/deepeval/blob/3b6a94b1a5e84e13b7fe40cf6a3f43b4d97524e7/deepeval/metrics/agent_judge/agent_judge.py#L179-L222) — `JudgeTool, ArgumentSpec, CatalogEntry, AgentJudgeRun`: 도구, 인자 변환, 카탈로그 항목, 실행 결과 데이터 구조
 
-- 📌 **개발자 직접 근거:** agent_judge.py docstring(L1-L20): 'It is a higher-level way to evaluate than picking metrics yourself' 및 'The agent works through a small, fixed set of tools rather than one tool per evaluator' / agent_judge.py 주석(L128-L129): 'Keep each tool result ... small enough that a long run still fits in the judge's prompt.' / agent_judge.py 주석(L168-L169): 'the judge prefers the one the user set globally, then this order: no model first, then the judge's own LLM.'
-- 🧠 **AI 코드 추론:** 평가기마다 도구를 하나씩 두지 않고 카탈로그 검색 방식을 택해, 평가기 수가 늘어도 도구 스키마 크기가 일정하도록 설계한 것으로 보입니다. / threshold, strict_mode 등을 에이전트에게 숨긴 것은 판정 에이전트가 통과 기준을 조작하지 못하게 해 회귀 게이트의 일관성을 지키려는 의도로 추정됩니다.
+- **[개발자 직접 근거]** agent_judge.py docstring(L1-L20): 'It is a higher-level way to evaluate than picking metrics yourself' 및 'The agent works through a small, fixed set of tools rather than one tool per evaluator' / agent_judge.py 주석(L128-L129): 'Keep each tool result ... small enough that a long run still fits in the judge's prompt.' / agent_judge.py 주석(L168-L169): 'the judge prefers the one the user set globally, then this order: no model first, then the judge's own LLM.'
+- **[AI 코드 추론]** 평가기마다 도구를 하나씩 두지 않고 카탈로그 검색 방식을 택해, 평가기 수가 늘어도 도구 스키마 크기가 일정하도록 설계한 것으로 보입니다. / threshold, strict_mode 등을 에이전트에게 숨긴 것은 판정 에이전트가 통과 기준을 조작하지 못하게 해 회귀 게이트의 일관성을 지키려는 의도로 추정됩니다.
 
 ### [Ch.11] 트레이스 기반 결정론적 에이전트 루프 탐지(도구 반복, 추론 정체, 호출 사이클)
 `@observe`로 수집한 `_trace_dict`를 재귀 순회해 tool/llm span을 분리합니다. 이어서 세 개의 독립 신호를 계산해 0(심각한 루프)~1(정상) 사이의 가중 점수로 결합합니다. 세 신호는 동일 (name, args) 도구 호출 횟수, 연속 LLM 출력의 bigram Jaccard와 SequenceMatcher 중 최댓값, 그리고 `type:name:input_hash` 라벨에 대한 DFS 사이클 탐지입니다. LLM이나 API 키 없이 동작합니다.
@@ -66,8 +66,8 @@ DeepEval은 `LLMTestCase`/`ConversationalTestCase`를 입력으로 받아 `BaseM
 - [agent_loop_detection.py (L121-L171)](https://github.com/confident-ai/deepeval/blob/3b6a94b1a5e84e13b7fe40cf6a3f43b4d97524e7/deepeval/metrics/agent_loop_detection/agent_loop_detection.py#L121-L171) — `evaluator_info, __init__`: TRAJECTORY 대상, DETERMINISTIC 모드, 임계값 기본값
 - [agent_loop_detection.py (L235-L316)](https://github.com/confident-ai/deepeval/blob/3b6a94b1a5e84e13b7fe40cf6a3f43b4d97524e7/deepeval/metrics/agent_loop_detection/agent_loop_detection.py#L235-L316) — `_calculate_metric, _extract_all_spans`: span 추출, 신호별 계산, 점수 결합, 사유 생성
 
-- 📌 **개발자 직접 근거:** agent_loop_detection.py docstring(L99-L101): 'Fully deterministic — no LLM / API key required. This is intentional: the metric is designed to run in production pipelines at zero cost and zero latency.' / agent_loop_detection.py docstring(L84-L88): bigram Jaccard와 SequenceMatcher의 최댓값을 취해 단어 순서만 바뀐 정체도 잡고, stop word로 boilerplate의 점수 부풀림을 막는다고 명시 / agent_loop_detection.py docstring(L109-L118): span UUID 부재로 인한 사이클 오탐과 의미적 정체 미탐 한계, LLM judge 모드를 향후 옵션으로 언급
-- 🧠 **AI 코드 추론:** 세 신호를 개별적으로 켜고 끌 수 있게 해 도메인에 따라 정당한 반복 호출(예: 폴링)이 있는 에이전트에서 오탐을 줄이도록 한 것으로 보입니다. / 트레이스가 없을 때 0점으로 처리하는 것은 '계측 누락도 실패'로 간주하는 보수적 선택입니다.
+- **[개발자 직접 근거]** agent_loop_detection.py docstring(L99-L101): 'Fully deterministic — no LLM / API key required. This is intentional: the metric is designed to run in production pipelines at zero cost and zero latency.' / agent_loop_detection.py docstring(L84-L88): bigram Jaccard와 SequenceMatcher의 최댓값을 취해 단어 순서만 바뀐 정체도 잡고, stop word로 boilerplate의 점수 부풀림을 막는다고 명시 / agent_loop_detection.py docstring(L109-L118): span UUID 부재로 인한 사이클 오탐과 의미적 정체 미탐 한계, LLM judge 모드를 향후 옵션으로 언급
+- **[AI 코드 추론]** 세 신호를 개별적으로 켜고 끌 수 있게 해 도메인에 따라 정당한 반복 호출(예: 폴링)이 있는 에이전트에서 오탐을 줄이도록 한 것으로 보입니다. / 트레이스가 없을 때 0점으로 처리하는 것은 '계측 누락도 실패'로 간주하는 보수적 선택입니다.
 
 ### [Ch.10] Truths/Claims 분해 후 claim별 모순 판정으로 RAG 환각 측정
 `FaithfulnessMetric`은 retrieval_context에서 사실(truths)을, actual_output에서 주장(claims)을 각각 LLM으로 추출합니다. 이후 claim마다 verdict를 생성해 모순되지 않는 claim의 비율을 점수로 삼습니다. 비동기 모드에서는 truths와 claims 추출을 `asyncio.gather`로 병렬 실행합니다. SYSTEM_ONE 모드가 설정되면 `run_system_one_eval`이 먼저 전체 평가를 대체합니다.
@@ -88,8 +88,8 @@ DeepEval은 `LLMTestCase`/`ConversationalTestCase`를 입력으로 받아 `BaseM
 - [faithfulness.py (L76-L101)](https://github.com/confident-ai/deepeval/blob/3b6a94b1a5e84e13b7fe40cf6a3f43b4d97524e7/deepeval/metrics/faithfulness/faithfulness.py#L76-L101) — `FaithfulnessMetric.evaluator_info`: 용도, 회피 조건, GROUNDING 관심사, 점수 의미 서술
 - [faithfulness.py (L193-L228)](https://github.com/confident-ai/deepeval/blob/3b6a94b1a5e84e13b7fe40cf6a3f43b4d97524e7/deepeval/metrics/faithfulness/faithfulness.py#L193-L228) — `a_measure`: truths/claims 병렬 추출 → verdict → score 파이프라인
 
-- 📌 **개발자 직접 근거:** faithfulness.py evaluator_info(L100): 'claims the context does not mention are not penalized.' / faithfulness.py evaluator_info(L88-L91): retrieval_context가 없으면 hallucination, 검색 품질 판단에는 contextual_precision/recall/relevancy를 쓰라고 명시
-- 🧠 **AI 코드 추론:** '모순 여부'만 보는 관대한 정의는 정상적인 일반 상식 보충을 환각으로 오판하지 않기 위한 트레이드오프로 보입니다. / 검색 품질(Contextual 계열)과 생성 근거성(Faithfulness)을 분리한 것은 RAG 실패 원인을 검색 단계와 생성 단계로 나눠 진단하게 하려는 설계입니다.
+- **[개발자 직접 근거]** faithfulness.py evaluator_info(L100): 'claims the context does not mention are not penalized.' / faithfulness.py evaluator_info(L88-L91): retrieval_context가 없으면 hallucination, 검색 품질 판단에는 contextual_precision/recall/relevancy를 쓰라고 명시
+- **[AI 코드 추론]** '모순 여부'만 보는 관대한 정의는 정상적인 일반 상식 보충을 환각으로 오판하지 않기 위한 트레이드오프로 보입니다. / 검색 품질(Contextual 계열)과 생성 근거성(Faithfulness)을 분리한 것은 RAG 실패 원인을 검색 단계와 생성 단계로 나눠 진단하게 하려는 설계입니다.
 
 ### [Ch.10] 번호 매긴 passage로 인용 오귀속(misattribution)을 잡는 CitationFaithfulness
 retrieval_context를 [1], [2]... 로 번호 매겨 judge에 제시합니다. 답변의 각 [N] 마커가 붙은 claim을 passage N이 실제로 뒷받침하는지 검사합니다. 다른 passage가 그 claim을 지지하더라도 잘못된 번호를 인용했다면 unfaithful로 판정하는 이진(1.0/0.0) 메트릭입니다. SYSTEM_ONE 경로의 가중 평균 점수는 0.5 기준으로 반올림해 이진 판정과 일치시킵니다.
@@ -110,8 +110,8 @@ retrieval_context를 [1], [2]... 로 번호 매겨 judge에 제시합니다. 답
 - [template.py (L4-L53)](https://github.com/confident-ai/deepeval/blob/3b6a94b1a5e84e13b7fe40cf6a3f43b4d97524e7/deepeval/metrics/community/citation_faithfulness/template.py#L4-L53) — `CitationFaithfulnessTemplate.generate_verdict`: FAITHFUL/UNFAITHFUL 정의와 오귀속 예시가 담긴 프롬프트
 - [template.py (L75-L91)](https://github.com/confident-ai/deepeval/blob/3b6a94b1a5e84e13b7fe40cf6a3f43b4d97524e7/deepeval/metrics/community/citation_faithfulness/template.py#L75-L91) — `_experimental_system_one_questions`: 인용 정확성(weight 2), claim 근거성, 인용 비율 점수 문항
 
-- 📌 **개발자 직접 근거:** citation_faithfulness.py docstring(L42-L45): 'This is stricter than FaithfulnessMetric ... additionally catches misattribution: a claim cited to passage [A] that does not support it, even when another passage [B] in the context would.' / citation_faithfulness.py docstring(L264-L265): 'Jev's score is a weighted mean; this metric is pass/fail, so it is rounded onto the same 1.0 / 0.0 the LLM verdict gives.'
-- 🧠 **AI 코드 추론:** SYSTEM_ONE 문항에서 인용 정확성에 weight 2를 준 것은 이 메트릭의 핵심 관심사가 귀속 정확성임을 점수 구조에 반영한 것입니다. / 평가 모드와 무관하게 점수 공간을 1.0/0.0으로 통일해, 모드를 바꿔도 회귀 비교의 의미가 유지되도록 했습니다.
+- **[개발자 직접 근거]** citation_faithfulness.py docstring(L42-L45): 'This is stricter than FaithfulnessMetric ... additionally catches misattribution: a claim cited to passage [A] that does not support it, even when another passage [B] in the context would.' / citation_faithfulness.py docstring(L264-L265): 'Jev's score is a weighted mean; this metric is pass/fail, so it is rounded onto the same 1.0 / 0.0 the LLM verdict gives.'
+- **[AI 코드 추론]** SYSTEM_ONE 문항에서 인용 정확성에 weight 2를 준 것은 이 메트릭의 핵심 관심사가 귀속 정확성임을 점수 구조에 반영한 것입니다. / 평가 모드와 무관하게 점수 공간을 1.0/0.0으로 통일해, 모드를 바꿔도 회귀 비교의 의미가 유지되도록 했습니다.
 
 ### [Ch.10] 멀티턴 RAG 챗봇의 턴별 근거성을 슬라이딩 윈도우로 평가
 `TurnFaithfulnessMetric`은 대화를 `get_unit_interactions`로 사용자-어시스턴트 상호작용 단위로 나눕니다. 이를 `get_turns_in_sliding_window(window_size)`로 묶은 뒤, 각 윈도우에서 어시스턴트 응답이 해당 상호작용의 retrieval_context에 근거하는지 점수를 냅니다. 이렇게 얻은 점수를 대화 전체에 걸쳐 평균합니다. 비동기 모드에서는 윈도우별 평가를 태스크로 병렬 실행합니다.
@@ -131,5 +131,5 @@ retrieval_context를 [1], [2]... 로 번호 매겨 judge에 제시합니다. 답
 - [turn_faithfulness.py (L93-L135)](https://github.com/confident-ai/deepeval/blob/3b6a94b1a5e84e13b7fe40cf6a3f43b4d97524e7/deepeval/metrics/turn_faithfulness/turn_faithfulness.py#L93-L135) — `__init__`: window_size, truths_extraction_limit 등 설정
 - [turn_faithfulness.py (L188-L221)](https://github.com/confident-ai/deepeval/blob/3b6a94b1a5e84e13b7fe40cf6a3f43b4d97524e7/deepeval/metrics/turn_faithfulness/turn_faithfulness.py#L188-L221) — `a_measure`: 상호작용 분할 → 슬라이딩 윈도우 → 병렬 점수 계산
 
-- 📌 **개발자 직접 근거:** turn_faithfulness.py evaluator_info(L73-L80): 각 어시스턴트 응답의 claim 중 해당 상호작용 retrieval_context가 뒷받침하는 비율을 대화 전체로 평균하며, 단일 입출력이면 faithfulness를 쓰라고 명시
-- 🧠 **AI 코드 추론:** 슬라이딩 윈도우는 앞선 턴의 맥락을 일부 포함하면서도 judge 프롬프트 길이를 제한하기 위한 절충으로 보입니다. / 단일 턴 Faithfulness와 동일한 truths/claims 스키마를 재사용해, 싱글턴과 멀티턴 평가 결과의 해석을 일관되게 유지합니다.
+- **[개발자 직접 근거]** turn_faithfulness.py evaluator_info(L73-L80): 각 어시스턴트 응답의 claim 중 해당 상호작용 retrieval_context가 뒷받침하는 비율을 대화 전체로 평균하며, 단일 입출력이면 faithfulness를 쓰라고 명시
+- **[AI 코드 추론]** 슬라이딩 윈도우는 앞선 턴의 맥락을 일부 포함하면서도 judge 프롬프트 길이를 제한하기 위한 절충으로 보입니다. / 단일 턴 Faithfulness와 동일한 truths/claims 스키마를 재사용해, 싱글턴과 멀티턴 평가 결과의 해석을 일관되게 유지합니다.

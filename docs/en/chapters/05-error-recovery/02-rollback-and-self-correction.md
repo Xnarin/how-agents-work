@@ -34,7 +34,7 @@ The problem breaks down into three sub-questions.
 2. **Isolation and restoration:** How far does the corruption extend, and what do you discard versus preserve?
 3. **Alternative path:** What decides whether to repeat the same attempt or route around it?
 
-> ⚠️ **Honest note on data coverage:** The Pass 1 data collected from these four repos contains **no code evidence for snapshot-based rollback such as a shadow git.** Aider's architecture summary does say it "applies edits to files and then performs a git commit," but no code links for an undo/rollback path were collected. So this chapter dissects four axes using real code: **(1) forward-fix driven by lint feedback**, **(2) partial restart based on separating persistent from volatile state**, **(3) path selection based on error classification**, and **(4) alternative paths inside the tool.** Snapshot rollback appears only in the Chapter 5 hybrid design, as a "proposal that needs validation."
+> ⚠ **Honest note on data coverage:** The Pass 1 data collected from these four repos contains **no code evidence for snapshot-based rollback such as a shadow git.** Aider's architecture summary does say it "applies edits to files and then performs a git commit," but no code links for an undo/rollback path were collected. So this chapter dissects four axes using real code: **(1) forward-fix driven by lint feedback**, **(2) partial restart based on separating persistent from volatile state**, **(3) path selection based on error classification**, and **(4) alternative paths inside the tool.** Snapshot rollback appears only in the Chapter 5 hybrid design, as a "proposal that needs validation."
 
 ---
 
@@ -57,20 +57,20 @@ The problem breaks down into three sub-questions.
   [linter.py (L82-L116)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/linter.py#L82-L116) · [linter.py (L118-L168)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/linter.py#L118-L168) · [linter.py (L201-L269)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/linter.py#L201-L269) · [base_coder.py (L97-L109)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/coders/base_coder.py#L97-L109)
 
 - **Pros / Cons / When to use it**
-  - ✅ High signal-to-noise feedback. Because only fatal errors are passed, the LLM doesn't spend tokens on style fixes or introduce new bugs through unnecessary refactoring.
-  - ✅ The scope context means the LLM doesn't have to re-infer "which function and which line." Local fixes become more accurate.
-  - ✅ `max_reflections = 3` gives an explicit cost ceiling.
+  - High signal-to-noise feedback. Because only fatal errors are passed, the LLM doesn't spend tokens on style fixes or introduce new bugs through unnecessary refactoring.
+  - The scope context means the LLM doesn't have to re-infer "which function and which line." Local fixes become more accurate.
+  - `max_reflections = 3` gives an explicit cost ceiling.
   - ❌ **It's a forward fix, not a restore.** If it can't fix the problem within 3 attempts, the corrupted state stays. The risks entry in the data says as much: "if not resolved within 3 reflections, the code may be committed with errors remaining."
   - ❌ On deeply nested ASTs, linting can be skipped because of `RecursionError` (detection failure = silent corruption).
   - ❌ If external linter output isn't in `file:line` format, line extraction fails and context rendering degrades.
-  - 🎯 **Best fit:** Tasks where LLM edits often leave syntax or naming errors, and most failures are local enough to be fixed in 1–3 retries.
+  -  **Best fit:** Tasks where LLM edits often leave syntax or naming errors, and most failures are local enough to be fixed in 1–3 retries.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `linter.py` L202-204 docstring: *"Use tree-sitter to look for syntax errors, display them with tree context."* Showing errors together with tree context is an explicit design goal.
     - `linter.py` L210 comment: *"Tree-sitter linter is not capable of working with typescript #1132"*. This is a decision to drop languages with low parser reliability from the detector.
     - No Issue/PR in the collected data **explicitly explains** why the reflection cap is 3 or why those flake8 fatal codes were chosen.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The compile traceback is trimmed to drop frames before the `# USE TRACEBACK BELOW HERE` marker. Aider's internal call stack is noise the LLM can't fix, so this **keeps only frames belonging to user code**, apparently so the LLM doesn't edit the wrong location.
     - Results are normalized into a single format: "error text + structural code context." Whether the linter is tree-sitter, compile, flake8, or an external command, **the reflection prompt format is identical.** It's an adapter pattern that loosely couples the detector from the fixer (the LLM).
     - The `auto_test = False` default is presumably a conservative choice, given that running tests is costlier and slower than linting and the command differs per project.
@@ -95,21 +95,21 @@ The problem breaks down into three sub-questions.
   [loop.py (L106-L127)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/loop.py#L106-L127) · [loop.py (L159-L164)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/loop.py#L159-L164) · [session.py (L54-L54)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/repl/session.py#L54-L54) · [session.py (L222-L258)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/repl/session.py#L222-L258)
 
 - **Pros / Cons / When to use it**
-  - ✅ A single hung cell doesn't kill the entire run. Progress on long tasks (the logged-in browser session, downloaded files) is preserved.
-  - ✅ Retry paths for infrastructure failures (429/5xx) and logic failures (cell exceptions) are separate, so they don't eat into each other's budgets.
+  - A single hung cell doesn't kill the entire run. Progress on long tasks (the logged-in browser session, downloaded files) is preserved.
+  - Retry paths for infrastructure failures (429/5xx) and logic failures (cell exceptions) are separate, so they don't eat into each other's budgets.
   - ❌ **"Preserved" also means "the corruption is preserved."** If a hung cell died halfway through writing a file, that half-written file survives. This approach recovers from hangs; it is not a rollback for file corruption.
   - ❌ Because Python variables vanish, the model spends turns and tokens rebuilding state.
   - ❌ The lists of exception types and error codes are long, which makes them costly to maintain. If a provider introduces a new transient code, it will be classified as non-transient and the run may terminate early.
-  - 🎯 **Best fit:** Long-running tasks that execute scripts on unstable web pages, gateway environments with frequent rate limits, and tasks that can't afford to lose expensive external state (such as a login session).
+  -  **Best fit:** Long-running tasks that execute scripts on unstable web pages, gateway environments with frequent rate limits, and tasks that can't afford to lose expensive external state (such as a login session).
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `session.py` L1 docstring: *"Kill-and-restart on timeout; files and the browser survive."*
     - `loop.py` L106 comment: *"0.13.14: one initial request plus ten retries, including the SDK"*. The number 11 is chosen to match the recovery capability of the earlier version (0.13.14) without regression.
     - `loop.py` L111-114 comment: `request_timeout` and `upstream_stream_failed` inside an HTTP 200 are transient and **not billed.** That is the rationale for why retrying them carries low cost risk.
     - `loop.py` L119-122 comment: there was a case where a blanket 300-second cut severed a streaming turn that was billed in full (**$1.84 billed vs cost_usd $0.0074**). That is why it was split out as `STREAM_TIMEOUT_S = 930`.
     - PR #6710 body: *"Keep the browser session and tool history intact. A successful inference gives the next turn a fresh budget."*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - It separates the **infrastructure layer** (model-request retries handled automatically by code) from the **logic layer** (cell failures, where the model decides for itself whether to retry within `max_steps`). This is in the same spirit as the removal of `max_failures` noted in the REMOVED notice in `service.py`.
     - Splitting state into a **persistent layer (files, browser)** and a **volatile layer (Python variables)** is a kind of implicit checkpoint strategy. The recovery boundary is drawn by asking, "what can we afford to lose because it's cheap to rebuild?"
     - Given that timeout values were adjusted after a cost incident, this team appears to be **tuning its recovery policy with billing data.**
@@ -137,19 +137,19 @@ The problem breaks down into three sub-questions.
   [agent-runtime.ts (L61-L133)](https://github.com/cline/cline/blob/9989d14323e87ca176c90916100e9437751b9129/sdk/packages/agents/src/agent-runtime.ts#L61-L133)
 
 - **Pros / Cons / When to use it**
-  - ✅ Doesn't spend retry budget on deterministic failures.
-  - ✅ "Retry," "change path (compaction)," and "give up + guide the user" are separated at the code level.
-  - ✅ Gives users the right guidance for their situation (retry if the response was empty, edit the prompt if it was filtered).
+  - Doesn't spend retry budget on deterministic failures.
+  - "Retry," "change path (compaction)," and "give up + guide the user" are separated at the code level.
+  - Gives users the right guidance for their situation (retry if the response was empty, edit the prompt if it was filtered).
   - ❌ Classification accuracy depends on each provider's error format. If transient and permanent errors arrive in the same format, like OpenRouter's generic `"Provider returned error"`, they can be misclassified.
   - ❌ 3 retries and a 15-second delay cap are more conservative than browser-use (11 retries), so in gateways with long rate-limit windows it may give up too early.
-  - 🎯 **Best fit:** Environments that support multiple LLM providers and have diverse failure causes. Also when you want to use error classification as a "next-action selector."
+  -  **Best fit:** Environments that support multiple LLM providers and have diverse failure causes. Also when you want to use error classification as a "next-action selector."
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `agent-runtime.ts` L77-86 comment: *"Retrying only transient errors — and never auth, context-overflow, or other client errors (see isRetryableProviderError) — keeps well-behaved providers on their existing single-request path"*
     - `agent-runtime.ts` L93-99 comment: *"...the two call for opposite user action: an empty response is worth retrying, a filtered one reproduces every time."*
     - There is **no explicit mention in the collected PR/Issue data** of related Issues/PRs.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - `PROVIDER_ERROR_RETRY_MAX_DELAY_MS = 15_000` looks like a balance between the wait a user will tolerate inside an IDE and the time a rate limit needs to recover.
     - Classifying context overflow as "not retryable but recoverable" implements the principle that **the same input reproduces the same failure, so the input (the context) has to change.** Applied to code-edit failures, it becomes the rule: "don't make the agent fix the same file with the same prompt again; change the context or the approach."
 
@@ -172,18 +172,18 @@ The problem breaks down into three sub-questions.
   [web_search.py (L156-L199)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/web_search.py#L156-L199) · [web_search.py (L201-L288)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/web_search.py#L201-L288) · [web_search.py (L290-L320)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/web_search.py#L290-L320) · [web_search.py (L64-L103)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/web_search.py#L64-L103)
 
 - **Pros / Cons / When to use it**
-  - ✅ The LLM is unaware of infrastructure-level recovery. No tokens are spent on retry decisions.
-  - ✅ Returning failures as data keeps the outer loop robust.
+  - The LLM is unaware of infrastructure-level recovery. No tokens are spent on retry decisions.
+  - Returning failures as data keeps the outer loop robust.
   - ❌ It doesn't distinguish failure causes (429, network, genuinely no results). **A query that truly has no results is also treated as an infrastructure outage and enters the 60-second cooldown.** This is exactly the "retrying deterministic failures" problem Cline tries to avoid.
   - ❌ It uses synchronous I/O, running `requests.get` in an executor.
-  - 🎯 **Best fit:** Read-only (idempotent) tools with multiple equivalent alternative implementations and no state changes.
+  -  **Best fit:** Read-only (idempotent) tools with multiple equivalent alternative implementations and no state changes.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #772: *"I have some long-running projects ... I need robust web search because they keep failing."*, *"Critical for addressing API rate limits and unstable network conditions"*
     - PR #549 maintainer comment (@mannaandpoem): *"No need for GoogleSearch and BaiduSearch two WebSearch tools. Just one WebSearch"*
     - Tool description: *"If the primary search engine fails, it automatically falls back to alternative engines."*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Hiding the alternative path inside the tool aims at two things at once: shrinking the tool-selection space (linked to 04-01) and reducing the LLM's cost of making retry decisions.
     - However, this pattern is safe **only for idempotent read tools.** If a state-changing tool like a file writer "retries with a different implementation," a second write can pile on top of a partially applied state. This is why it can't be carried over unchanged to a code-editing agent.
 
@@ -204,12 +204,12 @@ flowchart LR
 ```
 
 - Link: [PR #6710 — fix(agent): recover from transient HTTP 429s after SDK retries](https://github.com/browser-use/browser-use/pull/6710)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - The problem was that "when 429 occurs three times in a row, the default SDK retries are exhausted and the run terminates." The earlier version 0.13.14 recovered from up to 10 consecutive 429s, so this was a **functional regression.**
   - The decision is an 11-attempt budget per inference, including the SDK's initial attempt. After that, SDK retries are turned off and only the failed inference is retried. It honors explicit retry opt-outs, quota errors, and provider-requested delays.
   - *"Keep the browser session and tool history intact. A successful inference gives the next turn a fresh budget."*
   - The remaining limits are that it stops if the requested wait exceeds 60 seconds or less than 1 second remains before the delivery deadline, and that transport layers with their own retry loops are left outside the budget.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - If SDK retries and app-level retries **nest on top of each other**, the real number of attempts multiplies. The reason for turning off SDK retries after the first attempt is to consolidate budget accounting in one place (`rate_limit_attempts`).
   - "A fresh budget on success" means the budget applies to **a streak of consecutive failures, not the whole run.** This prevents sporadic 429s in a long task from accumulating into an early termination.
 
@@ -224,10 +224,10 @@ flowchart LR
 ```
 
 - Links: [PR #549 — feat: add Baidu, DuckDuckGo search tool and optional config](https://github.com/FoundationAgents/OpenManus/pull/549) · [PR #772 — feat(search): Add configurable fallback engines and retry logic for robust web search](https://github.com/FoundationAgents/OpenManus/pull/772)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - In #549 the maintainer asked: *"No need for GoogleSearch and BaiduSearch two WebSearch tools. Just one WebSearch"*. This is where the structure of not exposing alternative engines to the LLM was settled.
   - The problem in #772 was that web search failed often and 429s were frequent in long-running projects. Multi-engine failover and a full-sequence retry were adopted, and the maintainer approved after asking for conflict resolution.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - Across the two PRs, the question "who chooses the alternative path" moved **from the LLM to code inside the tool.** As a result, the LLM doesn't know the cause of failure and only receives an `error` string. The cost of this decision is a weakened channel for passing the failure cause upstream.
 
 ### 3-3. Aider / Cline — Little PR Data, So the Summary Is Code-Evidence-Driven
@@ -321,7 +321,7 @@ flowchart LR
 - **H3 (Verifying the limits of isolation):** C will reduce progress loss in cases where a hang occurs. However, **its residual corruption rate will be similar to A's**, because partially written files and fixture changes are preserved together as "persistent state." If this hypothesis holds, it is evidence that C alone doesn't solve this problem and that D's snapshot layer is needed.
 - **H4 (Cost justification):** D's per-case cost will be higher than A's, but the "added cost per 1-point resolution-rate gain" and the "added cost per human intervention avoided" will be lower than the cost of a human engineer's time. If that comparison doesn't hold, apply D selectively, only to trap-type (high-risk) cases.
 
-> 🧠 **AI Code Inference:** The reason for setting up H3 separately is that Browser Use's docstring *"files and the browser survive"* states the scope of recovery precisely. This design is for **hang recovery**, not for **rolling back file corruption.** If you mix the two problems into a single metric, you will overestimate the effect of C.
+> **[AI Code Inference]** The reason for setting up H3 separately is that Browser Use's docstring *"files and the browser survive"* states the scope of recovery precisely. This design is for **hang recovery**, not for **rolling back file corruption.** If you mix the two problems into a single metric, you will overestimate the effect of C.
 
 ---
 
@@ -345,13 +345,13 @@ flowchart LR
 
 ### Production Checklist
 1. **[ ] Have you separated the recovery budget by layer?** Infrastructure retries (Browser Use 11 / Cline 3), logic reflection (Aider 3), and retry after snapshot restore (1) must not eat into each other's budgets. Also check that SDK retries and app-level retries don't nest and multiply the real attempt count.
-   - 📌 **Developer Evidence:** PR #6710 turns off SDK retries after the first attempt and accounts for the budget in one place.
+   - **[Developer Evidence]** PR #6710 turns off SDK retries after the first attempt and accounts for the budget in one place.
 2. **[ ] Have you separated timeouts by task type?** If a single timeout cuts off a streaming response, you get the incident of "it failed but was billed in full."
-   - 📌 **Developer Evidence:** The $1.84 billing case in the `loop.py` L119-122 comment and the split into `STREAM_TIMEOUT_S = 930`.
+   - **[Developer Evidence]** The $1.84 billing case in the `loop.py` L119-122 comment and the split into `STREAM_TIMEOUT_S = 930`.
 3. **[ ] On final failure, is the repository in its pre-task state or an explicitly marked state?** Don't commit the state as-is after exceeding the reflection limit. If you can't restore, at minimum hand a `dirty` flag and the last diff to a human.
 4. **[ ] Do you notify the model of the recovery as a contract?** After a restart, restore, or path change, deliver a structured message saying "what was preserved, what was lost, and which approaches already failed." Otherwise the model acts on the assumption that vanished variables or rolled-back code still exist.
 5. **[ ] Is the failure cause passed upward?** An in-tool fallback must not collapse the cause (429 / network / no results) into a single `error` string.
-   - 🧠 **AI Code Inference:** In the OpenManus #549 → #772 flow, moving the choice inside the tool lost cause information. The way to compensate is to add an `error_class` field.
+   - **[AI Code Inference]** In the OpenManus #549 → #772 flow, moving the choice inside the tool lost cause information. The way to compensate is to add an `error_class` field.
 
 ### Remaining Limits (An Honest Assessment)
 - The collected data contains **no code evidence for a snapshot-based rollback implementation.** The restore layer in Chapter 5 Option D is a design proposal. Snapshot creation cost (large monorepos), conflicts with concurrent user edits during restore, and mismatches between IDE buffers and disk state must be verified through your own experiments.

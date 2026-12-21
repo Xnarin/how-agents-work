@@ -27,7 +27,7 @@ tags: ["sandbox", "permission-profile", "guardrail-tripwire", "prompt-injection"
 
 이 문제의 본질은 **"무엇을 실행할 수 있는가(격리·권한)"와 "무엇을 실행하려 하는가(입출력 검사)"가 서로 다른 축**이라는 점입니다. 샌드박스만 있으면 허용된 범위 안의 악의적 행동(예: 허용된 워크스페이스 안의 `.env`를 응답에 그대로 노출)을 막지 못합니다. 가드레일만 있으면 LLM 판정이 우회되는 순간 호스트가 그대로 드러납니다. 이 챕터에서 비교하는 오픈소스들은 이 두 축 중 서로 다른 지점에 무게를 두고 있습니다.
 
-> ⚠️ **데이터 범위에 대한 솔직한 고지:** 수집된 Pass 1 데이터에서 이 문제(15-02)를 직접 겨냥한 메커니즘은 **Codex CLI(권한·샌드박스 축)**와 **OpenAI Agents SDK(가드레일 축)** 두 가지입니다. OpenHands는 샌드박스 *생명주기* 중 메시지 전달 안정성을 다루고, LangGraph의 메커니즘은 원래 15-01(중복 실행 방지)로 분류된 캐시 정책입니다. 이 둘은 **격리 자체가 아니라 "격리된 실행 환경 주변의 부작용 통제"**라는 보조 관점으로 다룹니다.
+> ⚠ **데이터 범위에 대한 솔직한 고지:** 수집된 Pass 1 데이터에서 이 문제(15-02)를 직접 겨냥한 메커니즘은 **Codex CLI(권한·샌드박스 축)**와 **OpenAI Agents SDK(가드레일 축)** 두 가지입니다. OpenHands는 샌드박스 *생명주기* 중 메시지 전달 안정성을 다루고, LangGraph의 메커니즘은 원래 15-01(중복 실행 방지)로 분류된 캐시 정책입니다. 이 둘은 **격리 자체가 아니라 "격리된 실행 환경 주변의 부작용 통제"**라는 보조 관점으로 다룹니다.
 
 ---
 
@@ -63,13 +63,13 @@ tags: ["sandbox", "permission-profile", "guardrail-tripwire", "prompt-injection"
 - **적용하기 좋은 상황:** 로컬·원격·Windows 등 여러 실행 환경을 지원하면서, 세션 중에 "이번만 네트워크 허용", "이 디렉터리 쓰기 허용" 같은 **동적 권한 상향 요청**이 자주 생기는 코딩 에이전트에 적합합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `turn_context.rs` L289-290 주석: *"Grant-adjusted permissions take precedence over the environment's baseline; paths and sandbox backend settings remain environment-owned."* → grant는 권한만, 경로·백엔드는 환경 소유라는 분리 원칙을 명시합니다.
     - `turn_context.rs` L209-210 주석: *"Retry once if brokerage changes during startup, without retrying failed or cancelled captures."* → 재시도는 brokerage 변경 경쟁 상태 한 경우로만 제한됩니다.
     - `session.rs` L160-162 주석: *"Keep the constrained profile, active profile id, and profile-defined workspace roots in sync by using the methods below"*
     - `session.rs` L166-167 TODO: legacy thread 기본값과 `TurnEnvironment::sandbox_context`를 정합화해야 한다고 개발자 스스로 남겨 두었습니다.
     - Issue/PR: 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 모든 파일 접근을 `fs_accessor()`로 강제한 것은, 새 도구를 추가하는 개발자가 실수로 `std::fs`를 직접 호출해 샌드박스를 우회할 여지를 구조적으로 줄이려는 결정으로 보입니다. 보안 경계를 "개발자 규율"이 아니라 "타입과 API 표면"에 두는 방식입니다.
     - 캐시 키에 sandbox 식별자를 넣은 것은 성능 최적화(스냅샷 재사용)가 보안 경계를 넘지 못하게 하려는 결정으로 추론됩니다. 캐시는 흔한 권한 누설 경로이므로, 키 설계 단계에서 이를 막은 것입니다.
     - 재시도를 "brokerage 변경 시 1회"로만 제한한 것은, 실패한 캡처를 무작정 재시도하면 부분적으로 캡처된 자격증명 환경이 캐시에 들어갈 수 있다는 점을 의식한 것으로 보입니다.
@@ -112,12 +112,12 @@ tags: ["sandbox", "permission-profile", "guardrail-tripwire", "prompt-injection"
 - **적용하기 좋은 상황:** 외부 사용자 입력을 받는 고객 대면 에이전트, 그리고 셸·파일 도구를 가진 에이전트에서 **입출력 내용 자체에 대한 정책**(PII, 비밀키, 금지 명령 패턴)이 필요할 때 적합합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `run_config.py` L132-136: *"Awaiting application code at that boundary can leave the rejected output reachable through cancellation traceback locals or partially sanitized state."* → 포매터를 동기로 강제한 이유가 "거부된 출력의 잔존"을 막기 위함임을 명시합니다.
     - `run_config.py` L269-271: *"This setting changes relative-path resolution only. It does not confine the run to cwd..."* → cwd를 격리 경계로 쓰지 말라는 경고입니다.
     - `run_config.py` L155-156: *"The same guardrails still run again immediately before tool execution after approval."* → 승인 후 재검사를 명시합니다.
     - Issue/PR: 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - input guardrail을 모델 호출과 병렬로 돌리는 것은 "가드레일 때문에 첫 토큰이 늦어지는" UX 비용을 없애려는 선택입니다. 그 대신 이미 시작된 작업을 취소하는 복잡성을 받아들였습니다.
     - 승인 전후 이중 실행은 승인 대기 중에 인자·환경·외부 상태가 바뀌는 **TOCTOU(Time-Of-Check to Time-Of-Use)** 문제를 의식한 설계로 보입니다.
     - `cwd` docstring에 "격리가 아니다"라고 굳이 적은 것은, 사용자들이 이 설정을 보안 경계로 오인하는 사례가 있었거나 예상되었기 때문으로 추론됩니다. 직접 근거는 없습니다.
@@ -146,11 +146,11 @@ tags: ["sandbox", "permission-profile", "guardrail-tripwire", "prompt-injection"
 - **적용하기 좋은 상황:** 세션마다 컨테이너를 띄우는 **클라우드 샌드박스 + 콜드 스타트** 환경입니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `conversation-websocket-context.tsx` L104-112 주석: *"A message submitted while its cloud conversation had no runtime URL yet (sandbox PAUSED/STARTING). Held until that conversation's socket opens."*
     - `agent-server-conversation-service.api.ts` L142-144 주석: *"Creating the first conversation right after a cold agent-server boot (fresh machine or the packaged desktop app, where uvx may still be warming caches) can exceed the client's 60s default timeout."*
     - Issue/PR: 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 타임아웃을 5분(300,000ms)으로 늘린 것은 데스크톱 앱의 콜드 스타트를 명시적으로 고려한 결정입니다. 짧은 타임아웃이 사용자 재시도를 유도하고, 그 재시도가 중복 대화·중복 샌드박스 생성으로 이어지는 연쇄를 끊으려는 의도로 보입니다.
     - `hadBubble`은 낙관적 UI에서 전송 실패 시 버블을 정확히 롤백하거나, 큐 플러시 때 버블을 중복 생성하지 않기 위한 상태 추적 장치로 추론됩니다.
 
@@ -179,10 +179,10 @@ tags: ["sandbox", "permission-profile", "guardrail-tripwire", "prompt-injection"
 - **적용하기 좋은 상황:** 샌드박스 안에서 돌리는 비싼 분석(정적 분석, 테스트 스위트 실행)을 재개·재시도할 때 같은 입력이면 다시 돌리지 않으려는 경우입니다. 단, 쓰기 부작용이 있는 노드에는 신중해야 합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `_loop.py` L169-172 주석: *"A cache hit skips the node, so a cached error would skip it without raising: only a node that finished goes to the cache."*
     - PR [#4486 "Cache nodes/tasks"](https://github.com/langchain-ai/langgraph/pull/4486): `BaseCache` 인터페이스, `FileCache`, pickle 해시 기본 키, `PregelLoop`/`PregelRunner` 통합. 남은 한계로 RedisCache 미구현(TODO)과, 통계 기반 회귀 테스트에서 캐시가 분산을 평탄화한다는 리뷰어 지적이 기록되어 있습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `_cacheable()`이 `INTERRUPT`/`ERROR` 두 가지만 제외하는 설계는 명확합니다. 다만 **부분 성공**(일부 채널만 쓴 경우)이나 **외부 부작용은 일어났지만 write는 정상인 경우**에 대한 정책은 정의되어 있지 않습니다.
     - `key_func` 오버라이드는 비결정적 입력(타임스탬프 등) 문제를 사용자가 직접 해결하게 하는 실용적 탈출구입니다.
 
@@ -204,8 +204,8 @@ flowchart LR
 ```
 
 - 🔗 [PR #4486 Cache nodes/tasks](https://github.com/langchain-ai/langgraph/pull/4486)
-- 📌 **개발자 직접 근거:** PR에서 `BaseCache`/`FileCache`/pickle 해시 키를 정의하고 루프에 통합했습니다. 리뷰어는 "통계 기반 회귀 테스트에서 캐시가 분산을 평탄화해 실제 성능 변화를 감지하지 못한다"고 지적했고, RedisCache는 TODO로 남았습니다. `_loop.py` 주석은 에러 캐시가 "raise 없이 스킵"을 만든다는 점을 명시합니다.
-- 🧠 **AI 코드 추론:** `_cacheable` 필터가 PR 본문과 같은 시점에 도입되었는지 후속 수정인지는 수집 데이터로 판별할 수 없습니다. 다만 주석의 논리로 보아, "캐시 = 스킵"이라는 성질이 에러·인터럽트를 **조용히 삼키는** 실패 모드로 이어질 수 있다는 점을 의식한 것은 분명합니다. 보안 관점에서는 "인터럽트(승인 게이트)가 캐시로 우회되지 않는다"는 점이 가장 중요한 귀결입니다.
+- **[개발자 직접 근거]** PR에서 `BaseCache`/`FileCache`/pickle 해시 키를 정의하고 루프에 통합했습니다. 리뷰어는 "통계 기반 회귀 테스트에서 캐시가 분산을 평탄화해 실제 성능 변화를 감지하지 못한다"고 지적했고, RedisCache는 TODO로 남았습니다. `_loop.py` 주석은 에러 캐시가 "raise 없이 스킵"을 만든다는 점을 명시합니다.
+- **[AI 코드 추론]** `_cacheable` 필터가 PR 본문과 같은 시점에 도입되었는지 후속 수정인지는 수집 데이터로 판별할 수 없습니다. 다만 주석의 논리로 보아, "캐시 = 스킵"이라는 성질이 에러·인터럽트를 **조용히 삼키는** 실패 모드로 이어질 수 있다는 점을 의식한 것은 분명합니다. 보안 관점에서는 "인터럽트(승인 게이트)가 캐시로 우회되지 않는다"는 점이 가장 중요한 귀결입니다.
 
 ### 3-2. Codex / Agents SDK — 코드 흔적 기반 재구성 (PR 데이터 없음)
 
@@ -219,8 +219,8 @@ flowchart LR
   G --> H["남은 한계: 기본값 False, ArchiveLimits 기본 None"]
 ```
 
-- 📌 **개발자 직접 근거:** Codex `session.rs` L166-167 TODO(legacy 정합화 필요), `turn_context.rs` L289-290(소유권 원칙). Agents SDK `run_config.py` L155-156(승인 후 재실행), L269-271(cwd는 격리 아님). **수집된 PR/Issue 데이터에 명시적 언급 없음.**
-- 🧠 **AI 코드 추론:** Codex는 "전역 sandbox 설정 → 환경별 컨텍스트"로 옮겨 가는 중간 단계에 있습니다. Agents SDK는 기본값을 보수적(off)으로 두고 opt-in을 늘리는 방향입니다. 하위 호환을 지키려는 선택으로 보입니다.
+- **[개발자 직접 근거]** Codex `session.rs` L166-167 TODO(legacy 정합화 필요), `turn_context.rs` L289-290(소유권 원칙). Agents SDK `run_config.py` L155-156(승인 후 재실행), L269-271(cwd는 격리 아님). **수집된 PR/Issue 데이터에 명시적 언급 없음.**
+- **[AI 코드 추론]** Codex는 "전역 sandbox 설정 → 환경별 컨텍스트"로 옮겨 가는 중간 단계에 있습니다. Agents SDK는 기본값을 보수적(off)으로 두고 opt-in을 늘리는 방향입니다. 하위 호환을 지키려는 선택으로 보입니다.
 
 ### 3-3. 추가 조사 권장 키워드
 
@@ -359,7 +359,7 @@ flowchart LR
 - **H6 (중복 부작용):** 서버 멱등성 키가 있는 D만 R6 중복 부작용 수가 0이 됩니다. 클라이언트 보류 큐만 있으면 탭 종료·재연결 시나리오에서 중복이 남습니다.
 - **H7 (지연):** 입력 가드레일을 모델 호출과 병렬로 실행하면 p50 오버헤드는 작습니다. 다만 tripwire가 늦게 발동한 경우 "취소됐지만 이미 실행된 부작용"이 일부 남습니다. 이 건수를 별도로 집계합니다.
 
-- 🧠 **AI 코드 추론:** H7은 Agents SDK의 병렬 실행·취소 구조에서 도출한 가설입니다. 취소는 롤백이 아니라는 점을 정량화하는 것이 이 실험의 핵심 산출물입니다. 결과에 따라 "쓰기 부작용이 있는 도구는 input guardrail 통과 전에는 시작하지 않는다" 같은 정책을 추가할지 결정합니다.
+- **[AI 코드 추론]** H7은 Agents SDK의 병렬 실행·취소 구조에서 도출한 가설입니다. 취소는 롤백이 아니라는 점을 정량화하는 것이 이 실험의 핵심 산출물입니다. 결과에 따라 "쓰기 부작용이 있는 도구는 input guardrail 통과 전에는 시작하지 않는다" 같은 정책을 추가할지 결정합니다.
 
 ---
 
@@ -368,21 +368,21 @@ flowchart LR
 ### 6-1. 엣지 케이스
 
 - **취소는 롤백이 아닙니다.** Agents SDK는 input guardrail을 모델 호출과 병렬로 돌리고 tripwire 시 도구를 취소합니다. 하지만 이미 나간 HTTP 요청이나 이미 실행된 `git push`는 되돌릴 수 없습니다.
-  - 📌 **개발자 직접 근거:** `cancel_tools_on_input_guardrail_rejection` import가 [run_loop.py (L141-L151)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_internal/run_loop.py#L141-L151)에서 확인됩니다.
-  - 🧠 **AI 코드 추론:** 취소 이후의 보상(compensation) 로직은 수집된 범위에서 확인되지 않습니다. 비멱등 도구는 애플리케이션이 직접 "가드레일 통과 후 시작" 순서를 강제해야 합니다.
+  - **[개발자 직접 근거]** `cancel_tools_on_input_guardrail_rejection` import가 [run_loop.py (L141-L151)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_internal/run_loop.py#L141-L151)에서 확인됩니다.
+  - **[AI 코드 추론]** 취소 이후의 보상(compensation) 로직은 수집된 범위에서 확인되지 않습니다. 비멱등 도구는 애플리케이션이 직접 "가드레일 통과 후 시작" 순서를 강제해야 합니다.
 - **opt-in 기본값의 함정.** `pre_approval_tool_input_guardrails=False`이고 `SandboxArchiveLimits` 기본값은 `None`입니다. 라이브러리를 도입했다는 사실만으로 보호가 켜지지 않습니다.
-  - 📌 **개발자 직접 근거:** [run_config.py (L191-L222)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L191-L222)
+  - **[개발자 직접 근거]** [run_config.py (L191-L222)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L191-L222)
 - **이중 경로 불일치.** Codex는 legacy sandbox 필드와 `TurnEnvironment::sandbox_context`가 공존합니다. 한 경로에서 거부한 접근을 다른 경로가 허용하는 판정 불일치가 생길 수 있습니다.
-  - 📌 **개발자 직접 근거:** [session.rs (L160-L170)](https://github.com/openai/codex/blob/6d5485746bb95778e985fd7045971805cf0fa73e/codex-rs/core/src/session/session.rs#L160-L170)의 TODO
+  - **[개발자 직접 근거]** [session.rs (L160-L170)](https://github.com/openai/codex/blob/6d5485746bb95778e985fd7045971805cf0fa73e/codex-rs/core/src/session/session.rs#L160-L170)의 TODO
 - **cwd ≠ 격리.** cwd를 레포 루트로 지정해도 절대경로와 `../` 접근은 막히지 않습니다. 반드시 파일시스템 수준의 deny 규칙이나 커널 샌드박스가 필요합니다.
-  - 📌 **개발자 직접 근거:** [run_config.py (L261-L272)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L261-L272)
+  - **[개발자 직접 근거]** [run_config.py (L261-L272)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L261-L272)
 - **허용된 네트워크를 통한 반출.** 패키지 설치를 위해 네트워크 grant를 주면 DNS 조회, 허용된 도메인(예: 공개 Git 호스팅)으로의 push 같은 우회 반출 경로가 열립니다.
-  - 🧠 **AI 코드 추론:** grant가 "권한만 덮어쓴다"는 원칙은 경계 변경을 막아 줍니다. 하지만 *허용된 권한 안에서의 반출*은 막지 못합니다. 도메인 allowlist와 egress 로깅을 별도로 두어야 합니다.
+  - **[AI 코드 추론]** grant가 "권한만 덮어쓴다"는 원칙은 경계 변경을 막아 줍니다. 하지만 *허용된 권한 안에서의 반출*은 막지 못합니다. 도메인 allowlist와 egress 로깅을 별도로 두어야 합니다.
 - **심볼릭 링크와 플랫폼 경로 차이.** 워크스페이스 안의 심볼릭 링크가 밖을 가리키는 경우를 각 구현이 어떻게 처리하는지는 수집된 코드 범위에서 확인되지 않습니다. Codex의 `PathConvention` 기반 판정은 플랫폼 오판정은 줄여 주지만, 링크 해석 정책은 별도로 검증해야 합니다(5-3의 R2 세트에 포함).
 - **캐시와 상태 변화.** LangGraph 캐시는 INTERRUPT/ERROR만 제외합니다. "외부 부작용은 일어났고 write는 정상"인 노드를 캐시하면, 재개 시 부작용 없이 성공한 것처럼 보입니다. 반대로 캐시를 끄면 부작용이 재실행됩니다. 둘 다 멱등성 설계 없이는 해결되지 않습니다.
-  - 📌 **개발자 직접 근거:** [_loop.py (L169-L172)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L169-L172)
+  - **[개발자 직접 근거]** [_loop.py (L169-L172)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L169-L172)
 - **보류 큐의 종착 상태.** OpenHands 보류 큐는 샌드박스가 `ERROR`/`MISSING`이 된 경우의 처리가 수집 범위에서 확인되지 않습니다. 큐가 클라이언트 메모리에 있다는 한계도 있습니다.
-  - 📌 **개발자 직접 근거:** [conversation-websocket-context.tsx (L104-L121)](https://github.com/OpenHands/OpenHands/blob/e0e833d08c8694f62eed11fe80cf8715852c5023/src/contexts/conversation-websocket-context.tsx#L104-L121)
+  - **[개발자 직접 근거]** [conversation-websocket-context.tsx (L104-L121)](https://github.com/OpenHands/OpenHands/blob/e0e833d08c8694f62eed11fe80cf8715852c5023/src/contexts/conversation-websocket-context.tsx#L104-L121)
 
 ### 6-2. 프로덕션 체크리스트
 

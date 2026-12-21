@@ -74,11 +74,11 @@ The four repos covered in this chapter put their weight on different axes of the
 - **Best suited for:** Explicit delegation flows, like customer-support triage, where an agent directly names "refunds is next," and the participant count is small enough to afford the shared-thread cost.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:** The collected PR/Issue data contains no explicit mention. However, the code comments and docstrings show the following.
+  - **[Developer Evidence]** The collected PR/Issue data contains no explicit mention. However, the code comments and docstrings show the following.
     - Comment at `_swarm_group_chat.py` L71-72: *"The latest handoff message should always target a valid participant. Do not look past the latest handoff message."*
     - Docstring at `_assistant_agent.py` L166-172: Tool calls run before the handoff, and their results are passed to the target agent via `HandoffMessage.context`. When there are multiple handoffs only the first is executed, so disabling parallel tool calls is recommended.
     - Error messages at `_swarm_group_chat.py` L56, L66-69: When resuming from `HandoffTermination`, they instruct the user to supply a `HandoffMessage` with a valid target as the new task.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The design appears to distribute routing authority across the individual agents, leaving the central manager as a state machine holding only `current_speaker`.
     - It is a two-layer structure: "broadcast the full history, and append only a handoff-specific delta (the immediately preceding tool calls/results)." The handoff message only prevents loss of details; it does not take responsibility for shrinking history.
     - The "Do not look past the latest handoff message" rule reads as an intent to eliminate at the source the nondeterminism of falling back to older handoffs.
@@ -122,10 +122,10 @@ The four repos covered in this chapter put their weight on different axes of the
 - **Best suited for:** Coordinator + multiple task agent setups where the user must hold a multi-turn conversation with a specific task agent. For example, a "booking-change agent asks the user again for the date" flow.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:** The collected PR/Issue data contains no explicit mention. The code docstrings and comments show the following.
+  - **[Developer Evidence]** The collected PR/Issue data contains no explicit mention. The code docstrings and comments show the following.
     - `_find_active_task_scope` docstring: *"A FunctionResponse containing an 'error' key (tool validation failure) keeps the run active so the task agent can retry. Keying finished runs by (scope, invocation_id) lets a workflow task node open a fresh scoped run on a later invocation in the same session."*
     - Comment: *"get_active_events never adds events, so a history with no scoped event has no active task scope and both passes below can be skipped."*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Isolation is implemented as event tags within the same session rather than by creating separate sessions. Following the principle of one store, many views, the design aims to get auditability and context isolation together.
     - Having `_stamp_event_branch_context` make response events inherit the call event's scope looks like a safeguard against call/response pairs being torn into different views (orphaned FunctionResponses).
     - Skipping compaction events in the reverse scan is inferred to separate the compaction layer from the isolation layer, so that context compression (summarization) cannot contaminate isolation boundaries.
@@ -166,11 +166,11 @@ The four repos covered in this chapter put their weight on different axes of the
 - **Best suited for:** Crews of clearly role-defined agents that exchange independent sub-tasks in a manager→worker hierarchy. For example, "delegate competitor research to the researcher → delegate the draft to the writer."
 
 - **Design intent:**
-  - 📌 **Developer Evidence:** The collected PR/Issue data contains no explicit mention. The code comments show the following.
+  - **[Developer Evidence]** The collected PR/Issue data contains no explicit mention. The code comments show the following.
     - `agent_executor.py` L198-L201: *"The turns are data, not instructions ... so no turn can form a ## Task section or close the fence. Steps and the observer never get this block"*
     - `agent_executor.py` L187-L189: The planner sees the request as text rather than a message list, so earlier turns are appended but *"Capped"*.
     - `agent_executor.py` L256-L257: Without the app-data block, *"a plan could not use what the state kept and did the work again"*. This directly mentions the duplicated-work problem that occurred when state was not passed.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Context is injected differently by role. The planner and synthesis stages receive history; step executors and the observer do not. By deciding "who needs the big picture" per role, the design aims for both token savings and sub-task isolation.
     - Delegation is modeled as an ordinary tool call, reusing the existing tool loop, hooks, and events. The trade-off it accepts is that the delegation protocol stays free text (`context: str`).
     - The "keep head and tail, cut the middle" truncation seems to rest on the assumption that an attachment's header (schema) and tail (latest state) are more informative than its middle.
@@ -190,7 +190,7 @@ The four repos covered in this chapter put their weight on different axes of the
   - `nest_handoff_history` wraps the previous conversation in a nested, summarized form. As the name `_nest_handoff_history_with_provenance` suggests, it tracks where the nested history came from (provenance). This is why the session persistence side needs consistency logic such as `reconcile_nested_history_owned_input_after_rewrite`.
   - The handoff process is recorded in the trace via `handoff_span`.
   - The default termination limit for the whole loop is `DEFAULT_MAX_TURNS = 10`. Handoff ping-pong also stops at this limit.
-  - ⚠️ The code links in the input data point to where the filter and nesting utilities are **imported**, where `RunConfig` injects them, and where the span is recorded. Lines for the body of the nesting/summarization algorithm were not collected. This document therefore makes no claims about the detailed structure of the nesting format.
+  - ⚠ The code links in the input data point to where the filter and nesting utilities are **imported**, where `RunConfig` injects them, and where the span is recorded. Lines for the body of the nesting/summarization algorithm were not collected. This document therefore makes no claims about the detailed structure of the nesting format.
 
 - **Implementation code:**
   - [turn_resolution.py (L85-L89)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_internal/turn_resolution.py#L85-L89) — `nest_handoff_history` / `_nest_handoff_history_with_provenance` imports
@@ -207,11 +207,11 @@ The four repos covered in this chapter put their weight on different axes of the
 - **Best suited for:** Customer-support-style workflows where a triage agent hands the conversation itself to a specialist, especially when audit requirements mandate keeping the original log.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:** PR [#5954](https://github.com/openai/openai-agents-python/pull/5954) "Carry native Python history across checkpoints and handoffs"
+  - **[Developer Evidence]** PR [#5954](https://github.com/openai/openai-agents-python/pull/5954) "Carry native Python history across checkpoints and handoffs"
     - *"A handoff can select the input the next agent receives while the session keeps the original history."*
     - *"A restored session still needs current approval before it can use a tool."*
     - Past hosted MCP approvals are carried over as data only. Checkpoints of sessions with in-flight work are rejected (a remaining limitation).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Separating the "model input view" from the "persistent history" resolves the long-standing conflict between context reduction and auditability through layering. The philosophy matches ADK's "single log + scoped views"; the difference is where it is implemented. ADK uses event tags, while OpenAI uses input-filter functions.
     - Passing approvals only as "data" and forcing permissions to be re-verified is inferred to prevent handoffs from becoming a channel for privilege inheritance (privilege spread, 08-03).
 
@@ -232,11 +232,11 @@ flowchart LR
 ```
 
 - Link: [PR #5954 — Carry native Python history across checkpoints and handoffs](https://github.com/openai/openai-agents-python/pull/5954)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - Problem: In native sessions, history and approval state had to be carried safely across handoffs and checkpoints.
   - Decision: A handoff selects the next agent's input, while the session retains the original history. Past hosted MCP approvals are passed only as data, and a restored session must obtain current approval again before using a tool.
   - Limitation: Checkpoints of in-flight sessions are rejected.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - It separates "showing less" from "storing less." Even if a filter policy is written wrongly, results can be recomputed from the original. This decision generalizes into the core lesson of this chapter: **"Filters touch only the view; the original stays immutable."**
   - Rejecting in-flight checkpoints appears to be because recomputing handoff input while a tool call is half-finished could break call/response pairs.
 
@@ -256,14 +256,14 @@ flowchart LR
 ```
 
 - **AutoGen**
-  - 📌 **Developer Evidence:** No explicit mention in the collected PR/Issue data. The evidence is the docstring (L166-172) and the comment (L71-72).
-  - 🧠 **AI Code Inference:** Handling the conflict between parallel tool calls and handoffs as "execute only the first + warn in docs" looks like a decision to keep the router simple by pushing the edge case onto user configuration.
+  - **[Developer Evidence]** No explicit mention in the collected PR/Issue data. The evidence is the docstring (L166-172) and the comment (L71-72).
+  - **[AI Code Inference]** Handling the conflict between parallel tool calls and handoffs as "execute only the first + warn in docs" looks like a decision to keep the router simple by pushing the edge case onto user configuration.
 - **ADK**
-  - 📌 **Developer Evidence:** No explicit mention in the collected PR/Issue data. The evidence is the `_find_active_task_scope` docstring and the fast-path comment.
-  - 🧠 **AI Code Inference:** The `(scope, invocation_id)` keying explanation is likely a decision added after hitting a bug where re-running the same node in a later invocation was blocked by the earlier closing record, so the scope never opened.
+  - **[Developer Evidence]** No explicit mention in the collected PR/Issue data. The evidence is the `_find_active_task_scope` docstring and the fast-path comment.
+  - **[AI Code Inference]** The `(scope, invocation_id)` keying explanation is likely a decision added after hitting a bug where re-running the same node in a later invocation was blocked by the earlier closing record, so the scope never opened.
 - **CrewAI**
-  - 📌 **Developer Evidence:** No explicit mention in the collected PR/Issue data. The evidence is the comments at L198-201, L187-189, and L256-257.
-  - 🧠 **AI Code Inference:** The *"did the work again"* comment looks like a fix based on an actual observation of missing state leading to duplicated work.
+  - **[Developer Evidence]** No explicit mention in the collected PR/Issue data. The evidence is the comments at L198-201, L187-189, and L256-257.
+  - **[AI Code Inference]** The *"did the work again"* comment looks like a fix based on an actual observation of missing state leading to duplicated work.
 
 **Recommended search keywords for further Issue/PR research**
 - AutoGen: `swarm handoff parallel_tool_calls`, `HandoffMessage context`, `swarm infinite handoff loop`
@@ -343,7 +343,7 @@ flowchart LR
 
 - **H1 (cost):** B, C, and D cut input tokens per handoff by 50% or more versus A. Of these, B will be the smallest.
 - **H2 (information loss):** B relies on free-text `context`, so it will show the lowest required-field retention and the highest duplicate tool-call rate. D enforces a schema, so it will show retention equivalent to A (±3 pp).
-  - 🧠 **AI Code Inference:** We expect the phenomenon that CrewAI's *"did the work again"* comment points to will reproduce in B.
+  - **[AI Code Inference]** We expect the phenomenon that CrewAI's *"did the work again"* comment points to will reproduce in B.
 - **H3 (isolation):** In A, B, and C, which have no scope attribution, user-input misrouting will occur; in D it will be near zero.
 - **H4 (security/role):** A, which passes raw messages as-is, will have the highest role confusion and injection success rates. B and D, which use fenced quoting, will be significantly lower.
 - **Decision criterion:** Adopt D if it simultaneously achieves tokens −40% or better, RCA accuracy non-inferior to A (within −2 pp), and a misrouting rate below 1%. If accuracy falls short, widen C's "immediately preceding tool results" scope to the previous N calls and rerun the experiment.
@@ -355,12 +355,12 @@ flowchart LR
 ### Edge Cases
 
 - **Parallel tool calls and multiple handoffs:** If one response contains two or more handoffs, AutoGen executes only the first.
-  - 📌 **Developer Evidence:** The `_assistant_agent.py` L166-172 docstring recommends disabling parallel tool calls.
-  - 🧠 **AI Code Inference:** For apps that must keep parallel calls on, you need a prompt rule or runtime validation that always isolates the handoff tool as the final, standalone call.
+  - **[Developer Evidence]** The `_assistant_agent.py` L166-172 docstring recommends disabling parallel tool calls.
+  - **[AI Code Inference]** For apps that must keep parallel calls on, you need a prompt rule or runtime validation that always isolates the handoff tool as the final, standalone call.
 - **Scope stickiness:** In ADK, if a task agent finishes without calling `finish_task`, subsequent user input keeps being attributed to that scope. Because `'error'` responses intentionally keep the scope open, the same thing can happen when validation failures repeat.
-  - 📌 **Developer Evidence:** The `_find_active_task_scope` docstring states that on an error response the scope is kept for retry.
+  - **[Developer Evidence]** The `_find_active_task_scope` docstring states that on an error response the scope is kept for retry.
 - **Handoff/checkpoint in an in-flight state:** Recomputing input while a tool call is half-finished can break call/response pairs.
-  - 📌 **Developer Evidence:** PR [#5954](https://github.com/openai/openai-agents-python/pull/5954) rejects checkpoints of in-flight sessions.
+  - **[Developer Evidence]** PR [#5954](https://github.com/openai/openai-agents-python/pull/5954) rejects checkpoints of in-flight sessions.
 - **Information loss at truncation boundaries:** CrewAI's 2000-char-per-message truncation can cut off the key frames of a stack trace. Head-and-tail truncation also doesn't suit logs where "the decisive information is in the middle."
 - **Ping-pong cycles:** The AutoGen router does not prevent repeated A→B→A handoffs. The OpenAI SDK only stops at `DEFAULT_MAX_TURNS = 10`, meaning it stops after the cost has already been spent.
 
@@ -374,8 +374,8 @@ flowchart LR
 
 ### Remaining Limitations
 
-- 🧠 **AI Code Inference:** None of the four repos knows at the framework level "what counts as required information." Designing the domain schema is ultimately the application's responsibility.
-- 🧠 **AI Code Inference:** The quality of summary-based passing (CrewAI's `context`, OpenAI's nested summary) is hard to measure. Without an offline evaluation such as the "required-field retention rate" from Section 5, regressions cannot be detected.
+- **[AI Code Inference]** None of the four repos knows at the framework level "what counts as required information." Designing the domain schema is ultimately the application's responsibility.
+- **[AI Code Inference]** The quality of summary-based passing (CrewAI's `context`, OpenAI's nested summary) is hard to measure. Without an offline evaluation such as the "required-field retention rate" from Section 5, regressions cannot be detected.
 
 ---
 

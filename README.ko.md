@@ -43,7 +43,7 @@
 > [!IMPORTANT]
 > **"AI가 대충 요약한 글"을 피하기 위한 2가지 원칙:**
 > 1. **코드 퍼머링크 2,621 / 2,621 (100%) 자동 검증:** 모든 링크를 Commit SHA로 고정하고 로컬 클론 원본과 파일 경로·라인 범위를 [`harness/04_verify.mjs`](./harness/04_verify.mjs)로 전수 대조했습니다.
-> 2. **근거와 추론 엄격 분리:** 모든 문서에서 `📌 개발자 직접 근거`(실제 PR·Issue·코드 주석)와 `🧠 AI 코드 추론`을 구분해 기록했습니다.
+> 2. **근거와 추론 엄격 분리:** 모든 문서에서 `[개발자 직접 근거]`(실제 PR·Issue·코드 주석)와 `[AI 코드 추론]`을 구분해 기록했습니다.
 
 ---
 
@@ -107,12 +107,12 @@ npm run docs:dev
 
 ## 전체 목차 바로가기
 
-- 📖 [**한국어판 19개 챕터 전체 목차 (41개 문제)**](./docs/README.md)
-- 🌍 [**English Edition TOC (41 Problems)**](./docs/en/README.md)
-- ⚡ [**19개 챕터 실전 플레이북 & 코드 레시피**](./docs/playbooks/README.md)
-- 🎯 [**AI Agent 엔지니어 기술 면접 100문 100답**](./docs/interview/README.md)
-- 🏗️ [**34개 오픈소스 아키텍처 카드**](./docs/repos/opencode.md)
-- 📊 [**Skill OFF vs ON 블라인드 벤치마크 리포트**](./docs/benchmark.md)
+-  [**한국어판 19개 챕터 전체 목차 (41개 문제)**](./docs/README.md)
+-  [**English Edition TOC (41 Problems)**](./docs/en/README.md)
+-  [**19개 챕터 실전 플레이북 & 코드 레시피**](./docs/playbooks/README.md)
+-  [**AI Agent 엔지니어 기술 면접 100문 100답**](./docs/interview/README.md)
+-  [**34개 오픈소스 아키텍처 카드**](./docs/repos/opencode.md)
+-  [**Skill OFF vs ON 블라인드 벤치마크 리포트**](./docs/benchmark.md)
 
 ---
 

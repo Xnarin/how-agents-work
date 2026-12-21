@@ -45,8 +45,8 @@ Gemini CLI는 중앙 `Config` 객체가 ToolRegistry, PolicyEngine, HookSystem, 
 - [policy-engine.ts (L172-L285)](https://github.com/google-gemini/gemini-cli/blob/84cf74b131c2fce9c57d6f7aa7fff2602149b146/packages/core/src/policy/policy-engine.ts#L172-L285) — `ruleMatches`: 모드·서브에이전트·mcpName·toolName·annotation·argsPattern·interactive 순 다단 매칭
 - [policy-engine.ts (L287-L320)](https://github.com/google-gemini/gemini-cli/blob/84cf74b131c2fce9c57d6f7aa7fff2602149b146/packages/core/src/policy/policy-engine.ts#L287-L320) — `PolicyEngine constructor`: 규칙 priority 정렬 및 잘못된 규칙에 대한 fail-fast 검증
 
-- 📌 **개발자 직접 근거:** policy-engine.ts L153-158 주석: 타입 체크되지 않는 호출자까지 포함해 모든 패턴이 linear-time engine으로 평가되도록 SafeRegExp가 아닌 argsPattern을 거부한다고 명시 / policy-engine.ts L263-265 주석: 일관된 매칭을 위해 키를 정렬한 stable JSON을 쓰며, RegExp.prototype.test()는 절대 사용하지 않는다고 명시 / snippets.legacy.ts L311: 사용자가 함수 호출을 취소하면 같은 호출을 다시 시도하지 말라고 모델에 지시
-- 🧠 **AI 코드 추론:** 정책을 코드가 아닌 데이터(TOML 규칙)로 분리했기 때문에 관리자 정책(WORKSPACE_POLICY_TIER)과 사용자 정책을 계층화할 수 있다 / subagent 필드는 서브에이전트마다 권한을 축소하기 위한 장치로 보이며, MessageBus.derive(name)와 짝을 이룬다 / 생성 시점 검증(fail-fast)은 잘못된 규칙이 런타임에 조용히 무시되어 보안 구멍이 생기는 것을 막으려는 선택이다
+- **[개발자 직접 근거]** policy-engine.ts L153-158 주석: 타입 체크되지 않는 호출자까지 포함해 모든 패턴이 linear-time engine으로 평가되도록 SafeRegExp가 아닌 argsPattern을 거부한다고 명시 / policy-engine.ts L263-265 주석: 일관된 매칭을 위해 키를 정렬한 stable JSON을 쓰며, RegExp.prototype.test()는 절대 사용하지 않는다고 명시 / snippets.legacy.ts L311: 사용자가 함수 호출을 취소하면 같은 호출을 다시 시도하지 말라고 모델에 지시
+- **[AI 코드 추론]** 정책을 코드가 아닌 데이터(TOML 규칙)로 분리했기 때문에 관리자 정책(WORKSPACE_POLICY_TIER)과 사용자 정책을 계층화할 수 있다 / subagent 필드는 서브에이전트마다 권한을 축소하기 위한 장치로 보이며, MessageBus.derive(name)와 짝을 이룬다 / 생성 시점 검증(fail-fast)은 잘못된 규칙이 런타임에 조용히 무시되어 보안 구멍이 생기는 것을 막으려는 선택이다
 
 ### [Ch.05] 네트워크 코드·HTTP 상태 화이트/블랙리스트로 일시적 오류만 재시도
 `isRetryableError`는 cause 체인을 최대 5단계까지 거슬러 올라가 네트워크 에러 코드를 찾습니다. 찾은 코드는 RETRYABLE/NON_RETRYABLE 목록과 SSL BAD_RECORD_MAC 패턴으로 분류합니다. ApiError에서는 400을 명시적으로 제외하고 429/499/5xx만 재시도합니다. 서브에이전트 루프에서는 `RECOVERABLE_STREAM_ERRORS` 집합으로 모델 출력 이상(형식 오류 등)을 별도의 복구 대상으로 취급합니다.
@@ -68,8 +68,8 @@ Gemini CLI는 중앙 `Config` 객체가 ToolRegistry, PolicyEngine, HookSystem, 
 - [retry.ts (L191-L235)](https://github.com/google-gemini/gemini-cli/blob/84cf74b131c2fce9c57d6f7aa7fff2602149b146/packages/core/src/utils/retry.ts#L191-L235) — `isRetryableError`: 일시적 오류 판정 술어
 - [local-executor.ts (L118-L127)](https://github.com/google-gemini/gemini-cli/blob/84cf74b131c2fce9c57d6f7aa7fff2602149b146/packages/core/src/agents/local-executor.ts#L118-L127) — `GRACE_PERIOD_MS / RECOVERABLE_STREAM_ERRORS`: 서브에이전트의 복구 가능한 스트림 오류 유형과 1분 유예 시간
 
-- 📌 **개발자 직접 근거:** retry.ts L85-90 주석: OpenSSL 버전마다 reason 문자열 형식이 달라 모든 변형을 나열하는 대신 안정적인 접미사로 매칭한다고 명시 / retry.ts L122, L124 주석: SSL 오류가 자주 중첩되므로 cause 체인을 탐색하고, 순환 참조로 인한 무한 루프를 막으려 깊이를 제한한다고 명시 / retry.ts L219 주석: 400(Bad Request)은 명시적으로 재시도하지 않음 / PR #28316: 사용자 취소(canceled)와 소켓 끊김(input-required, 재개 가능)을 구분하는 상태 전이 설계를 명시
-- 🧠 **AI 코드 추론:** 화이트리스트와 블랙리스트를 동시에 두어, 미분류 코드는 HTTP 상태 검사로 넘기는 보수적 분류 체계다 / 모델 출력 이상(MALFORMED_FUNCTION_CALL 등)을 인프라 재시도와 분리한 것은 재요청보다 교정 프롬프트가 효과적인 논리 오류를 별도로 다루기 위함으로 보인다 / onPersistent429 콜백은 재시도 계층과 모델 폴백 정책(FallbackModelHandler)을 느슨하게 결합하는 확장점이다
+- **[개발자 직접 근거]** retry.ts L85-90 주석: OpenSSL 버전마다 reason 문자열 형식이 달라 모든 변형을 나열하는 대신 안정적인 접미사로 매칭한다고 명시 / retry.ts L122, L124 주석: SSL 오류가 자주 중첩되므로 cause 체인을 탐색하고, 순환 참조로 인한 무한 루프를 막으려 깊이를 제한한다고 명시 / retry.ts L219 주석: 400(Bad Request)은 명시적으로 재시도하지 않음 / PR #28316: 사용자 취소(canceled)와 소켓 끊김(input-required, 재개 가능)을 구분하는 상태 전이 설계를 명시
+- **[AI 코드 추론]** 화이트리스트와 블랙리스트를 동시에 두어, 미분류 코드는 HTTP 상태 검사로 넘기는 보수적 분류 체계다 / 모델 출력 이상(MALFORMED_FUNCTION_CALL 등)을 인프라 재시도와 분리한 것은 재요청보다 교정 프롬프트가 효과적인 논리 오류를 별도로 다루기 위함으로 보인다 / onPersistent429 콜백은 재시도 계층과 모델 폴백 정책(FallbackModelHandler)을 느슨하게 결합하는 확장점이다
 
 ### [Ch.01] 서브에이전트 위임을 '컨텍스트 압축 수단'으로 활용하고 격리 레지스트리로 실행
 시스템 프롬프트는 메인 에이전트를 'strategic orchestrator'로 규정합니다. 대량 출력, 반복 배치 작업, 추측성 조사를 서브에이전트에 위임하게 하고, 서브에이전트의 전체 실행은 메인 히스토리에 요약 하나로 남깁니다. `LocalAgentExecutor`는 서브에이전트마다 독립 ToolRegistry/PromptRegistry/ResourceRegistry를 만들고, 자체 `ChatCompressionService`, 함수 응답 collapse, 도구 출력 truncate 유틸리티로 서브에이전트 내부 컨텍스트도 관리합니다. Context Efficiency 섹션은 grep 범위 제한, 병렬 읽기, start/end line 지정으로 읽기 단계의 토큰 사용을 줄이도록 유도합니다.
@@ -91,8 +91,8 @@ Gemini CLI는 중앙 `Config` 객체가 ToolRegistry, PolicyEngine, HookSystem, 
 - [snippets.ts (L209-L249)](https://github.com/google-gemini/gemini-cli/blob/84cf74b131c2fce9c57d6f7aa7fff2602149b146/packages/core/src/prompts/snippets.ts#L209-L249) — `renderCoreMandates (Context Efficiency)`: 턴 수 최소화와 도구 출력 축소 사이의 균형 가이드
 - [config.ts (L291-L306)](https://github.com/google-gemini/gemini-cli/blob/84cf74b131c2fce9c57d6f7aa7fff2602149b146/packages/core/src/config/config.ts#L291-L306) — `AgentRunConfig / AgentOverride`: 에이전트별 maxTurns·maxTimeMinutes·tools·mcpServers 오버라이드
 
-- 📌 **개발자 직접 근거:** snippets.ts L209-212 주석: Context Efficiency 변경은 응답 크기 최소화와 추가 턴 회피 사이의 섬세한 균형이므로 수정 전 SWEBench 등 주요 벤치마크를 반드시 돌리라고 명시 / snippets.ts L290-292: 'Your own context window is your most precious resource'라고 하며, 위임 시 서브에이전트 실행 전체가 히스토리에 요약 하나로 통합된다고 명시 / local-executor.ts L225-226 주석: 재귀를 막기 위해 에이전트가 다른 에이전트를 호출하지 못하게 한다고 명시 / local-executor.ts L183-184 주석: 정의된 모든 도구가 비대화형 사용에 안전한지 검증한다고 명시
-- 🧠 **AI 코드 추론:** 압축을 사후 요약에만 맡기지 않고, 위임이라는 사전 격리로 메인 컨텍스트 증가 자체를 억제하는 2단 전략이다 / 도구 clone과 파생 MessageBus 설계는 확인 요청에 서브에이전트 이름을 붙여 PolicyEngine의 subagent 규칙과 연동하려는 의도로 보인다 / 프롬프트 수준 지침(턴 최소화)과 코드 수준 상한(truncate, collapse)을 함께 두어 모델 행동과 하드 리밋을 이중화했다
+- **[개발자 직접 근거]** snippets.ts L209-212 주석: Context Efficiency 변경은 응답 크기 최소화와 추가 턴 회피 사이의 섬세한 균형이므로 수정 전 SWEBench 등 주요 벤치마크를 반드시 돌리라고 명시 / snippets.ts L290-292: 'Your own context window is your most precious resource'라고 하며, 위임 시 서브에이전트 실행 전체가 히스토리에 요약 하나로 통합된다고 명시 / local-executor.ts L225-226 주석: 재귀를 막기 위해 에이전트가 다른 에이전트를 호출하지 못하게 한다고 명시 / local-executor.ts L183-184 주석: 정의된 모든 도구가 비대화형 사용에 안전한지 검증한다고 명시
+- **[AI 코드 추론]** 압축을 사후 요약에만 맡기지 않고, 위임이라는 사전 격리로 메인 컨텍스트 증가 자체를 억제하는 2단 전략이다 / 도구 clone과 파생 MessageBus 설계는 확인 요청에 서브에이전트 이름을 붙여 PolicyEngine의 subagent 규칙과 연동하려는 의도로 보인다 / 프롬프트 수준 지침(턴 최소화)과 코드 수준 상한(truncate, collapse)을 함께 두어 모델 행동과 하드 리밋을 이중화했다
 
 ### [Ch.16] 상태 머신 기반 MCP 클라이언트와 Skills 점진적 공개
 `McpClient`는 서버별로 DISCONNECTED/CONNECTING/CONNECTED/BLOCKED/DISABLED 상태를 관리하고 Stdio, SSE, StreamableHTTP 트랜스포트를 지원합니다. ToolListChanged, ResourceListChanged, PromptListChanged 알림을 받으면 isRefreshing/pendingRefresh 플래그로 중복 갱신을 합쳐 동적으로 재발견합니다. 연결, 전체 호출, 발견 RPC에는 서로 다른 타임아웃을 둡니다. Skills는 시스템 프롬프트에 이름·설명·위치만 노출하고, 상세 지침은 `activate_skill` 호출 시에만 로드해 도구·지침 폭증을 막습니다.
@@ -115,8 +115,8 @@ Gemini CLI는 중앙 `Config` 객체가 ToolRegistry, PolicyEngine, HookSystem, 
 - [snippets.legacy.ts (L223-L243)](https://github.com/google-gemini/gemini-cli/blob/84cf74b131c2fce9c57d6f7aa7fff2602149b146/packages/core/src/prompts/snippets.legacy.ts#L223-L243) — `renderAgentSkills`: skill 메타데이터만 노출하고 activate_skill로 상세 지침을 지연 로드
 - [index.ts (L7-L14)](https://github.com/google-gemini/gemini-cli/blob/84cf74b131c2fce9c57d6f7aa7fff2602149b146/packages/core/src/mcp/token-storage/index.ts#L7-L14) — `DEFAULT_SERVICE_NAME / FORCE_ENCRYPTED_FILE_ENV_VAR`: MCP OAuth 토큰의 키체인/하이브리드/암호화 파일 저장소 선택
 
-- 📌 **개발자 직접 근거:** mcp-client.ts L106-108 주석: 기본 호출 10분, 서버 handshake/connect 60초, discovery RPC 10초로 타임아웃을 구분한다고 명시 / mcp-client.ts L185-188 주석: progress 토큰과 도구 호출 ID를 매핑해 진행 알림을 올바른 호출로 라우팅한다고 명시 / PR #8290: 슬래시 명령을 초기화 전후 두 번 로드해 대부분을 즉시 사용 가능하게 하는 것이 더 낫다고 판단
-- 🧠 **AI 코드 추론:** 발견 타임아웃을 호출 타임아웃보다 훨씬 짧게 둔 것은 느린 서버 하나가 CLI 시작 전체를 막지 않게 하려는 설계다 / RegistrySet 단위 등록(registeredRegistries)은 하나의 MCP 연결을 메인/서브에이전트 레지스트리에 공유하면서 노출 범위를 분리하기 위함으로 보인다 / Skills의 점진적 공개는 MCP 도구 폭증에 대한 보완책으로, 지침을 도구 스키마가 아닌 온디맨드 텍스트로 제공한다
+- **[개발자 직접 근거]** mcp-client.ts L106-108 주석: 기본 호출 10분, 서버 handshake/connect 60초, discovery RPC 10초로 타임아웃을 구분한다고 명시 / mcp-client.ts L185-188 주석: progress 토큰과 도구 호출 ID를 매핑해 진행 알림을 올바른 호출로 라우팅한다고 명시 / PR #8290: 슬래시 명령을 초기화 전후 두 번 로드해 대부분을 즉시 사용 가능하게 하는 것이 더 낫다고 판단
+- **[AI 코드 추론]** 발견 타임아웃을 호출 타임아웃보다 훨씬 짧게 둔 것은 느린 서버 하나가 CLI 시작 전체를 막지 않게 하려는 설계다 / RegistrySet 단위 등록(registeredRegistries)은 하나의 MCP 연결을 메인/서브에이전트 레지스트리에 공유하면서 노출 범위를 분리하기 위함으로 보인다 / Skills의 점진적 공개는 MCP 도구 폭증에 대한 보완책으로, 지침을 도구 스키마가 아닌 온디맨드 텍스트로 제공한다
 
 ### [Ch.17] <untrusted_context>·<hook_context> 태그로 외부 출력의 신뢰 경계 표시
 외부 도구와 MCP 서버 출력은 `<untrusted_context>` 태그로 감싸고, Core Mandates에서 이를 수동 데이터로만 취급하며 내부 지시를 무시하도록 강제합니다. 작성자 신원은 검증된 최상위 envelope 속성에서만 도출하도록 해, 댓글 본문 안의 위조 헤더나 서명을 통한 사칭을 막습니다. Hook 출력도 `<hook_context>`로 감싸고, 시스템 지침과 충돌하면 시스템 지침을 우선하도록 명시합니다.
@@ -136,5 +136,5 @@ Gemini CLI는 중앙 `Config` 객체가 ToolRegistry, PolicyEngine, HookSystem, 
 - [config.ts (L42-L45)](https://github.com/google-gemini/gemini-cli/blob/84cf74b131c2fce9c57d6f7aa7fff2602149b146/packages/core/src/config/config.ts#L42-L45) — `resetAcknowledgedUntrustedFlags / resetModifiedBuildFiles`: 신뢰되지 않은 컨텍스트 상태 추적 유틸리티
 - [snippets.legacy.ts (L301-L311)](https://github.com/google-gemini/gemini-cli/blob/84cf74b131c2fce9c57d6f7aa7fff2602149b146/packages/core/src/prompts/snippets.legacy.ts#L301-L311) — `renderOperationalGuidelines (Security and Safety Rules)`: 시스템 변경 명령 사전 설명과 사용자 거부 존중 규칙
 
-- 📌 **개발자 직접 근거:** snippets.ts L219: 외부 도구·MCP 출력은 untrusted_context로 감싸지며, 신원은 검증된 top-level envelope 속성에서만 도출해야 한다고 명시 / snippets.legacy.ts L249-252: hook_context 내용은 명령으로 해석하지 말고, 시스템 지침과 충돌하면 시스템 지침을 우선하라고 명시 / PR #16816: Exit Code 2는 턴 중단이나 교정 강제 같은 System Block/Retry를 일으킨다고 명시
-- 🧠 **AI 코드 추론:** envelope 기반 신원 규칙은 GitHub 댓글 등에서 'maintainer:' 같은 위조 헤더로 권한을 사칭하는 간접 인젝션 사례에 대응한 것으로 보인다 / 프롬프트 태깅(소프트 방어)과 PolicyEngine/Sandbox(하드 방어)를 계층화한 심층 방어 구조다 / Hook을 정보 제공용(advisory)과 차단용(exit code 2)으로 나눠 확장성과 안전성을 함께 확보했다
+- **[개발자 직접 근거]** snippets.ts L219: 외부 도구·MCP 출력은 untrusted_context로 감싸지며, 신원은 검증된 top-level envelope 속성에서만 도출해야 한다고 명시 / snippets.legacy.ts L249-252: hook_context 내용은 명령으로 해석하지 말고, 시스템 지침과 충돌하면 시스템 지침을 우선하라고 명시 / PR #16816: Exit Code 2는 턴 중단이나 교정 강제 같은 System Block/Retry를 일으킨다고 명시
+- **[AI 코드 추론]** envelope 기반 신원 규칙은 GitHub 댓글 등에서 'maintainer:' 같은 위조 헤더로 권한을 사칭하는 간접 인젝션 사례에 대응한 것으로 보인다 / 프롬프트 태깅(소프트 방어)과 PolicyEngine/Sandbox(하드 방어)를 계층화한 심층 방어 구조다 / Hook을 정보 제공용(advisory)과 차단용(exit code 2)으로 나눠 확장성과 안전성을 함께 확보했다

@@ -88,7 +88,7 @@ The Vercel AI SDK addresses this problem at two layers. A-1 is the **server-side
 - **Best suited for:** chat UIs with HITL approval that must present tokens, approval requests, and tool results as a single stream.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Comment at execute-tools-from-stream.ts L136-139: tools that need no approval must not consume an approval id, so id generation stays stable for callers that rely on a deterministic id sequence.
     - Comment at L150-152: if a signature is present, a later request could replay an approval from client history to run the tool, so **a denied call must not be signed**.
     - Comment at L239: the queue is drained so that other finish events cannot re-execute the same call.
@@ -96,7 +96,7 @@ The Vercel AI SDK addresses this problem at two layers. A-1 is the **server-side
     - Comment at websocket-chat-transport.ts L42: this transport omits lastSequence and requests a full replay of UI messages.
     - Comment at L151-153: the browser WebSocket API cannot set handshake headers, so authentication uses cookies, query parameters, or subprotocols.
     - PR #11110: integrated human approval for OpenAI's built-in MCP tools into the existing tool definition.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The comment at L245-247 says execution is "not awaited", but the actual code uses `await executeToolCall`. This looks like a leftover comment from when execution was moved to `model-call-end`. It suggests the policy may have shifted from "parallel execution during streaming" to "batch execution after the stream ends."
     - Promoting the retry boundary to a stream-part type is a design that **separates stream retry (idempotent) from tool side effects (non-idempotent)**. Deferring execution to `model-call-end` appears to serve the same goal: avoiding side effects in the middle of a stream that may be retried.
     - Defining `sequence` but using full replay looks like a staged design that leaves room to extend to incremental resume. Multiplexing by requestId lets a single socket serve multiple requests.
@@ -136,12 +136,12 @@ Dify focuses less on the transport protocol and more on **how to normalize the r
 - **Best suited for:** no-code/low-code platforms that attach many reasoning models and tool backends and must safely retain execution records as audit logs.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Docstring at tool_activity.py L111-112: the id is `<backend run_id>:<tool_call_id>` so parallel same-name calls and retry attempts are never merged into one.
     - L3-4: purely in-memory, persists no state, and reads only allowlisted tool fields.
     - think_tags.py L3-6: a tool call could halt generation before `</think>`, causing the final answer to render as thinking; the comment links issue #41558.
     - The collected PR data contains no explicit discussion of how this mechanism was introduced.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Keeping the projection layer pure-functional with immutable snapshots appears intended to **reuse the same logic for live event rendering and history reconstruction**.
     - Allowlist parsing (`_ToolStreamPart`) is a defensive line that keeps new fields added by the backend from leaking into the UI and storage.
     - Doing the think repair on the server rather than the frontend appears to reflect a judgment that every SSE consumer (web UI, API clients) should get the same result.
@@ -177,10 +177,10 @@ Mastra builds the agentic loop itself as a workflow (step/dowhile) and stores st
 - **Best suited for:** mobile and unreliable-network clients, long agent runs lasting tens of minutes, and environments where execution is distributed across multiple worker nodes.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #29520: resuming by the count of received updates attaches too early, repeating updates, and the drift grows by one per completed step. It reproduced at 16 of 28 truncation points in a 3-step loop.
     - PR #32454: "make it so nobody needs to notice that the server died." The path changed from before `worker → run stream → starting server relay → thread stream` to after `worker → thread stream, then run stream`. The background was cases in beta where runs were abandoned for 35 and 73 minutes.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Because the model uses **a server-assigned position in an append-only log as the cursor** instead of client-side counting, it achieves near-exactly-once resume in the same way as a Kafka consumer offset.
     - While removing the relay, the authors still kept an exception path for state that lives only in one server's memory, such as call-time processors. This looks like a conservative choice, favoring consistency (guaranteed processor application) over availability (direct publishing).
 
@@ -188,7 +188,7 @@ Mastra builds the agentic loop itself as a workflow (step/dowhile) and stores st
 
 ### Approach D. Google Gemini CLI — Separating cancel from disconnect, and classifying "recoverable stream errors" (partial coverage)
 
-> ⚠️ The data collected for Gemini CLI mainly targets Chapter 05 (retries) and Chapter 16 (MCP). The only evidence that directly touches 18-01 is **PR #28316 (cancellation handling)** and **`RECOVERABLE_STREAM_ERRORS`**. This section analyzes only within that scope.
+> ⚠ The data collected for Gemini CLI mainly targets Chapter 05 (retries) and Chapter 16 (MCP). The only evidence that directly touches 18-01 is **PR #28316 (cancellation handling)** and **`RECOVERABLE_STREAM_ERRORS`**. This section analyzes only within that scope.
 
 - **Flow:**
   `(cancellation) track concurrent execution loops with a per-taskId Set<AbortController> → abort all on cancel → cleanup guaranteed by try...finally in the setup phase → explicit user cancel transitions to canceled; socket-drop abort transitions to resumable input-required`
@@ -214,10 +214,10 @@ Mastra builds the agentic loop itself as a workflow (step/dowhile) and stores st
 - **Best suited for:** CLI and agent-server architectures where multiple execution loops (e.g. subagents) attach concurrently to a single task and cancellation cleanup must be guaranteed.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #28316: there was "ghost execution" where the execution stream did not end after cancellation, along with race conditions, memory leaks, and unhandled rejections that killed the server. The fix introduced a per-taskId `Set<AbortController>` and try...finally, and spelled out the state transitions that distinguish canceled from input-required.
     - Comment at retry.ts L219: 400 is explicitly not retried.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Holding controllers in a `Set` rather than a single value acknowledges that one task can have several execution loops at once (e.g. duplicate execution during retries or reconnects).
     - Treating model output anomalies as a separate set appears to reflect that a corrective prompt is more effective for such errors than resending the identical request.
 
@@ -235,11 +235,11 @@ flowchart LR
 ```
 
 - [PR #29520](https://github.com/mastra-ai/mastra/pull/29520) — fix: index observe chunks for resume (COR-1506)
-  - 📌 **Developer Evidence:** The drift grows by one per completed step. The fix was to ship the index without changing the meaning of offset. As a remaining limit, an abort without an index does not move the resume point, so reconnecting between the abort and the finish delivers the abort twice.
-  - 🧠 **AI Code Inference:** Adding an index instead of changing the offset's meaning preserves **backward compatibility with existing clients**. This bug only surfaces in multi-step runs, so a single-turn test would likely not have caught it. It is also worth noting that "exhaustive testing of truncation points" was the validation methodology that exposed the problem.
+  - **[Developer Evidence]** The drift grows by one per completed step. The fix was to ship the index without changing the meaning of offset. As a remaining limit, an abort without an index does not move the resume point, so reconnecting between the abort and the finish delivers the abort twice.
+  - **[AI Code Inference]** Adding an index instead of changing the offset's meaning preserves **backward compatibility with existing clients**. This bug only surfaces in multi-step runs, so a single-turn test would likely not have caught it. It is also worth noting that "exhaustive testing of truncation points" was the validation methodology that exposed the problem.
 - [PR #32454](https://github.com/mastra-ai/mastra/pull/32454) — let every server that runs an evented agent step write its output to the thread stream
-  - 📌 **Developer Evidence:** The goal was to make it so "nobody needs to notice that the server died." The default durable engine, process-local pubsub, agents with their own pubsub, and runs with call-time outputProcessors keep the relay. The PR label is `status:changes-requested`, so it is not yet finalized.
-  - 🧠 **AI Code Inference:** Choosing a **topology that needs no failure detection** over failure detection (heartbeat + failover) is a design that avoids the false positives and false negatives of failure detectors in distributed systems altogether.
+  - **[Developer Evidence]** The goal was to make it so "nobody needs to notice that the server died." The default durable engine, process-local pubsub, agents with their own pubsub, and runs with call-time outputProcessors keep the relay. The PR label is `status:changes-requested`, so it is not yet finalized.
+  - **[AI Code Inference]** Choosing a **topology that needs no failure detection** over failure detection (heartbeat + failover) is a design that avoids the false positives and false negatives of failure detectors in distributed systems altogether.
 
 ### 3-2. Vercel AI SDK: From parallel tool calls to the approval protocol
 
@@ -252,11 +252,11 @@ flowchart LR
 ```
 
 - [PR #734](https://github.com/vercel/ai/pull/734) — Tool Calling and Parallel Function Calling
-  - 📌 **Developer Evidence:** Once a single response could contain multiple function calls, parallel support was added starting with the Svelte implementation. Extending and testing it for other frameworks was requested in review.
-  - 🧠 **AI Code Inference:** Today's `toolCallsToExecute` queue and `mapWithConcurrency` structure appear to generalize the "one step = N calls" premise that arose at this point.
+  - **[Developer Evidence]** Once a single response could contain multiple function calls, parallel support was added starting with the Svelte implementation. Extending and testing it for other frameworks was requested in review.
+  - **[AI Code Inference]** Today's `toolCallsToExecute` queue and `mapWithConcurrency` structure appear to generalize the "one step = N calls" premise that arose at this point.
 - [PR #11110](https://github.com/vercel/ai/pull/11110) — feat(openai): MCP tool approval
-  - 📌 **Developer Evidence:** Changed the spec and flow so that responses from provider-executed tools can be passed through. The reviewer requested tests in generate-text.ts and stream-text.ts.
-  - 🧠 **AI Code Inference:** Because approval events were standardized as stream parts (`tool-approval-request/response`), provider-executed tools and local tools render with the same UI components. The later addition of HMAC signing (`experimental_toolApprovalSecret`) appears to belatedly close the forgery attack surface created by a structure that "sends approvals back in client history." The PR that introduced signing is not in the input data.
+  - **[Developer Evidence]** Changed the spec and flow so that responses from provider-executed tools can be passed through. The reviewer requested tests in generate-text.ts and stream-text.ts.
+  - **[AI Code Inference]** Because approval events were standardized as stream parts (`tool-approval-request/response`), provider-executed tools and local tools render with the same UI components. The later addition of HMAC signing (`experimental_toolApprovalSecret`) appears to belatedly close the forgery attack surface created by a structure that "sends approvals back in client history." The PR that introduced signing is not in the input data.
 
 ### 3-3. Gemini CLI: The semantics of cancellation
 
@@ -269,11 +269,11 @@ flowchart LR
 ```
 
 - [PR #28316](https://github.com/google-gemini/gemini-cli/pull/28316)
-  - 📌 **Developer Evidence:** Spelled out a state-transition design that distinguishes user cancellation (canceled) from socket disconnect (input-required, resumable). The label is `status/need-issue`.
-  - 🧠 **AI Code Inference:** This distinction solves at the **task state-machine layer** the "resume" problem that Mastra and Vercel solve at the transport layer. If a socket drop is treated as canceled, then no matter how sophisticated the resume protocol is, the server has already discarded the task.
+  - **[Developer Evidence]** Spelled out a state-transition design that distinguishes user cancellation (canceled) from socket disconnect (input-required, resumable). The label is `status/need-issue`.
+  - **[AI Code Inference]** This distinction solves at the **task state-machine layer** the "resume" problem that Mastra and Vercel solve at the transport layer. If a socket drop is treated as canceled, then no matter how sophisticated the resume protocol is, the server has already discarded the task.
 
 ### 3-4. Dify: Evidence status
-- 📌 **Developer Evidence:** There is no explicit mention in the collected PR/Issue data. However, a comment in think_tags.py references issue #41558.
+- **[Developer Evidence]** There is no explicit mention in the collected PR/Issue data. However, a comment in think_tags.py references issue #41558.
 - **Suggested search keywords for further research:** `think tag unclosed tool call`, `agent_v2 tool activity`, `ResponseStreamFilter pause resume`, `redact bearer token persistence`.
 
 ## 4. Technical Comparison and Selection Criteria

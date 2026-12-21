@@ -75,12 +75,12 @@ tags: [tool-call-validation, self-correction, retry-budget, format-error, error-
 - **적용하기 좋은 상황:** 외부 API와 리소스 조회 도구가 많아 "인자 교정 실패"와 "확정적 업스트림 실패"가 섞여 있는 에이전트. 특히 Temporal 같은 durable 실행 환경.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `ModelRetry` docstring: *"For a terminal failure the model should see but not retry, raise ToolFailed instead."*
     - `ToolFailed` docstring: *"unlike ModelRetry it does not prepend retry/correction instructions and does not consume the tool's retry budget. Bound repeated failures with UsageLimits at the run level instead."*
     - `CapabilityOrdering` docstring: *"the first capability in the list is the outermost layer, wrapping all others"*
     - 이번 문제(04-02)의 예외 분리를 다룬 Issue/PR 논의는 수집된 데이터에 명시적 언급이 없습니다. 위 근거는 모두 코드 docstring입니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 인프라 오류(`ModelHTTPError` 계열)는 모델 계층 예외로, 도구 논리 실패는 `ModelRetry`/`ToolFailed`로 나눴습니다. "누가 이 실패를 고칠 수 있는가"(인프라 재시도 / 모델 교정 / 아무도 못 고침)를 **타입 계층으로 인코딩**한 설계로 보입니다.
     - `RawToolArgs`를 `str | dict`로 열어둔 것은, 프로바이더가 이미 파싱한 dict뿐 아니라 깨진 JSON 문자열까지 훅이 볼 수 있게 하려는 의도로 보입니다. 즉 수선(repair)을 검증 앞단에 둘 수 있게 하는 ACI 설계입니다.
     - message 기반 `__eq__`/`__hash__`는 replay나 테스트에서 예외 동일성을 비교하기 위한 장치로 추정됩니다.
@@ -126,12 +126,12 @@ tags: [tool-call-validation, self-correction, retry-budget, format-error, error-
 - **적용하기 좋은 상황:** 네이티브 function calling이 없거나 형식 준수가 불안정한 오픈 웨이트 모델을 운용하는 경우. 실행 부작용이 큰 셸이나 코드 실행 환경.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `max_requeries` docstring: *"Maximum number of times to requery the model after an error, such as a formatting error, a blocked action, or a bash syntax error."*
     - `XMLFunctionCallingParser` 주석: *"Handle different names in SWE-agent vs. SWE-gym"*
     - 주석: *"sometimes the model will include the end_name in the arguments - just ignore it"*
     - PR #682: 재질의 도중 `CostLimitExceeded`가 발생하는 경우를 처리하도록 수정했습니다(3절 참고).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 오류를 `FormatError` 계층으로 표준화하고 메시지를 템플릿으로 분리했습니다. 파서(`ThoughtActionParser`, `XMLFunctionCallingParser` 등)를 교체해도 **재질의 루프는 그대로 재사용**할 수 있는 구조입니다.
     - `error_code`로 템플릿을 분기하는 구조는 "오류 유형별 교정 전략"을 코드가 아니라 **프롬프트 레벨에서** 구현한 것입니다. 코드 배포 없이 YAML 설정만으로 교정 문구를 튜닝할 수 있습니다.
     - 정규화(별칭, `end_name` 무시)는 "모델이 자주 하는, 의미상 무해한 실수는 조용히 고치고, 의미가 모호한 실수만 되돌린다"는 원칙으로 읽힙니다.
@@ -170,12 +170,12 @@ tags: [tool-call-validation, self-correction, retry-budget, format-error, error-
 - **적용하기 좋은 상황:** 약한 모델을 포함해 다양한 LLM을 지원해야 하고, 모델마다 네이티브 tool calling 품질 편차가 큰 코딩/편집 에이전트. 인자에 수백 줄짜리 코드가 들어가는 도구.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `base_coder.py` L156-159 주석: *"If the edit format changes, we can't leave old ASSISTANT messages in the chat history. The old edit format will confused the new LLM. It may try and imitate it, disobeying the system prompt."*
     - `base_coder.py` L79 주석: 백틱 4개 펜스는 *"LLMs ignore and revert to triple-backtick, causing #2879"*
     - `args.py` L43-45 주석: *"Dynamically gather them from the registered coder classes so the list stays in sync if new formats are added."*
     - PR #3828: diff-fenced 모드의 편집 블록 오인식 수정(3절 참고).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - Aider는 이 문제를 "실패 후 복구"보다 **"실패율이 낮은 인터페이스(ACI)를 모델별로 고르는 것"**으로 재정의했습니다. 모델별 실증 결과를 설정 파일로 외부화해 코드 변경 없이 튜닝하는 구조입니다.
     - 히스토리 요약은 복구의 반대편, 즉 **"과거의 잘못된/구식 형식이 미래 호출을 망치지 않게 하는 것"**을 다룹니다. 교정 루프를 설계할 때 놓치기 쉬운 지점입니다.
     - `SwitchCoder`를 예외로 구현한 것은, 명령 처리 깊은 곳에서도 메인 루프로 즉시 제어권을 넘겨 Coder를 교체하기 위한 것으로 보입니다.
@@ -210,12 +210,12 @@ tags: [tool-call-validation, self-correction, retry-budget, format-error, error-
 - **적용하기 좋은 상황:** 한 턴에 여러 독립 조회 도구를 병렬 호출하는 에이전트. 승인(human-in-the-loop)과 재개가 필요한 워크플로.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `run_config.py` L147-150 docstring: *"Set to None to preserve the default behavior, which starts all function tool calls emitted in a turn. This does not change provider-side parallel_tool_calls behavior."*
     - `run_config.py` L105-108: 원본 예외에 민감 데이터가 포함될 수 있으므로 애플리케이션이 승인한 정보만 반환하라고 명시합니다.
     - PR #5332: *"The run still reports the failure, and rejected input or tool output is not published."*
     - `ToolNotFoundBehavior` 도입 배경을 다룬 PR/Issue는 수집된 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 오류를 예외가 아닌 **모델 입력으로 되돌리는 경로**를 정책 타입으로 열어둔 것은, LLM이 잘못된 도구명이나 인자를 스스로 교정할 기회를 주려는 의도로 보입니다.
     - `kind`별 포맷터는 "무엇이 실패했는가"를 모델이 구분할 수 있게 하는 최소한의 구조화입니다. SWE-agent의 `error_code`보다 거친 단위의 같은 아이디어입니다.
     - 병렬 실패 시 결과 보존은 교정 루프의 전제 조건입니다. 재시도가 성공한 호출까지 다시 실행하면 부작용이 중복되기 때문입니다.
@@ -237,8 +237,8 @@ flowchart LR
 ```
 
 - 🔗 [PR #682 — Important fix: Catch CostLimitExceeded in retry because of format/block](https://github.com/SWE-agent/SWE-agent/pull/682)
-- 📌 **개발자 직접 근거:** 포맷 오류나 차단 액션으로 재질의하는 도중 `CostLimitExceeded`가 발생하는 경우가 제대로 처리되지 않았고(#681), 재질의 경로에서도 이를 잡도록 수정했습니다. PR 본문에는 "Closes #681"만 있어 구체적인 처리 방식은 확인할 수 없습니다.
-- 🧠 **AI 코드 추론:** 교정 루프는 메인 루프 안의 **중첩 루프**입니다. 이 때문에 바깥 루프의 종료 조건(비용 한도, 호출 수 한도, 타임아웃)이 안쪽 루프에서 발생할 때의 경로가 누락되기 쉽습니다. "교정 루프를 추가하면 모든 상위 종료 예외가 그 루프 안에서도 전파 또는 처리되는지 확인해야 한다"는 교훈으로 읽을 수 있습니다.
+- **[개발자 직접 근거]** 포맷 오류나 차단 액션으로 재질의하는 도중 `CostLimitExceeded`가 발생하는 경우가 제대로 처리되지 않았고(#681), 재질의 경로에서도 이를 잡도록 수정했습니다. PR 본문에는 "Closes #681"만 있어 구체적인 처리 방식은 확인할 수 없습니다.
+- **[AI 코드 추론]** 교정 루프는 메인 루프 안의 **중첩 루프**입니다. 이 때문에 바깥 루프의 종료 조건(비용 한도, 호출 수 한도, 타임아웃)이 안쪽 루프에서 발생할 때의 경로가 누락되기 쉽습니다. "교정 루프를 추가하면 모든 상위 종료 예외가 그 루프 안에서도 전파 또는 처리되는지 확인해야 한다"는 교훈으로 읽을 수 있습니다.
 
 ### 3-2. Aider: 포맷별 휴리스틱 파서의 회귀
 
@@ -251,8 +251,8 @@ flowchart LR
 ```
 
 - 🔗 [PR #3828 — fix: correctly detect edit blocks in diff-fenced mode](https://github.com/Aider-AI/aider/pull/3828)
-- 📌 **개발자 직접 근거:** `'<<<<<<< SEARCH'` 매칭이 펜스 바로 다음 줄만 검사했는데, diff-fenced 포맷에서는 마커가 펜스로부터 두 줄 아래에 있었습니다. 한 줄을 더 검사하도록 고쳤습니다. 또 `base_coder.py` L79 주석은 4-백틱 펜스를 LLM이 무시하고 3-백틱으로 되돌아가 #2879가 발생했다고 기록합니다.
-- 🧠 **AI 코드 추론:** "모델이 틀렸다"고 판정하기 전에 **파서가 틀렸을 가능성**도 있다는 사례입니다. 교정 피드백 루프는 파서 버그를 모델 오류로 오인해 정상 응답에 대고 "형식이 틀렸다"고 재질의할 수 있습니다. 그러면 비용은 늘고 모델은 혼란에 빠집니다. 파서 회귀 테스트는 교정 루프 품질의 일부입니다.
+- **[개발자 직접 근거]** `'<<<<<<< SEARCH'` 매칭이 펜스 바로 다음 줄만 검사했는데, diff-fenced 포맷에서는 마커가 펜스로부터 두 줄 아래에 있었습니다. 한 줄을 더 검사하도록 고쳤습니다. 또 `base_coder.py` L79 주석은 4-백틱 펜스를 LLM이 무시하고 3-백틱으로 되돌아가 #2879가 발생했다고 기록합니다.
+- **[AI 코드 추론]** "모델이 틀렸다"고 판정하기 전에 **파서가 틀렸을 가능성**도 있다는 사례입니다. 교정 피드백 루프는 파서 버그를 모델 오류로 오인해 정상 응답에 대고 "형식이 틀렸다"고 재질의할 수 있습니다. 그러면 비용은 늘고 모델은 혼란에 빠집니다. 파서 회귀 테스트는 교정 루프 품질의 일부입니다.
 
 ### 3-3. OpenAI Agents SDK: 부분 실패 시 무엇을 보존할 것인가
 
@@ -265,8 +265,8 @@ flowchart LR
 ```
 
 - 🔗 [PR #5332 — fix: preserve completed tool outputs when a sibling fails](https://github.com/openai/openai-agents-python/pull/5332)
-- 📌 **개발자 직접 근거:** accepted call/output 쌍, 필요한 reasoning, replay ancestry를 Session 히스토리, 에러 상세, 스트림 결과, `RunState` 복구에 보존합니다. accepted 기록 시점은 tool output guardrail과 provider 변환 이후, custom-data 추출과 end hook 이전입니다. 늦게 실행되는 콜백이 게시된 히스토리를 바꾸지 못하도록 분리된(detached) 복구 스냅샷을 씁니다. *"The run still reports the failure, and rejected input or tool output is not published."* `on_llm_end`가 도구 실행 전에 예외를 던지는 경우와 서버 관리 대화 복구는 의도적으로 보류했습니다.
-- 🧠 **AI 코드 추론:** 실패를 숨기지 않으면서(run은 실패를 보고) 성공한 부분은 보존하는 **"실패 보고와 결과 보존의 분리"**입니다. 교정 루프를 설계할 때도 "실패한 호출만 다시 하게 한다"를 보장하려면 이 계층이 먼저 있어야 합니다.
+- **[개발자 직접 근거]** accepted call/output 쌍, 필요한 reasoning, replay ancestry를 Session 히스토리, 에러 상세, 스트림 결과, `RunState` 복구에 보존합니다. accepted 기록 시점은 tool output guardrail과 provider 변환 이후, custom-data 추출과 end hook 이전입니다. 늦게 실행되는 콜백이 게시된 히스토리를 바꾸지 못하도록 분리된(detached) 복구 스냅샷을 씁니다. *"The run still reports the failure, and rejected input or tool output is not published."* `on_llm_end`가 도구 실행 전에 예외를 던지는 경우와 서버 관리 대화 복구는 의도적으로 보류했습니다.
+- **[AI 코드 추론]** 실패를 숨기지 않으면서(run은 실패를 보고) 성공한 부분은 보존하는 **"실패 보고와 결과 보존의 분리"**입니다. 교정 루프를 설계할 때도 "실패한 호출만 다시 하게 한다"를 보장하려면 이 계층이 먼저 있어야 합니다.
 
 ### 3-4. PydanticAI: 도구 노출·전달 계층의 결정이 교정 루프에 미치는 영향
 
@@ -278,8 +278,8 @@ flowchart LR
   D --> E["남은 한계: 교정 루프와의 직접 연결은 수집 데이터로 확인 불가"]
 ```
 
-- 📌 **개발자 직접 근거:** 수집 범위에서 확인되는 사실은 #4167, #4566이 대규모 툴셋의 컨텍스트 점유 문제를 제기했고, #5143, #3611, #3826이 도구 선택/전달 계층의 결정이라는 분류까지입니다. 이 PR들이 `ModelRetry`/`ToolFailed` 교정 루프를 직접 언급한 본문은 확인되지 않습니다.
-- 🧠 **AI 코드 추론:** 1절의 "존재하지 않는 도구명", "필수 파라미터 누락" 실패는 **노출된 도구 수와 스키마 크기에 비례해** 늘어나는 경향이 있습니다. 노출 범위를 줄이는 결정은 교정 루프로 들어오는 실패량 자체를 줄이는 **상류 처방**입니다. Aider의 "깨지지 않을 포맷 고르기"와 같은 계열입니다. 반대로 지연 노출(필요할 때만 도구를 보여주는 방식)을 도입하면 "아직 노출되지 않은 도구를 호출하는" 새로운 실패 모드가 생깁니다. 이 경우 OpenAI SDK의 `return_error_to_model`처럼 **"도구가 없다"는 사실과 사용 가능한 대안 목록을 함께 돌려주는 경로**가 필요해집니다.
+- **[개발자 직접 근거]** 수집 범위에서 확인되는 사실은 #4167, #4566이 대규모 툴셋의 컨텍스트 점유 문제를 제기했고, #5143, #3611, #3826이 도구 선택/전달 계층의 결정이라는 분류까지입니다. 이 PR들이 `ModelRetry`/`ToolFailed` 교정 루프를 직접 언급한 본문은 확인되지 않습니다.
+- **[AI 코드 추론]** 1절의 "존재하지 않는 도구명", "필수 파라미터 누락" 실패는 **노출된 도구 수와 스키마 크기에 비례해** 늘어나는 경향이 있습니다. 노출 범위를 줄이는 결정은 교정 루프로 들어오는 실패량 자체를 줄이는 **상류 처방**입니다. Aider의 "깨지지 않을 포맷 고르기"와 같은 계열입니다. 반대로 지연 노출(필요할 때만 도구를 보여주는 방식)을 도입하면 "아직 노출되지 않은 도구를 호출하는" 새로운 실패 모드가 생깁니다. 이 경우 OpenAI SDK의 `return_error_to_model`처럼 **"도구가 없다"는 사실과 사용 가능한 대안 목록을 함께 돌려주는 경로**가 필요해집니다.
 
 ### 3-5. 네 저장소의 결정을 하나로 묶으면
 
@@ -291,7 +291,7 @@ flowchart LR
   B --> S["보존: 부분 실패 결과 보존 · 히스토리 정화 (OpenAI SDK, Aider)"]
 ```
 
-- 🧠 **AI 코드 추론:** 네 저장소는 같은 파이프라인의 **서로 다른 단계**를 특히 공들여 설계했습니다. 실전 시스템은 한 저장소의 방식만 고르기보다 이 다섯 단계를 모두 갖추되, 단계마다 어떤 구현을 쓸지 고르는 방식으로 설계하는 편이 안전합니다.
+- **[AI 코드 추론]** 네 저장소는 같은 파이프라인의 **서로 다른 단계**를 특히 공들여 설계했습니다. 실전 시스템은 한 저장소의 방식만 고르기보다 이 다섯 단계를 모두 갖추되, 단계마다 어떤 구현을 쓸지 고르는 방식으로 설계하는 편이 안전합니다.
 
 ---
 
@@ -303,11 +303,11 @@ flowchart LR
 | **실패를 잡는 위치** | raw 인자 → validate → execute 훅 체인 | 파서(정규식) → 인자 검증 → `bash -n` 사전 검사 | 편집 블록 파서, 사후 Linter | 도구 조회(미존재) · 실행 예외 · 승인 거부 |
 | **모델에 돌려주는 정보** | `ModelRetry` 메시지 + 교정 지시 / `ToolFailed`는 결과만 | `error_code`별 Jinja 템플릿 | Linter 오류(reflection), 유효 포맷 목록 | `tool_error_formatter(kind)`가 만든 메시지 |
 | **재시도 예산 단위** | 도구별 retry + run 수준 `UsageLimits` | 에이전트 전역 `max_requeries = 3` | `max_reflections = 3` | run 전역 `DEFAULT_MAX_TURNS = 10` |
-| **교정 불가 실패 구분** | ✅ `ToolFailed` (예산 미차감) | ❌ 단일 예산 공유 | △ 포맷 거부 시 유효 목록 제시 | △ `kind`로 종류만 구분 |
+| **교정 불가 실패 구분** | `ToolFailed` (예산 미차감) | ❌ 단일 예산 공유 | △ 포맷 거부 시 유효 목록 제시 | △ `kind`로 종류만 구분 |
 | **깨진 JSON 대응** | raw 단계 훅으로 수선 가능 | `invalid_json` 코드 + 정규식 사전 검사 | JSON 자체를 회피(텍스트 편집 포맷) | 수집 데이터에서 고유 처리 미확인 |
-| **히스토리 오염 대응** | 미확인 | 미확인 | ✅ 포맷 전환 시 요약 | ✅ accepted 쌍만 게시, 거부 출력 미게시 |
-| **병렬 부분 실패** | 미확인 | 해당 없음(단일 액션) | 해당 없음 | ✅ PR #5332로 완료 결과 보존 |
-| **민감 정보 방어** | 도구 작성자가 메시지 통제 | 템플릿이 출력 통제 | 해당 없음 | ✅ 승인된 정보만 반환하라고 명시 |
+| **히스토리 오염 대응** | 미확인 | 미확인 | 포맷 전환 시 요약 | accepted 쌍만 게시, 거부 출력 미게시 |
+| **병렬 부분 실패** | 미확인 | 해당 없음(단일 액션) | 해당 없음 | PR #5332로 완료 결과 보존 |
+| **민감 정보 방어** | 도구 작성자가 메시지 통제 | 템플릿이 출력 통제 | 해당 없음 | 승인된 정보만 반환하라고 명시 |
 | **주요 비용** | 컨벤션 의존(어느 예외를 던질지) | 재질의마다 LLM 호출 | 포맷별 파서 유지보수 | 도구별 예산 부재 |
 
 ### If-Then 아키텍처 선택 가이드

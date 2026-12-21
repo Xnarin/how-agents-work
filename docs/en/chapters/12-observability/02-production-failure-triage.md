@@ -90,13 +90,13 @@ Phoenix covers the broadest part of this problem. We break it into three sub-mec
   - SQLite and PostgreSQL differ in `LIKE` case handling and latency values.
 - **Best fit:** When you need to tie dataset-based experiments and production online evaluation together in the same UI and DB, and answer "which variant got worse in quality or cost?" with a query.
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - telemetry.py docstring: The upstream `BaseInstrumentor` is a process-global singleton. Calling `uninstrument()` therefore removes listeners globally, which breaks embedded `launch_app` sessions and multi-engine setups. It runs two planes, server APM and in-process OpenInference, on the same event loop, and the docstring also notes that `detached_otel_context()` swaps the ambient Context while OpenInference is running.
     - tracers.py comment (around L176-179): States that the default limit of 128 was raised so the full message history of a long multi-step conversation is not evicted.
     - `Tracer` docstring: Warns against splitting a trace across multiple `get_db_traces` calls, since cumulative counts are based on the buffer.
     - models.py comment (L238-239): States that traces and sessions get a quiet period, while spans are evaluated on arrival and store 0.
     - The decisions in PR #14460 / #14467 / #14501 are summarized in Section 3.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Buffering in memory and saving in one batch bypasses the BulkInserter. As a result, it is easier to link experiment runs and traces within the same transaction context, and the `ExperimentRun.trace_id` join holds deterministically.
     - The WeakKeyDictionary in `_ProviderSpanRegistry` looks like a defensive choice so memory does not leak even if an `end()` call is missed.
     - For conversational agents with no session-end signal, the heuristic "if it's quiet for 300 seconds, it's over" is a pragmatic compromise.
@@ -126,11 +126,11 @@ Phoenix covers the broadest part of this problem. We break it into three sub-mec
   - Self-hosted deployments can only switch per deployment, via `LANGFUSE_MIGRATION_V4_NATIVE_OTEL_BEHAVIOUR`.
 - **Best fit:** SaaS observability platforms that must run old and new paths in parallel during a storage-schema migration, and where the observability gap of **"my data doesn't show up right after deployment"** is fatal.
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - otelIngestionQueue.ts comment (around L192-211): "Organizations created after the cutoff are force-enabled for the v4 preview and read only from the events table. Taking the dual-write path without the `x-langfuse-ingestion-version: 4` header shows up with up to ~10 minutes of delay — a broken first experience."
     - Cache comment (L230-235): "An organization's signup date does not change, and the project → organization mapping changes only through the rare `projects.transfer`. Stale entries self-correct within the TTL, and since this is a routing hint where data reaches both destinations, it is acceptable."
     - The collected PR/Issue data contains no explicit mention.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The priority order of header → scope → organization date is a gradual-migration strategy that protects the user experience even in the transition period when SDK adoption is low.
     - Because of the invariant that "the data reaches its destination on either path," the code can give up cache accuracy in favor of availability. From a diagnostics perspective, this reads as **a case of treating data freshness as an SLO**.
 
@@ -158,13 +158,13 @@ Phoenix covers the broadest part of this problem. We break it into three sub-mec
   - Storage, querying, and evaluation are left to an external backend (Cloud Trace, etc.).
 - **Best fit:** Multi-agent systems that stream responses, are debugged through an OTel backend, and suffer from traces that "sometimes attach strangely."
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `stream_in_scope` docstring: "context_api.detach does not raise on that; it logs Failed to detach context and carries on, leaving the scope's span attached to the consumer's context for good, so everything traced there afterwards is parented to a span that has already ended."
     - tracing.py NOTE: States that what ADK records should focus on "higher-level framework components that the SDK cannot observe."
     - tracing.py comment: "agreeing to record prompt content is not the same decision as agreeing to export raw HTTP payloads."
     - mcp_session_manager.py: "Until an httpx2 instrumentor exists, 2.x goes untraced rather than broken."
     - The collected PR/Issue data contains no explicit mention.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Carrying the context as a value instead of holding an attach token is a decision that accounts even for asyncio generator finalizer paths. It prioritizes **tree integrity** over the cost of attaching/detaching on every drive.
     - "Untraced rather than broken" is the principle that observability must never break the execution path.
     - The `adk.experimental.*` namespace leaves room to swap in the standard semconv later without breaking changes.
@@ -192,10 +192,10 @@ Phoenix covers the broadest part of this problem. We break it into three sub-mec
   - There is no storage, query, or evaluation layer.
 - **Best fit:** Production environments with complex handoff, guardrail, and tool chains in multi-agent systems, where you need to see quickly "which step failed."
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - openai_responses.py L191 docstring: "Leave wire payloads intact when redacting hosted MCP credentials for debug logs."
     - PR #5513: "Processor failures report delivery loss while preserving agent results. Credentials stay out of lifecycle records and saved Session state."
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Making `turn_span` optional is a trade-off between the overhead of a larger span count and fine-grained diagnosis.
     - Reporting processor failures only as "delivery loss" isolates the observability path from the execution path. It is the same philosophy as ADK's "untraced rather than broken."
 
@@ -213,14 +213,14 @@ flowchart LR
 ```
 
 - [PR #1235](https://github.com/Arize-ai/phoenix/pull/1235) — feat(trace): span streaming, filtering, and exporting
-  - 📌 **Developer Evidence:** Bundled the requests in #1234, #1242, and #1198 to introduce span streaming, filtering, and export. The body contains no detailed design explanation.
-  - 🧠 **AI Code Inference:** Early on, "filtering and pulling out collected spans" appears to have been the smallest unit of diagnosis.
+  - **[Developer Evidence]** Bundled the requests in #1234, #1242, and #1198 to introduce span streaming, filtering, and export. The body contains no detailed design explanation.
+  - **[AI Code Inference]** Early on, "filtering and pulling out collected spans" appears to have been the smallest unit of diagnosis.
 - [PR #2911](https://github.com/Arize-ai/phoenix/pull/2911) — feat(persistence): span query DSL with SQL
-  - 📌 **Developer Evidence:** Moving filtering to the SQL layer exposed inconsistent attribute JSON paths and differences between DB dialects. In response, they turned `latency_ms` into a DB-computed field and introduced `str()/float()/int()` casts. The remaining limitations they listed were subtle differences in SQLite latency values, case-insensitivity of `LIKE`, and unresolved special-character escaping.
-  - 🧠 **AI Code Inference:** Moving from in-memory filtering to SQL filtering lets DB indexes handle "top N slowest spans" across thousands to millions of spans. The cost is that **the same query can return different results on different backends**.
+  - **[Developer Evidence]** Moving filtering to the SQL layer exposed inconsistent attribute JSON paths and differences between DB dialects. In response, they turned `latency_ms` into a DB-computed field and introduced `str()/float()/int()` casts. The remaining limitations they listed were subtle differences in SQLite latency values, case-insensitivity of `LIKE`, and unresolved special-character escaping.
+  - **[AI Code Inference]** Moving from in-memory filtering to SQL filtering lets DB indexes handle "top N slowest spans" across thousands to millions of spans. The cost is that **the same query can return different results on different backends**.
 - [PR #14973](https://github.com/Arize-ai/phoenix/pull/14973) — feat(traces): expression filter DSL
-  - 📌 **Developer Evidence:** Span and session filters existed, but trace-level queries did not. The same Python expression grammar was compiled against trace fields, supporting the `error_count`, `total_cost`, and `tool_span_count` aggregates and the `any(s.parent_span ...)` hierarchical quantifier. In review, a naming concern was raised that `annotations` is ambiguous between trace annotations and span annotations.
-  - 🧠 **AI Code Inference:** "Repeated failure patterns" usually show up not in a single span but in the **shape of a trace** (too many tool calls, retry loops after errors). That is why the trace-aggregation DSL looks like the step that most improves diagnostic productivity.
+  - **[Developer Evidence]** Span and session filters existed, but trace-level queries did not. The same Python expression grammar was compiled against trace fields, supporting the `error_count`, `total_cost`, and `tool_span_count` aggregates and the `any(s.parent_span ...)` hierarchical quantifier. In review, a naming concern was raised that `annotations` is ambiguous between trace annotations and span annotations.
+  - **[AI Code Inference]** "Repeated failure patterns" usually show up not in a single span but in the **shape of a trace** (too many tool calls, retry loops after errors). That is why the trace-aggregation DSL looks like the step that most improves diagnostic productivity.
 
 ### 3-2. Phoenix: Session online evaluation (quality-regression detection pipeline)
 
@@ -233,14 +233,14 @@ flowchart LR
 ```
 
 - [PR #14460](https://github.com/Arize-ai/phoenix/pull/14460) — feat(online-eval): session eval queue
-  - 📌 **Developer Evidence:** Introduced a leased-cursor watermark and an idempotent unit of work, and included the builtin implementation version in the fingerprint. Session liveness writes are isolated with a savepoint, so a failure does not roll back already-inserted spans. `evaluation_delay_seconds` and the session job table were split out into #14467.
-  - 🧠 **AI Code Inference:** This is fault isolation that keeps a failure in an evaluation add-on from turning into loss of primary data (spans).
+  - **[Developer Evidence]** Introduced a leased-cursor watermark and an idempotent unit of work, and included the builtin implementation version in the fingerprint. Session liveness writes are isolated with a savepoint, so a failure does not roll back already-inserted spans. `evaluation_delay_seconds` and the session job table were split out into #14467.
+  - **[AI Code Inference]** This is fault isolation that keeps a failure in an evaluation add-on from turning into loss of primary data (spans).
 - [PR #14467](https://github.com/Arize-ai/phoenix/pull/14467) — feat(online-eval): session evaluation sweep and evaluation-delay API
-  - 📌 **Developer Evidence:** Adopted a default 300-second / minimum 10-second quiet delay, the `content_complete` condition, and the evaluate-once contract. After review, they reworked it into a `last_activity_at` and `evaluated_through` watermark structure, and benchmarked the ingestion cost at **about 1% in the worst case**. Re-evaluation and revision fencing were deferred to #14903, and sessions governed by filters or sampling were excluded from the sweep.
-  - 🧠 **AI Code Inference:** Because the change adds writes to the ingestion hot path, they proved the performance regression with numbers before merging. In effect, they observed the overhead of the observability feature itself.
+  - **[Developer Evidence]** Adopted a default 300-second / minimum 10-second quiet delay, the `content_complete` condition, and the evaluate-once contract. After review, they reworked it into a `last_activity_at` and `evaluated_through` watermark structure, and benchmarked the ingestion cost at **about 1% in the worst case**. Re-evaluation and revision fencing were deferred to #14903, and sessions governed by filters or sampling were excluded from the sweep.
+  - **[AI Code Inference]** Because the change adds writes to the ingestion hot path, they proved the performance regression with numbers before merging. In effect, they observed the overhead of the observability feature itself.
 - [PR #14501](https://github.com/Arize-ai/phoenix/pull/14501) — feat(online-eval): execute session evaluations
-  - 📌 **Developer Evidence:** Unified SPAN and SESSION so they share the same claim-to-terminal execution path. A session job is claimed, goes through hydration (first root span per trace, up to 1,000 traces), runs the evaluator, publishes the result as a session annotation, and closes the evaluate-once key, progressing to a terminal state in that order. Failures remain as separate states such as `ERROR`/`FAILED`, and content loss as `CONTENT_LOST`.
-  - 🧠 **AI Code Inference:** Building a separate executor per target type easily produces an asymmetry where "span evaluations are retried but session evaluations silently vanish." A shared claim-to-terminal contract enforces the invariant that **every job must end in some terminal state**. Thanks to this invariant, you can detect a collapse in evaluation coverage just by looking at the `EvalWorkStatus` distribution. The missing TRACE target is presumably because no agreement has yet been reached on the quiet-period rule that decides when a trace "ends."
+  - **[Developer Evidence]** Unified SPAN and SESSION so they share the same claim-to-terminal execution path. A session job is claimed, goes through hydration (first root span per trace, up to 1,000 traces), runs the evaluator, publishes the result as a session annotation, and closes the evaluate-once key, progressing to a terminal state in that order. Failures remain as separate states such as `ERROR`/`FAILED`, and content loss as `CONTENT_LOST`.
+  - **[AI Code Inference]** Building a separate executor per target type easily produces an asymmetry where "span evaluations are retried but session evaluations silently vanish." A shared claim-to-terminal contract enforces the invariant that **every job must end in some terminal state**. Thanks to this invariant, you can detect a collapse in evaluation coverage just by looking at the `EvalWorkStatus` distribution. The missing TRACE target is presumably because no agreement has yet been reached on the quiet-period rule that decides when a trace "ends."
 
 ### 3-3. Cross-repo convergence: "Observability must not break execution"
 
@@ -259,8 +259,8 @@ flowchart LR
   F --> G["Cost: observability gaps appear silently → coverage and freshness must be observed as separate metrics"]
 ```
 
-- 📌 **Developer Evidence:** ADK's mcp_session_manager.py comment ("2.x goes untraced rather than broken"), OpenAI Agents SDK PR #5513 ("Processor failures report delivery loss while preserving agent results"), Phoenix PR #14460 (savepoint isolation), and Langfuse's cache comment ("since this is a routing hint where data reaches both destinations, it is acceptable") each state this principle explicitly.
-- 🧠 **AI Code Inference:** This principle has a cost: observability failures **become silent**. That is why mature systems also introduce "observability of observability." Examples include Phoenix's `SAMPLED_OUT`/`CONTENT_LOST` states, Langfuse's decision to define the ~10-minute lag as an incident, and treating ADK's "Failed to detach context" log as an alert target. In practice, you should promote these three into **evaluation-coverage, ingestion-freshness, and tree-integrity metrics**.
+- **[Developer Evidence]** ADK's mcp_session_manager.py comment ("2.x goes untraced rather than broken"), OpenAI Agents SDK PR #5513 ("Processor failures report delivery loss while preserving agent results"), Phoenix PR #14460 (savepoint isolation), and Langfuse's cache comment ("since this is a routing hint where data reaches both destinations, it is acceptable") each state this principle explicitly.
+- **[AI Code Inference]** This principle has a cost: observability failures **become silent**. That is why mature systems also introduce "observability of observability." Examples include Phoenix's `SAMPLED_OUT`/`CONTENT_LOST` states, Langfuse's decision to define the ~10-minute lag as an incident, and treating ADK's "Failed to detach context" log as an alert target. In practice, you should promote these three into **evaluation-coverage, ingestion-freshness, and tree-integrity metrics**.
 
 ## 4. Technical Comparison and Selection Criteria
 

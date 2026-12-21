@@ -71,12 +71,12 @@ tags: [termination-condition, recursion-limit, usage-limits, graceful-stop, dead
   - 적용 상황: 여러 에이전트가 대화로 협업하고, 종료 기준이 도메인마다 달라 조합이 필요한 대화형 팀.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `_base_group_chat.py` L260-263: *"Setting the cancellation token potentially put the team in an inconsistent state... To gracefully stop the team, use ExternalTermination instead."* 하드 취소와 우아한 종료를 명시적으로 구분합니다.
     - `_swarm_group_chat.py` L146: *"Without a termination condition, the group chat will run indefinitely."* 무제한 기본값을 개발자가 인지하고 문서로 경고하고 있습니다.
     - `_assistant_agent.py` L146: *"The agent stops when either the model returns a text response (instead of tool calls) or the maximum number of iterations is reached."*
     - PR #688: *"There are a lot of ask for having more control on speaker selection... A parameter allow_repeat_speaker is also added"*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 종료 조건을 delta만 받는 Callable로 만든 덕분에 `MaxMessage`, `TextMention` 같은 원자 조건을 조합 연산자로 엮기 쉽습니다. 이는 "종료 정책을 데이터처럼 조립한다"는 설계입니다.
     - `max_tool_iterations` 기본값을 1로 둔 것은 에이전트 내부 루프를 보수적으로 막고, 반복 제어 책임을 팀 레벨 종료 조건으로 끌어올리려는 의도로 보입니다.
     - `allow_repeated_speaker=False`는 한 에이전트가 자기 자신을 계속 선택하는 독백형 루프를 **구조적으로** 차단하는 간접 Doom Loop 완화책입니다.
@@ -112,11 +112,11 @@ tags: [termination-condition, recursion-limit, usage-limits, graceful-stop, dead
   - 적용 상황: 외부 API 대기나 긴 LLM 호출이 섞인 노드가 많고, 체크포인트 기반 재개가 중요한 그래프형 워크플로.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `_retry.py` L124-137 docstring: *"Guarded writes are serialized with close() so cancelled background tasks cannot persist writes past the timeout boundary."*
     - `func/__init__.py` L162-169 timeout 파라미터 docstring: *"Supported only for async tasks; sync tasks cannot be safely cancelled in-process"*
     - 설계 배경을 담은 Issue/PR은 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - send, stream, call을 따로 guard하면서 콜백은 lock 바깥에서 실행하는 구조입니다. "취소 후 오염 방지"와 "사용자 콜백으로 인한 데드락 방지"를 함께 노린 것으로 보입니다.
     - idle 진행 신호를 LangChain 콜백에 연결한 것은 기존 생태계를 활용하는 선택입니다. 반대로 LangChain을 쓰지 않는 순수 Python 노드는 `heartbeat()`를 직접 넣어야 한다는 결합 비용이 생깁니다.
     - `recursion_limit`은 "에이전트 턴"이 아니라 "그래프 슈퍼스텝"을 세는 한도입니다. 따라서 노드 수가 많은 그래프에서는 같은 25라도 실제 에이전트 턴 수가 훨씬 적을 수 있습니다.
@@ -147,8 +147,8 @@ tags: [termination-condition, recursion-limit, usage-limits, graceful-stop, dead
   - 적용 상황: 단일 또는 소수 에이전트의 도구 사용 루프에서 최악의 실행 길이만 확실히 보장하면 되는 서비스.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** 수집된 PR/Issue 데이터에 명시적 언급 없음. 코드 주석 형태의 개발자 근거도 입력에 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[개발자 직접 근거]** 수집된 PR/Issue 데이터에 명시적 언급 없음. 코드 주석 형태의 개발자 근거도 입력에 없습니다.
+  - **[AI 코드 추론]**
     - 턴 단위 상한은 구현이 단순하면서도 도구 경로와 Handoff 경로에 공통으로 걸리므로 일차 안전장치로 선택된 것으로 보입니다.
     - "예외는 엄격하게, 정책은 핸들러로"라는 분리는 라이브러리 기본 동작을 fail-fast로 두고, 우아한 종료 방식은 애플리케이션 도메인에 위임하는 트레이드오프입니다.
 
@@ -181,12 +181,12 @@ tags: [termination-condition, recursion-limit, usage-limits, graceful-stop, dead
   - 적용 상황: 서브에이전트 위임이 있고 비용과 시간 SLA가 있는 프로덕션 서비스.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `_run_context.py`: *"if no limits were passed, the run enforces the default UsageLimits() (e.g. request_limit=50)"*
     - `_run_context.py`: *"so tools and capabilities can disclose or adapt to the run's budget (e.g. a budget-disclosure capability) without having to be configured with a duplicate copy"*
     - `_run_context.py` deadline: *"its own timeout= can only make it earlier"*
     - 설계 배경 Issue/PR은 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 한도를 `RunContext`에 노출한 것은 종료를 "외부에서 끊는 것"에서 "에이전트가 예산을 보고 스스로 마무리하는 것"으로 옮기려는 의도로 보입니다. 우아한 종료를 런타임 예외가 아니라 정책 레벨에서 구현할 수 있는 토대입니다.
     - deadline을 단조 감소로만 허용한 것은, 서브에이전트가 자기 `timeout`을 크게 잡아 부모의 시간 예산을 우회하는 것을 구조적으로 막는 장치입니다.
     - 재시도 예산을 tools와 output으로 나눈 것은 출력 스키마 검증 실패와 도구 실패가 서로의 예산을 잠식하지 않게 하려는 것입니다.
@@ -208,12 +208,12 @@ flowchart LR
 ```
 
 - **[PR #688 — Update speaker selector in GroupChat and update some notebooks](https://github.com/microsoft/autogen/pull/688)**
-  - 📌 **개발자 직접 근거:** *"There are a lot of ask for having more control on speaker selection... A parameter allow_repeat_speaker is also added"*. auto, manual, random, round_robin 선택 방식과 연속 발화 허용 여부 파라미터를 도입했습니다. 0.2 시대 GroupChat 기준 PR이며, 현재는 팀 클래스별로 분리되어 있습니다.
-  - 🧠 **AI 코드 추론:** 이 결정은 종료 조건이 아니라 **루프가 생기는 구조 자체**를 다룹니다. 현재 `SelectorGroupChatManager.select_speaker`(L194-217)가 직전 발화자를 후보에서 빼고, 후보가 하나면 LLM 호출을 건너뛰는 로직이 그 후손입니다. "끊는 것"보다 "애초에 돌지 않게 하는 것"이 먼저라는 교훈을 보여 줍니다.
+  - **[개발자 직접 근거]** *"There are a lot of ask for having more control on speaker selection... A parameter allow_repeat_speaker is also added"*. auto, manual, random, round_robin 선택 방식과 연속 발화 허용 여부 파라미터를 도입했습니다. 0.2 시대 GroupChat 기준 PR이며, 현재는 팀 클래스별로 분리되어 있습니다.
+  - **[AI 코드 추론]** 이 결정은 종료 조건이 아니라 **루프가 생기는 구조 자체**를 다룹니다. 현재 `SelectorGroupChatManager.select_speaker`(L194-217)가 직전 발화자를 후보에서 빼고, 후보가 하나면 LLM 호출을 건너뛰는 로직이 그 후손입니다. "끊는 것"보다 "애초에 돌지 않게 하는 것"이 먼저라는 교훈을 보여 줍니다.
 
 - **[PR #4123 — Agent name termination](https://github.com/microsoft/autogen/pull/4123)**
-  - 📌 **개발자 직접 근거:** 마지막 발화 에이전트 이름을 기준으로 대화를 종료할 조건이 없어서 `AgentNameTermination`을 추가했습니다. 외부 의존성이 없다는 이유로, 리뷰 요청에 따라 `autogen-agentchat` 패키지로 옮겼습니다.
-  - 🧠 **AI 코드 추론:** 새 종료 기준을 프레임워크 코어 수정 없이 **조건 클래스 하나 추가**로 끝낼 수 있었다는 점이 delta 기반 Callable 설계의 확장성을 보여 줍니다. 다만 해당 조건의 구현 코드는 입력에 없어 세부 동작은 확인할 수 없습니다.
+  - **[개발자 직접 근거]** 마지막 발화 에이전트 이름을 기준으로 대화를 종료할 조건이 없어서 `AgentNameTermination`을 추가했습니다. 외부 의존성이 없다는 이유로, 리뷰 요청에 따라 `autogen-agentchat` 패키지로 옮겼습니다.
+  - **[AI 코드 추론]** 새 종료 기준을 프레임워크 코어 수정 없이 **조건 클래스 하나 추가**로 끝낼 수 있었다는 점이 delta 기반 Callable 설계의 확장성을 보여 줍니다. 다만 해당 조건의 구현 코드는 입력에 없어 세부 동작은 확인할 수 없습니다.
 
 - **PR 데이터가 없는 레포의 코드 기반 관찰과 추가 조사 키워드**
   - LangGraph: 취소 후 writes 직렬화 보호(`_TimedAttemptScope` docstring)와 sync 태스크 timeout 미지원 주석이 핵심 설계 제약입니다. 추가 조사 키워드: `recursion_limit default`, `GraphRecursionError`, `TimeoutPolicy idle_timeout`, `heartbeat`, `NodeTimeoutError retry`
@@ -294,23 +294,23 @@ flowchart LR
 1. **"느리지만 정상"과 "멈춤"의 구분 실패**
    - idle 감시는 진행 신호에 의존합니다.
    - 스트리밍을 지원하지 않는 모델 엔드포인트나 LangChain 콜백을 거치지 않는 순수 HTTP 호출은 응답이 올 때까지 진행 신호가 없습니다. 그러면 정상 호출도 `idle_timeout`에 걸립니다.
-   - 📌 **개발자 직접 근거:** LangGraph `_retry.py` L270-308의 `_IdleProgressCallbackHandler`는 콜백 이벤트를 진행 신호로 변환합니다. `refresh_on='heartbeat'` 모드에서는 사용자가 `runtime.heartbeat()`를 직접 호출해야 합니다.
-   - 🧠 **AI 코드 추론:** 콜백 경로 밖의 I/O에는 heartbeat를 수동으로 넣어야 합니다. 그렇지 않다면 해당 노드는 idle 대신 run timeout만 걸어야 안전합니다.
+   - **[개발자 직접 근거]** LangGraph `_retry.py` L270-308의 `_IdleProgressCallbackHandler`는 콜백 이벤트를 진행 신호로 변환합니다. `refresh_on='heartbeat'` 모드에서는 사용자가 `runtime.heartbeat()`를 직접 호출해야 합니다.
+   - **[AI 코드 추론]** 콜백 경로 밖의 I/O에는 heartbeat를 수동으로 넣어야 합니다. 그렇지 않다면 해당 노드는 idle 대신 run timeout만 걸어야 안전합니다.
 2. **sync 코드 경로는 시간 한도의 사각지대**
-   - 📌 **개발자 직접 근거:** LangGraph `func/__init__.py` L162-169에 *"Supported only for async tasks; sync tasks cannot be safely cancelled in-process"*라고 명시되어 있습니다.
-   - 🧠 **AI 코드 추론:** 레거시 SDK가 블로킹 호출을 한다면 프로세스 격리(별도 워커와 하드 kill)나 클라이언트 레벨 소켓 타임아웃으로 보완해야 합니다. 프레임워크의 deadline만 믿으면 안 됩니다.
+   - **[개발자 직접 근거]** LangGraph `func/__init__.py` L162-169에 *"Supported only for async tasks; sync tasks cannot be safely cancelled in-process"*라고 명시되어 있습니다.
+   - **[AI 코드 추론]** 레거시 SDK가 블로킹 호출을 한다면 프로세스 격리(별도 워커와 하드 kill)나 클라이언트 레벨 소켓 타임아웃으로 보완해야 합니다. 프레임워크의 deadline만 믿으면 안 됩니다.
 3. **하드 취소 후 재실행이 즉시 종료되거나 오염된 상태에서 시작**
-   - 📌 **개발자 직접 근거:** AutoGen `_base_group_chat.py` L260-263은 `CancellationToken`이 팀을 불일치 상태로 남길 수 있다고 경고하고, `ExternalTermination`을 쓰라고 권장합니다.
-   - 🧠 **AI 코드 추론:** [_magentic_one_orchestrator.py (L138-144)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_magentic_one/_magentic_one_orchestrator.py#L138-L144)처럼 "이미 terminated" 상태를 검사하는 경로가 있습니다. 따라서 reset이 누락된 채 재실행하면 사용자 입장에서는 "아무 일도 안 하고 끝나는" 증상으로 나타날 수 있습니다.
+   - **[개발자 직접 근거]** AutoGen `_base_group_chat.py` L260-263은 `CancellationToken`이 팀을 불일치 상태로 남길 수 있다고 경고하고, `ExternalTermination`을 쓰라고 권장합니다.
+   - **[AI 코드 추론]** [_magentic_one_orchestrator.py (L138-144)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_magentic_one/_magentic_one_orchestrator.py#L138-L144)처럼 "이미 terminated" 상태를 검사하는 경로가 있습니다. 따라서 reset이 누락된 채 재실행하면 사용자 입장에서는 "아무 일도 안 하고 끝나는" 증상으로 나타날 수 있습니다.
 4. **한도 단위의 불일치**
-   - 🧠 **AI 코드 추론:** 각 프레임워크의 숫자 한도는 같은 것을 세지 않습니다.
+   - **[AI 코드 추론]** 각 프레임워크의 숫자 한도는 같은 것을 세지 않습니다.
      - LangGraph `recursion_limit`는 슈퍼스텝을 셉니다.
      - OpenAI SDK `max_turns`는 모델 턴을 셉니다.
      - PydanticAI `request_limit`는 모델 요청을 셉니다.
      - AutoGen `max_turns`는 팀 발화 턴을 셉니다.
    - 같은 "10"이라도 실제 허용되는 작업량이 다릅니다. 프레임워크를 옮기거나 하이브리드로 조합할 때 숫자를 그대로 복사하면 조기 절단이나 과다 허용이 생깁니다.
 5. **위임 체인의 예산 누수**
-   - 🧠 **AI 코드 추론:** 시간은 PydanticAI의 단조 감소 deadline으로 상속됩니다([_run_context.py (L297-320)](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/_run_context.py#L297-L320)).
+   - **[AI 코드 추론]** 시간은 PydanticAI의 단조 감소 deadline으로 상속됩니다([_run_context.py (L297-320)](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/_run_context.py#L297-L320)).
    - 반면 요청·토큰 예산은 서브에이전트에 사용량 객체를 명시적으로 넘기지 않으면 각자 기본 한도로 새로 시작할 수 있습니다. 이 경우 "한도의 곱" 문제가 비용 축에서 재발합니다.
    - 입력 범위에서 사용량 자동 합산이 보장된다는 근거는 없습니다. 반드시 통합 테스트로 확인하십시오.
 

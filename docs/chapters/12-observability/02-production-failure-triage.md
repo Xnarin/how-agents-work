@@ -90,13 +90,13 @@ Phoenix는 이 문제에 가장 넓게 대응합니다. 아래에서 세 개의 
   - SQLite와 PostgreSQL 사이에 `LIKE` 대소문자 처리와 latency 값 차이가 있습니다.
 - **적용하기 좋은 상황:** 데이터셋 기반 실험과 프로덕션 온라인 평가를 같은 UI·DB에서 묶어, "어떤 변형에서 품질·비용이 나빠졌나"를 질의로 답해야 할 때.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - telemetry.py docstring: upstream `BaseInstrumentor`는 프로세스 전역 싱글턴입니다. 그래서 `uninstrument()` 시 리스너가 전역에서 해제되고, 임베디드 `launch_app` 세션과 멀티 엔진 구성이 깨진다고 명시합니다. 서버 APM과 in-process OpenInference 두 플레인을 같은 이벤트 루프에서 돌리며, OpenInference 실행 중에는 `detached_otel_context()`가 앰비언트 Context를 교체한다고도 적혀 있습니다.
     - tracers.py 주석(L176-179 부근): 긴 멀티스텝 대화의 전체 메시지 이력이 축출되지 않도록 기본 한도 128을 상향했다고 밝힙니다.
     - `Tracer` docstring: 누적 카운트가 버퍼 기준이므로 트레이스를 여러 `get_db_traces` 호출로 나누지 말라고 경고합니다.
     - models.py 주석(L238-239): 트레이스·세션은 quiet period를 두고, 스팬은 도착 즉시 평가해 0을 저장한다고 명시합니다.
     - PR #14460 / #14467 / #14501의 결정 사항은 3절에 정리합니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 메모리 버퍼 후 일괄 저장은 BulkInserter를 우회합니다. 그 결과 실험 run과 trace를 같은 트랜잭션 문맥에서 연결하기 쉬워지고, `ExperimentRun.trace_id` 조인이 결정적으로 성립합니다.
     - `_ProviderSpanRegistry`의 WeakKeyDictionary는 `end()` 호출이 누락되어도 메모리가 새지 않게 하려는 방어적 선택으로 보입니다.
     - 세션 종료 신호가 없는 대화형 에이전트에서 "300초 동안 조용하면 끝난 것"이라는 휴리스틱은 실용적 절충입니다.
@@ -126,11 +126,11 @@ Phoenix는 이 문제에 가장 넓게 대응합니다. 아래에서 세 개의 
   - self-hosted는 `LANGFUSE_MIGRATION_V4_NATIVE_OTEL_BEHAVIOUR`로 배포 단위 전환만 가능합니다.
 - **적용하기 좋은 상황:** 저장 스키마를 마이그레이션하는 동안 신·구 경로를 병행해야 하고, **"배포 직후 데이터가 안 보인다"** 는 관측 공백이 치명적인 SaaS 관측 플랫폼.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - otelIngestionQueue.ts 주석(L192-211 부근): "cutoff 이후 생성된 조직은 v4 preview가 강제 활성화되어 events 테이블만 읽는다. `x-langfuse-ingestion-version: 4` 헤더 없이 dual-write 경로를 타면 최대 ~10분 지연으로 나타난다 — a broken first experience."
     - 캐시 주석(L230-235): "조직 가입일은 바뀌지 않고, project → organization 매핑은 드문 `projects.transfer`로만 바뀐다. stale 항목은 TTL 내에 자가 교정되며, 두 목적지 모두 데이터가 도달하는 라우팅 힌트이므로 허용 가능하다."
     - 수집된 PR/Issue 데이터에는 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 헤더 → 스코프 → 조직 날짜 순의 우선순위는 SDK 채택률이 낮은 과도기에도 사용자 경험을 보장하려는 점진적 마이그레이션 전략입니다.
     - "어느 경로든 데이터는 도달한다"는 불변식이 있기 때문에 캐시 정확도를 포기하고 가용성을 택할 수 있었습니다. 진단 관점에서는 **데이터 신선도(freshness)를 SLO로 다룬 사례**로 읽힙니다.
 
@@ -158,13 +158,13 @@ Phoenix는 이 문제에 가장 넓게 대응합니다. 아래에서 세 개의 
   - 저장·질의·평가는 외부 백엔드(Cloud Trace 등)에 맡깁니다.
 - **적용하기 좋은 상황:** 스트리밍 응답을 내는 멀티에이전트 시스템을 OTel 백엔드로 디버깅해야 하고, 트레이스가 "가끔 이상하게 붙는" 증상을 겪는 경우.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `stream_in_scope` docstring: "context_api.detach does not raise on that; it logs Failed to detach context and carries on, leaving the scope's span attached to the consumer's context for good, so everything traced there afterwards is parented to a span that has already ended."
     - tracing.py NOTE: ADK가 기록하는 정보는 "SDK가 관측하지 못하는 프레임워크 상위 구성요소"에 집중해야 한다고 명시합니다.
     - tracing.py 주석: "agreeing to record prompt content is not the same decision as agreeing to export raw HTTP payloads."
     - mcp_session_manager.py: "Until an httpx2 instrumentor exists, 2.x goes untraced rather than broken."
     - 수집된 PR/Issue 데이터에는 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - attach 토큰을 들고 있지 않고 컨텍스트를 값으로 운반하는 방식은 asyncio 제너레이터 finalizer 경로까지 고려한 결정입니다. drive마다 attach/detach하는 비용보다 **트리 무결성**을 우선했습니다.
     - "untraced rather than broken"은 관측성이 실행 경로를 절대 깨지 않게 하는 원칙입니다.
     - `adk.experimental.*` 네임스페이스는 표준 semconv가 나오면 깨지는 변경 없이 교체할 여지를 남긴 것입니다.
@@ -192,10 +192,10 @@ Phoenix는 이 문제에 가장 넓게 대응합니다. 아래에서 세 개의 
   - 저장·질의·평가 계층이 없습니다.
 - **적용하기 좋은 상황:** Handoff·Guardrail·도구 체인이 복잡한 멀티에이전트에서 "어느 단계가 실패했나"를 빠르게 봐야 하는 운영 환경.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - openai_responses.py L191 docstring: "Leave wire payloads intact when redacting hosted MCP credentials for debug logs."
     - PR #5513: "Processor failures report delivery loss while preserving agent results. Credentials stay out of lifecycle records and saved Session state."
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `turn_span`을 옵션으로 둔 것은 스팬 수 증가에 따른 오버헤드와 세밀한 진단 사이의 트레이드오프입니다.
     - 프로세서 실패를 "전달 손실"로만 보고하는 것은 관측 경로를 실행 경로와 격리한 설계입니다. ADK의 "untraced rather than broken"과 같은 철학입니다.
 
@@ -213,14 +213,14 @@ flowchart LR
 ```
 
 - [PR #1235](https://github.com/Arize-ai/phoenix/pull/1235) — feat(trace): span streaming, filtering, and exporting
-  - 📌 **개발자 직접 근거:** #1234, #1242, #1198 요구를 묶어 스팬 스트리밍·필터·익스포트를 도입했습니다. 본문에 세부 설계 설명은 없습니다.
-  - 🧠 **AI 코드 추론:** 초기에는 "수집된 스팬을 거르고 꺼내기"가 진단의 최소 단위였던 것으로 보입니다.
+  - **[개발자 직접 근거]** #1234, #1242, #1198 요구를 묶어 스팬 스트리밍·필터·익스포트를 도입했습니다. 본문에 세부 설계 설명은 없습니다.
+  - **[AI 코드 추론]** 초기에는 "수집된 스팬을 거르고 꺼내기"가 진단의 최소 단위였던 것으로 보입니다.
 - [PR #2911](https://github.com/Arize-ai/phoenix/pull/2911) — feat(persistence): span query DSL with SQL
-  - 📌 **개발자 직접 근거:** 필터링을 SQL 계층으로 옮기자 속성 JSON 경로가 일관되지 않았고 DB 방언 간 차이가 생겼습니다. 이에 `latency_ms`를 DB 계산 필드로 바꾸고 `str()/float()/int()` 캐스팅을 도입했습니다. 남은 한계로 SQLite latency 값의 미세한 차이, `LIKE`의 대소문자 비구분, 특수문자 이스케이프 미해결을 적었습니다.
-  - 🧠 **AI 코드 추론:** 메모리 필터에서 SQL 필터로 바꾸면 수천~수백만 스팬에서 "느린 스팬 상위 N"을 DB 인덱스로 처리할 수 있습니다. 대신 **같은 질의가 백엔드마다 다른 결과를 내는** 비용을 떠안은 것입니다.
+  - **[개발자 직접 근거]** 필터링을 SQL 계층으로 옮기자 속성 JSON 경로가 일관되지 않았고 DB 방언 간 차이가 생겼습니다. 이에 `latency_ms`를 DB 계산 필드로 바꾸고 `str()/float()/int()` 캐스팅을 도입했습니다. 남은 한계로 SQLite latency 값의 미세한 차이, `LIKE`의 대소문자 비구분, 특수문자 이스케이프 미해결을 적었습니다.
+  - **[AI 코드 추론]** 메모리 필터에서 SQL 필터로 바꾸면 수천~수백만 스팬에서 "느린 스팬 상위 N"을 DB 인덱스로 처리할 수 있습니다. 대신 **같은 질의가 백엔드마다 다른 결과를 내는** 비용을 떠안은 것입니다.
 - [PR #14973](https://github.com/Arize-ai/phoenix/pull/14973) — feat(traces): expression filter DSL
-  - 📌 **개발자 직접 근거:** 스팬·세션 필터는 있었지만 트레이스 단위 질의가 없었습니다. 같은 Python 표현식 문법을 트레이스 필드로 컴파일해 `error_count`, `total_cost`, `tool_span_count` 집계와 `any(s.parent_span ...)` 계층 정량자를 지원했습니다. 리뷰에서 `annotations`가 트레이스 어노테이션인지 스팬 어노테이션인지 모호하다는 네이밍 지적이 나왔습니다.
-  - 🧠 **AI 코드 추론:** "반복 실패 패턴"은 대개 단일 스팬이 아니라 **트레이스 형태**(도구 호출 과다, 에러 후 재시도 루프)에서 드러납니다. 그래서 트레이스 집계 DSL이 진단 생산성을 가장 크게 끌어올리는 단계로 보입니다.
+  - **[개발자 직접 근거]** 스팬·세션 필터는 있었지만 트레이스 단위 질의가 없었습니다. 같은 Python 표현식 문법을 트레이스 필드로 컴파일해 `error_count`, `total_cost`, `tool_span_count` 집계와 `any(s.parent_span ...)` 계층 정량자를 지원했습니다. 리뷰에서 `annotations`가 트레이스 어노테이션인지 스팬 어노테이션인지 모호하다는 네이밍 지적이 나왔습니다.
+  - **[AI 코드 추론]** "반복 실패 패턴"은 대개 단일 스팬이 아니라 **트레이스 형태**(도구 호출 과다, 에러 후 재시도 루프)에서 드러납니다. 그래서 트레이스 집계 DSL이 진단 생산성을 가장 크게 끌어올리는 단계로 보입니다.
 
 ### 3-2. Phoenix: 세션 온라인 평가 (품질 저하 탐지 파이프라인)
 
@@ -233,14 +233,14 @@ flowchart LR
 ```
 
 - [PR #14460](https://github.com/Arize-ai/phoenix/pull/14460) — feat(online-eval): session eval queue
-  - 📌 **개발자 직접 근거:** leased cursor 워터마크와 멱등 작업 단위를 도입했고, builtin 구현 버전을 fingerprint에 포함했습니다. 세션 liveness 쓰기는 savepoint로 격리해, 실패해도 이미 삽입된 스팬을 롤백하지 않게 했습니다. `evaluation_delay_seconds`와 세션 작업 테이블은 #14467로 분리했습니다.
-  - 🧠 **AI 코드 추론:** 평가 부가 기능의 실패가 1차 데이터(스팬) 손실로 번지지 않게 막는 장애 격리입니다.
+  - **[개발자 직접 근거]** leased cursor 워터마크와 멱등 작업 단위를 도입했고, builtin 구현 버전을 fingerprint에 포함했습니다. 세션 liveness 쓰기는 savepoint로 격리해, 실패해도 이미 삽입된 스팬을 롤백하지 않게 했습니다. `evaluation_delay_seconds`와 세션 작업 테이블은 #14467로 분리했습니다.
+  - **[AI 코드 추론]** 평가 부가 기능의 실패가 1차 데이터(스팬) 손실로 번지지 않게 막는 장애 격리입니다.
 - [PR #14467](https://github.com/Arize-ai/phoenix/pull/14467) — feat(online-eval): session evaluation sweep and evaluation-delay API
-  - 📌 **개발자 직접 근거:** 기본 300초 / 최소 10초 quiet delay, `content_complete` 조건, evaluate-once 계약을 채택했습니다. 리뷰 후 `last_activity_at`와 `evaluated_through` 워터마크 구조로 재작업했고, 수집 비용은 **최악 약 1%** 로 벤치마크했습니다. 재평가와 revision fencing은 #14903로 이연했고, 필터·샘플링이 있는 세션 기준은 스윕에서 제외했습니다.
-  - 🧠 **AI 코드 추론:** 수집 핫패스에 쓰기를 추가하는 변경이라 성능 회귀를 수치로 증명한 뒤 병합했습니다. 관측 기능 자체의 오버헤드를 관측한 셈입니다.
+  - **[개발자 직접 근거]** 기본 300초 / 최소 10초 quiet delay, `content_complete` 조건, evaluate-once 계약을 채택했습니다. 리뷰 후 `last_activity_at`와 `evaluated_through` 워터마크 구조로 재작업했고, 수집 비용은 **최악 약 1%** 로 벤치마크했습니다. 재평가와 revision fencing은 #14903로 이연했고, 필터·샘플링이 있는 세션 기준은 스윕에서 제외했습니다.
+  - **[AI 코드 추론]** 수집 핫패스에 쓰기를 추가하는 변경이라 성능 회귀를 수치로 증명한 뒤 병합했습니다. 관측 기능 자체의 오버헤드를 관측한 셈입니다.
 - [PR #14501](https://github.com/Arize-ai/phoenix/pull/14501) — feat(online-eval): execute session evaluations
-  - 📌 **개발자 직접 근거:** SPAN과 SESSION이 같은 claim-to-terminal 실행 경로를 공유하도록 통합했습니다. 세션 작업은 claim 이후 hydration(트레이스별 최초 root span, 최대 1,000 트레이스)을 거쳐 평가자를 실행하고, 결과를 세션 어노테이션으로 게시한 뒤 evaluate-once 키를 닫는 순서로 종결 상태(terminal)까지 진행합니다. 실패는 `ERROR`/`FAILED`, 내용 손실은 `CONTENT_LOST` 같은 별도 상태로 남습니다.
-  - 🧠 **AI 코드 추론:** 대상 종류마다 실행기를 따로 만들면 "스팬 평가는 재시도되는데 세션 평가는 조용히 사라지는" 비대칭이 생기기 쉽습니다. 공통 claim-to-terminal 계약은 **모든 작업이 반드시 어떤 종결 상태로 끝난다**는 불변식을 강제합니다. 이 불변식 덕분에 `EvalWorkStatus` 분포만 보고도 평가 커버리지 붕괴를 감지할 수 있습니다. TRACE 타겟이 빠진 것은 트레이스의 "끝"을 판정할 quiet-period 규칙을 아직 합의하지 못했기 때문으로 추정됩니다.
+  - **[개발자 직접 근거]** SPAN과 SESSION이 같은 claim-to-terminal 실행 경로를 공유하도록 통합했습니다. 세션 작업은 claim 이후 hydration(트레이스별 최초 root span, 최대 1,000 트레이스)을 거쳐 평가자를 실행하고, 결과를 세션 어노테이션으로 게시한 뒤 evaluate-once 키를 닫는 순서로 종결 상태(terminal)까지 진행합니다. 실패는 `ERROR`/`FAILED`, 내용 손실은 `CONTENT_LOST` 같은 별도 상태로 남습니다.
+  - **[AI 코드 추론]** 대상 종류마다 실행기를 따로 만들면 "스팬 평가는 재시도되는데 세션 평가는 조용히 사라지는" 비대칭이 생기기 쉽습니다. 공통 claim-to-terminal 계약은 **모든 작업이 반드시 어떤 종결 상태로 끝난다**는 불변식을 강제합니다. 이 불변식 덕분에 `EvalWorkStatus` 분포만 보고도 평가 커버리지 붕괴를 감지할 수 있습니다. TRACE 타겟이 빠진 것은 트레이스의 "끝"을 판정할 quiet-period 규칙을 아직 합의하지 못했기 때문으로 추정됩니다.
 
 ### 3-3. 레포 간 수렴: "관측은 실행을 깨지 않는다"
 
@@ -259,8 +259,8 @@ flowchart LR
   F --> G["대가: 관측 공백이 조용히 생김 → 커버리지와 신선도를 별도 지표로 관측해야 함"]
 ```
 
-- 📌 **개발자 직접 근거:** ADK의 mcp_session_manager.py 주석("2.x goes untraced rather than broken"), OpenAI Agents SDK PR #5513("Processor failures report delivery loss while preserving agent results"), Phoenix PR #14460(savepoint 격리), Langfuse 캐시 주석("두 목적지 모두 데이터가 도달하는 라우팅 힌트이므로 허용 가능")이 각각 이 원칙을 명시합니다.
-- 🧠 **AI 코드 추론:** 이 원칙에는 대가가 있습니다. 관측 실패가 **조용해진다**는 점입니다. 그래서 성숙한 시스템은 "관측의 관측"을 함께 도입합니다. Phoenix의 `SAMPLED_OUT`/`CONTENT_LOST` 상태, Langfuse의 ~10분 지연을 장애로 정의한 판단, ADK의 "Failed to detach context" 로그를 경보 대상으로 삼는 것이 그 예입니다. 실무에서는 이 세 가지를 **평가 커버리지·수집 신선도·트리 무결성 지표**로 승격해야 합니다.
+- **[개발자 직접 근거]** ADK의 mcp_session_manager.py 주석("2.x goes untraced rather than broken"), OpenAI Agents SDK PR #5513("Processor failures report delivery loss while preserving agent results"), Phoenix PR #14460(savepoint 격리), Langfuse 캐시 주석("두 목적지 모두 데이터가 도달하는 라우팅 힌트이므로 허용 가능")이 각각 이 원칙을 명시합니다.
+- **[AI 코드 추론]** 이 원칙에는 대가가 있습니다. 관측 실패가 **조용해진다**는 점입니다. 그래서 성숙한 시스템은 "관측의 관측"을 함께 도입합니다. Phoenix의 `SAMPLED_OUT`/`CONTENT_LOST` 상태, Langfuse의 ~10분 지연을 장애로 정의한 판단, ADK의 "Failed to detach context" 로그를 경보 대상으로 삼는 것이 그 예입니다. 실무에서는 이 세 가지를 **평가 커버리지·수집 신선도·트리 무결성 지표**로 승격해야 합니다.
 
 ## 4. 기술 비교표 및 선택 기준
 

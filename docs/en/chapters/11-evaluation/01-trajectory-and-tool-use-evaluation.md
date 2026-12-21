@@ -60,12 +60,12 @@ DeepEval ships two mechanisms. **(A-1)** `AgentLoopDetectionMetric` catches "unn
   - When to use: As a cheap first gate that blocks "same tool repeated" and "same thought repeated" degradation on every deploy.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Docstring (L99-L101): *"Fully deterministic — no LLM / API key required. This is intentional: the metric is designed to run in production pipelines at zero cost and zero latency."*
     - Docstring (L84-L88): States that taking the max of Jaccard and SequenceMatcher catches stagnation where only word order changed, and that stop words prevent boilerplate from inflating the score.
     - Docstring (L109-L118): Acknowledges cycle false positives caused by the lack of span UUIDs and missed detection of semantic stagnation as limitations, and mentions an LLM-judge mode as a future option.
     - Issue/PR: No explicit mention in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Making the three signals individually toggleable looks like a way to reduce false positives for agents with *legitimate repetition*, such as polling.
     - Scoring zero when there's no trace is a conservative choice that treats "missing instrumentation" as failure too. The flip side is diagnostic ambiguity: a missing trace and a real loop both show up as the same 0.
 
@@ -92,12 +92,12 @@ DeepEval ships two mechanisms. **(A-1)** `AgentLoopDetectionMetric` catches "unn
   - When to use: An exploratory stage where evaluation criteria aren't yet formalized. To use it as a regression gate, you must freeze the selected combination.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Docstring (L1-L20): *"It is a higher-level way to evaluate than picking metrics yourself"*, *"The agent works through a small, fixed set of tools rather than one tool per evaluator"*
     - Comment (L128-L129): *"Keep each tool result ... small enough that a long run still fits in the judge's prompt."*
     - Comment (L168-L169): *"the judge prefers the one the user set globally, then this order: no model first, then the judge's own LLM."*
     - Issue/PR: No explicit mention in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Hiding threshold and strict_mode from the judge agent appears intended to keep the judge from manipulating its own pass criteria, preserving gate consistency.
     - The catalog-search tool design seems chosen to avoid the prompt growth of "N evaluators = N tools."
 
@@ -123,8 +123,8 @@ Phoenix focuses less on "how to score" and more on **"where on the trajectory to
   - [span_evaluations.py (L252-L319)](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/trace/span_evaluations.py#L252-L319) — `SpanEvaluations` / `DocumentEvaluations`
 
 - **Design intent:**
-  - 📌 **Developer Evidence:** The `SpanEvaluations` docstring describes the class as a per-span annotation for a single evaluation task such as toxicity or hallucination, and states that it can be attached to `TraceDatasets` and joined and analyzed alongside spans. The `DocumentEvaluations` docstring states it is a container for document-level evaluations such as relevance. Issue/PR: no explicit mention in the collected data.
-  - 🧠 **AI Code Inference:** `__init_subclass__` injects the index schema declaratively, making it easy to extend the unit of evaluation. Aligning evaluation results to the **same key system as traces (`context.span_id`)** is what makes it possible to query "which step on the trajectory was wrong."
+  - **[Developer Evidence]** The `SpanEvaluations` docstring describes the class as a per-span annotation for a single evaluation task such as toxicity or hallucination, and states that it can be attached to `TraceDatasets` and joined and analyzed alongside spans. The `DocumentEvaluations` docstring states it is a container for document-level evaluations such as relevance. Issue/PR: no explicit mention in the collected data.
+  - **[AI Code Inference]** `__init_subclass__` injects the index schema declaratively, making it easy to extend the unit of evaluation. Aligning evaluation results to the **same key system as traces (`context.span_id`)** is what makes it possible to query "which step on the trajectory was wrong."
 
 #### B-2. Span- and session-level online evaluation queue with quiet-period scheduling
 
@@ -147,11 +147,11 @@ Phoenix focuses less on "how to score" and more on **"where on the trajectory to
   - When to use: Continuously monitoring production chat/agent sessions with LLM-as-judge, and tracking RAG document relevance at the step level.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - models.py comment (L238-L239): States that traces and sessions get a quiet period before evaluation, while spans are evaluated on arrival and store 0.
     - PR #14501: States that transient provider failures do not consume an attempt, and that stale configs are expired before execution.
     - PR #14460: States that liveness-write failures are isolated with a savepoint so they don't roll back already-inserted spans.
-  - 🧠 **AI Code Inference:** Conversational agents have no explicit "session end" signal. This looks like a pragmatic compromise that defines a "completed trajectory" with a *delay-based heuristic*. Splitting statuses finely, as with `SAMPLED_OUT` and `CONTENT_LOST`, appears intended to make evaluation coverage itself an observable metric.
+  - **[AI Code Inference]** Conversational agents have no explicit "session end" signal. This looks like a pragmatic compromise that defines a "completed trajectory" with a *delay-based heuristic*. Splitting statuses finely, as with `SAMPLED_OUT` and `CONTENT_LOST`, appears intended to make evaluation coverage itself an observable metric.
 
 ---
 
@@ -181,12 +181,12 @@ ADK starts from the question, "How must a trajectory be *produced* for evaluatio
   - When to use: When you change prompts or models and need to regression-test tool trajectories and final responses per sub-agent.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `_build_eval_runner_kwargs` docstring: *"the App's context_cache_config, resumability_config, and any other application-wide configuration participate in the eval run. The copy leaves the caller's App instance untouched"*
     - Comment: *"A pinned id may name a session the caller prepared, so reuse it instead of replacing it"*
     - PR #5316: *"From the user's perspective this is one continuous response. But the rubric evaluator only judges step 3."*
     - PR #3805: Handles, defense-in-depth style, the exception (#2729) caused by accessing `inferences=None` when inference fails.
-  - 🧠 **AI Code Inference:** By implementing evaluation as **plugin injection** rather than a separate harness, ADK makes its callback/plugin system the shared extension point for both observability and evaluation. Treating `transfer_to_agent` as a turn end appears designed to cut multi-agent handoff trajectories precisely at evaluation-unit boundaries.
+  - **[AI Code Inference]** By implementing evaluation as **plugin injection** rather than a separate harness, ADK makes its callback/plugin system the shared extension point for both observability and evaluation. Treating `transfer_to_agent` as a turn end appears designed to cut multi-agent handoff trajectories precisely at evaluation-unit boundaries.
 
 ---
 
@@ -213,11 +213,11 @@ Langfuse is less about *trajectory-scoring algorithms* and more about **safely o
   - When to use: Production pipelines that need automatic regression detection on prompt or model changes, and dataset-based experiments.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - telemetry.ts L102-L104 comment: *"Safeguard: All internal traces must use LangfuseInternalTraceEnvironment enum values / This prevents infinite eval loops (user trace → eval → eval trace → another eval)"*
     - OtelIngestionProcessorConfig comment (L136-L142): *"Marks Langfuse-internal telemetry (e.g. LLM-as-a-judge / prompt-experiment executions). Propagated through the ingestion queue … preserving the reserved langfuse- environment prefix"*
     - PR #13685: Adds CODE templates because an LLM judge alone cannot evaluate deterministic logic (regex, JSON schema validation).
-  - 🧠 **AI Code Inference:** This is a *self-referential observability* pattern: the evaluation infrastructure itself is monitored with the same observability tool. Propagating the `isLangfuseInternal` flag resembles the metadata propagation approach of W3C TraceContext.
+  - **[AI Code Inference]** This is a *self-referential observability* pattern: the evaluation infrastructure itself is monitored with the same observability tool. Propagating the `isLangfuseInternal` flag resembles the metadata propagation approach of W3C TraceContext.
 
 ---
 
@@ -235,14 +235,14 @@ flowchart LR
 ```
 
 - [PR #14460 — feat(online-eval): session eval queue](https://github.com/Arize-ai/phoenix/pull/14460)
-  - 📌 **Developer Evidence:** Introduced a leased cursor watermark and idempotent work units. Included the builtin implementation version in the fingerprint. Session liveness updates are isolated with a savepoint, so a failure doesn't roll back span insertion. `evaluation_delay_seconds` and the session work table were split out into #14467.
-  - 🧠 **AI Code Inference:** The principle is "don't let evaluation failures spread into ingestion failures." It reveals the priority that the evaluation layer must not harm the availability of the observability layer.
+  - **[Developer Evidence]** Introduced a leased cursor watermark and idempotent work units. Included the builtin implementation version in the fingerprint. Session liveness updates are isolated with a savepoint, so a failure doesn't roll back span insertion. `evaluation_delay_seconds` and the session work table were split out into #14467.
+  - **[AI Code Inference]** The principle is "don't let evaluation failures spread into ingestion failures." It reveals the priority that the evaluation layer must not harm the availability of the observability layer.
 - [PR #14467 — session evaluation sweep and evaluation-delay API](https://github.com/Arize-ai/phoenix/pull/14467)
-  - 📌 **Developer Evidence:** Session-level evaluation must determine when a session has ended, and must not evaluate partially deleted sessions. To that end, it adopted a default 300 s / minimum 10 s quiet delay, `content_complete`, and an evaluate-once contract. After review it was reworked into a `last_activity_at` and `evaluated_through` watermark structure, and ingestion cost was benchmarked at roughly 1% in the worst case. Session criteria with filters or sampling were excluded from the sweep.
-  - 🧠 **AI Code Inference:** Adopting the session-activity update on the ingestion path only after quantifying its cost (~1%) is a case of resolving, with data, the concern that trajectory evaluation burdens the hot path.
+  - **[Developer Evidence]** Session-level evaluation must determine when a session has ended, and must not evaluate partially deleted sessions. To that end, it adopted a default 300 s / minimum 10 s quiet delay, `content_complete`, and an evaluate-once contract. After review it was reworked into a `last_activity_at` and `evaluated_through` watermark structure, and ingestion cost was benchmarked at roughly 1% in the worst case. Session criteria with filters or sampling were excluded from the sweep.
+  - **[AI Code Inference]** Adopting the session-activity update on the ingestion path only after quantifying its cost (~1%) is a case of resolving, with data, the concern that trajectory evaluation burdens the hot path.
 - [PR #14501 — execute session evaluations](https://github.com/Arize-ai/phoenix/pull/14501)
-  - 📌 **Developer Evidence:** SPAN and SESSION share the same claim-to-terminal lifecycle. Transient provider errors do not consume an attempt. Statuses such as `TRANSCRIPT_TOO_LARGE` are treated as deterministic states that aren't counted.
-  - 🧠 **AI Code Inference:** It classifies "judge-model outage" and "defect in the evaluated target" as different failures. Even if the judge provider wobbles, trajectory-evaluation coverage doesn't collapse.
+  - **[Developer Evidence]** SPAN and SESSION share the same claim-to-terminal lifecycle. Transient provider errors do not consume an attempt. Statuses such as `TRANSCRIPT_TOO_LARGE` are treated as deterministic states that aren't counted.
+  - **[AI Code Inference]** It classifies "judge-model outage" and "defect in the evaluated target" as different failures. Even if the judge provider wobbles, trajectory-evaluation coverage doesn't collapse.
 
 ### 3-2. ADK: Two fixes around "what the judge sees"
 
@@ -256,19 +256,19 @@ flowchart LR
 ```
 
 - [PR #3805 — Handle None inferences in eval results for issue #2729](https://github.com/google/adk-python/pull/3805)
-  - 📌 **Developer Evidence:** `evaluate()` filters out FAILURE, logs a warning, and stores a template `eval_case_result`. It adds one more safeguard through `_build_not_evaluated_eval_case_result`, a defense-in-depth approach, and was streamlined after review. Failed cases are recorded only as "not evaluated" and are not retried.
-  - 🧠 **AI Code Inference:** This decision separates "trajectory generation failure" from "bad trajectory (score 0)." If cases where inference failed are tallied as 0, a provider outage looks like a quality regression. Conversely, if failures are silently dropped, the loss of coverage stays hidden. Leaving a separate not-evaluated result avoids both errors. It's the same line of judgment as Phoenix separating the `CONTENT_LOST` and `ERROR` statuses.
+  - **[Developer Evidence]** `evaluate()` filters out FAILURE, logs a warning, and stores a template `eval_case_result`. It adds one more safeguard through `_build_not_evaluated_eval_case_result`, a defense-in-depth approach, and was streamlined after review. Failed cases are recorded only as "not evaluated" and are not retried.
+  - **[AI Code Inference]** This decision separates "trajectory generation failure" from "bad trajectory (score 0)." If cases where inference failed are tallied as 0, a provider outage looks like a quality regression. Conversely, if failures are silently dropped, the loss of coverage stays hidden. Leaving a separate not-evaluated result avoids both errors. It's the same line of judgment as Phoenix separating the `CONTENT_LOST` and `ERROR` statuses.
 
 - PR #5316 — Add `include_intermediate_responses_in_final` to `RubricsBasedCriterion`
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR body: *"From the user's perspective this is one continuous response. But the rubric evaluator only judges step 3."*
     - During review, `get_text_from_content` was generalized to accept `Invocation`-level input. This lets final and intermediate responses be extracted through the same path.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Defaulting to `False` looks like a choice to preserve backward compatibility with existing evaluation results.
     - The cost is that users with process-oriented rubrics like "present a plan" must turn this flag on explicitly. If they don't, the rubric keeps failing.
 - PR #5698 — Promote the flag to `BaseCriterion`
-  - 📌 **Developer Evidence:** The flag had no effect on other metrics such as `final_response_match_v2`. To fix this, it was lifted up to `BaseCriterion`.
-  - 🧠 **AI Code Inference:** It turns "how far into the trajectory the judge looks" from a per-metric option into a **common contract of the evaluation criteria**. Any LLM-based metrics added later inherit the same visibility setting.
+  - **[Developer Evidence]** The flag had no effect on other metrics such as `final_response_match_v2`. To fix this, it was lifted up to `BaseCriterion`.
+  - **[AI Code Inference]** It turns "how far into the trajectory the judge looks" from a per-metric option into a **common contract of the evaluation criteria**. Any LLM-based metrics added later inherit the same visibility setting.
 
 ### 3-3. Langfuse: Blocking "evaluation triggers evaluation" recursion and adding CODE evaluation
 
@@ -284,11 +284,11 @@ flowchart LR
 ```
 
 - PR #13685 — Introduce the CODE evaluation template
-  - 📌 **Developer Evidence:** The stated motivation is that an LLM judge alone cannot evaluate deterministic logic such as regex or JSON schema validation.
-  - 🧠 **AI Code Inference:** This is the same direction as DeepEval preferring deterministic modes *inside* a metric. Langfuse solved it as an execution type at the *pipeline level*. As a result, users can implement trajectory rules such as loop detection themselves as CODE evaluators and accumulate results in the same score store.
+  - **[Developer Evidence]** The stated motivation is that an LLM judge alone cannot evaluate deterministic logic such as regex or JSON schema validation.
+  - **[AI Code Inference]** This is the same direction as DeepEval preferring deterministic modes *inside* a metric. Langfuse solved it as an execution type at the *pipeline level*. As a result, users can implement trajectory rules such as loop detection themselves as CODE evaluators and accumulate results in the same score store.
 - telemetry.ts safeguard comment
-  - 📌 **Developer Evidence:** *"This prevents infinite eval loops (user trace → eval → eval trace → another eval)"* — [telemetry.ts (L90-L128)](https://github.com/langfuse/langfuse/blob/e0b416bccfdd68e3287a3d529816338a340502b1/packages/shared/src/server/llm/ai-sdk/telemetry.ts#L90-L128)
-  - 🧠 **AI Code Inference:** Recursion prevention isn't left to a single runtime `if`. It's enforced in two layers: an **environment-name schema (enum + reserved prefix)** and a queue-message flag. The structure makes it hard for a developer adding a new internal execution type to accidentally create a loop.
+  - **[Developer Evidence]** *"This prevents infinite eval loops (user trace → eval → eval trace → another eval)"* — [telemetry.ts (L90-L128)](https://github.com/langfuse/langfuse/blob/e0b416bccfdd68e3287a3d529816338a340502b1/packages/shared/src/server/llm/ai-sdk/telemetry.ts#L90-L128)
+  - **[AI Code Inference]** Recursion prevention isn't left to a single runtime `if`. It's enforced in two layers: an **environment-name schema (enum + reserved prefix)** and a queue-message flag. The structure makes it hard for a developer adding a new internal execution type to accidentally create a loop.
 
 ### 3-4. The decision pattern running through all four projects
 
@@ -301,7 +301,7 @@ flowchart LR
   E -.Feedback on regression-causing step.-> A
 ```
 
-- 🧠 **AI Code Inference:** Three shared principles show up across the four projects' PR histories.
+- **[AI Code Inference]** Three shared principles show up across the four projects' PR histories.
   - ① **Finer failure classification:** not-evaluated, `CONTENT_LOST`, and non-consuming transient errors. They distinguish "couldn't evaluate" from "bad."
   - ② **Determinism first:** `_MODE_PREFERENCE` and the CODE template.
   - ③ **Isolation so the evaluation layer doesn't harm the observability and execution layers:** savepoints, copy-based App, internal environment.
@@ -388,12 +388,12 @@ The evaluation dataset consists of 300 past incident tickets. For each, humans l
 ### 6-1. Edge cases
 
 - **Legitimate repetition vs. loops:** Deploy-status polling, pagination, and retries can look like repeats of the same `(name, args)`. DeepEval Signal 1 cannot tell them apart. You need to turn the signal off, or instrument so that tool arguments include a cursor or timestamp so these don't become the "same call."
-  - 🧠 **AI Code Inference:** The existence of per-signal on/off flags suggests the premise that such legitimate repetition really occurs.
+  - **[AI Code Inference]** The existence of per-signal on/off flags suggests the premise that such legitimate repetition really occurs.
 - **Confusing missing instrumentation with real failure:** With no trace, `AgentLoopDetectionMetric` returns 0.0. If traces go missing due to an instrumentation SDK upgrade or sampling, it can be mistaken for a quality regression.
-  - 📌 **Developer Evidence:** The reason string `'No trace data found'`.
+  - **[Developer Evidence]** The reason string `'No trace data found'`.
   - Mitigation: Tally this reason separately at the gate.
 - **Sessions that never end / sessions that resume:** If a user comes back after the quiet period and continues the conversation, Phoenix v1's evaluate-once policy means the later trajectory goes unevaluated.
-  - 📌 **Developer Evidence:** Re-evaluation and revision fencing were deferred to #14903.
+  - **[Developer Evidence]** Re-evaluation and revision fencing were deferred to #14903.
 - **Truncation of long trajectories:** Because of AgentJudge's result cap (6,000 chars), Phoenix's session-transcript trace cap (1,000), and the `TRANSCRIPT_TOO_LARGE` status, the later portion of a long-running agent can be pushed outside the judge's view. "Loops that appear late" become the easiest pattern to miss.
 - **Responsibility at multi-agent boundaries:** ADK treats `transfer_to_agent` as a turn end. So if a sub-agent performs badly, splitting that into "wrong delegation" (parent's responsibility) and "wrong execution" (child's responsibility) requires evaluating both trajectories. You must design that linkage yourself.
 

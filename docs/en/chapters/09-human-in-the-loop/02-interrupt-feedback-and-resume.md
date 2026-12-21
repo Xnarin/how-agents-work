@@ -57,10 +57,10 @@ The core difficulty is to preserve three things simultaneously — **the exact s
 - **Best suited for:** Workflows modeled as an explicit graph, where the thing a human edits is defined as a specific field in the state schema — e.g., `pending_tool_call.args` while awaiting approval.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - No explicit mention in the collected PR/Issue data.
     - Code-side evidence comes in two parts. First, the docstring of the `Durability` type in `types.py` (L100-106) spells out when each mode (`'sync'`/`'async'`/`'exit'`) persists. Second, `_loop.py` L193-194 declares `interrupt_after` and `interrupt_before` as class-level fields of `PregelLoop`.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - INTERRUPT appears to be split out as a dedicated channel constant so interrupt state can ride on the **same checkpoint mechanism** as ordinary channel values. That removes the need for a separate "pause"-specific persistence path.
     - `interrupt_before/after` are static compile-time gates, so they carry no runtime decision cost. In exchange, conditional pauses such as "pause only when the amount exceeds 1M KRW" can be expressed only with an in-node `interrupt()`.
     - The existence of `CONFIG_KEY_STRICT_RESUME` suggests an optional strict mode was needed to detect mismatches between a resume value and its interrupt point (a wrong resume). Without it, there is a risk of failing to notice that a stale interrupt value is being consumed.
@@ -94,12 +94,12 @@ The core difficulty is to preserve three things simultaneously — **the exact s
 - **Best suited for:** Conversational agents that collect human approval asynchronously, such as email review, and resume hours later. It is an especially good fit when human feedback arrives as natural language (alternative instructions).
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - agent_executor.py L293-298 comment: a resumed turn starts from the approval outcome, because *"a plan made from the request and the earlier turns alone does the request again: the same call, approved or not"*.
     - agent_executor.py L298-299 comment: *"A long message keeps both ends: the answer to a call comes after its arguments"*.
     - core.py L176-177 comment: *"Deliberate stops, not transient errors: never swallowed into the max_retry_limit loop"*.
     - [PR #8142](https://github.com/crewAIInc/crewAI/pull/8142): *"A strict distillation failure on resume keeps the review pending and undoes the recorded reply, so a retry records it once"*.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Representing approval state as **conversation messages** rather than internal executor flags looks like a choice to unify the serialization target into one thing (the message log). The cost is that the "already executed" judgment is left to LLM interpretation.
     - `_both_ends` truncation is a heuristic that **knows where the signal needed for the judgment (arguments + result) sits**, within a token budget.
     - Linking pause/resume to learning (lessons) seems aimed at an improvement loop that reduces HITL frequency itself over the long term.
@@ -139,13 +139,13 @@ The core difficulty is to preserve three things simultaneously — **the exact s
 - **Best suited for:** Conversations that persist across web sessions, HITL flows where a specific agent in a multi-agent team hands off to a human, and cases where the human response takes hours to days.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `_states.py` L7 docstring: *"Base class for all saveable state"*.
     - `_base_group_chat.py` L59-61 docstring: *"handles high-level features like running, pausing, resuming, and resetting the team."*
     - `_base_group_chat.py` L291 example comment: *"Run the team again without a task to continue the previous task."*
     - `_swarm_group_chat.py` L66-69: guidance that, when resuming from a HandoffTermination, you should pass a HandoffMessage with a valid target as the new task.
     - [PR #4005](https://github.com/microsoft/autogen/pull/4005): in the .NET runtime, names *"AgentState: persistent state for agents"* as a standalone service.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Storing messages as `dump()` dicts and restoring types through `MessageFactory` looks intended to decouple the storage format from runtime classes.
     - Having each manager inherit `BaseGroupChatManagerState` and add only a minimal cursor looks intended to lower the state-design cost of adding a new team type.
     - Solving HITL as "terminate → preserve state → re-enter the human reply as a message," rather than "block and wait during execution," looks like a choice that stems from a pub/sub runtime's desire not to hold the event loop.
@@ -174,11 +174,11 @@ The core difficulty is to preserve three things simultaneously — **the exact s
 - **Best suited for:** Short-wait HITL, such as an interactive coding agent where the human sits at the IDE and responds immediately.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - [PR #13799](https://github.com/cline/cline/pull/13799) body: *"Cloud tasks use the existing conversation, History, and notification UI. They run in Act mode with automatic tool approval and never fall back to Local."*
     - `sdk-cloud-session-coordinator.ts` L1-14 comment: *"Cloud sessions run in a hosted sandbox and keep going after the user moves on"*.
     - No explicit mention in the collected PR/Issue data of direct evidence for resuming after a tool-argument edit.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Putting `TOOL_REJECTION_SUFFIX` into the tool result is a design that lets the model perceive the rejection as context and take an alternative action.
     - `isToolAutoApproved` (imported at SdkController.ts L108) is presumed to be an optimization that pre-evaluates policy on the VSCode side to cut unnecessary gRPC round trips.
     - Choosing auto-approval for cloud sessions that "keep going after the user leaves" reads as **avoiding** the long-wait resume problem rather than solving it.
@@ -199,7 +199,7 @@ flowchart LR
 ```
 
 **① CrewAI [PR #8142](https://github.com/crewAIInc/crewAI/pull/8142) — "fix(flow): learn from resumed human feedback and keep the reviewed output's type"**
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - Three problems were raised.
     - Feedback delivered via resume left no lessons.
     - Pre-review turned Pydantic/dict output into a repr string.
@@ -210,28 +210,28 @@ flowchart LR
     - Reflecting a review comment, models with secrets, `exclude=True` fields, or private attributes changed from their defaults are shown unmodified.
     - If strict distillation fails, the review stays pending and the recorded reply is reverted.
   - The remaining limit is that lessons are stored before the review is durably completed, which makes delivery at-least-once.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - The essence of this PR is removing **"the asymmetry created because the resume path ran different code from the in-run path."** Resume paths are less tested, so asymmetry bugs like this occur often.
   - "Keep pending + revert the reply" treats resume handling almost like a transaction. On failure it rolls back the consumption of the human reply so that a retry records it exactly once.
   - The type-preservation issue is directly relevant to Problem 02. If a human-edited output degrades into a string, the next step breaks because it expected structured data.
 
 **② CrewAI [PR #5896](https://github.com/crewAIInc/crewAI/pull/5896) — "Lorenze/feat/conversational flows"**
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - There was no way to treat a multi-turn conversation as a single session.
   - So each user input is handled as a new kickoff with the same `session_id`. It provides `ChatState`/`ConversationalConfig` and an LLM router (`converse`/`end`), and leaves one trace per session via `finalize_session_traces`.
   - The remaining limits are that it is still experimental, and that errors in trace defer/finalize for nested flows risk losing or duplicating traces.
-- 🧠 **AI Code Inference:** "A new kickoff per human input" belongs to the same family as AutoGen's terminate-and-resume pattern: it doesn't hold the execution open; it stitches state together via the session ID.
+- **[AI Code Inference]** "A new kickoff per human input" belongs to the same family as AutoGen's terminate-and-resume pattern: it doesn't hold the execution open; it stitches state together via the session ID.
 
 **③ Cline [PR #13799](https://github.com/cline/cline/pull/13799) — "feat(vscode): Cline Cloud sessions"**
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - Interactive approval like the local flow was not possible in a remote sandbox.
   - So the cloud runs in Act mode + auto-approval and hides local-only edit/reset controls. The local-cloud handoff was split out into a separate PR #14418.
   - There are two remaining limits. Because of the 60-second grace period, a fast resume from another client may be hidden. Transcript archiving depends on whether the viewer disconnects before the sandbox shuts down.
-- 🧠 **AI Code Inference:** A case where the cost of implementing "pause mid-run → human edit → resume" in a remote environment was too high, so the decision was to **remove HITL**. It shows the difficulty of Problem 02 by counterexample.
+- **[AI Code Inference]** A case where the cost of implementing "pause mid-run → human edit → resume" in a remote environment was too high, so the decision was to **remove HITL**. It shows the difficulty of Problem 02 by counterexample.
 
 **④ AutoGen [PR #4005](https://github.com/microsoft/autogen/pull/4005) — "Refactoring the services and implementing an in-memory runtime for .NET"**
-- 📌 **Developer Evidence:** While reorganizing service roles into Worker/Gateway/Registry/AgentState, it named *"AgentState: persistent state for agents"* as an independent service. Management/Scheduling/Discovery were left on the roadmap.
-- 🧠 **AI Code Inference:** The decision to split state persistence out as a first-class runtime service is consistent with extending the Python-side `save_state/load_state` pattern to a distributed environment.
+- **[Developer Evidence]** While reorganizing service roles into Worker/Gateway/Registry/AgentState, it named *"AgentState: persistent state for agents"* as an independent service. Management/Scheduling/Discovery were left on the roadmap.
+- **[AI Code Inference]** The decision to split state persistence out as a first-class runtime service is consistent with extending the Python-side `save_state/load_state` pattern to a distributed environment.
 
 **LangGraph — no PR data collected.** Judging by code structure, `RESUME`, `CONFIG_KEY_STRICT_RESUME`, and `CONFIG_KEY_RESUME_MAP` exist separately. This suggests an evolution from "single-interrupt resume" to "multi-interrupt mapped resume" and "strict validation." Suggested search keywords for further research:
 - `interrupt resume map multiple interrupts`
@@ -324,11 +324,11 @@ The agent performs log and metric queries (read-only, auto-approved) and `rollou
 - An idempotency guard is complete only **when the external system accepts an idempotency key, or when you can query the execution result to confirm "already applied."** For example, `rollout restart` doesn't change meaning much if rerun, but for payments or email, if you can't pass an idempotency key to the external API, you can't fully close the "crash right after execution, right before recording" window.
 
 **Edge cases:**
-- **Node re-execution trap (LangGraph):** On resume, the interrupted node reruns from the start. An external call placed before `interrupt()` in the same node (e.g., creating a ticket) is therefore repeated on every resume. 🧠 **AI Code Inference:** Given that `CONFIG_KEY_RESUME_MAP` exists separately, when a node has several `interrupt()` calls, resume values are matched by order or key. Code whose interrupt-call order changes through conditionals therefore risks receiving the answer to a different question.
-- **Approval-context truncation (CrewAI):** 📌 **Developer Evidence:** Messages since the request are limited to 20, 2000 characters each, and long messages keep both ends "because the answer comes after the arguments" (agent_executor.py L298-299 comment). 🧠 **AI Code Inference:** The message-count limit is independent of both-ends preservation. If more than 20 messages follow the approval, the approval message itself can drop out of the block.
+- **Node re-execution trap (LangGraph):** On resume, the interrupted node reruns from the start. An external call placed before `interrupt()` in the same node (e.g., creating a ticket) is therefore repeated on every resume. **[AI Code Inference]** Given that `CONFIG_KEY_RESUME_MAP` exists separately, when a node has several `interrupt()` calls, resume values are matched by order or key. Code whose interrupt-call order changes through conditionals therefore risks receiving the answer to a different question.
+- **Approval-context truncation (CrewAI):** **[Developer Evidence]** Messages since the request are limited to 20, 2000 characters each, and long messages keep both ends "because the answer comes after the arguments" (agent_executor.py L298-299 comment). **[AI Code Inference]** The message-count limit is independent of both-ends preservation. If more than 20 messages follow the approval, the approval message itself can drop out of the block.
 - **Saving during cancellation (AutoGen):** Because it is a turn-boundary snapshot, `save_state()` on a team interrupted by cancellation can save a state where the message thread and cursor don't match. A `version` field exists but no migration logic is visible, so handling `model_validate` failures after a schema-changing deployment is left to the user.
-- **Policy misconfiguration (Cline):** 📌 **Developer Evidence:** Cloud sessions run with *"automatic tool approval"* ([PR #13799](https://github.com/cline/cline/pull/13799)). If the wildcard `'*'` `autoApprove` is merged incorrectly, a destructive tool that required approval locally runs remotely without confirmation.
-- **Concurrent-resume race:** Two operators respond at the same time to the same `thread_id`/`session_id`. 📌 **Developer Evidence:** PR #13799 explicitly lists as a limit that Cline's 60-second grace period can hide "a fast resume from another client." 🧠 **AI Code Inference:** Checkpoint-based resume also suffers last-write-wins problems without optimistic concurrency control (comparing checkpoint IDs).
+- **Policy misconfiguration (Cline):** **[Developer Evidence]** Cloud sessions run with *"automatic tool approval"* ([PR #13799](https://github.com/cline/cline/pull/13799)). If the wildcard `'*'` `autoApprove` is merged incorrectly, a destructive tool that required approval locally runs remotely without confirmation.
+- **Concurrent-resume race:** Two operators respond at the same time to the same `thread_id`/`session_id`. **[Developer Evidence]** PR #13799 explicitly lists as a limit that Cline's 60-second grace period can hide "a fast resume from another client." **[AI Code Inference]** Checkpoint-based resume also suffers last-write-wins problems without optimistic concurrency control (comparing checkpoint IDs).
 
 **Production checklist:**
 1. **Side-effect isolation:** Run tools with external side effects only in a separate node or turn after the approval gate, and keep only read-only operations before `interrupt()`.
@@ -350,7 +350,7 @@ The agent performs log and metric queries (read-only, auto-approved) and `rollou
 **Q2. "CrewAI handles 'calls already approved and executed' through conversation messages and prompt instructions rather than a deterministic flag. How would you defend this design, and how would you criticize it?"**
 
 - **Model line of reasoning:**
-  1. **Defense:** The single source of truth for state is one message log, which simplifies serialization, checkpointing, and process-boundary issues. When human feedback is a natural-language alternative like "don't send it, just save a draft," the LLM has to re-plan anyway, so keeping the basis for judgment in the same context is consistent. 📌 As the comment states, this mechanism targets a real failure: "a plan made from the request and earlier turns alone repeats the same call."
+  1. **Defense:** The single source of truth for state is one message log, which simplifies serialization, checkpointing, and process-boundary issues. When human feedback is a natural-language alternative like "don't send it, just save a draft," the LLM has to re-plan anyway, so keeping the basis for judgment in the same context is consistent.  As the comment states, this mechanism targets a real failure: "a plan made from the request and earlier turns alone repeats the same call."
   2. **Critique:** Prompt compliance is probabilistic. Beyond the 20-message / 2000-character truncation boundary, the evidence itself disappears. For irreversible operations like payments or deployments, "it usually doesn't repeat" is not a sufficient guarantee.
   3. **Conclusion (hybrid):** Split the layers — leave judgment (what to do) to the LLM context, and blocking (not doing the same thing again) to a deterministic guard in the execution layer. That way the executor blocks the call even if the LLM disobeys the instruction, and the LLM receives "why it was blocked" as an observation to fold into its next plan.
 
@@ -364,7 +364,7 @@ The agent performs log and metric queries (read-only, auto-approved) and `rollou
 **Q4. "Cline replaced HITL entirely with auto-approval in cloud sessions. If you were the reviewer, would you approve it?"**
 
 - **Model line of reasoning:**
-  1. **Understand the context:** 📌 According to PR #13799 and the code comment, a cloud session is a remote sandbox that "keeps going after the user moves on." Implementing a synchronous approval wait during execution remotely requires handling long waits, multi-client resume, and disconnects. Given that cost, removing HITL is a reasonable scope reduction.
+  1. **Understand the context:**  According to PR #13799 and the code comment, a cloud session is a remote sandbox that "keeps going after the user moves on." Implementing a synchronous approval wait during execution remotely requires handling long waits, multi-client resume, and disconnects. Given that cost, removing HITL is a reasonable scope reduction.
   2. **Conditions for approval:** I would verify that the sandbox is actually isolated (it cannot reach external credentials or the production network). If isolation is guaranteed, the blast radius of auto-approval is confined to the sandbox, so I'd approve. If isolation isn't guaranteed, I wouldn't.
   3. **Follow-up requirements:** (a) At the `resolveToolPolicy` level, add a deny policy that disables the list of destructive tools in the cloud as well. (b) In the long term, build a B/C-style "terminate → save state → resume on human reply" path instead of a synchronous wait. (c) Replace timing-dependent limits like the 60-second grace period with explicit session ownership (a lease).
   4. **Key message:** HITL is not "something you put everywhere." It's **choosing where to put it by weighing blast radius against waiting cost.** Failing to verify the premise of the decision (isolation) is riskier than auto-approval itself.

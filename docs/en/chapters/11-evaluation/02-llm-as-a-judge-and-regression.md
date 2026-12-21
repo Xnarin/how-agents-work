@@ -137,7 +137,7 @@ Phoenix prevents regressions along two axes.
 
 #### Separating Design Intent
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - `experiment_runner.py` docstring:
     - States that the semaphore is acquired first so that global concurrency is bounded at selection time.
     - States that evaluation output is user-facing feedback and so is prioritized for freshness, and that retries go ahead of new tasks to honor backoff.
@@ -146,7 +146,7 @@ Phoenix prevents regressions along two axes.
   - `models.py` comment (L238-239): says traces and sessions get a quiet period, while spans are evaluated immediately and stored with 0.
   - `_monkey_patch_span_init` comment: says the first caller installs the patch and the last caller restores the original.
   - The decisions in PR #14460 / #14467 / #14501 are covered in detail in Section 3.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - **Completion is determined from data.** It combines the queue, the retry heap, in-flight work, and DB-exhaustion flags. This looks like an eventually consistent model that tolerates distributed restarts.
   - **`EvaluatorRunSpec` acts as a snapshot.** Making it a frozen dataclass appears designed to guarantee that, even if the evaluator definition changes mid-experiment, that experiment's scores all came from a single grader version. That enforces a precondition of regression comparison at the infrastructure level.
   - **The quiet period is a pragmatic compromise.** It is a heuristic way to define a "completed trajectory" for conversational agents that have no session-end signal.
@@ -206,13 +206,13 @@ Phoenix prevents regressions along two axes.
 
 #### Separating Design Intent
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - `telemetry.ts` L102-L104 comment:
     > "Safeguard: All internal traces must use LangfuseInternalTraceEnvironment enum values / This prevents infinite eval loops (user trace → eval → eval trace → another eval)"
   - `OtelIngestionProcessorConfig` comment (L136-L142): marks LLM-as-a-judge / prompt-experiment runs as Langfuse-internal telemetry. This marker propagates through the ingestion queue to preserve the reserved `langfuse-` environment prefix.
   - The decisions in PR #13685, #2743, and #2772 are covered in Section 3.
   - The design rationale for the experiment-table regression filter itself is **not explicitly mentioned in the collected PR/Issue data**.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - **This is a self-referential observability pattern.** By routing evaluation traces through the same OTel ingestion, the grader itself becomes an observed object.
   - **`isLangfuseInternal` propagation resembles W3C TraceContext.** It carries metadata across queue boundaries.
   - **`collectPresentScoreKeys()` is schema-on-read.** You don't have to define the evaluator schema up front.
@@ -279,7 +279,7 @@ Phoenix prevents regressions along two axes.
 
 #### Separating Design Intent
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - `agent_judge.py` docstring (L1-L20):
     > "It is a higher-level way to evaluate than picking metrics yourself" / "The agent works through a small, fixed set of tools rather than one tool per evaluator"
   - Comment (L128-L129):
@@ -288,7 +288,7 @@ Phoenix prevents regressions along two axes.
     > "the judge prefers the one the user set globally, then this order: no model first, then the judge's own LLM."
   - `turn_faithfulness.py` `evaluator_info` (L73-L80): describes the metric as the proportion of response claims supported by retrieval_context, averaged across the whole conversation.
   - PR/Issue evidence: **not explicitly mentioned in the collected PR/Issue data**.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - **Catalog search keeps the tool-schema size at O(1).** The tool schema doesn't grow as the number of evaluators grows.
   - **Hiding `threshold`/`strict_mode` from the agent looks like a safeguard for the regression gate.** The likely intent is to prevent "self-grading manipulation," where the judging agent lowers its own pass bar.
   - **The sliding window is a compromise.** It includes some prior-turn context while bounding the judge prompt length.
@@ -329,11 +329,11 @@ Phoenix prevents regressions along two axes.
 
 #### Separating Design Intent
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - PR #5316 → #5698: addressed the problem of intermediate text emitted before tool calls being dropped from final-response rubrics. The fix is the `BaseCriterion`-level `include_intermediate_responses_in_final` flag.
   - Issue #2729: reported that accessing `inferences=None` on a case whose inference failed aborted the entire evaluation with an exception. The path that stores failed cases as not-evaluated results connects to this issue.
   - Beyond that, the reason for choosing the `app.model_copy(...)` approach is **not explicitly mentioned in the collected PR/Issue data**.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - **The principle is "evaluation harness = a copy of the production harness."** Copying the user's App instead of building a fresh `App.model_construct` looks like a choice to make evaluation results reflect the behavior of the real deployed configuration.
   - **Detecting turn ends via function calls looks like a way to split a multi-agent trajectory into "handoff-level sub-trajectories."** That lets trajectory evaluation align on turn boundaries.
   - **Handling missing text as an empty string instead of `None` looks like defensive code to keep judge prompt templates from breaking.**
@@ -348,27 +348,27 @@ All four projects in this chapter revised their designs after experiencing "the 
 
 - **Problem:** When an agent runs as "plan → tool call → final answer," the plan text falls into an intermediate response **before** the tool call. If only the final response goes to the judge, a rubric like "Did it present a plan?" always fails.
 - **Decision:** Instead of special-casing individual metrics, the team lifted this into a `BaseCriterion`-level flag (`include_intermediate_responses_in_final`) so every criterion opts in the same way. The default is `False`, so scores on existing eval sets don't change.
-- 📌 **Developer Evidence:** PR #5316 raised the problem and delivered a first implementation, and #5698 consolidated it into a criterion-wide flag (see Section 1 and Section 2, Approach D).
-- 🧠 **AI Code Inference:** The `False` default looks like a judgment that **backward compatibility is regression prevention**. If the scoring input changes, you can no longer compare against past scores.
+- **[Developer Evidence]** PR #5316 raised the problem and delivered a first implementation, and #5698 consolidated it into a criterion-wide flag (see Section 1 and Section 2, Approach D).
+- **[AI Code Inference]** The `False` default looks like a judgment that **backward compatibility is regression prevention**. If the scoring input changes, you can no longer compare against past scores.
 
 ### 3-2. ADK: One failed inference killed the whole experiment (#2729)
 
 - **Problem:** A case that failed during inference entered the scoring stage with `inferences=None`, raising an exception. That aborted evaluation of the remaining cases too.
 - **Decision:** They added a path that stores failed cases via `InferenceStatus.FAILURE` → `_build_not_evaluated_eval_case_result`.
-- 🧠 **AI Code Inference:** The key is recording "not-evaluated" rather than "score 0." If you record failures as 0, the average drops and an **inference-infrastructure outage masquerades as a quality regression**.
+- **[AI Code Inference]** The key is recording "not-evaluated" rather than "score 0." If you record failures as 0, the average drops and an **inference-infrastructure outage masquerades as a quality regression**.
 
 ### 3-3. Langfuse: The infinite loop of evaluation triggering evaluation (#2743, #2772 → telemetry safeguard)
 
 - **Problem:** LLM judge runs also produce traces. If those traces again meet the conditions for evaluation job creation, you get a `user trace → eval → eval trace → another eval` loop.
 - **Decision:** Internal traces must use only `LangfuseInternalTraceEnvironment` enum values. Environments with the `'langfuse-'` prefix are excluded from job creation in `isInternalEvalEnvironment()`. When crossing queue boundaries, the `isLangfuseInternal` flag preserves this marking.
-- 📌 **Developer Evidence:** The `telemetry.ts` L102-L104 comment explicitly states infinite-eval-loop prevention. PR #2743 / #2772 were collected as context for the initial evaluation pipeline and the environment-based separation decision.
-- 🧠 **AI Code Inference:** Using **both** an enum and a queue flag, rather than relying on a single string prefix, looks designed to cover two cases: a user who happens to name an environment starting with `langfuse-`, and ingestion-schema validation rejecting the prefix.
+- **[Developer Evidence]** The `telemetry.ts` L102-L104 comment explicitly states infinite-eval-loop prevention. PR #2743 / #2772 were collected as context for the initial evaluation pipeline and the environment-based separation decision.
+- **[AI Code Inference]** Using **both** an enum and a queue flag, rather than relying on a single string prefix, looks designed to cover two cases: a user who happens to name an environment starting with `langfuse-`, and ingestion-schema validation rejecting the prefix.
 
 ### 3-4. Langfuse: Deterministic checks on the same score model as the judge (#13685)
 
 - **Problem:** If you use an LLM judge even for items that can be judged without an LLM, such as JSON-schema compliance or forbidden-word presence, cost and non-determinism both rise.
 - **Decision:** They added a CODE template. The execution queue is split off to Local/Lambda dispatchers, while storage and retries are shared with LLM evaluators through `completeEvalExecution()`.
-- 📌 **Developer Evidence:** PR #13685 introduced the CODE template and also stated the restriction that it is internal-only until a public API contract is ready.
+- **[Developer Evidence]** PR #13685 introduced the CODE template and also stated the restriction that it is internal-only until a public API contract is ready.
 
 ### 3-5. Phoenix: A server-side experiment runner and online evaluation queue (#14460 / #14467 / #14501 → #14903 deferred)
 
@@ -378,8 +378,8 @@ All four projects in this chapter revised their designs after experiencing "the 
   - Spell out eval-first scheduling, per-key token buckets, and two-phase sequencing as design rules in the docstring.
   - Design online evaluation around fingerprint-based idempotent work plus a quiet period.
   - Drop session re-evaluation (when activity occurs after evaluate-once) from v1 scope and defer it to #14903.
-- 📌 **Developer Evidence:** The `experiment_runner.py` docstring (L1-L72) and the `models.py` L238-239 comment directly describe these rules. The deferral of session re-evaluation is confirmed by #14903.
-- 🧠 **AI Code Inference:** The three PRs read as a staged expansion: "execution infrastructure → online queue → session target." Choosing evaluate-once first looks like a conservative v1 choice to avoid **a re-evaluation storm that leaves judge cost uncontrolled**.
+- **[Developer Evidence]** The `experiment_runner.py` docstring (L1-L72) and the `models.py` L238-239 comment directly describe these rules. The deferral of session re-evaluation is confirmed by #14903.
+- **[AI Code Inference]** The three PRs read as a staged expansion: "execution infrastructure → online queue → session target." Choosing evaluate-once first looks like a conservative v1 choice to avoid **a re-evaluation storm that leaves judge cost uncontrolled**.
 
 ### 3-6. Decision-flow summary
 
@@ -410,7 +410,7 @@ flowchart LR
 | **Layer addressed** | Execution infrastructure (scheduling, retries, rate limits) | Pipeline isolation + comparison UI | Grader selection logic, metric catalog | Production parity of the evaluation execution path |
 | **Grader version pinning** | `EvaluatorRunSpec` frozen snapshot; online uses a config fingerprint | Per evaluator template (snapshot enforcement is outside what the code confirms) | Metric instance arguments pinned, but AgentJudge's selection itself is variable | Criterion settings managed together with the eval set |
 | **Handling non-determinism** | Retry heap + failure-reason state separation | Dual LLM/CODE evaluation separates deterministic items | `DETERMINISTIC`-first mode selection, judge-private threshold | not-evaluated separation, option to include intermediate responses |
-| **Online (production) evaluation** | ✅ Spans immediately / sessions after quiet period | ✅ Async via TraceQueue | ❌ (offline-test oriented) | ❌ (eval-set oriented) |
+| **Online (production) evaluation** | Spans immediately / sessions after quiet period | Async via TraceQueue | ❌ (offline-test oriented) | ❌ (eval-set oriented) |
 | **Multi-turn/trajectory evaluation** | Session hydration (up to 1,000 traces) | Per-trace | `TurnFaithfulnessMetric` sliding window, TRAJECTORY target | Function-call-based turn splitting |
 | **Regression drill-down** | run → actual trajectory (`capture_spans`) | Baseline-diff filter + `DiffLabel` | Per-metric `reason` | eval case results + session events |
 | **Infinite-loop / self-reference defense** | Evaluation traces separated via `evaluator_project_id` | internal env enum + queue flag | N/A | Internal eval plugin separation |

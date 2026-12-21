@@ -80,7 +80,7 @@ NeMo Guardrails tackles this problem most directly. Three mechanisms are layered
   - The cache only hits when the normalized prompt matches exactly, and there is a risk that old verdicts are reused after the policy changes.
 - **Best suited for:** Cases where judge-model call latency is high, most traffic is benign, and large-scale streaming responses are served.
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - runtime.py L273 docstring: *"Running flows in parallel is done by triggering a separate event loop with a start_flow event for each flow, in the context of the current event loop."*
     - L308 comment: *"Copy the events to avoid modifying the original list"*
     - L255 comment: *"Stop execution to prevent further LLM generation after internal error"*
@@ -94,7 +94,7 @@ NeMo Guardrails tackles this problem most directly. Three mechanisms are layered
     - L134-136: Explains that when max_queue is 0, requests are rejected when all workers are busy, and streams fail fast with no queue.
     - L161: Explains that raw values are recorded only in logs.
     - Related content from PR #1295 and #2157 is covered in Section 3.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - **Dual-track strategy:** They did not try to get both generality (Colang `LLMRails`) and throughput (`IORails`) from one engine. Instead, the general path keeps event-loop semantics and parallelizes via child loops, while only well-structured rails are compiled from manifests and split off into a high-throughput path.
     - **Meaning of `temperature=1e-20`:** It raises the reproducibility of verdicts so that cache hits are meaningful. By keeping verdicts stable for identical input, it also helps reduce intermittent false positives.
     - **Premise of speculative generation:** It is optimistic execution on top of a base-rate assumption that "most requests are safe." In a domain with a high block rate, wasted cost can cancel out the gain.
@@ -132,14 +132,14 @@ NeMo Guardrails tackles this problem most directly. Three mechanisms are layered
   - The provided data does not identify an orchestrator that runs multiple guardrails in parallel. Parallelism is confirmed only at the Presidio chunk level.
 - **Best suited for:** An internal LLM gateway that must apply a single security policy to multi-provider, multi-endpoint traffic.
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - bedrock_guardrails.py L152-154: States that content is never truncated, because truncation would let users hide content behind the limit.
     - L158-160: States that PII location keys are removed so detection ranges cannot be reconstructed from logs.
     - L178-181: States that tool/function results and user content are not trusted because they can be externally influenced.
     - straiker.py L113-114: States that only explicitly listed fields are forwarded because the hook request dict contains proxy state (deployment credentials).
     - compresr.py L277-281: States that arguments are sanitized because an injected retrieve call can pass huge strings or strings containing control characters.
     - PR #34940, #41011, #45874 are covered in Section 3.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Using allowlists and a trusted-role set instead of deny-lists is the secure-by-default principle. Newly added fields or sources are untrusted by default. This is the role of the **cheapest first layer** in the "rules → lightweight → LLM" hierarchy.
     - Presidio's per-loop semaphores appear designed to avoid the errors that arise from sharing an `asyncio.Semaphore` across multiple event loops, while also protecting the external analysis service from overload.
     - Handling mixed streams as fail-open is a decision that prioritizes output availability over masking completeness. It sits at the opposite end from NeMo's fail-closed.
@@ -165,11 +165,11 @@ NeMo Guardrails tackles this problem most directly. Three mechanisms are layered
   - The collected data shows no verdict cache or layering mechanism.
 - **Best suited for:** Customer-facing agents where you want to handle guardrails simply inside the agent framework using tripwire semantics (pass or halt).
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - run_config.py L132-136: *"Awaiting application code at that boundary can leave the rejected output reachable through cancellation traceback locals or partially sanitized state."* This is the reason the formatter is forced to be synchronous.
     - run_config.py L155-156 comment: *"The same guardrails still run again immediately before tool execution after approval."*
     - The collected PR/Issue data contains no explicit mention backing the parallel input guardrail itself (the related PR #5513 is about tracing).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - This is optimistic parallelization in the same family as NeMo IORails' speculative generation. However, NeMo explicitly prevents "tokens leaking to the user before the rail verdict" with a buffer cap (`SpeculationBufferOverflowError`). The OpenAI SDK, by contrast, focuses on preventing side effects through tripwire exceptions and tool cancellation.
     - The double execution before and after approval is inferred to be TOCTOU avoidance.
 
@@ -187,12 +187,12 @@ NeMo Guardrails tackles this problem most directly. Three mechanisms are layered
 - **Weaknesses:** It cannot do semantic judgment (detecting injection sentences). Actual enforcement depends on the CLI sandbox. The merge rules are unintuitive.
 - **Best suited for:** Coding and document agents where tool misuse can be prevented not by LLM judgment but by **reducing permissions themselves**.
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - subprocess_cli.py L74-76: States that allow-list, excludedCommands, and ignoreViolations are replaced, because merging them would allow, exempt, or hide more than the option chose.
     - L88-91: States that mixing paired objects would leave certificates and keys mismatched.
     - L178, L191: States that otherwise filesystem isolation would be turned off or proxy traffic would bypass the list.
     - The collected PR/Issue data contains no explicit Issue/PR evidence.
-  - 🧠 **AI Code Inference:** This is a multi-layer defense in the order "minimize permissions → runtime judgment," which reduces the number of requests runtime guardrails have to handle in the first place. Even an attack the judge LLM misses cannot execute without permission, so this layer leaves room to set the LLM-judgment threshold more loosely (in the direction that reduces false positives).
+  - **[AI Code Inference]** This is a multi-layer defense in the order "minimize permissions → runtime judgment," which reduces the number of requests runtime guardrails have to handle in the first place. Even an attack the judge LLM misses cannot execute without permission, so this layer leaves room to set the LLM-judgment threshold more loosely (in the direction that reduces false positives).
 
 ## 3. Tracing the Issue · PR Decision Process
 
@@ -208,14 +208,14 @@ flowchart LR
 ```
 
 - **[PR #1295 docs: add parallel rail section + split config page](https://github.com/NVIDIA-NeMo/Guardrails/pull/1295)**
-  - 📌 **Developer Evidence:** The configuration docs were a single page, with no guidance on parallel execution of input/output rails. The page was split and a parallel execution section was added. At the reviewer's request, example configs and caution notes were put in the same section instead of a separate tutorial.
-  - 🧠 **AI Code Inference:** Because parallel execution is exposed as an **opt-in setting** rather than the default, it appears to reflect an awareness that parallelization is risky when rails have dependencies on each other (sequential transform rails). However, the specific content of the "caution notes" is not in the collected data.
+  - **[Developer Evidence]** The configuration docs were a single page, with no guidance on parallel execution of input/output rails. The page was split and a parallel execution section was added. At the reviewer's request, example configs and caution notes were put in the same section instead of a separate tutorial.
+  - **[AI Code Inference]** Because parallel execution is exposed as an **opt-in setting** rather than the default, it appears to reflect an awareness that parallelization is risky when rails have dependencies on each other (sequential transform rails). However, the specific content of the "caution notes" is not in the collected data.
 - **[PR #2157 feat(rails): add rail manifest contract](https://github.com/NVIDIA-NeMo/Guardrails/pull/2157)**
-  - 📌 **Developer Evidence:** Configuration, runtime, and catalog code depended on concrete library implementations. A neutral package, `nemoguardrails.manifests`, was introduced, and `ActionRef`/`ConfigSpecRef` were made lazy `module:attribute` references so they are not imported at discovery time. Invalid bindings were made to fail at catalog-construction time. The remaining limitation is that only formats supported by the manifest layer are accepted as surface references.
-  - 🧠 **AI Code Inference:** This PR is a prerequisite for the `CompiledRail` high-throughput path. For "one await per request" to be possible, all resolution and validation must move to startup.
+  - **[Developer Evidence]** Configuration, runtime, and catalog code depended on concrete library implementations. A neutral package, `nemoguardrails.manifests`, was introduced, and `ActionRef`/`ConfigSpecRef` were made lazy `module:attribute` references so they are not imported at discovery time. Invalid bindings were made to fail at catalog-construction time. The remaining limitation is that only formats supported by the manifest layer are accepted as surface references.
+  - **[AI Code Inference]** This PR is a prerequisite for the `CompiledRail` high-throughput path. For "one await per request" to be possible, all resolution and validation must move to startup.
 - **[PR #2223 docs(skills): add rail contribution, review, and recorded-test skills](https://github.com/NVIDIA-NeMo/Guardrails/pull/2223)**
-  - 📌 **Developer Evidence:** Review criteria for contributing new rails were inconsistent. The review criteria now explicitly cover privacy honesty, retry semantics, and fail-closed behavior, and mechanically checkable items were left to tests. This is a docs-only PR.
-  - 🧠 **AI Code Inference:** This is a governance mechanism that tries to prevent, at the review-process level, the "silent fail-open" where a third-party rail swallows an exception and returns allow.
+  - **[Developer Evidence]** Review criteria for contributing new rails were inconsistent. The review criteria now explicitly cover privacy honesty, retry semantics, and fail-closed behavior, and mechanically checkable items were left to tests. This is a docs-only PR.
+  - **[AI Code Inference]** This is a governance mechanism that tries to prevent, at the review-process level, the "silent fail-open" where a third-party rail swallows an exception and returns allow.
 
 ### 3-2. LiteLLM: A cycle of false-positive mitigation and missing-surface fixes
 
@@ -231,14 +231,14 @@ flowchart LR
 ```
 
 - **[PR #34940 feat(guardrails): add Lakera v2 skip-message honoring and advisory (inject_system_message) mode](https://github.com/BerriAI/litellm/pull/34940)**
-  - 📌 **Developer Evidence:** The `skip_system_message` flag was ignored, exposing the system prompt to a third-party API, and instruction-style phrases caused prompt-injection false positives. A shared `filter_messages_by_skip_flags()` helper was added. In addition, an `on_flagged='inject_system_message'` mode was introduced that inserts a warning system message instead of blocking, delegating the false-positive judgment to the LLM. Because writing masking back onto a filtered subset can drop messages, in-place masking is not performed in that case.
-  - 🧠 **AI Code Inference:** This is the most important decision for the **false-positive control** side of this problem. By extending the binary (allow/block) verdict to three values (allow/advise/block), it absorbs risk through the main model's contextual judgment instead of blocking users in the range where the detector's precision is low. The price is that some attacks still succeed.
+  - **[Developer Evidence]** The `skip_system_message` flag was ignored, exposing the system prompt to a third-party API, and instruction-style phrases caused prompt-injection false positives. A shared `filter_messages_by_skip_flags()` helper was added. In addition, an `on_flagged='inject_system_message'` mode was introduced that inserts a warning system message instead of blocking, delegating the false-positive judgment to the LLM. Because writing masking back onto a filtered subset can drop messages, in-place masking is not performed in that case.
+  - **[AI Code Inference]** This is the most important decision for the **false-positive control** side of this problem. By extending the binary (allow/block) verdict to three values (allow/advise/block), it absorbs risk through the main model's contextual judgment instead of blocking users in the range where the detector's precision is low. The price is that some attacks still succeed.
 - **[PR #41011 fix(guardrails)!: check Anthropic and Responses request tools in tool_permission pre_call](https://github.com/BerriAI/litellm/pull/41011)**
-  - 📌 **Developer Evidence:** Only Chat Completions tool names were read, so deny rules did not fire on `/v1/messages` and `/v1/responses`. It was fixed to read every shape, including namespace, hosted tool, and extra_body. Block mode returns 400, and rewrite mode removes the denied tool and `tool_choice`. Provider-specific shapes keep multiplying, requiring ongoing maintenance.
-  - 🧠 **AI Code Inference:** A case showing that guardrail **false negatives** arise more often from "missing input normalization" than from detection-model accuracy.
+  - **[Developer Evidence]** Only Chat Completions tool names were read, so deny rules did not fire on `/v1/messages` and `/v1/responses`. It was fixed to read every shape, including namespace, hosted tool, and extra_body. Block mode returns 400, and rewrite mode removes the denied tool and `tool_choice`. Provider-specific shapes keep multiplying, requiring ongoing maintenance.
+  - **[AI Code Inference]** A case showing that guardrail **false negatives** arise more often from "missing input normalization" than from detection-model accuracy.
 - **[PR #45874 fix(guardrails)!: preserve Bedrock Converse redactions and honor tool-only scans](https://github.com/BerriAI/litellm/pull/45874)**
-  - 📌 **Developer Evidence:** On the Converse path, the guardrail saw only flattened text, and masking was not reflected in the request, leaking card numbers. The request is now scanned in chat completions shape and written back to the Converse request, returning 500 if it cannot be written back safely.
-  - 🧠 **AI Code Inference:** A transform (masking) rail is safe only if both "scan" and "write-back" succeed. Choosing fail-closed (500) when write-back fails shows that, **for transform rails**, LiteLLM also leans the same way as NeMo.
+  - **[Developer Evidence]** On the Converse path, the guardrail saw only flattened text, and masking was not reflected in the request, leaking card numbers. The request is now scanned in chat completions shape and written back to the Converse request, returning 500 if it cannot be written back safely.
+  - **[AI Code Inference]** A transform (masking) rail is safe only if both "scan" and "write-back" succeed. Choosing fail-closed (500) when write-back fails shows that, **for transform rails**, LiteLLM also leans the same way as NeMo.
 
 ### 3-3. Additional research keywords
 

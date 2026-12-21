@@ -69,13 +69,13 @@ The four repos solve this problem at **different layers**. Keeping that in mind 
 - **Good fit:** Gateways with frequent rate limiting, multi-tenant provider environments, and long-running tasks (tens of minutes or more) that execute scripts against unstable web pages.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - loop.py L106 comment: *"0.13.14: one initial request plus ten retries, including the SDK"*. This states that 11 is meant to preserve the measured resilience of the previous version.
     - loop.py L111-114 comment: states that in-HTTP-200 `request_timeout` and `upstream_stream_failed` are transient and **not billed**. That is the rationale for retries being cheap.
     - loop.py L119-122 comment: records the case where a blanket 300-second cut severed a streaming turn that was billed in full (`$1.84 billed vs cost_usd $0.0074`), which led to introducing `STREAM_TIMEOUT_S = 930`.
     - session.py L1 docstring: *"Kill-and-restart on timeout; files and the browser survive."*
     - PR #6710 body: *"Keep the browser session and tool history intact. A successful inference gives the next turn a fresh budget."*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The runtime owns the infrastructure layer (model request retries). The logical layer (cell failures) is handed to the model to retry on its own within `max_steps`. The structure appears to have removed 0.x's runtime-side failure counter such as `max_failures` (see the REMOVED notice in service.py) and delegated logical-failure judgment to the model.
     - Splitting state into a **persistent layer** (files, browser) and a **volatile layer** (Python variables) is a strategy to minimize recovery cost. Expensive state (a logged-in browser) lives outside the process, and only cheap state (variables) is sacrificed.
     - "Per-inference budget + reset on success" treats only **consecutive failures** as fatal and absorbs sporadic failures indefinitely. However, no total retry cap for the whole run is visible at this level.
@@ -110,11 +110,11 @@ The four repos solve this problem at **different layers**. Keeping that in mind 
 - **Good fit:** IDE-style agents where users pick among multiple LLM providers themselves, and human-in-the-loop (HITL) environments where a person is present to read and act on terminal messages.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - agent-runtime.ts L77-86 comment: *"Retrying only transient errors — and never auth, context-overflow, or other client errors (see isRetryableProviderError) — keeps well-behaved providers on their existing single-request path"*
     - agent-runtime.ts L93-99 comment: *"Terminal message for a turn the provider blocked. Kept separate from the generic empty-response text because the two call for opposite user action: an empty response is worth retrying, a filtered one reproduces every time."*
     - Issue/PR: No explicit mention in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The `PROVIDER_ERROR_RETRY_MAX_DELAY_MS = 15_000` cap looks like a compromise between the wait an IDE user will tolerate and rate-limit recovery time. In a product with a human at the screen, a multi-minute backoff looks like a hang.
     - Taking context overflow out of the retry set and sending it down the compaction path means it is recognized as a **structural failure that reproduces deterministically unless the input changes**.
     - The three-way split by "retry value" (worth retrying / worth retrying after transforming the input / not worth retrying) is effectively the design principle.
@@ -157,11 +157,11 @@ The four repos solve this problem at **different layers**. Keeping that in mind 
 - **Good fit:** Environments where internal remote MCP servers (logs, metrics, ticketing, etc.) frequently go down for deploys or restarts, and environments integrating third-party MCP servers that require OAuth.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - client.ts comment (L104-L110): *"Overloaded or restarting servers and dropped connections usually recover within a second. Fetch reports network failures as a TypeError carrying a system error code. 501 means the server will never support the request."*
     - index.ts comment (L130-L132): *"Set once the server connects: a remote server's 404 or 410 after that is a restart that forgot the session, not a server that's gone."*
     - Issue/PR: No explicit mention in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The observation that servers "usually recover within a second" appears to justify the short retry schedule. Model rate limits (recovery in tens of seconds to minutes) and MCP server restarts (recovery in seconds) have different recovery-time distributions. The implicit judgment is that retry policy should be separated by layer.
     - `STARTUP_GRACE_MS` (2 seconds) is a race-condition mitigation. It stops "infrastructure not ready yet" from leaking to the model as the logical fact "the tool doesn't exist."
     - The `ServerEntry.tagged` cache is rebuilt only when the tool list changes. This appears intended to cut tool-schema serialization cost in environments with frequent reconnects.
@@ -200,11 +200,11 @@ The four repos solve this problem at **different layers**. Keeping that in mind 
 - **Good fit:** Agents with many tools that touch external APIs and resources, where failures fixable by correcting arguments are mixed with definitive ones. Also organizations where the tool team and agent platform team are separate and you want to enforce failure semantics through a contract.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `ModelRetry` docstring: *"For a terminal failure the model should see but not retry, raise ToolFailed instead."*
     - `ToolFailed` docstring: *"unlike ModelRetry it does not prepend retry/correction instructions and does not consume the tool's retry budget. Bound repeated failures with UsageLimits at the run level instead."*
     - Issue/PR: No explicit mention in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Infrastructure errors (the `ModelHTTPError` family) are model-layer exceptions, while a tool's logical failures are split into `ModelRetry`/`ToolFailed`. This solves 05-01's "transient vs logical" split **with the type system**.
     - The key contribution is splitting logical failures again into "correctable" and "terminal." The other repos mostly treat logical failures as one lump: "hand it to the model."
     - Defining `__eq__`/`__hash__` on the message looks intended for comparing exception identity in replay or tests. When a durable engine re-executes, it must recognize the same failure as the same failure to preserve determinism.
@@ -236,10 +236,10 @@ flowchart LR
 - **Remaining limits:** Retrying stops if the provider-requested wait exceeds 60 seconds, or if less than 1 second remains before the delivery deadline. Transport layers with their own retry loops are left outside the budget, so their retry counts aren't controlled by this budget.
 
 **Design intent:**
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - PR body: *"Keep the browser session and tool history intact. A successful inference gives the next turn a fresh budget."*
   - loop.py L106 comment: *"0.13.14: one initial request plus ten retries, including the SDK"*
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - Honoring quota errors means distinguishing "per-minute limit exceeded" (transient) from "monthly quota exhausted" (permanent) even within the 429 family. It's a practical lesson that status codes alone don't finish 05-01's classification.
   - "Stop if the wait exceeds 60 seconds" and "stop if less than 1 second remains before the delivery deadline" bind retries inside a **time budget**. Combined with the delivery-only turn at the 90% budget mark, the intent appears to be that retries must not cost the chance to deliver the final result.
   - Turning off SDK retries applies the classic distributed-systems principle against retry amplification (multiplicative blowup from stacked retries) to the agent loop.
@@ -346,7 +346,7 @@ flowchart LR
 - **H4:** In D, the duplicate side-effect count is 0. Conversely, A's turn-level retries cause at least one duplicate `rollback` under burst injection.
 - **Falsification condition:** If B's added cost exceeds the value gained from the better completion rate, meaning more than the cost of a human rerunning a failed RCA, the L1 budget should shrink. Don't copy the number 11 as-is; re-derive the budget size from measurements.
 
-- 🧠 **AI Code Inference:** browser-use's 11 comes from the context of "preserving 0.13.14's measured resilience" (📌 loop.py L106 comment). There is no guarantee it fits another gateway's 429 recovery-time distribution. The real deliverable of this experiment is "a budget size that fits our own gateway's recovery-time distribution."
+- **[AI Code Inference]** browser-use's 11 comes from the context of "preserving 0.13.14's measured resilience" ( loop.py L106 comment). There is no guarantee it fits another gateway's 429 recovery-time distribution. The real deliverable of this experiment is "a budget size that fits our own gateway's recovery-time distribution."
 
 ---
 
@@ -354,10 +354,10 @@ flowchart LR
 
 ### Edge Cases
 
-1. **Same 429, different meaning:** A per-minute rate limit (transient) and monthly quota exhaustion (permanent) both arrive as 429. A classifier that only looks at status codes handles quota exhaustion with 11 backoff retries and just wastes time. This is also why PR #6710 separately honors quota errors (📌 "honors quota errors" in the PR body). You need to parse the error code or type in the response body.
-2. **Transport-layer retries of non-idempotent tools:** OpenCode-style MCP retries also fire when the request reached the server but only the response was lost (dropped connection, 504). Read tools are fine. But tools like `rollback`, payments, and message sending get executed twice. 🧠 AI Code Inference: the `isTransient()` code in the input doesn't show any branch that checks a tool's idempotency. So guaranteeing idempotency (idempotency keys, server-side deduplication) remains the tool designer's responsibility.
-3. **Mid-stream failures:** If a stream is cut off after half has arrived, a "retry" means paying again for tokens already billed. browser-use reduced billing losses from blanket cuts with `STREAM_TIMEOUT_S = 930` (📌 loop.py L119-122 comment). But none of the repos shows the ability to resume a partial response.
-4. **Infrastructure errors inside a tool:** If an external API called inside a PydanticAI tool returns 429, it leaks to the model as either `ModelRetry` or `ToolFailed` unless the tool author backs off themselves (📌 the `ToolFailed` docstring only advises bounding repeated failures with `UsageLimits`). The L3 layer alone doesn't close problem 05-01.
+1. **Same 429, different meaning:** A per-minute rate limit (transient) and monthly quota exhaustion (permanent) both arrive as 429. A classifier that only looks at status codes handles quota exhaustion with 11 backoff retries and just wastes time. This is also why PR #6710 separately honors quota errors ( "honors quota errors" in the PR body). You need to parse the error code or type in the response body.
+2. **Transport-layer retries of non-idempotent tools:** OpenCode-style MCP retries also fire when the request reached the server but only the response was lost (dropped connection, 504). Read tools are fine. But tools like `rollback`, payments, and message sending get executed twice. [AI Code Inference]: the `isTransient()` code in the input doesn't show any branch that checks a tool's idempotency. So guaranteeing idempotency (idempotency keys, server-side deduplication) remains the tool designer's responsibility.
+3. **Mid-stream failures:** If a stream is cut off after half has arrived, a "retry" means paying again for tokens already billed. browser-use reduced billing losses from blanket cuts with `STREAM_TIMEOUT_S = 930` ( loop.py L119-122 comment). But none of the repos shows the ability to resume a partial response.
+4. **Infrastructure errors inside a tool:** If an external API called inside a PydanticAI tool returns 429, it leaks to the model as either `ModelRetry` or `ToolFailed` unless the tool author backs off themselves ( the `ToolFailed` docstring only advises bounding repeated failures with `UsageLimits`). The L3 layer alone doesn't close problem 05-01.
 5. **Whitelist staleness:** `TRANSIENT_FAILED_CODES`, `isRetryableProviderError`, and `isTransient()` all depend on lists of known codes. When a provider introduces a new error code, it falls to the default (non-transient), and a transient outage turns into early termination. Defaulting to "don't retry" is a safe choice in itself. But without a way to observe unclassified codes, you won't notice such regressions.
 
 ### Production Checklist
@@ -375,7 +375,7 @@ flowchart LR
 ### Q1. "Transient errors just need retrying. Why not give it a generous 30 retries?"
 
 **Model reasoning:**
-1. **Unit and multiplication matter before count.** If the SDK retries 3 times, the loop 11 times, and the MCP layer 3 times, each on its own, the worst-case request count multiplies. That is a retry storm piling load onto an upstream that is already failing. This is why browser-use turned off SDK retries after the first attempt (📌 PR #6710).
+1. **Unit and multiplication matter before count.** If the SDK retries 3 times, the loop 11 times, and the MCP layer 3 times, each on its own, the worst-case request count multiplies. That is a retry storm piling load onto an upstream that is already failing. This is why browser-use turned off SDK retries after the first attempt ( PR #6710).
 2. **Count alone isn't enough; you need a time budget.** 30 attempts × exponential backoff can run tens of minutes. A product where users wait (Cline's 15-second cap) and a batch job (browser-use's 11 per inference) tolerate different waits.
 3. **"Reset on success" has a trap too.** A per-inference budget absorbs sporadic failures indefinitely. So you need a separate cost and time cap for the whole run.
 4. **Conclusion:** Answer "which layer, in what unit, within what time budget," not "how many." Set the number by measuring the gateway's recovery-time distribution.
@@ -385,13 +385,13 @@ flowchart LR
 **Model reasoning:**
 1. Split logical failures in two: **correctable** (argument errors) and **terminal** (resource not found, no permission). PydanticAI types these as `ModelRetry` and `ToolFailed`.
 2. Give correctable failures a per-tool retry budget, and cut them off with `ToolRetriesExceeded` once it's exhausted. Terminal failures consume no budget, but they also carry no "try again" instruction, nudging the model to find another path.
-3. **Trade-off:** Since terminal failures use no budget, the model can stubbornly repeat the same call. That's why a run-level `UsageLimits` is mandatory (📌 `ToolFailed` docstring). On top of that, you can add a repetition detector that hashes "same tool + same arguments + same failure" and injects a warning.
+3. **Trade-off:** Since terminal failures use no budget, the model can stubbornly repeat the same call. That's why a run-level `UsageLimits` is mandatory ( `ToolFailed` docstring). On top of that, you can add a repetition detector that hashes "same tool + same arguments + same failure" and injects a warning.
 4. Finally, there's a cost to putting classification on the tool author. Manage it with tool-contract review and tests (asserting the exception type per failure kind).
 
 ### Q3. "OpenCode interprets the same 404 differently before and after connecting. Isn't that kind of context-dependent classification risky?"
 
 **Model reasoning:**
-1. **Classifying by status code alone is actually riskier.** If a 404 from a server that restarted and forgot the session is passed to the model as "resource not found," the model abandons a healthy tool and looks for a bogus alternative. It's a textbook path for infrastructure errors leaking into logical failures (📌 index.ts L130-L132 comment).
+1. **Classifying by status code alone is actually riskier.** If a 404 from a server that restarted and forgot the session is passed to the model as "resource not found," the model abandons a healthy tool and looks for a bogus alternative. It's a textbook path for infrastructure errors leaking into logical failures ( index.ts L130-L132 comment).
 2. **The risk lies in the cost of a wrong call.** If the server really did remove the endpoint but you interpret it as a "restart," you repeat reconnects and retries for nothing. So the reinterpretation path also needs a short retry cap and a "still 404 after reconnect means confirmed failure" rule.
 3. **Generalization:** The classifier's input should be `(status code, response body, connection/session state, recent history)`. browser-use treating a failed code in an HTTP 200 body as a transient error follows the same principle.
 
@@ -400,5 +400,5 @@ flowchart LR
 **Model reasoning:**
 1. **The risk of leaving it running:** If a hung cell holds resources (CPU, memory, a browser CDP connection), later cells on the same worker stall in a cascade. Child processes may also linger as zombies.
 2. **The cost of killing it:** You lose in-memory state (Python variables). The model spends steps and tokens rebuilding it.
-3. **browser-use's answer is state layering.** Expensive state (browser, files) lives outside the process and survives; only cheap state (variables) is sacrificed. It cleans up wholesale by process group or job object, and uses the `RESTARTED` message to tell the model exactly "what was lost" (📌 session.py L1 docstring: *"files and the browser survive"*). Recovering partial output so the model can see where it failed is also key.
-4. **Selection criterion:** If a tool can externalize its state, kill-and-restart is the default. If it has expensive in-memory state that can't be externalized (a loaded large model, mid-computation intermediates), introduce checkpointing first and then restart. 🧠 AI Code Inference: the earlier design decision isn't "kill or not," but "where to put state so that little is lost on restart."
+3. **browser-use's answer is state layering.** Expensive state (browser, files) lives outside the process and survives; only cheap state (variables) is sacrificed. It cleans up wholesale by process group or job object, and uses the `RESTARTED` message to tell the model exactly "what was lost" ( session.py L1 docstring: *"files and the browser survive"*). Recovering partial output so the model can see where it failed is also key.
+4. **Selection criterion:** If a tool can externalize its state, kill-and-restart is the default. If it has expensive in-memory state that can't be externalized (a loaded large model, mid-computation intermediates), introduce checkpointing first and then restart. [AI Code Inference]: the earlier design decision isn't "kill or not," but "where to put state so that little is lost on restart."

@@ -86,7 +86,7 @@ This chapter dissects three open-source projects that attack the problem at diff
 - **Best suited for:** Coexisting with many MCP servers on different spec versions while moving remote servers toward serverless or stateless deployments behind load balancers.
 
 - **Design Intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `session.py` L101-106 docstring: version-independent result types carry the fields of every revision. So on an older-version session, keys like 2026-07-28's `ttlMs`/`cacheScope` can be parsed even though they fall outside the negotiated contract, and can trigger constraints from a later revision.
     - `session.py` L173-187 comment: 2026 logging is a per-request opt-in. In streamable-HTTP, aborting the POST is the cancellation signal rather than `notifications/cancelled`, and the spec explicitly forbids cancelling negotiation methods.
     - `client.py` L152-154 docstring: *"legacy mode drives the stream loop ... any other mode drives the modern per-request path through a DirectDispatcher peer pair (no streams, no JSON-RPC framing, no initialize handshake)"*
@@ -94,7 +94,7 @@ This chapter dissects three open-source projects that attack the problem at diff
     - `_streamable_http_modern.py` L278: *"A gateway may have allowed this POST because of the method in the header."* This is why a mismatch between header and body method is rejected.
     - `streamable_http.py` L287: *"A traceback could contain tokens."* This is the rationale for not logging tracebacks on auth errors.
     - PR #4170: uses `pydantic_core.from_json()` instead of `json.loads` so excessive nesting is rejected before model validation (see Section 3).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Stamps are built as closures and bound once at session creation, so the request path calls the same interface with no version branching. This looks like a design that removes `if version >= ...` branches from the hot path.
     - Since `_later_revision_fields` is wrapped in `@cache`, the cost of version comparison scales with the number of (method, version) combinations, not the number of requests.
     - The back-channel is closed through a runtime exception (`NoBackChannelError`) rather than through types. The same handler code runs unchanged on both eras' transports, with only the capabilities restricted.
@@ -133,11 +133,11 @@ This chapter dissects three open-source projects that attack the problem at diff
 - **Risks:** If one session dies abnormally, the aggregate dicts can drift from actual connection state. As servers multiply, the tool definitions entering the context grow sharply.
 
 - **Design Intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `session_group.py` L6: *"This abstraction can handle naming collisions using a custom user-provided hook."*
     - `session_group.py` L129-131 comment: states that the `(component_name, server_info)` hook exists to mitigate name collisions across servers.
     - The collected PR/Issue data contains no explicit discussion of this mechanism.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The per-session exit stack is a lifecycle-isolation device so that "the failure or detachment of one server doesn't bring down the whole group."
     - It only aggregates, with no tool filtering or search. Handling tool explosion appears to be deliberately left to the host layer above the SDK.
 
@@ -170,11 +170,11 @@ This chapter dissects three open-source projects that attack the problem at diff
 - **Risks:** A blocking tool handler delays the entire query stream. If shutdown exceeds the grace budget, pending calls are failed.
 
 - **Design Intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #1218: explains that patching field reads one at a time leaves two dispatch paths that behave differently across major versions, and that 2.x would lose argument validation and exception→error-result mapping.
     - PR #1218 comment: the docs were revised so they don't overstate recovery ability, and state explicitly that a server that dies after a healthy handshake is not recovered for the duration of the query.
     - PR #114: fixes the problem that the CLI's `--mcp-config` accepts both JSON files and strings while the SDK option did not.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - By not owning the protocol implementation and delegating to the upstream transport, it reduces both the compatibility burden and result re-encoding loss. It draws the boundary that "the protocol library owns the protocol, not the SDK."
     - Aligning query lifetime with MCP session lifetime greatly reduces session-management complexity. The price is that the unit of failure recovery becomes the whole query.
 
@@ -222,11 +222,11 @@ This chapter dissects three open-source projects that attack the problem at diff
 - **Risks:** A timing problem where MCP servers aren't ready before initialization causes prompts or commands to go missing (PR #8290). The risk of environment-variable leakage to third-party servers is mitigated by `sanitizeEnvironment`.
 
 - **Design Intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `mcp-client.ts` L106-108 comment: states that timeouts are split into a 10-minute default call, a 60-second server handshake/connect, and a 10-second discovery RPC.
     - `mcp-client.ts` L185-188 comment: states that progress tokens are mapped to tool call IDs so progress notifications are routed to the correct call.
     - PR #8290: judged it better to load slash commands twice, before and after initialization, so most are available immediately.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Setting the discovery timeout (10 s) 60× shorter than the call timeout (10 min) is meant to keep one slow server from blocking the entire CLI startup. It encodes an asymmetric judgment: discovery is "nice to have," while a call is something you must wait on to the end.
     - Registering per RegistrySet (`registeredRegistries`) appears intended to share one MCP connection between main and subagent registries while keeping their exposure scopes separate.
     - Progressive disclosure of Skills complements MCP tool explosion by delivering guidance as on-demand text instead of tool schemas.
@@ -248,10 +248,10 @@ flowchart LR
 ```
 
 - Link: [PR #4170 — Decode modern Streamable HTTP bodies with pydantic_core.from_json()](https://github.com/modelcontextprotocol/python-sdk/pull/4170)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - `json.loads()` accepts nesting beyond pydantic_core's recursion limit (255). As a result, recursive fields such as `clientCapabilities.extensions` triggered a cascade of tens of thousands of validation errors.
   - As with the legacy transport, they chose to use `from_json()` so excessive nesting is rejected at the Rust stage. On PARSE_ERROR, `recover_request_id(body)` recovers the request id so the response can be correlated.
-- 🧠 **AI Code Inference:** The modern path carries capabilities in `_meta` on every request, so **recursive structures sent by an untrusted client pass through the parser on every request**. The stateless design widened the parsing attack surface, and this is a case of closing it with a parser-level defense. The lesson for designing stateless protocols: "per-request metadata = per-request attack surface."
+- **[AI Code Inference]** The modern path carries capabilities in `_meta` on every request, so **recursive structures sent by an untrusted client pass through the parser on every request**. The stateless design widened the parsing attack surface, and this is a case of closing it with a parser-level defense. The lesson for designing stateless protocols: "per-request metadata = per-request attack surface."
 
 ### 3-2. Claude Agent SDK PR #1218 / #114 — "Don't own the protocol yourself"
 
@@ -265,12 +265,12 @@ flowchart LR
 ```
 
 - Links: [PR #1218 — Support mcp 2.x alongside 1.x for in-process SDK MCP servers](https://github.com/anthropics/claude-agent-sdk-python/pull/1218) · [PR #114 — teach ClaudeCodeOptions.mcp_servers to accept a filepath](https://github.com/anthropics/claude-agent-sdk-python/pull/114)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - Field-level patching was rejected because it would leave two dispatch paths across major versions and, on 2.x, lose argument validation and exception→error-result mapping.
   - After review, they strengthened `aclose` to cancel in-flight calls, and made cancellation use the same grace budget.
   - They revised the docs so they don't overstate recovery ability. Only a failed handshake is recovered through the CLI's per-turn initialize retry.
   - PR #114 closes the feature gap with the CLI's `--mcp-config` (file-path support), and delegates config validation to the CLI.
-- 🧠 **AI Code Inference:** The essence of this decision is **"minimizing the surface area of the compatibility layer."** If the SDK keeps its own method switch, then every spec change forces it to reimplement protocol semantics (validation, error mapping). If it only wires up the transport and leaves dispatch to upstream, the compatibility layer only needs to absorb constructor- and import-level differences. Documenting "not recoverable" honestly is also a choice: rather than implementing session reconnection, it states the limitation as part of the contract.
+- **[AI Code Inference]** The essence of this decision is **"minimizing the surface area of the compatibility layer."** If the SDK keeps its own method switch, then every spec change forces it to reimplement protocol semantics (validation, error mapping). If it only wires up the transport and leaves dispatch to upstream, the compatibility layer only needs to absorb constructor- and import-level differences. Documenting "not recoverable" honestly is also a choice: rather than implementing session reconnection, it states the limitation as part of the contract.
 
 ### 3-3. Gemini CLI PR #8290 — Timing race between async MCP readiness and UI initialization
 
@@ -284,8 +284,8 @@ flowchart LR
 ```
 
 - Link: [PR #8290 — Fix MCP prompt slash commands not appearing.](https://github.com/google-gemini/gemini-cli/pull/8290)
-- 📌 **Developer Evidence:** Instead of deferring command loading until config initialization, they judged it better to load twice, before and after initialization, so most commands are available immediately. They explicitly noted that many environments such as Windows/Linux were not verified.
-- 🧠 **AI Code Inference:** Faced with "wait until every server is ready (correctness first)" versus "show what's ready now (responsiveness first)," they chose the latter, which is the same philosophy as the 10-second discovery timeout. However, loading twice is not a fundamental event-driven fix (server discovery-complete event → command registry update). A server that becomes ready late can still be missed.
+- **[Developer Evidence]** Instead of deferring command loading until config initialization, they judged it better to load twice, before and after initialization, so most commands are available immediately. They explicitly noted that many environments such as Windows/Linux were not verified.
+- **[AI Code Inference]** Faced with "wait until every server is ready (correctness first)" versus "show what's ready now (responsiveness first)," they chose the latter, which is the same philosophy as the 10-second discovery timeout. However, loading twice is not a fundamental event-driven fix (server discovery-complete event → command registry update). A server that becomes ready late can still be missed.
 
 ### 3-4. Additional Research Keywords
 

@@ -84,7 +84,7 @@ GraphRAG는 이 문제를 세 지점에서 다룹니다. (A-1) 쿼리 시 Local 
   - 인덱싱 자체가 LLM 호출 집약적입니다.
 - **적용하기 좋은 상황:** 문서 코퍼스가 크게 바뀌지 않고, "엔티티 중심 질문"과 "전역 주제 질문"이 함께 들어오는 분석/리서치 에이전트에 적합합니다.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - mixed_context.py L119 docstring: *"Build a context by combining community reports and entity/relationship/covariate tables, and text units using a predefined ratio"*
     - mixed_context.py L132 주석: *"if there is conversation history, attached the previous user questions to the current query"*
     - graph_context/context_builder.py L207-L209 docstring: *"If local context exceeds the limit, iteratively replace local context with sub-community reports, starting from the biggest sub-community"*
@@ -93,7 +93,7 @@ GraphRAG는 이 문제를 세 지점에서 다룹니다. (A-1) 쿼리 시 Local 
     - api/query.py L87 docstring: *"Enable dynamic community selection instead of using all community reports at a fixed level..."*
     - global_search_config.py: threshold는 *"Rating threshold to include a community report"*로 설명되어 있습니다.
     - PR #2051: 토큰 계산을 모델 프로바이더별 Tokenizer 팩토리로 바꾸었습니다. 비율 배분 전체의 기반입니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 섹션별 상한은 "한 소스의 독점 방지"를 위한 설계로 보입니다.
     - 엔티티 매핑에 이전 사용자 질문을 섞은 것은, 후속 질문의 대명사("그 회사는?")를 쿼리 재작성 LLM 호출 없이 임베딩 검색만으로 해소하려는 저비용 선택으로 추정됩니다.
     - 계층 대체는 커뮤니티 트리를 **bottom-up map-reduce 압축 트리**로 쓰는 구조입니다. trim을 최후 수단으로 미뤄 커버리지를 지키려는 의도로 읽힙니다.
@@ -124,13 +124,13 @@ GraphRAG는 이 문제를 세 지점에서 다룹니다. (A-1) 쿼리 시 Local 
   - 코드가 아닌 문서나 DOM에는 직접 적용할 수 없습니다.
 - **적용하기 좋은 상황:** 수천 파일 규모의 다언어 저장소에서 LLM이 편집할 파일을 스스로 찾아야 하는 코딩 에이전트에 적합합니다.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - repomap.py L122 주석: *"With no files in the chat, give a bigger view of the entire repo"*
     - repomap.py L178 docstring: *"Handle SQLite errors by trying to recreate cache, falling back to dict if needed"*
     - base_coder.py L273-274: *"Too much irrelevant code can confuse LLMs."*
     - base_coder.py L258: 파일이 1000개를 넘으면 `--subtree-only`와 `.aiderignore`를 권장합니다.
     - PR #5132, #3633, #3679는 언어별 tags 지원을 추가했습니다(3장 참조).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `token_count` 샘플링은 예산에 맞는 맵 크기를 찾느라 토큰 계산을 반복 호출하는 비용을 줄이려는 정확도-속도 트레이드오프로 보입니다.
     - `CACHE_VERSION`을 디렉터리명에 넣은 것은 파서 백엔드가 바뀔 때 캐시가 자동으로 분리되게 하려는 장치입니다.
     - 태그 캐시는 정확성 요건이 아니라 성능 최적화이므로, 실패해도 예외 대신 메모리 캐시로 계속 동작하도록 설계한 것으로 보입니다.
@@ -159,11 +159,11 @@ GraphRAG는 이 문제를 세 지점에서 다룹니다. (A-1) 쿼리 시 Local 
   - 스토리지 장애가 나면 결과가 유실됩니다.
 - **적용하기 좋은 상황:** grep이나 테스트 실행처럼 출력 크기를 예측할 수 없는 도구가 많은 코드베이스 탐색 에이전트에 적합합니다.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - filesystem.py L126-135 레거시 메시지: *"You can read the result from the filesystem by using the read_file tool, but make sure to only read part of the result at a time. You can do this by specifying an offset and limit in the read_file tool call."*
     - _nvidia_nemotron_3_ultra.py L202-207: *"The file likely continues past this window. To read further, call read_file again with offset={offset + limit}"*
     - 이 메커니즘에 대한 Issue/PR 논의는 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - continuation 안내를 범용 미들웨어가 아닌 모델별 하네스 프로파일로 분리한 것은, 특정 모델(Nemotron)이 limit에 맞춰 잘린 결과를 파일 끝으로 오인하는 문제를 **모델 특화로** 해결하려는 의도로 보입니다.
     - 헤드/테일 미리보기는 로그나 스택트레이스처럼 "앞에는 맥락, 뒤에는 결론/에러"가 있는 출력의 특성을 반영한 것으로 추정됩니다.
 
@@ -192,13 +192,13 @@ GraphRAG는 이 문제를 세 지점에서 다룹니다. (A-1) 쿼리 시 Local 
   - 모델이 `print(document.body.outerHTML)` 습관을 가지면 매 스텝 12,000자가 누적됩니다.
 - **적용하기 좋은 상황:** 코드 작성 능력이 강한 프런티어 모델을 쓰고, 구조가 제각각인 웹페이지에서 정밀 추출을 해야 하는 작업에 적합합니다.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - session.py L42 주석: *"per cell, cut in the worker so a huge print never crosses the channel"*
     - session.py L214 `_head` docstring: *"a cell may have printed gigabytes before it hung"*
     - worker.py L64 주석: *"full-page captures exceeded OpenAI's 30k-patch limit (bub2-002)"*
     - legacy.py L76: `browser_use.dom` → `_IN_PYTHON`
     - PR #4587과 #5541은 0.x DOM 직렬화기에 대한 개선 이력입니다(3장 참조).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - PR #4587처럼 대형 DOM 직렬화의 성능·정확도 문제를 계속 패치하는 대신, 추출 책임을 모델 코드로 넘겨 **계층 자체를 없앤** 결정으로 보입니다.
     - 워커 측 절단은 IPC 대역과 부모 프로세스 메모리 폭주를 원천 차단하려는 설계입니다.
 
@@ -218,15 +218,15 @@ flowchart LR
 ```
 
 - **[PR #4587 — perf: fix O(n²) bottlenecks in DOM capture for heavy pages](https://github.com/browser-use/browser-use/pull/4587)**
-  - 📌 **개발자 직접 근거:** 20k 요소 페이지에서 캡처에 수백 초가 걸려 타임아웃이 났고, 연속 5회 실패로 에이전트가 종료되었습니다. 해결책은 다음과 같았습니다.
+  - **[개발자 직접 근거]** 20k 요소 페이지에서 캡처에 수백 초가 걸려 타임아웃이 났고, 연속 5회 실패로 에이전트가 종료되었습니다. 해결책은 다음과 같았습니다.
     - `isClickable` 목록을 set으로 변환
     - `RectUnionPure`에 `_MAX_RECTS = 5000` 상한
     - 요소가 10k를 넘으면 JS 리스너 탐지 생략
     - 대기 중 네트워크 요청 확인에 2초 타임아웃
-  - 🧠 **AI 코드 추론:** 모든 수정이 "상한을 두고, 넘으면 정보를 포기"하는 형태입니다. 직렬화기가 커버해야 할 페이지 규모가 계속 커지면서 패치가 땜질 성격을 띠게 되었고, 이것이 1.0의 구조 전환 동기로 보입니다.
+  - **[AI 코드 추론]** 모든 수정이 "상한을 두고, 넘으면 정보를 포기"하는 형태입니다. 직렬화기가 커버해야 할 페이지 규모가 계속 커지면서 패치가 땜질 성격을 띠게 되었고, 이것이 1.0의 구조 전환 동기로 보입니다.
 - **[PR #5541 — fix(dom): expose image context for clickable elements](https://github.com/browser-use/browser-use/pull/5541)**
-  - 📌 **개발자 직접 근거:** 텍스트가 없는 이미지 전용 클릭 요소가 직렬화 결과에서 서로 구분되지 않았습니다. 하위 이미지의 alt, title, aria-label, 파일명을 부모 요소에 노출했고, 이미지 3개, 순회 노드 100개, 값당 100자로 제한했습니다.
-  - 🧠 **AI 코드 추론:** 직렬화 방식은 "무엇을 남길지"를 프레임워크가 미리 정해야 해서, 새로운 UI 패턴이 나올 때마다 규칙을 추가해야 합니다. 이 PR은 그 전형적 사례입니다. 1.0은 이 판단을 모델에게 위임해 규칙 추가 부담을 없앴습니다. 대가로 품질 변동성을 받아들인 셈입니다.
+  - **[개발자 직접 근거]** 텍스트가 없는 이미지 전용 클릭 요소가 직렬화 결과에서 서로 구분되지 않았습니다. 하위 이미지의 alt, title, aria-label, 파일명을 부모 요소에 노출했고, 이미지 3개, 순회 노드 100개, 값당 100자로 제한했습니다.
+  - **[AI 코드 추론]** 직렬화 방식은 "무엇을 남길지"를 프레임워크가 미리 정해야 해서, 새로운 UI 패턴이 나올 때마다 규칙을 추가해야 합니다. 이 PR은 그 전형적 사례입니다. 1.0은 이 판단을 모델에게 위임해 규칙 추가 부담을 없앴습니다. 대가로 품질 변동성을 받아들인 셈입니다.
 
 ### 3-2. Aider: 선별 품질 = 언어 커버리지
 
@@ -239,13 +239,13 @@ flowchart LR
 ```
 
 - **[PR #3633 — feat: add repomap support for Scala](https://github.com/Aider-AI/aider/pull/3633)**
-  - 📌 **개발자 직접 근거:** Scala 파일이 repo map에서 빠지는 문제(#3578)가 계기였습니다. 메인테이너가 scm 출처와 라이선스를 확인했고, 공식 tree-sitter-scala 저장소의 tags.scm에서 가져온 것으로 답변되었습니다.
+  - **[개발자 직접 근거]** Scala 파일이 repo map에서 빠지는 문제(#3578)가 계기였습니다. 메인테이너가 scm 출처와 라이선스를 확인했고, 공식 tree-sitter-scala 저장소의 tags.scm에서 가져온 것으로 답변되었습니다.
 - **[PR #3679 — feat: add repomap support for ocaml/ocaml_interface](https://github.com/Aider-AI/aider/pull/3679)**
-  - 📌 **개발자 직접 근거:** 작성자는 ".mli가 있으면 외부 인터페이스인 .mli 태그만 쓰는 편이 낫다"는 아이디어를 냈지만 구현되지 않았습니다. 병합 후 ocaml_interface 테스트 실패가 보고되었습니다.
-  - 🧠 **AI 코드 추론:** 이 아이디어는 "같은 심볼의 중복 표현 중 정보 밀도가 높은 쪽만 남긴다"는 선별 최적화입니다. 헤더/구현이 분리된 C/C++에도 일반화할 수 있는 미해결 과제입니다.
+  - **[개발자 직접 근거]** 작성자는 ".mli가 있으면 외부 인터페이스인 .mli 태그만 쓰는 편이 낫다"는 아이디어를 냈지만 구현되지 않았습니다. 병합 후 ocaml_interface 테스트 실패가 보고되었습니다.
+  - **[AI 코드 추론]** 이 아이디어는 "같은 심볼의 중복 표현 중 정보 밀도가 높은 쪽만 남긴다"는 선별 최적화입니다. 헤더/구현이 분리된 C/C++에도 일반화할 수 있는 미해결 과제입니다.
 - **[PR #5132 — feat: add bash tree-sitter tags for repomap support](https://github.com/Aider-AI/aider/pull/5132)**
-  - 📌 **개발자 직접 근거:** `function_definition`과 `variable_assignment`를 definition으로, `command`를 reference로 캡처했습니다. `grep_ast`는 이미 .sh/.bash/.zsh를 bash 파서에 매핑하고 있어 tags 파일만 빠진 상태였습니다. 쿼리를 tree-sitter-language-pack과 tree-sitter-languages 두 디렉터리에 중복 유지해야 한다는 한계가 남았습니다.
-  - 🧠 **AI 코드 추론:** RepoMap의 선별 알고리즘은 언어 중립적이지만, 입력이 되는 태그는 언어별 수작업에 의존합니다. 태그가 없는 언어의 파일은 **순위 경쟁에 참가조차 못 합니다.** 다언어 저장소에서 체계적 편향이 생길 수 있다는 뜻입니다.
+  - **[개발자 직접 근거]** `function_definition`과 `variable_assignment`를 definition으로, `command`를 reference로 캡처했습니다. `grep_ast`는 이미 .sh/.bash/.zsh를 bash 파서에 매핑하고 있어 tags 파일만 빠진 상태였습니다. 쿼리를 tree-sitter-language-pack과 tree-sitter-languages 두 디렉터리에 중복 유지해야 한다는 한계가 남았습니다.
+  - **[AI 코드 추론]** RepoMap의 선별 알고리즘은 언어 중립적이지만, 입력이 되는 태그는 언어별 수작업에 의존합니다. 태그가 없는 언어의 파일은 **순위 경쟁에 참가조차 못 합니다.** 다언어 저장소에서 체계적 편향이 생길 수 있다는 뜻입니다.
 
 ### 3-3. GraphRAG: 토큰 예산 계산의 정확성과 캐시 안정성
 
@@ -258,11 +258,11 @@ flowchart LR
 ```
 
 - **[PR #2051 — Tokenizer](https://github.com/microsoft/graphrag/pull/2051)**
-  - 📌 **개발자 직접 근거:** tiktoken을 직접 호출하고 있어 litellm이 지원하는 다른 모델의 토큰 계산이 부정확했습니다. Tokenizer 인터페이스와 팩토리를 도입해 프로바이더별 encoder/decoder를 쓰도록 바꾸었고, 수동 `encoding_model` 지정은 유지했습니다. 청킹은 여전히 `ChunkingConfig`의 `encoding_model`을 씁니다. 이 부분을 통합하면 breaking change가 되므로 v3로 미뤘습니다.
-  - 🧠 **AI 코드 추론:** `max_context_tokens * community_prop` 같은 비율 배분은 토큰 계산이 정확하다는 전제 위에서만 의미가 있습니다. 토크나이저가 다르면 "12,000 토큰 예산"이 실제로는 초과되거나 미달될 수 있습니다.
+  - **[개발자 직접 근거]** tiktoken을 직접 호출하고 있어 litellm이 지원하는 다른 모델의 토큰 계산이 부정확했습니다. Tokenizer 인터페이스와 팩토리를 도입해 프로바이더별 encoder/decoder를 쓰도록 바꾸었고, 수동 `encoding_model` 지정은 유지했습니다. 청킹은 여전히 `ChunkingConfig`의 `encoding_model`을 씁니다. 이 부분을 통합하면 breaking change가 되므로 v3로 미뤘습니다.
+  - **[AI 코드 추론]** `max_context_tokens * community_prop` 같은 비율 배분은 토큰 계산이 정확하다는 전제 위에서만 의미가 있습니다. 토크나이저가 다르면 "12,000 토큰 예산"이 실제로는 초과되거나 미달될 수 있습니다.
 - **[PR #1456 — Refactor Create Final Community reports to simplify code](https://github.com/microsoft/graphrag/pull/1456)**
-  - 📌 **개발자 직접 근거:** 리포트 컨텍스트 순서가 실행마다 달라 캐시 엔트리가 불안정했습니다. 그래서 컨텍스트를 생성할 때마다 정렬하도록 했습니다. PR 본문에는 관련 이슈나 상세 변경 목록이 없습니다.
-  - 🧠 **AI 코드 추론:** 선별된 컨텍스트의 **순서까지 결정적**이어야 LLM 캐시(그리고 프롬프트 캐시)가 적중합니다. "무엇을 넣을까"만큼 "어떤 순서로 넣을까"도 비용에 직결된다는 교훈입니다.
+  - **[개발자 직접 근거]** 리포트 컨텍스트 순서가 실행마다 달라 캐시 엔트리가 불안정했습니다. 그래서 컨텍스트를 생성할 때마다 정렬하도록 했습니다. PR 본문에는 관련 이슈나 상세 변경 목록이 없습니다.
+  - **[AI 코드 추론]** 선별된 컨텍스트의 **순서까지 결정적**이어야 LLM 캐시(그리고 프롬프트 캐시)가 적중합니다. "무엇을 넣을까"만큼 "어떤 순서로 넣을까"도 비용에 직결된다는 교훈입니다.
 
 ### 3-4. Deep Agents
 

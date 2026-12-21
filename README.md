@@ -43,7 +43,7 @@ Instead of vague advice, **How Agents Work** extracts how **34 real open-source 
 > [!IMPORTANT]
 > **Anti-AI-Slop Guarantee:**
 > 1. **2,621 / 2,621 code permalinks verified (100%):** Every file path and `#Lstart-Lend` line range is pinned to an exact commit SHA and verified automatically by [`harness/04_verify.mjs`](./harness/04_verify.mjs).
-> 2. **Evidence vs. Inference strictly separated:** Every section separates `📌 Developer Evidence` (quoted directly from PRs, issues, or source comments) from `🧠 AI Code Inference`.
+> 2. **Evidence vs. Inference strictly separated:** Every section separates `[Developer Evidence]` (quoted directly from PRs, issues, or source comments) from `[AI Code Inference]`.
 
 ---
 

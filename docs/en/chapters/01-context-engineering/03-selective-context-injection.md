@@ -84,7 +84,7 @@ GraphRAG tackles this problem at three points: (A-1) ratio allocation in Local S
   - Indexing itself is LLM-call-intensive.
 - **Good fit:** Analysis/research agents over document corpora that don't change much and receive both "entity-centric questions" and "global theme questions."
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - mixed_context.py L119 docstring: *"Build a context by combining community reports and entity/relationship/covariate tables, and text units using a predefined ratio"*
     - mixed_context.py L132 comment: *"if there is conversation history, attached the previous user questions to the current query"*
     - graph_context/context_builder.py L207-L209 docstring: *"If local context exceeds the limit, iteratively replace local context with sub-community reports, starting from the biggest sub-community"*
@@ -93,7 +93,7 @@ GraphRAG tackles this problem at three points: (A-1) ratio allocation in Local S
     - api/query.py L87 docstring: *"Enable dynamic community selection instead of using all community reports at a fixed level..."*
     - global_search_config.py: threshold is described as *"Rating threshold to include a community report"*.
     - PR #2051: Switched token counting to a per-model-provider Tokenizer factory. This is the foundation for all ratio-based allocation.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Per-section caps appear designed to "prevent any single source from monopolizing the budget."
     - Mixing prior user questions into entity mapping looks like a low-cost choice to resolve pronouns in follow-ups ("what about that company?") using embedding search alone, without an extra query-rewriting LLM call.
     - Hierarchical substitution treats the community tree as a **bottom-up map-reduce compression tree**. Deferring trim to a last resort reads as an effort to preserve coverage.
@@ -124,13 +124,13 @@ GraphRAG tackles this problem at three points: (A-1) ratio allocation in Local S
   - It cannot be applied directly to non-code content such as documents or the DOM.
 - **Good fit:** Coding agents working in multilingual repositories with thousands of files, where the LLM must find the files to edit on its own.
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - repomap.py L122 comment: *"With no files in the chat, give a bigger view of the entire repo"*
     - repomap.py L178 docstring: *"Handle SQLite errors by trying to recreate cache, falling back to dict if needed"*
     - base_coder.py L273-274: *"Too much irrelevant code can confuse LLMs."*
     - base_coder.py L258: Recommends `--subtree-only` and `.aiderignore` when there are more than 1,000 files.
     - PRs #5132, #3633, and #3679 added per-language tags support (see Section 3).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The `token_count` sampling looks like an accuracy-for-speed trade-off, cutting the cost of repeated token counting while searching for a map size that fits the budget.
     - Embedding `CACHE_VERSION` in the directory name is a mechanism to automatically isolate caches when the parser backend changes.
     - The tag cache is a performance optimization, not a correctness requirement, so it appears designed to keep working on a memory cache rather than throw an exception when it fails.
@@ -159,11 +159,11 @@ GraphRAG tackles this problem at three points: (A-1) ratio allocation in Local S
   - A storage failure loses the result.
 - **Good fit:** Codebase-exploration agents with many tools whose output size is unpredictable, such as grep or test runners.
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - filesystem.py L126-135 legacy message: *"You can read the result from the filesystem by using the read_file tool, but make sure to only read part of the result at a time. You can do this by specifying an offset and limit in the read_file tool call."*
     - _nvidia_nemotron_3_ultra.py L202-207: *"The file likely continues past this window. To read further, call read_file again with offset={offset + limit}"*
     - No explicit mention of Issue/PR discussion about this mechanism in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Putting the continuation notice in a model-specific harness profile rather than the general middleware appears intended as a **model-specific** fix for a problem where one model (Nemotron) mistakes output truncated at the limit for the end of the file.
     - Head/tail previews seem to reflect the shape of logs and stack traces: "context up front, conclusion/error at the end."
 
@@ -192,13 +192,13 @@ GraphRAG tackles this problem at three points: (A-1) ratio allocation in Local S
   - If the model develops a `print(document.body.outerHTML)` habit, 12,000 characters accumulate every step.
 - **Good fit:** Tasks that use a frontier model with strong coding ability and need precise extraction from web pages with inconsistent structure.
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - session.py L42 comment: *"per cell, cut in the worker so a huge print never crosses the channel"*
     - session.py L214 `_head` docstring: *"a cell may have printed gigabytes before it hung"*
     - worker.py L64 comment: *"full-page captures exceeded OpenAI's 30k-patch limit (bub2-002)"*
     - legacy.py L76: `browser_use.dom` → `_IN_PYTHON`
     - PRs #4587 and #5541 document improvements to the 0.x DOM serializer (see Section 3).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Rather than keep patching the performance and accuracy problems of large-DOM serialization, as in PR #4587, the team appears to have handed extraction responsibility to model-written code and **eliminated the layer itself**.
     - Truncating in the worker is a design that blocks IPC bandwidth blowups and parent-process memory blowups at the source.
 
@@ -218,15 +218,15 @@ flowchart LR
 ```
 
 - **[PR #4587 — perf: fix O(n²) bottlenecks in DOM capture for heavy pages](https://github.com/browser-use/browser-use/pull/4587)**
-  - 📌 **Developer Evidence:** On a 20k-element page, capture took hundreds of seconds and timed out, and five consecutive failures terminated the agent. The fixes were:
+  - **[Developer Evidence]** On a 20k-element page, capture took hundreds of seconds and timed out, and five consecutive failures terminated the agent. The fixes were:
     - Convert the `isClickable` list to a set
     - Cap `RectUnionPure` with `_MAX_RECTS = 5000`
     - Skip JS listener detection when elements exceed 10k
     - Add a 2-second timeout to the pending-network-request check
-  - 🧠 **AI Code Inference:** Every fix takes the form "set a cap, and give up information beyond it." As the page scale the serializer must cover kept growing, the patches took on a stopgap character, which appears to be the motivation for the structural shift in 1.0.
+  - **[AI Code Inference]** Every fix takes the form "set a cap, and give up information beyond it." As the page scale the serializer must cover kept growing, the patches took on a stopgap character, which appears to be the motivation for the structural shift in 1.0.
 - **[PR #5541 — fix(dom): expose image context for clickable elements](https://github.com/browser-use/browser-use/pull/5541)**
-  - 📌 **Developer Evidence:** Image-only clickable elements with no text were indistinguishable from one another in the serialized output. The PR exposed the alt, title, aria-label, and filename of child images on the parent element, limited to 3 images, 100 traversed nodes, and 100 characters per value.
-  - 🧠 **AI Code Inference:** A serialization approach requires the framework to decide up front "what to keep," so a new rule is needed every time a new UI pattern appears. This PR is a textbook case. 1.0 delegates that judgment to the model, eliminating the burden of adding rules, at the cost of accepting variable quality.
+  - **[Developer Evidence]** Image-only clickable elements with no text were indistinguishable from one another in the serialized output. The PR exposed the alt, title, aria-label, and filename of child images on the parent element, limited to 3 images, 100 traversed nodes, and 100 characters per value.
+  - **[AI Code Inference]** A serialization approach requires the framework to decide up front "what to keep," so a new rule is needed every time a new UI pattern appears. This PR is a textbook case. 1.0 delegates that judgment to the model, eliminating the burden of adding rules, at the cost of accepting variable quality.
 
 ### 3-2. Aider: Selection quality = language coverage
 
@@ -239,13 +239,13 @@ flowchart LR
 ```
 
 - **[PR #3633 — feat: add repomap support for Scala](https://github.com/Aider-AI/aider/pull/3633)**
-  - 📌 **Developer Evidence:** The trigger was Scala files missing from the repo map (#3578). The maintainer checked the scm's provenance and license, and the answer was that it came from the tags.scm in the official tree-sitter-scala repository.
+  - **[Developer Evidence]** The trigger was Scala files missing from the repo map (#3578). The maintainer checked the scm's provenance and license, and the answer was that it came from the tags.scm in the official tree-sitter-scala repository.
 - **[PR #3679 — feat: add repomap support for ocaml/ocaml_interface](https://github.com/Aider-AI/aider/pull/3679)**
-  - 📌 **Developer Evidence:** The author proposed that "when a .mli exists, it's better to use only the .mli tags, since it's the external interface," but this was not implemented. After merge, a failing ocaml_interface test was reported.
-  - 🧠 **AI Code Inference:** This idea is a selection optimization: "of duplicate representations of the same symbol, keep only the one with higher information density." It is an unresolved problem that generalizes to C/C++, where headers and implementations are separate.
+  - **[Developer Evidence]** The author proposed that "when a .mli exists, it's better to use only the .mli tags, since it's the external interface," but this was not implemented. After merge, a failing ocaml_interface test was reported.
+  - **[AI Code Inference]** This idea is a selection optimization: "of duplicate representations of the same symbol, keep only the one with higher information density." It is an unresolved problem that generalizes to C/C++, where headers and implementations are separate.
 - **[PR #5132 — feat: add bash tree-sitter tags for repomap support](https://github.com/Aider-AI/aider/pull/5132)**
-  - 📌 **Developer Evidence:** It captured `function_definition` and `variable_assignment` as definitions and `command` as a reference. `grep_ast` already mapped .sh/.bash/.zsh to the bash parser, so only the tags file was missing. A remaining limitation is that the query has to be maintained in duplicate across two directories, tree-sitter-language-pack and tree-sitter-languages.
-  - 🧠 **AI Code Inference:** RepoMap's selection algorithm is language-neutral, but the tags it takes as input depend on manual per-language work. Files in a language without tags **can't even enter the ranking competition.** This means systematic bias can arise in multilingual repositories.
+  - **[Developer Evidence]** It captured `function_definition` and `variable_assignment` as definitions and `command` as a reference. `grep_ast` already mapped .sh/.bash/.zsh to the bash parser, so only the tags file was missing. A remaining limitation is that the query has to be maintained in duplicate across two directories, tree-sitter-language-pack and tree-sitter-languages.
+  - **[AI Code Inference]** RepoMap's selection algorithm is language-neutral, but the tags it takes as input depend on manual per-language work. Files in a language without tags **can't even enter the ranking competition.** This means systematic bias can arise in multilingual repositories.
 
 ### 3-3. GraphRAG: Token-budget accuracy and cache stability
 
@@ -258,11 +258,11 @@ flowchart LR
 ```
 
 - **[PR #2051 — Tokenizer](https://github.com/microsoft/graphrag/pull/2051)**
-  - 📌 **Developer Evidence:** GraphRAG called tiktoken directly, so token counts for other models supported by litellm were inaccurate. The PR introduced a Tokenizer interface and factory so that provider-specific encoders/decoders are used, while keeping manual `encoding_model` specification. Chunking still uses the `encoding_model` from `ChunkingConfig`. Unifying that would be a breaking change, so it was deferred to v3.
-  - 🧠 **AI Code Inference:** Ratio allocation like `max_context_tokens * community_prop` only makes sense if token counting is accurate. With a mismatched tokenizer, a "12,000-token budget" can actually be overshot or undershot.
+  - **[Developer Evidence]** GraphRAG called tiktoken directly, so token counts for other models supported by litellm were inaccurate. The PR introduced a Tokenizer interface and factory so that provider-specific encoders/decoders are used, while keeping manual `encoding_model` specification. Chunking still uses the `encoding_model` from `ChunkingConfig`. Unifying that would be a breaking change, so it was deferred to v3.
+  - **[AI Code Inference]** Ratio allocation like `max_context_tokens * community_prop` only makes sense if token counting is accurate. With a mismatched tokenizer, a "12,000-token budget" can actually be overshot or undershot.
 - **[PR #1456 — Refactor Create Final Community reports to simplify code](https://github.com/microsoft/graphrag/pull/1456)**
-  - 📌 **Developer Evidence:** The order of report context differed from run to run, making cache entries unstable. So the context is now sorted every time it is generated. The PR body contains no related issue or detailed change list.
-  - 🧠 **AI Code Inference:** The **order of the selected context must also be deterministic** for the LLM cache (and prompt cache) to hit. The lesson: "in what order to include it" matters for cost just as much as "what to include."
+  - **[Developer Evidence]** The order of report context differed from run to run, making cache entries unstable. So the context is now sorted every time it is generated. The PR body contains no related issue or detailed change list.
+  - **[AI Code Inference]** The **order of the selected context must also be deterministic** for the LLM cache (and prompt cache) to hit. The lesson: "in what order to include it" matters for cost just as much as "what to include."
 
 ### 3-4. Deep Agents
 

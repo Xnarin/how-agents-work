@@ -70,10 +70,10 @@ The key point is that Time Travel is not just a "storage" problem. Three things 
 - **Good fit:** Workflows with a clear graph structure, HITL approval waits, crash recovery, and experimental agents that frequently do "A/B re-runs from the same point with modified state"
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #8548 body: *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*
     - `_loop.py` L229-244 comment: *"a checkpoint never becomes durable before the writes that produced it. If a write or the previous save failed, the save fails too"*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - `DeltaChannel` trades storage space for branch-tracking complexity. It is efficient for linear history, but once forks appear, the question of which branch an "ancestor" belongs to becomes a correctness issue.
     - `Durability='exit'` gains performance on short graphs by skipping intermediate saves. In exchange, no intermediate points are stored, so **Time Travel resolution effectively disappears for that run.** For debugging purposes, `sync` or `async` is a prerequisite.
 
@@ -107,8 +107,8 @@ The key point is that Time Travel is not just a "storage" problem. Three things 
 - **Good fit:** Conversational tools like coding agents, where contexts are long, compaction is mandatory, and users frequently roll back to a specific message
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:** PR #10651 body: *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."* The collected PR/Issue data makes no explicit mention of how checkpoint lookup/restore functions are concretely implemented or how file state is restored.
-  - 🧠 **AI Code Inference:**
+  - **[Developer Evidence]** PR #10651 body: *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."* The collected PR/Issue data makes no explicit mention of how checkpoint lookup/restore functions are concretely implemented or how file state is restored.
+  - **[AI Code Inference]**
     - `createCoreSessionSnapshot` appears to be the function that snapshots current state when creating a checkpoint. It likely plays a role at the SDK level similar to Cline's earlier shadow git.
     - The `SessionVersioningService` import in `local-runtime-host.ts` is presumed to be used for verifying sidecar compatibility across session versions (a Pass 1 inference; no code link is in the input).
     - "The original is append-only; derived views are disposable" applies the event-sourcing projection principle to LLM context compression. That's why correctness survives a broken sidecar and only performance degrades.
@@ -144,12 +144,12 @@ The key point is that Time Travel is not just a "storage" problem. Three things 
 - **Good fit:** Service-style agents with multi-agent routing where rollback at the level of "cancel the last N events and retry" and audit trails matter
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - runners.py docstring: *"It manages the execution of an agent within a session, handling message processing, event generation, and interaction with various services like artifact storage, session management, and memory."*
     - `_session_for_routing` docstring: *"_find_agent_to_run runs before new_message is appended to session.events, so a user FunctionResponse must be attached here to route back to the agent that issued the FunctionCall."*
     - fast_api.py: for session_service_uri, *"Defaults to per-agent local SQLite storage if None."*
     - The collected PR/Issue data makes no explicit mention of design discussions about the rewind policy itself.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Building a routing-only view with `model_copy` follows the principle "decide on a copy, record after commit." This keeps partial failures from corrupting the session. From a Time Travel perspective, it means that if a re-run after rewinding fails, the log isn't left half-written.
     - `memory_service` is probably optional to keep long-term memory off the required path. The price is that consistency between rewind and memory becomes the application's responsibility.
 
@@ -176,8 +176,8 @@ The key point is that Time Travel is not just a "storage" problem. Three things 
 - **Good fit:** When building a Time Travel UI "timeline scrubber" or a debugging viewer, use it as a reference protocol for pointing at event positions.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:** L167-183 comment: *"Durable and transient frames are unwrapped and returned for the caller's normal event handling; a durable frame also advances the resume cursor and stamps its seq on the event, so the UI can place a slot relative to it."* The collected PR/Issue data makes no explicit mention of Time Travel (rollback/fork).
-  - 🧠 **AI Code Inference:** The reason for splitting into three frame types is that durable events and volatile streams have different resume semantics. To extend this to Time Travel, the server side would need to map seq to agent state snapshots.
+  - **[Developer Evidence]** L167-183 comment: *"Durable and transient frames are unwrapped and returned for the caller's normal event handling; a durable frame also advances the resume cursor and stamps its seq on the event, so the UI can place a slot relative to it."* The collected PR/Issue data makes no explicit mention of Time Travel (rollback/fork).
+  - **[AI Code Inference]** The reason for splitting into three frame types is that durable events and volatile streams have different resume semantics. To extend this to Time Travel, the server side would need to map seq to agent state snapshots.
 
 ---
 
@@ -207,23 +207,23 @@ flowchart LR
 - **Remaining conditions:**
   - Plain resume (reusing loaded writes as-is without re-execution) doesn't need a snapshot.
   - Resume addressed by `checkpoint_id` re-executes tasks, so it still needs the seal.
-- 📌 **Developer Evidence:** *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*
-- 🧠 **AI Code Inference:** This fix embodies a general principle: **"put a full snapshot at the fork point to create a physical branch boundary."** Delta compression must not cross branch boundaries, and correctness breaks the moment it does. Conversely, the more fork-heavy the workload, the smaller the space savings from delta storage.
+- **[Developer Evidence]** *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*
+- **[AI Code Inference]** This fix embodies a general principle: **"put a full snapshot at the fork point to create a physical branch boundary."** Delta compression must not cross branch boundaries, and correctness breaks the moment it does. Conversely, the more fork-heavy the workload, the smaller the space savings from delta storage.
 
 ### 3-2. Cline [PR #10651 — Preserve canonical session history during compaction ENG-1967](https://github.com/cline/cline/pull/10651)
 
 - **Problem:** When compression replaces the original, the past messages a checkpoint points to disappear.
 - **Decision:** Keep the original append-only, and let compression exist only as a sidecar projection. Resume and start paths use only the latest valid sidecar.
 - **Remaining limitation:** The hub compaction sidecar ownership race condition was handled in a separate commit.
-- 📌 **Developer Evidence:** *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
-- 🧠 **AI Code Inference:** The point where Time Travel and Context Compaction (a cross-chapter problem) collide was resolved by separating storage layers. Checkpoints own the original coordinate system; the sidecar owns the performance cache.
+- **[Developer Evidence]** *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
+- **[AI Code Inference]** The point where Time Travel and Context Compaction (a cross-chapter problem) collide was resolved by separating storage layers. Checkpoints own the original coordinate system; the sidecar owns the performance cache.
 
 ### 3-3. ADK [PR #1644 — fix: issue 1641 database session service leaks events](https://github.com/google/adk-python/pull/1644)
 
 - **Problem:** The DB session service leaked events.
 - **Decision:** Fixed the implementation. Review only requested squashing into a single commit.
-- 📌 **Developer Evidence:** Beyond the PR title and the reference to issue 1641, the collected data makes no explicit mention of the detailed cause.
-- 🧠 **AI Code Inference:** In a system that treats the event log as the single source of truth, a storage isolation failure amounts to "contamination of the rewind baseline." No matter how accurate the `get_active_events` filter is, it's useless if the input event set is wrong.
+- **[Developer Evidence]** Beyond the PR title and the reference to issue 1641, the collected data makes no explicit mention of the detailed cause.
+- **[AI Code Inference]** In a system that treats the event log as the single source of truth, a storage isolation failure amounts to "contamination of the rewind baseline." No matter how accurate the `get_active_events` filter is, it's useless if the input event set is wrong.
 
 ### 3-4. Additional Research Keywords (Areas with Insufficient Data)
 - ADK: `rewind`, `get_active_events`, `ResumabilityConfig`, `invocation_id rewind`. Need to verify whether execution continues in the same session after a rewind and whether session cloning (fork) is supported
@@ -242,7 +242,7 @@ flowchart LR
 | Decision criterion / trigger | User specifies `checkpoint_id` in config, or a state update → `source: 'fork'`/`'update'` | User requests checkpoint restore from the UI | Active view recomputed when a rewind event occurs; `is_abort_event` check | Last seq sent on reconnect |
 | When processing happens | Write time (every superstep, tunable via `Durability`) + read-time delta reassembly | Original appended at write time, sidecar selected at read time | Read-time filtering (view) | Read-time resend |
 | Original re-referenceable? | Yes (ancestor checkpoints retained, branches coexist) | Yes (canonical history immutable) | Yes (presumably rewound events remain in the log) | Only within the server's retention range |
-| Explicit fork (parallel branches) | ✅ `source: 'fork'` | △ per-run re-execution history (lineage model unverified) | Unverified in data | ❌ |
+| Explicit fork (parallel branches) | `source: 'fork'` | △ per-run re-execution history (lineage model unverified) | Unverified in data | ❌ |
 | Extra LLM call cost | Restore itself is 0. Only nodes re-run after a fork incur cost | Restore is 0. If the sidecar is stale, fallback to full history raises first-turn cost | Restore is 0. Only the re-run after rewinding incurs cost | 0 |
 | Expected risks / failure modes | Delta branch leak (#8548), overwriting latest when `checkpoint_id` is omitted, long ancestor walks | Sidecar mismatch, environment can't be restored after 24h sandbox expiry, external side-effect asymmetry | Backend isolation failure (#1644), `StaleSessionError`, inconsistency with memory service | seq past the retention period, no agent state rollback |
 
@@ -347,7 +347,7 @@ A run takes 40–80 steps on average, and context compaction happens at least on
   - To reassemble deltas, you need to know "who my ancestors are."
   - In linear history there's only one ancestor, so no problem.
   - Once forks appear, the base checkpoint may still hold pending writes from the original branch. If the ancestor walk follows those too, writes from the abandoned branch get mixed into the new branch.
-- 📌 **Developer Evidence:** LangGraph PR #8548 solved this problem with *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*
+- **[Developer Evidence]** LangGraph PR #8548 solved this problem with *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*
 - **Trade-off conclusion:**
   - Always place a full snapshot at fork points, creating a physical branch boundary.
   - Store everything else as deltas.
@@ -361,18 +361,18 @@ A run takes 40–80 steps on average, and context compaction happens at least on
 - **The solution is storage-layer separation.**
   - Keep the original append-only, and have checkpoints point only at original coordinates.
   - Treat the compressed version as a projection (cache) that can be discarded and rebuilt at any time.
-- 📌 **Developer Evidence:** Cline PR #10651 *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
+- **[Developer Evidence]** Cline PR #10651 *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
 - **The follow-up to the follow-up may be "then what if the sidecar breaks?"**
   - Validity is determined by prefix-hash, and on mismatch the system falls back to the full history.
   - Correctness is preserved; only first-turn token cost and latency increase.
-  - 🧠 **AI Code Inference:** This applies the event-sourcing principle that "a projection must be regenerable at any time" to LLM context.
+  - **[AI Code Inference]** This applies the event-sourcing principle that "a projection must be regenerable at any time" to LLM context.
 - **Trade-off:** Storage is doubled (original plus compressed version). In exchange, you can downgrade a "correctness failure" into a "performance degradation." That downgrade is what a senior engineer should emphasize.
 
 ### Q3. "What if you roll back the conversation state but the agent has already deleted files or called an external API? How do you guarantee Time Travel consistency?"
 
 **Model reasoning path:**
 - **Acknowledge the limit first.** The outside world can't be rolled back. What Time Travel guarantees extends only to the "agent's cognitive state."
-- 📌 **Developer Evidence:** The collected PR/Issue data makes no explicit mention of how to atomically bind conversation rollback with file/environment rollback. For Cline, all that's visible is the asymmetry that cloud sandboxes expire after `CLOUD_SANDBOX_IDLE_HOURS = 24`, as a code constant.
+- **[Developer Evidence]** The collected PR/Issue data makes no explicit mention of how to atomically bind conversation rollback with file/environment rollback. For Cline, all that's visible is the asymmetry that cloud sandboxes expire after `CLOUD_SANDBOX_IDLE_HOURS = 24`, as a code constant.
 - **Present design alternatives in three layers.**
   1. **Locally reversible environments:** Manage the workspace with shadow git or file-system snapshots, bound 1:1 to checkpoint IDs. Restore the conversation and files together.
   2. **Idempotent external calls:** Include idempotency keys in the checkpoint lineage, so re-execution doesn't run duplicates.
@@ -389,8 +389,8 @@ A run takes 40–80 steps on average, and context compaction happens at least on
   - ADK uses a read-time filter called `get_active_events`.
   - Pros: The original is preserved and can be audited.
   - Cons: Every read path must go through the same filter. If even one code path bypasses it, rewound events come back to life.
-- 📌 **Developer Evidence:** The ADK `_session_for_routing` docstring shows that decisions are made on a copy created with `model_copy`. However, the collected data makes no explicit mention of design discussions about the rewind policy itself.
-- 🧠 **AI Code Inference:** This is the "decide on a copy, record after commit" pattern. If a re-run after rewinding fails, the log isn't left half-written.
+- **[Developer Evidence]** The ADK `_session_for_routing` docstring shows that decisions are made on a copy created with `model_copy`. However, the collected data makes no explicit mention of design discussions about the rewind policy itself.
+- **[AI Code Inference]** This is the "decide on a copy, record after commit" pattern. If a re-run after rewinding fails, the log isn't left half-written.
 - **Multi-instance cautions:**
   1. **Stale writes:** If two instances write to the same session concurrently, `StaleSessionError` occurs. If optimistic concurrency control isn't handled explicitly, rewind markings can be lost.
   2. **Storage isolation:** If the backend leaks events, as in ADK PR #1644, the input to the active-view computation is itself corrupted. Storage isolation tests come before filter correctness.

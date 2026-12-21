@@ -39,7 +39,7 @@ In short, there are three problems to solve:
 
 This chapter compares **Graphiti** (a bi-temporal knowledge graph) that tackles this problem head-on with **Letta Code** (MemFS), which manages facts as self-editing memory files and replaces the time axes with **Git history and a "latest wins" rule**.
 
-> ⚠️ Caveat before comparing: the collected Letta data contains no per-fact time fields such as `valid_at`/`invalid_at`. Letta's mechanism really belongs closer to 19-01 (self-editing memory). In this chapter, we analyze Letta as "a control group that handles fact changes through version control and overwrites, without explicit time axes."
+> ⚠ Caveat before comparing: the collected Letta data contains no per-fact time fields such as `valid_at`/`invalid_at`. Letta's mechanism really belongs closer to 19-01 (self-editing memory). In this chapter, we analyze Letta as "a control group that handles fact changes through version control and overwrites, without explicit time axes."
 
 ---
 
@@ -130,7 +130,7 @@ Graphiti's solution splits into two mechanisms:
 - **Best suited for:** domains such as user status, job titles, owners, contracts, and API specs, where **the value of the same subject-relation pair is replaced periodically**. It fits when you need to keep both "the latest fact + past history."
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - The `temporal_edge_utils.py` docstring (L47-51) states the following:
       - For plans, commitments, and scheduled future facts, `valid_at` is the **reference time of the statement**, not the future occurrence date.
       - A soft deadline such as 'will complete by Friday' is not an invalidation time.
@@ -138,7 +138,7 @@ Graphiti's solution splits into two mechanisms:
     - The `change_set.py` comment (L112-113): states that `edges_ended_by_candidate` holds created edges whose end date is the start of a contradiction the analysis saw, and does not include end dates supplied directly by the episode.
     - The `edge_db_queries.py` docstring (L139-143): explains that a MATCH query is used so that edges deleted by another writer during concurrent ingestion are not re-created.
     - PR #1224: "allow duplicate candidates to also be contradicted", "continuous indexing"
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Because the event and record time axes are separated, "stamp `expired_at` instead of deleting" is possible. Had the two been merged into a single `timestamp`, "when it ended in reality" and "when the system retired it" would blur together, making point-in-time queries impossible.
     - Combining LLM extraction (probabilistic) with regex post-processing (deterministic) looks like a pragmatic hybrid design that **corrects only the specific patterns the LLM commonly gets wrong**.
     - Separating judgment (analysis) from application (commit), and recording the candidates and snapshots seen at analysis time, reads as **optimistic concurrency control**. The apparent intent is to detect conflicts at commit time by comparing the snapshot against the current state.
@@ -186,11 +186,11 @@ Graphiti's solution splits into two mechanisms:
 - **Best suited for:** personal agents where **only the "current value" matters and point-in-time queries are rare**, such as personas, user preferences, and project conventions. It fits well when the number of facts is in the tens to hundreds of lines, small enough for a human to read and fix.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - The wording at `local-backend.ts` L132: "Treat the following freshly rendered memory context as authoritative from now on; where it conflicts with earlier memory context, this newer memory context wins."
     - PR #5306: "Agents edit memory directly using the memory skills. The memory builtin remains available to the harness for automatic conflict and invalid-tree repair"
     - **The collected PR/Issue data contains no explicit mention of tracking per-fact validity periods (valid/invalid).**
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - This design reconstructs MemGPT's core memory blocks as "files + Git." Its philosophy appears to be handling fact changes over time through **snapshot overwrites + version history**. Where Graphiti keeps every fact and picks out only the "open" ones, Letta keeps only the "open" ones and pushes the closed ones down into Git.
     - Handling contradiction resolution through a **prompt rule ("newer wins")** rather than a data structure is a trade-off: it delegates part of consistency to model capability in exchange for infrastructure simplicity.
 
@@ -210,11 +210,11 @@ flowchart LR
 
 **[PR #1224 — feat: simplify extraction pipeline and add batch entity summarization](https://github.com/getzep/graphiti/pull/1224)**
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - **Problem raised:** edge duplicate candidates and invalidation candidates were indexed separately. As a result, an edge classified as a duplicate candidate could never be judged for contradiction.
   - **Decision:** invalidation candidates were cross-checked against duplicate candidates to remove overlapping entries, and **continuous indexing** was applied across both lists. The `resolve_edge` prompt was unified under a `contradicted_facts` field, enabling "allow duplicate candidates to also be contradicted."
   - **Remaining limitation:** judgment accuracy depends on the quality of a single LLM call.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - In the earlier structure, there appears to have been a blind spot where "same node pair, nearly identical sentence" was filed as a duplicate and so escaped the contradiction check. For example, "Alice works at Acme" and "Alice no longer works at Acme" have very close embeddings and are easily caught as duplicate candidates, yet they are in fact opposite facts.
   - Continuous indexing gives the LLM a single numbering scheme so it can answer in one pass, such as "idx 3 is both a duplicate and a contradiction." With separate numbering, the LLM could have confused indices between the two lists.
 
@@ -230,18 +230,18 @@ flowchart LR
 
 **[PR #4634 — feat(memory): route incidental memory upkeep to the background worker](https://github.com/letta-ai/letta-code/pull/4634)**
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - **Problem:** "remember this" requests that came up incidentally during a task delayed the main task.
   - **Decision:** incidental requests are delegated to the memory worker, while when memory is the primary request, the primary agent edits directly and stages and commits by explicit path. The dedicated `memory` / `memory_apply_patch` tools were removed from the default toolset.
   - **Remaining limitation:** policy compliance varies by model (`letta/auto` edits directly rather than delegating). A reviewer pointed out that persona changes could affect the current turn before they are committed.
 
 **[PR #5306 — feat(memory): hide the memory subagent from agents; keep it for automatic repair](https://github.com/letta-ai/letta-code/pull/5306)**
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - **Problem:** the path of delegating to a memory subagent was needlessly complex.
   - **Decision:** agents edit directly through memory skills, and the memory builtin was hidden and reserved for automatic conflict and invalid-tree repair.
   - **Remaining limitation:** reviewers raised two questions. One was that the concurrent-writer warning text was removed. The other was whether user corrections ("No, that changed") can be reflected accurately through transcript inference alone.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - The back-and-forth between the two PRs is an exploration of the trade-off between **latency (background delegation) and consistency (immediate direct editing)**.
   - The point most relevant to this chapter is the reviewer's question of **"whether user corrections can be reflected through transcript inference alone."** It shows that fact invalidation is left to the agent's autonomous edits, without a structured judgment step like Graphiti's `resolve_edge`.
   - The concern about "removing the concurrent-writer warning" is a signal that conflicts when reflection, a repair worker, and the primary agent edit the same file simultaneously remain an open problem. This contrasts with Graphiti, which handles the issue with `ResolutionTrace` + MATCH-based updates.
@@ -260,8 +260,8 @@ flowchart LR
 | Core mechanism | Stores `valid_at`/`invalid_at` (event) and `created_at`/`expired_at` (record) on EntityEdge; soft-invalidates with `EndEdge` on contradiction | Agent overwrites memory files and commits to Git; injects "newer wins" via `<memory_update>` |
 | Decision criterion / trigger | On ingesting a new episode, the LLM `resolve_edge` judges against candidate edges of the same node pair; future tense and deadlines are post-processed by regex | When the agent (or worker) decides on its own that "this memory has changed" |
 | When it runs | Inside the ingestion pipeline; analysis and commit are separated under concurrent ingestion | During a conversation turn (direct edit) or after a turn (reflection, repair worker) |
-| Source re-referenceable | ✅ Old edges remain in the graph, and provenance down to the source episode (`AddEpisodesToEdge`) is traceable | △ Previous file versions can be restored from Git history, but event-time queries are structurally impossible |
-| Point-in-time query ("Who in June?") | ✅ Directly supported by a `valid_at ≤ t < invalid_at` filter | ❌ Only an approximation based on commit timestamps |
+| Source re-referenceable | Old edges remain in the graph, and provenance down to the source episode (`AddEpisodesToEdge`) is traceable | △ Previous file versions can be restored from Git history, but event-time queries are structurally impossible |
+| Point-in-time query ("Who in June?") | Directly supported by a `valid_at ≤ t < invalid_at` filter | ❌ Only an approximation based on commit timestamps |
 | Extra LLM call cost | One judgment per edge (skipped for exact matches) plus timestamp extraction | No separate judgment call; instead, editing tokens within the agent turn and duplicated `<memory_update>` tokens |
 | Infrastructure requirements | Graph DB (Neo4j, FalkorDB, Neptune, etc.) and entity merging | Local Git repository |
 | Expected risks / failure modes | LLM misjudgment ends a valid fact early; contradictions stay open if candidate retrieval misses them; normalization not applied for non-English languages; wrong `reference_time` causes cascading misjudgments | Agent fails to delete old lines so contradictions linger in the file; LLM keeps referencing old memory in history; concurrent-writer conflicts |

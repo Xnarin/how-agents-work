@@ -84,18 +84,18 @@ This chapter compares how four open-source projects break this problem at differ
   - Aggregations where associativity/commutativity holds, or where deterministic ordering is enough: message accumulation, merging parallel search results, vote tallying.
   - Workflows whose state is confined to engine memory and checkpoints.
 
-- **⚠️ Verification point:**
+- **⚠ Verification point:**
   - The input analysis describes `LastValue` as "last write wins."
   - However, the collected data does not include the body of `LastValue.update`.
   - Whether it silently overwrites or raises an exception when multiple writes arrive in the same step should be verified directly in the channel implementation at the relevant commit before you rely on it. That difference separates "silent data loss" from "immediate failure."
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - The `writes_sort_key` docstring states: *"Live execution applies a super-step's tasks in this order, so a saver that replays stored writes... must sort them by it too, or an order-sensitive reducer rebuilds a different value"*.
     - In other words, reproducibility of order-sensitive reducers is an explicit design goal.
     - The example code in func/__init__.py presents the pattern `futures = [add_one_task(n) for n in numbers]; results = [f.result() for f in futures]` as the official usage.
     - The collected PR/Issue data contains no explicit mention of the Issue/PR that decided this design.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Making `LastValue` the default and reducers opt-in prioritizes usability for the common case of single-node writes. In exchange, it shifts the responsibility of identifying parallel-write fields onto the user.
     - If `task_id` is a path-based hash, you should examine the possibility of sort-key collisions when tasks on the same path run repeatedly.
 
@@ -187,7 +187,7 @@ LightRAG has two mechanisms: (B-1) preventing graph write conflicts and (B-2) th
   - Deployments that use a synchronous-SDK vector DB from a multi-worker server.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - mongo_impl.py docstring: because the sorted pair maps `(A,B)` and `(B,A)` to the same value, the compound unique index rejects the second of any racing inserts regardless of direction.
     - utils_graph.py docstring: both spellings are locked because the doc-ingest pipeline locks by normalized name in the same GraphDB namespace.
     - utils_graph.py docstring: rejection happens at the same layer as empty-description validation, that is, before the keyed lock, so a rejected request writes nothing.
@@ -195,7 +195,7 @@ LightRAG has two mechanisms: (B-1) preventing graph write conflicts and (B-2) th
     - milvus_impl.py docstring: if the caller releases the lock mid-write, the still-running call may delete rows written by another writer.
     - shared_storage.py docstring: if a cancelled executor thread eventually acquires the lock, there is no owner to release it, and every process deadlocks.
     - In PR #3103 (Chapter 3 below), a reviewer asked for write-time edge normalization.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Pushing conflict resolution down to DB constraints is a design that fundamentally blocks the check-then-insert race, which is hard to prevent in multi-process setups with application locks alone.
     - The app-level keyed lock looks less like "the last line of defense for correctness" than an "optimization that reduces unnecessary conflicts" and a "guard for the read-modify-write section."
     - Moving validation outside the lock is a choice to minimize lock hold time and protect throughput.
@@ -241,12 +241,12 @@ LightRAG has two mechanisms: (B-1) preventing graph write conflicts and (B-2) th
 - **Good fit:** A crew in a single process where multiple agents/threads share one Memory instance and write frequency is well below processing capacity.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - unified_memory.py L303-L307 comment: *"The future is tracked so that drain_writes() can wait for it. If the pool has been shut down ... the save runs synchronously as a fallback so late saves still succeed"*.
     - unified_memory.py L180 comment: *"Deepcopy that handles unpickleable private attrs (ThreadPoolExecutor, Lock)"*.
     - flow/runtime/__init__.py L196-L197 comment: *"Isolate nested values. A shallow dict() copy leaves inner containers shared across flows built from the same declaration"*.
     - PR #4420 (Chapter 3 below) fixed a type-compatibility problem in the lock-protected state proxy.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The intent is to guarantee consolidation atomicity without fine-grained locks, through the simple model of "writes are serial, reads are parallel."
     - `contextvars.copy_context()` is presumed to carry the event bus and tracing parent scope through to the background save events.
     - The `> 1` condition in `can_parallelize` restricts parallel execution to "steps with no dependencies." It appears intended to reduce, at planning time, conflicts between steps that touch the same artifact. However, there is no guarantee that "no dependency = doesn't touch the same resource."
@@ -294,12 +294,12 @@ LightRAG has two mechanisms: (B-1) preventing graph write conflicts and (B-2) th
 - **Good fit:** A single-user agent runtime (CLI, IDE agent) that shares one conversation state while tool calls, MCP refreshes, and settings changes overlap asynchronously.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - session.rs L78 comment: *"A session has at most 1 running task at a time, and can be interrupted by user input."*
     - L104-L105 comment: *"Serializes rebuild/apply cycles for the running proxy; each cycle rebuilds from the current SessionState while holding this lock."*
     - L116 comment: *"Owns invalidation and serializes refreshes without blocking captured calls."*
     - The collected PR/Issue data contains no explicit mention of the Issue/PR that decided this design.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Judging from the `FuturesOrdered` import, it is presumed that results of parallel-executed tools are recorded in history in the original call order, preserving the model's `call_id` ordering expectation. The body of the collection loop was not provided.
     - The combination of lock splitting and idempotent rebuilds reads as an application of the principle "keep lock scope narrow, and keep work inside the lock deterministic."
 
@@ -319,12 +319,12 @@ flowchart LR
 ```
 
 - **Link:** [PR #3103 feat(kg): add PGTableGraphStorage — PostgreSQL-native graph backend (no AGE dependency)](https://github.com/HKUDS/LightRAG/pull/3103)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - It started from the problem that AGE can't be installed on managed PostgreSQL, so the graph layer was unavailable.
   - A backend built on plain tables and B-trees was added, and undirected edges were normalized with Python `min/max` instead of SQL `LEAST/GREATEST`.
   - Review requested **write-time edge normalization** and use of a shared connection pool.
   - Transient write errors (deadlock/serialization) are handled by retry.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - The notable point in PR #3103 is that normalization is done in Python `min/max` rather than in a SQL function (`LEAST/GREATEST`). This lets the application normalize with the same rule at the same layer as the MongoDB backend's `_canonical_edge_endpoints`. It looks like a choice to reduce the risk that, because collation rules of DB functions differ per backend, the same pair sorts in a different order.
   - The reviewer asked for "write-time normalization" because **the invariant must be enforced on writes, not reads, for the DB constraint to act as arbiter**. Read-time normalization alone (the bidirectional `$or` query) can't prevent duplicates, since duplicate rows have already been stored by then.
   - Handling deadlock/serialization errors by retry means the PostgreSQL backend accepted an optimistic model, "retry when the DB detects a conflict," instead of pessimistic locking. This requires the retried write operations to be idempotent. The combination of upsert and normalized keys provides that idempotency.
@@ -340,10 +340,10 @@ flowchart LR
 ```
 
 - **Link:** [PR #4420](https://github.com/crewAIInc/crewAI/pull/4420)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - As mentioned in Chapter 2, Approach C, this PR fixed a **type-compatibility problem** in the lock-protected state proxy.
   - The collected data does not include this PR's detailed diff, review comments, or concrete failure cases. The "Impact" step in the diagram above therefore summarizes a general pattern and is not a quotation from the PR body.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - The easiest way to wrap shared state in a lock is to intercept access with a proxy object. But proxies easily behave differently from the original `dict`/`list`/model in paths such as `isinstance` checks, Pydantic validation, `json.dumps`, and `copy.deepcopy`.
   - This PR illustrates the principle that **a concurrency guard must not be visible to the user**. If the guard changes the type, users eventually bypass the proxy and reach for the original, which defeats the protection.
   - This belongs to the same family of problems as `Memory.__deepcopy__` in Chapter 2, Approach C, which recreates `ThreadPoolExecutor` and `Lock` instead of copying them. Concurrency primitives need special handling in serialization and cloning paths.
@@ -388,7 +388,7 @@ flowchart LR
 | **Throughput** | High (nodes fully parallel) | Parallel per key | Capped by single worker | Tools parallel, turns serial |
 | **Reproducibility (replay)** | **Deterministic** (`writes_sort_key`) | Depends on DB state | Depends on queue order | Guaranteed by turn order |
 | **read-your-writes** | From the next superstep | Immediately after commit | Requires `drain_writes()` | Guaranteed within a turn |
-| **External side-effect protection** | ❌ (files/APIs unprotected) | ✅ (storage only) | Memory store only | Partial (file patch conflicts unverified) |
+| **External side-effect protection** | ❌ (files/APIs unprotected) | (storage only) | Memory store only | Partial (file patch conflicts unverified) |
 | **Failure mode on mistakes** | Missing reducer → possible silent loss | Missing per-backend normalization → duplicates | Queue backlog → latency | Lock-order inversion → deadlock |
 | **Implementation/operations difficulty** | Low | High | Low | Medium |
 

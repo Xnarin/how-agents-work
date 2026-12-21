@@ -82,14 +82,14 @@ So this problem isn't about "swapping in a cheaper model." It's about designing 
 - **Good fit:** Batch research pipelines that mix multiple search APIs and LLM providers, and cases that need a per-stage cost report for each run.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - agent.py L142-145 docstring: "'fast' (default) runs MCP once with the original query for performance, while 'deep' runs it on every sub-query for thoroughness."
     - researcher.py L44-47 comment: "Cache MCP results to avoid duplicate calls, and protect cache population during concurrent passes with a lock."
     - mcp/retriever.py L35-36 docstring: "More efficient than calling every tool, and gives more targeted results."
     - compression.py L195-196 docstring: skip the expensive compression pipeline for small document sets.
     - retriever.py L10-12 comment: limited to 50000 characters by default because of embedding API limits such as OpenAI's 300000 tokens per request.
     - agent.py L199-200 comment: no embedding credentials are needed when using Jev or a no-op filter.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Cost control is designed as "observation + conservative defaults," not "blocking." The `fast` default, the fast path, and the BM25 fallback are all aligned in the direction of "no money leaves unless you turn it on."
     - Returning an empty list on MCP failure and continuing with the web retriever, instead of raising, is graceful degradation that puts availability ahead of cost and quality.
     - Routing embedding cost through the same `add_costs` matters. Many agents count only LLM cost and miss embedding cost; this structure prevents that omission.
@@ -127,11 +127,11 @@ So this problem isn't about "swapping in a cheaper model." It's about designing 
 - **Good fit:** Anthropic-family setups where a long interactive session on the same repository repeatedly sends a large fixed context.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - args.py L189-190 help: the weak model is used for "commit messages and chat history summarization"
     - args.py L242 help: "Number of times to ping at 5min intervals to keep prompt cache warm"
     - PR #1397 body: states that `cache_creation_input_token_cost` and `cache_read_input_token_cost` metadata are required for correct cost calculation
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Setting `ok_to_warm_cache=False` on a Coder switch appears to prevent "zombie warming," where ping costs keep accruing for a prefix that's no longer used.
     - Writing `'{}'` is a trade-off that picks offline tolerance over cost accuracy.
     - Binding routing to the model settings table looks like UX-driven design: the user picks only a main model, and a sensible weak/editor pairing follows.
@@ -168,11 +168,11 @@ So this problem isn't about "swapping in a cheaper model." It's about designing 
 - **Good fit:** Batch pipelines that repeatedly index the same corpus while varying prompts or parameters, and incremental environments where documents are added gradually.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #1456: "Stabilize cache entries by sorting the report context every time it is created"
     - PR #2570: "WAL mode and short-lived connections for safe concurrent access", "Automatic removal of corrupted cache entries"
     - cli/main.py help: "Use LLM cache."
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Making context assembly deterministic is a practical fix that directly addresses the classic pitfall of prompt-based caching: nondeterministic input ordering.
     - Providing a `completion_model_id` slot per stage appears intended to let you do routing like "lightweight for extraction, high-performance for reports" through configuration alone, with no code changes. Defaulting to a shared model is a conservative choice to avoid quality regressions.
 
@@ -204,11 +204,11 @@ So this problem isn't about "swapping in a cheaper model." It's about designing 
 - **Good fit:** Production deployments that use Claude or GPT-4o-class models at scale and lean heavily on prompt caching, and teams that need to see costs from multiple providers on one dashboard.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - types.ts L118-L123 comment: "The 5-minute and 1-hour writes are priced differently, so they are stored as input_cache_creation_5m / input_cache_creation_1h; the aggregate cache_creation_input_tokens keeps only the unattributed remainder so no write is priced twice"
     - types.ts L154-L158 comment: "...the aggregate input_cache_write_tokens keeps only the unattributed remainder so no write is counted or priced twice"
     - The collected PR/Issue data contains no explicit mention of this decision.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Splitting by TTL goes beyond simple tracking: it's designed to make cache-strategy optimization (short TTL vs. long TTL) data-driven.
     - The loose `z.unknown()`-based schema is defensive parsing against provider API changes. The principle appears to be "preserve unknown fields rather than discard them."
 
@@ -239,32 +239,32 @@ flowchart LR
 ### GPT Researcher — PR #1019 "Default to the retriever set in config rather than just tavily"
 Link: [PR #1019](https://github.com/assafelovic/gpt-researcher/pull/1019)
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - **Problem raised:** When the `RETRIEVER` environment variable was absent, the code ignored the config setting and defaulted to tavily. Even when users configured Bing/Google, their Tavily API quota was exhausted.
   - **Decision:** `os.environ.get('RETRIEVER', config.get('RETRIEVER', 'tavily'))` places the config value at middle priority, and the fix shipped in a new release.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - The cost incident came from the **order in which settings are resolved**, not from model unit prices.
   - It's reasonable to see the same repo's `_resolve_mcp_strategy`, which pulls its four-level priority into an explicit function, as consistent with an effort not to repeat this kind of "implicit default" incident. However, no evidence draws that link directly.
 
 ### GPT Researcher — PR #726 "Add Support for Multiple Retrievers in GPTR"
 Link: [PR #726](https://github.com/assafelovic/gpt-researcher/pull/726)
 
-- 📌 **Developer Evidence:** Instead of creating a separate `RETRIEVERS` variable, the maintainer proposed a simpler approach: auto-recognize a comma-separated list such as `RETRIEVER=tavily, bing, local`.
-- 🧠 **AI Code Inference:** This choice avoids widening the configuration surface. In exchange, search API cost grows linearly as retrievers are added, and this PR contains no mechanism to cap it.
+- **[Developer Evidence]** Instead of creating a separate `RETRIEVERS` variable, the maintainer proposed a simpler approach: auto-recognize a comma-separated list such as `RETRIEVER=tavily, bing, local`.
+- **[AI Code Inference]** This choice avoids widening the configuration surface. In exchange, search API cost grows linearly as retrievers are added, and this PR contains no mechanism to cap it.
 
 ### Aider — PR #1397 "Enable prompt caching for OpenRouter"
 Link: [PR #1397](https://github.com/Aider-AI/aider/pull/1397)
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - Enabled caching for Sonnet-3.5 via OpenRouter.
   - Removed the beta header for the 8k output feature, which had gone GA, and the OpenRouter-specific header.
   - Stated that accurate cost calculation requires a `.aider.model.metadata.json` containing `cache_creation`/`cache_read` unit prices.
-- 🧠 **AI Code Inference:** A case showing that "turning caching on" and "counting caching cost accurately" are separate problems. It's the same concern that led Langfuse to split unit prices by TTL.
+- **[AI Code Inference]** A case showing that "turning caching on" and "counting caching cost accurately" are separate problems. It's the same concern that led Langfuse to split unit prices by TTL.
 
 ### GraphRAG — PR #1456 / #2153 / #2570
 Links: [PR #1456](https://github.com/microsoft/graphrag/pull/1456) · [PR #2153](https://github.com/microsoft/graphrag/pull/2153) · [PR #2570](https://github.com/microsoft/graphrag/pull/2570)
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - **#1456:** "Stabilize cache entries by sorting the report context every time it is created"
   - **#2153:** Split out the `graphrag_cache` package. The PR body has no detailed explanation.
   - **#2570:** Added a SQLite cache. Key points:
@@ -274,7 +274,7 @@ Links: [PR #1456](https://github.com/microsoft/graphrag/pull/1456) · [PR #2153]
     - Same JSON serialization as JsonCache
     - Automatic removal of corrupted entries
   - The reviewer approved conditional on addressing the copilot comments.
-- 🧠 **AI Code Inference:** What determines real cost is not whether a cache exists but its **hit rate** and **concurrency safety**. That likely explains the evolution order: key stabilization (#1456) → packaging (#2153) → concurrent backend (#2570).
+- **[AI Code Inference]** What determines real cost is not whether a cache exists but its **hit rate** and **concurrency safety**. That likely explains the evolution order: key stabilization (#1456) → packaging (#2153) → concurrent backend (#2570).
 
 ### Langfuse
 - The collected PR/Issue data has no explicit mention. Only the code comments (Approach D above) were used as evidence.
@@ -308,7 +308,7 @@ Links: [PR #1456](https://github.com/microsoft/graphrag/pull/1456) · [PR #2153]
 - **If** runaway cost is an immediate business risk (multi-tenant SaaS, per-user billing)
   → **Then** you must add a **budget cap (blocking layer)** yourself, since none of the four repos provides one out of the box. Observation alone won't prevent incidents.
 
-> 🧠 **AI Code Inference:** The four repos each cover a different layer: "routing (Aider)," "per-stage metering (GPT Researcher)," "call elimination (GraphRAG)," and "precise accounting (Langfuse)." In practice you don't pick one. The usual maturity path is to stack the layers in this order: **metering → call elimination → routing → blocking**.
+> **[AI Code Inference]** The four repos each cover a different layer: "routing (Aider)," "per-stage metering (GPT Researcher)," "call elimination (GraphRAG)," and "precise accounting (Langfuse)." In practice you don't pick one. The usual maturity path is to stack the layers in this order: **metering → call elimination → routing → blocking**.
 
 ---
 
@@ -420,12 +420,12 @@ class BudgetExceeded(Exception):
 ### Edge cases
 
 - **Blind spots of static routing:** Even among calls classified as "easy stages," hard inputs occasionally arrive. A summary of a long multilingual conversation is one example. Both GPT Researcher and Aider use static stage- or role-based assignment, so neither has an escalation path that upgrades the model based on input difficulty.
-  - 🧠 **AI Code Inference:** A realistic remedy is "validation-based escalation": if format validation of the lightweight model's output fails (JSON schema, length, presence of citations), retry once on the high-performance model. Record the retry cost in the ledger under the same stage key, or the savings will be overstated.
+  - **[AI Code Inference]** A realistic remedy is "validation-based escalation": if format validation of the lightweight model's output fails (JSON schema, length, presence of citations), retry once on the high-performance model. Record the retry cost in the ledger under the same stage key, or the savings will be overstated.
 - **Phantom cost after a timeout:** GPT Researcher's `_invoke_with_timeout` ([compression.py L36-L74](https://github.com/assafelovic/gpt-researcher/blob/972de01cdb27dd5008f165d54cf813189b2a2d2e/gpt_researcher/context/compression.py#L36-L74)) returns the timeout to the caller, but if the background task keeps running, the cost is incurred regardless. You get a cost that appears on the invoice but not in the ledger.
 - **Sessions that write the cache but never read it:** Cache-write unit prices are higher than regular input. If the prefix changes every turn or the session is short, the cache is a net loss. That's especially true for workloads with frequent prefix-changing events, like Aider's repo map refresh.
 - **Stale response cache:** A GraphRAG-style response cache returns the previous response whenever the prompt is the same. Even after a model version bump or a change in external facts, the old answer is reused as long as the prompt matches. Include the model ID and prompt-template version in the cache key.
 - **Provider schema changes:** Langfuse's split functions ([types.ts L118-L152](https://github.com/langfuse/langfuse/blob/e0b416bccfdd68e3287a3d529816338a340502b1/packages/shared/src/server/ingestion/types.ts#L118-L152), [L154-L192](https://github.com/langfuse/langfuse/blob/e0b416bccfdd68e3287a3d529816338a340502b1/packages/shared/src/server/ingestion/types.ts#L154-L192)) split out only known TTL fields. If a new TTL tier appears, it falls into the aggregate remainder and may be billed at the wrong unit price.
-  - 📌 **Developer Evidence:** The comments state that the aggregate key keeps only the "unattributed remainder." In other words, tokens that aren't split out are priced at the aggregate unit price.
+  - **[Developer Evidence]** The comments state that the aggregate key keeps only the "unattributed remainder." In other words, tokens that aren't split out are priced at the aggregate unit price.
 
 ### Production checklist
 

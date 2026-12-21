@@ -72,12 +72,12 @@ This chapter dissects, in real code, how each of the four repos answered these d
   - **Best for:** Comparative or multi-faceted research where the question splits cleanly into non-overlapping sub-topics.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Comment at `deep_researcher.py` L0290: *"Limit concurrent research units to prevent resource exhaustion"*
     - `configuration.py` L0073: *"with more concurrency, you may run into rate limits."*
     - `prompts.py` L0105: *"Bias towards single agent - Use single agent for simplicity unless the user request has clear opportunity for parallelization"*
     - PR #134 moved the previous Workflow and Multi-Agent approaches into legacy and added the v2 agent. The PR body contains no concrete design discussion.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - This looks like a **dual-control structure**: the LLM (probabilistic judgment) decides "how many, and how to split", while code slicing (a deterministic guard) decides "how many may run at most".
     - Biasing the prompt toward a single agent is inferred to be a cost/quality trade-off that curbs unnecessary fan-out cost.
     - Returning results as ToolMessages lets the supervisor read results and re-delegate through its existing ReAct loop. No separate integration logic is needed for the delegation mechanism.
@@ -117,12 +117,12 @@ This chapter dissects, in real code, how each of the four repos answered these d
   - **Best for:** Crew setups where agents with distinct roles hand work back and forth in a manager → worker hierarchy.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `agent_executor.py` L0198-L0201: *"The turns are data, not instructions ... so no turn can form a ## Task section or close the fence. Steps and the observer never get this block"*
     - `agent_executor.py` L0187-L0189: The planner sees the request as text rather than a message list, so earlier turns are appended and *"Capped"*.
     - `agent_executor.py` L0256-L0257: Without the app data block, *"a plan could not use what the state kept and did the work again"*. In other words, the comment records the problem that, without the block, the planner was unaware of results already in state and repeated the same work.
     - The collected PR/Issue data contains no explicit mention of the delegation pattern itself.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - **Injecting context differently per role** (planner, steps, observer, synthesis) appears designed to achieve subtask isolation and token savings at the same time.
     - Modeling delegation as an ordinary tool call lets it reuse the existing tool loop, hooks, and events as-is. The trade-off is that the delegation protocol stays free text.
     - Choosing "keep head and tail" truncation at the 25,000-token budget is inferred to rest on the assumption that a dataset's header (schema or context) and tail (latest state) matter more than its middle.
@@ -161,11 +161,11 @@ This chapter dissects, in real code, how each of the four repos answered these d
     - fork, when continuing deeper work that builds on context the parent has accumulated.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `subagents.py` L65-73 comment: *"The summarization event is folded into the fork's messages instead. Dropping the session ID lets the subagent generate its own, and dropping a prior structured response ensures it cannot be mistaken for the fork's result."*
     - `subagents.py` L82-89 comment: *"create_deep_agent gives a fork the parent's system prompt unchanged and moves the fork's own instructions here ... Changing the system message would put the difference ahead of the history and stop the fork from reusing the parent's cached prompt prefix."*
     - PR #6853 (async subagent status notifications) is covered in detail in Chapter 3.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The top motivation behind the fork design appears to be **cost and latency savings through prompt-cache reuse**.
     - The `_REQUIRED_MIDDLEWARE` protection is inferred to exist because the `task` tool handler depends on both middlewares, and permissions enforcement (security) must go through FilesystemMiddleware.
     - The "history copy + state-key blacklist" structure follows a policy of **copy by default, strip only the dangerous parts**. That creates a maintenance burden: the blacklist must be updated every time a new state key is added.
@@ -203,11 +203,11 @@ This chapter dissects, in real code, how each of the four repos answered these d
   - **Best for:** Long-form report pipelines that need section-level parallel research, human plan approval, and mandatory fact-checking.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `orchestrator.py` L108-112 docstring: when a cap is exceeded, the exception is treated as accept, so the run does not die on LangGraph's default recursion_limit and research continues.
     - `researcher.py` L147-150 comment: a detailed report passes the accumulated URLs to each sub-topic researcher, so `visited_urls` is not cleared, to avoid re-fetching URLs that were already scraped.
     - PR #1668: a proposal to normalize MCP dict contexts and string contexts before deduplicating (see Chapter 3).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Treating a revision-loop cap as "accept" rather than "failure" looks like a trade-off that **prioritizes producing output over completeness**.
     - Passing child researchers only `parent_query` and the URL set, instead of the full context, keeps child contexts light. The cost is that fine-grained details of the parent context are lost.
     - Concurrently running child researchers mutate the shared mutable set, which leaves room for race conditions.
@@ -227,13 +227,13 @@ flowchart LR
 ```
 
 - 🔗 [PR #6853 — feat(sdk): tell the main agent about async subagent status updates](https://github.com/langchain-ai/deepagents/pull/6853)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - **Problem:** Completed, failed, and paused async tasks were not reported to the parent agent, so users could only learn their status by asking directly.
   - **Decision:** The parent **polls unfinished tasks in parallel (5-second timeout)** before each run starts, before model calls, and after the final answer. `create_deep_agent` automatically attaches an internal notifier middleware that starts a new run on the parent thread when a subagent finishes. `multitask_strategy='reject'` wakes only a parent that is idle or in an error state.
   - **Remaining limits (comment by injuly0):**
     - A remotely deployed subagent receives only the parent thread ID, so only the pull approach is possible.
     - If `runs.get` succeeds but `threads.get` fails, the task is recorded as "success / no output" and may be excluded from later automatic checks.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - In synchronous delegation (Approaches A, B, and C), the "result aggregation point" is obvious: it is when the tool call returns. In asynchronous delegation, **the parent becoming aware that a result has arrived is itself a separate design problem**.
   - The `reject` strategy looks like a conservative choice that prevents overlapping concurrent runs, and the state races they cause, when the parent is already running.
   - The second remaining limit is a classic distributed-systems failure mode: **recording a partial failure as success**. The result-aggregation layer appears to need defensive logic that treats "no output" as suspected failure.
@@ -249,10 +249,10 @@ flowchart LR
 ```
 
 - 🔗 [PR #1668 — Fix: Add context normalization for dict and string formats](https://github.com/assafelovic/gpt-researcher/pull/1668)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - **Problem:** When generating a Detailed Report, dict contexts from MCP got mixed with string contexts from other paths, which broke deduplication (#1667).
   - **Decision:** The PR normalizes both formats into consistent hashable strings before deduplicating. After the conflicts were resolved, a maintainer reviewed it positively.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - **Without a schema contract** at the aggregation step, the upper-level merge logic breaks every time a subagent or retriever is added.
   - This is the key point of differentiation from CrewAI's "results are strings" approach and Deep Agents' `structured_response` JSON serialization. Normalization is an after-the-fact remedy; a structured response schema is a before-the-fact remedy.
 
@@ -266,12 +266,12 @@ flowchart LR
 ```
 
 - 🔗 [PR #134 — Add V2 Deep Research Agent](https://github.com/langchain-ai/open_deep_research/pull/134)
-- 📌 **Developer Evidence:** Per the PR body, the two existing approaches were moved to a legacy folder and the v2 agent was added. The body does not state why the design changed.
-- 🧠 **AI Code Inference:** The current v2 structure has the supervisor delegating via tool calls, subgraphs running in parallel, and compressed results coming back. From this, v2 looks like a compromise between the predictability of a fixed Workflow and the flexibility of Multi-Agent, using "tool-style delegation + code caps". This is inference, not PR-backed evidence.
+- **[Developer Evidence]** Per the PR body, the two existing approaches were moved to a legacy folder and the v2 agent was added. The body does not state why the design changed.
+- **[AI Code Inference]** The current v2 structure has the supervisor delegating via tool calls, subgraphs running in parallel, and compressed results coming back. From this, v2 looks like a compromise between the predictability of a fixed Workflow and the flexibility of Multi-Agent, using "tool-style delegation + code caps". This is inference, not PR-backed evidence.
 
 ### 3-4. CrewAI
 
-- 📌 **Developer Evidence:** The collected PR/Issue data has no explicit mention of delegation or result aggregation. The code comments (Section 2, Approach B) are the only evidence.
+- **[Developer Evidence]** The collected PR/Issue data has no explicit mention of delegation or result aggregation. The code comments (Section 2, Approach B) are the only evidence.
 - **Suggested keywords for further research:**
   - `DelegateWorkTool context missing`
   - `hierarchical process manager delegation loop`
@@ -360,7 +360,7 @@ class Finding(BaseModel):
     status: Literal["ok", "partial", "no_output"]  # Prevents the PR #6853 mis-recording of 'no output = success'
 ```
 
-- 🧠 **AI Code Inference:** The `ref` field is enforced because the compressed return in B and D has the weakness that "the original cannot be re-referenced" (the Section 4 comparison table). The compromise is to compress, but **keep a pointer back to the original**.
+- **[AI Code Inference]** The `ref` field is enforced because the compressed return in B and D has the weakness that "the original cannot be re-referenced" (the Section 4 comparison table). The compromise is to compress, but **keep a pointer back to the original**.
 
 ### 5-3. Metrics
 
@@ -393,7 +393,7 @@ class Finding(BaseModel):
 
 - **Where overflow delegations go:** Open Deep Research splits off `ConductResearch` calls that exceed the cap, but the provided code range does not show what happens to them afterward ([deep_researcher.py (L282-L309)](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/deep_researcher.py#L282-L309)). When you implement this yourself, **return overflow explicitly as a "not executed" ToolMessage**. That way the supervisor does not mistake the topic for one that was researched. Some APIs reject the next LLM call outright if a tool call is left without a paired response.
 - **Race conditions on shared mutable state:** GPT Researcher's `visited_urls` is shared intentionally ([researcher.py (L147-L151)](https://github.com/assafelovic/gpt-researcher/blob/972de01cdb27dd5008f165d54cf813189b2a2d2e/gpt_researcher/skills/researcher.py#L147-L151)).
-  - 🧠 **AI Code Inference:** Even in asyncio's single thread, in the "check then add" window across an `await`, two researchers can pass the same URL at once. If you scale out to multiple processes, the set is not shared at all. Distributed environments need atomic reservation such as Redis `SETNX`.
+  - **[AI Code Inference]** Even in asyncio's single thread, in the "check then add" window across an `await`, two researchers can pass the same URL at once. If you scale out to multiple processes, the set is not shared at all. Distributed environments need atomic reservation such as Redis `SETNX`.
 - **Fork blacklist leaks:** Deep Agents fork works by "copy, then exclude dangerous keys" ([subagents.py (L54-L93)](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/subagents.py#L54-L93)). If a team adds a new state key (for example user PII or an auth token) and forgets to update the list, it propagates straight into the fork.
 - **Silent failure from forced accept:** GPT Researcher's revision loop switches to accept once it exceeds the cap ([orchestrator.py (L107-L135)](https://github.com/assafelovic/gpt-researcher/blob/972de01cdb27dd5008f165d54cf813189b2a2d2e/multi_agents/agents/orchestrator.py#L107-L135)). Looking only at the final output, you cannot tell it apart from one that passed the fact check.
 - **Information loss in the delegation context:** CrewAI's `context` field is required, but nobody verifies that its content is sufficient ([delegate_work_tool.py (L8-L30)](https://github.com/crewAIInc/crewAI/blob/1371d6078524ca511ceba7a005d350cf4485b84c/lib/crewai/src/crewai/tools/agent_tools/delegate_work_tool.py#L8-L30)). If the delegator LLM omits a key constraint (for example, "the production DB is read-only"), the coworker has no way to know it.
@@ -411,7 +411,7 @@ class Finding(BaseModel):
 
 - **No lateral communication between subagents:** In all four repos, information flows vertically, parent ↔ child, by default. None addresses a mechanism for sibling subagents to share findings while running (blackboard, message bus). GPT Researcher's `visited_urls` is only a minimal form of sharing for duplicate prevention.
 - **No quality verification of compression:** Open Deep Research's `compressed_research` does not carry the raw material upward. The provided code shows no step that verifies whether key evidence was dropped during compression.
-- 📌 **Developer Evidence:** For CrewAI's delegation pattern and the reason for Open Deep Research's v2 transition, we could not find design discussion in the collected PRs/Issues. We note again that this chapter's interpretation of those parts is inference based on code comments and structure.
+- **[Developer Evidence]** For CrewAI's delegation pattern and the reason for Open Deep Research's v2 transition, we could not find design discussion in the collected PRs/Issues. We note again that this chapter's interpretation of those parts is inference based on code comments and structure.
 
 ---
 

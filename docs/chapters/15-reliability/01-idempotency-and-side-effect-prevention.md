@@ -53,21 +53,21 @@ tags: ["idempotency", "retry-policy", "distributed-lock", "node-cache", "guardra
   [mars-tunnel-bridge.mjs (L173-L204)](https://github.com/OpenHands/OpenHands/blob/e0e833d08c8694f62eed11fe80cf8715852c5023/scripts/mars-tunnel-bridge.mjs#L173-L204) · [mars-tunnel-bridge.mjs (L212-L272)](https://github.com/OpenHands/OpenHands/blob/e0e833d08c8694f62eed11fe80cf8715852c5023/scripts/mars-tunnel-bridge.mjs#L212-L272)
 
 - **장점 / 단점 / 적용하기 좋은 상황**
-  - ✅ 장점
+  - 장점
     - 프로세스 내(Map)와 프로세스 간(lock)을 이중으로 방어해 단일 사용 자원의 이중 소비를 구조적으로 막습니다.
     - 잠금 안에서 재확인하므로 잠금 대기자가 깨어났을 때 불필요한 외부 호출을 하지 않습니다.
   - ❌ 단점
     - 새 토큰이 메모리에만 있는 동안 프로세스가 재시작하면 토큰을 잃습니다. 이미 소비된 refresh token은 되살릴 수 없으므로 재인증이 필요합니다.
     - 범용 도구 호출 프레임워크가 아니라 **OAuth 갱신이라는 특정 부작용 하나**에 맞춘 해법입니다.
-  - 🎯 적용하기 좋은 상황
+  -  적용하기 좋은 상황
     - 여러 탭, 워커, 프로세스가 하나의 자격증명이나 외부 리소스(예: 일회성 결제 토큰, 예약 슬롯)를 공유하는 환경입니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - L173 주석: *"One refresh per connection at a time: a refresh token works only once."*
     - L207-210 주석: *"Every Canvas process sharing the store takes the same lock and re-reads the grant under it, so a refresh token is spent once. A grant replaced meanwhile, by a new sign-in for the team, is never overwritten or forgotten by this late answer."*
     - 관련 Issue/PR은 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `replacing: current.refreshToken`은 CAS(compare-and-swap)형 낙관적 잠금입니다. 저장 시점에 "내가 교체하려던 값이 아직 그대로인가"를 검증하는 충돌 해결 장치로 해석됩니다.
     - `REFRESH_EARLY_MS = 60초`는 네트워크 지연과 잠금 대기 시간을 흡수하는 안전 마진으로 보입니다.
     - 이 패턴의 본질은 **"비가역 연산 직전에 잠금을 잡고, 잠금 안에서 사전 조건을 다시 검증한다"** 입니다. 결제, 메일 발송 도구에도 그대로 옮길 수 있는 일반 원칙입니다.
@@ -94,7 +94,7 @@ tags: ["idempotency", "retry-policy", "distributed-lock", "node-cache", "guardra
   [_loop.py (L169-L172)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L169-L172) · [func/\_\_init\_\_.py (L96-L106)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/func/__init__.py#L96-L106) · [cache/memory/\_\_init\_\_.py (L11-L53)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/checkpoint/langgraph/cache/memory/__init__.py#L11-L53)
 
 - **장점 / 단점 / 적용하기 좋은 상황**
-  - ✅ 장점
+  - 장점
     - 프레임워크 레벨에서 선언적으로 켤 수 있습니다(노드 코드 수정 불필요).
     - 오류·인터럽트 결과를 캐시에서 빼서 "에러가 굳는" 문제를 막습니다.
     - TTL과 선택적 무효화로 stale 데이터를 관리할 수 있습니다.
@@ -104,15 +104,15 @@ tags: ["idempotency", "retry-policy", "distributed-lock", "node-cache", "guardra
     - 핵심 한계로, **캐시는 "결과를 재사용"할 뿐 "외부 호출이 정확히 한 번 일어났음"을 보장하지 않습니다.**
       - 노드가 외부 API를 호출한 뒤 `cache.set()` 전에 크래시하면, 재개 시 캐시 미스가 나서 외부 호출이 다시 일어납니다.
       - `InMemoryCache`는 프로세스 재시작을 넘어 살아남지 못합니다.
-  - 🎯 적용하기 좋은 상황
+  -  적용하기 좋은 상황
     - 비싼 LLM 호출이나 **읽기성** 외부 API 조회를 재시도·재개 시 다시 하지 않으려는 경우입니다.
     - 쓰기성 부작용 방지의 1차 수단으로 쓰기엔 부족합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `_loop.py` L169-172 주석: *"A cache hit skips the node, so a cached error would skip it without raising: only a node that finished goes to the cache."*
     - PR #4486 "Cache nodes/tasks"에서 BaseCache 인터페이스, FileCache, pickle 해시 기본 키, PregelLoop/PregelRunner 통합이 도입됐습니다. RedisCache는 TODO로 남았습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `_cacheable()`은 INTERRUPT와 ERROR 두 가지만 제외합니다. 일부 채널만 쓰고 끝난 **부분 성공**을 어떻게 다룰지는 코드상 정책이 드러나지 않습니다.
     - `key_func` 오버라이드는 비결정론적 입력 문제를 사용자에게 위임하는 실용적 탈출구입니다. 바꿔 말해 **멱등성 키 설계 책임이 사용자에게 있습니다.**
     - `Durability='exit'`는 저장 횟수를 줄이는 대신, 크래시 시 되돌아가는 지점이 더 앞쪽이 됩니다. 그만큼 재실행 범위가 넓어집니다. 그래서 부작용이 있는 그래프에서는 오히려 중복 실행 위험을 키울 수 있습니다. "중복 저장 방지"와 "중복 실행 방지"는 서로 다른 축입니다.
@@ -121,7 +121,7 @@ tags: ["idempotency", "retry-policy", "distributed-lock", "node-cache", "guardra
 
 ### 해결 방식 C. OpenAI Agents SDK — "부작용이 일어나기 전에 차단한다: tripwire guardrail + 승인 전후 재검사 + 샌드박스 한도"
 
-> ⚠️ 범위 주의: 이 레포의 수집된 메커니즘은 **중복 실행 자체를 제거하는 장치(멱등성 키, 캐시, 재시도 제한)가 아닙니다.** 부작용이 일어날 수 있는 실행을 사전에 차단하고, 승인 후 재개 시점에 다시 검증하는 장치입니다. 15-02(위험 행위 방지)에 더 가까운 해법입니다. 15-01 관점에서는 "재개 시 TOCTOU 방어"와 "거부 시 진행 중 도구 취소"가 관련 지점입니다.
+> ⚠ 범위 주의: 이 레포의 수집된 메커니즘은 **중복 실행 자체를 제거하는 장치(멱등성 키, 캐시, 재시도 제한)가 아닙니다.** 부작용이 일어날 수 있는 실행을 사전에 차단하고, 승인 후 재개 시점에 다시 검증하는 장치입니다. 15-02(위험 행위 방지)에 더 가까운 해법입니다. 15-01 관점에서는 "재개 시 TOCTOU 방어"와 "거부 시 진행 중 도구 취소"가 관련 지점입니다.
 
 - **동작 흐름:**
   `run_input_guardrails_with_queue`가 모델 호출과 **병렬로** input guardrail 실행 → tripwire 발동 시 `InputGuardrailTripwireTriggered` 예외와 함께 `cancel_tools_on_input_guardrail_rejection`으로 진행 중 도구 취소 → (도구 승인 경로) `pre_approval_tool_input_guardrails=True`면 승인 인터럽트 전에 1차 검사 → 승인 후 실행 직전에 다시 검사 → 최종 출력은 `run_output_guardrails`를 거치고, 차단 시 `OUTPUT_GUARDRAIL_BLOCKED_TOOL_OUTPUT` 또는 `_resolve_output_guardrail_blocked_message`로 교체
@@ -141,7 +141,7 @@ tags: ["idempotency", "retry-policy", "distributed-lock", "node-cache", "guardra
   [run_loop.py (L141-L151)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_internal/run_loop.py#L141-L151) · [run_config.py (L132-L139)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L132-L139) · [run_config.py (L191-L222)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L191-L222) · [run_config.py (L261-L272)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L261-L272)
 
 - **장점 / 단점 / 적용하기 좋은 상황**
-  - ✅ 장점
+  - 장점
     - 에이전트 단위와 도구 단위의 이원화된 방어 계층을 제공합니다.
     - 승인 대기 후 재개 시점에 다시 검사해, "승인 당시와 실행 시점의 상태가 다른" 재개 경로의 위험을 줄입니다.
     - 차단된 출력이 히스토리, 재생, 영속화 경로에 남지 않습니다. 그래서 **재개 시 차단된 내용이 다시 실행 컨텍스트로 들어가는 것**을 막습니다.
@@ -149,17 +149,17 @@ tags: ["idempotency", "retry-policy", "distributed-lock", "node-cache", "guardra
     - 같은 도구 호출이 네트워크 재시도로 두 번 나가는 문제는 다루지 않습니다.
     - 병렬 guardrail은 발동 시 이미 시작된 도구를 취소해야 합니다. 그런데 **취소는 이미 외부로 나간 요청을 되돌리지 못합니다.**
     - LLM 기반 guardrail은 지연과 비용을 늘립니다.
-  - 🎯 적용하기 좋은 상황
+  -  적용하기 좋은 상황
     - 고객 대면 에이전트나 셸·파일 도구를 가진 코딩 에이전트에서, "실행해서는 안 되는 호출"을 걸러내야 할 때입니다.
     - 다른 멱등성 장치와 **반드시 함께** 쓰는 보조 계층입니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `run_config.py` L132-136: *"Awaiting application code at that boundary can leave the rejected output reachable through cancellation traceback locals or partially sanitized state."*
     - L155-156: *"The same guardrails still run again immediately before tool execution after approval."*
     - L269-271: *"This setting changes relative-path resolution only. It does not confine the run to cwd..."*
     - 관련 Issue/PR은 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - input guardrail을 모델 호출과 병렬로 돌리는 것은 지연을 숨기기 위한 선택입니다. 그 대가로 "발동 시 진행 중 작업 취소"라는 복잡성을 받아들였습니다. **병렬 guardrail과 비가역 도구가 겹치면 취소가 늦을 수 있다**는 것이 이 설계의 구조적 약점입니다.
     - 승인 전후 이중 실행은 승인 대기 중 상태 변화(TOCTOU)를 막기 위한 장치로 보입니다. 재개 시점 재검증이라는 점에서 OpenHands의 "잠금 안에서 재확인"과 같은 계열의 원칙입니다.
 
@@ -188,24 +188,24 @@ tags: ["idempotency", "retry-policy", "distributed-lock", "node-cache", "guardra
   [turn.rs (L183-L219)](https://github.com/openai/codex/blob/6d5485746bb95778e985fd7045971805cf0fa73e/codex-rs/core/src/session/turn.rs#L183-L219) · [thread_manager.rs (L231-L274)](https://github.com/openai/codex/blob/6d5485746bb95778e985fd7045971805cf0fa73e/codex-rs/core/src/thread_manager.rs#L231-L274) · [session.rs (L84-L90)](https://github.com/openai/codex/blob/6d5485746bb95778e985fd7045971805cf0fa73e/codex-rs/core/src/session/session.rs#L84-L90)
 
 - **장점 / 단점 / 적용하기 좋은 상황**
-  - ✅ 장점
+  - 장점
     - 도구마다 idempotency key가 없어도 "재시도 = 읽기 전용만"이라는 단순하고 보수적인 규칙으로 중복 부작용을 원천 차단합니다.
     - 중단이 락 획득 전에 일어나도 입력이 cleanup 경로에서 복구됩니다.
     - fork와 실제 interrupt가 같은 마커를 쓰므로 재개 후 모델의 해석이 일관됩니다.
   - ❌ 단점
     - `tools/call`의 일시적 실패는 자동 복구되지 않습니다. 사용자나 모델이 다시 판단해야 합니다(가용성 희생).
     - mid-turn fork에 비중단 스냅샷 옵션이 아직 없습니다(TODO).
-  - 🎯 적용하기 좋은 상황
+  -  적용하기 좋은 상황
     - 사용자가 수시로 중단·재개·fork하는 대화형 에이전트입니다.
     - 도구 서버(MCP)의 멱등성을 통제할 수 없는 환경입니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `turn.rs` L183 주석: *"Keep the initial input recoverable while a startup step can block."*
     - L202-203, L217 주석: *"Suspension can detach the task before we acquire the lock. Park the input first"* / *"Only the winner records the input."*
     - `thread_manager.rs` L255-257: Interrupted 모드는 *"appends the same <turn_aborted> marker produced by a real interrupt"*
     - PR #25147: *"Retrying hosted_apps_bridge tools/call ... would risk replaying side-effecting tool calls"*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `Arc::ptr_eq`는 값 비교가 아니라 **인스턴스 정체성**을 비교합니다. 같은 세션의 새 턴이 이전 턴의 입력을 가로채는 ABA형 경합을 막는 장치로 해석됩니다.
     - 멱등성을 "도구별 키"가 아니라 "프로토콜 메서드의 읽기/쓰기 성격"으로 판정합니다. 서버 협조 없이 클라이언트 측에서만 안전성을 확보하는 보수적 전략입니다.
 
@@ -226,13 +226,13 @@ flowchart LR
 ```
 
 - 링크: [PR #25147 — [codex] Retry streamable HTTP initialize failures](https://github.com/openai/codex/pull/25147)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - tools/call 재시도안은 두 가지 이유로 기각됐습니다.
     - (1) 실제 실패 지점인 initialize를 다루지 못합니다.
     - (2) *"would risk replaying side-effecting tool calls"*.
   - 그래서 handshake 재시도(transport 재생성)와 이후 `tools/list` 한정 재시도로 결정했습니다.
   - non-retryable status는 재시도하지 않습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 이 PR은 "증상이 나타난 곳(tools/call)"이 아니라 **"원인이 있는 곳(handshake)"과 "안전하게 반복할 수 있는 곳(읽기 메서드)"** 에 재시도를 둔 사례입니다.
   - 재시도 위치를 고를 때 기준이 "실패 빈도"가 아니라 **"반복 실행의 의미론적 안전성"** 임을 보여줍니다.
 
@@ -248,12 +248,12 @@ flowchart LR
 ```
 
 - 링크: [PR #4486 — Cache nodes/tasks](https://github.com/langchain-ai/langgraph/pull/4486)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - PR #4486에서 BaseCache, FileCache, pickle 해시 키, 루프 통합이 이뤄졌습니다.
   - RedisCache는 TODO로 남았습니다.
   - 리뷰어는 통계 기반 회귀 테스트에서 캐시가 분산을 평탄화한다고 지적했습니다.
   - `_loop.py` L169-172 주석이 "에러를 캐시하면 노드가 예외 없이 스킵된다"는 이유로 완료된 노드만 캐시한다고 명시합니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 공유 백엔드(RedisCache)가 TODO라는 것은, 수집 시점 기준으로 **여러 워커나 프로세스에 걸친 중복 방지**는 사용자가 BaseCache를 직접 구현해야 한다는 뜻으로 읽힙니다.
   - 다만 `_cacheable` 필터가 PR #4486에서 함께 도입됐는지 이후에 추가됐는지는 수집 데이터로 확인할 수 없습니다. 위 다이어그램의 "후속 방어"는 논리적 순서이지 시간 순서가 보장된 것은 아닙니다.
 
@@ -365,20 +365,20 @@ flowchart LR
      - Codex는 재시도하지 않습니다.
      - OpenHands는 잠금 안에서 상태를 다시 조회합니다.
      - LangGraph는 결과가 저장된 경우에만 스킵합니다.
-   - 🧠 **AI 코드 추론:** 그래서 프로덕션에서는 "확인 조회(reconciliation) API"가 있는지가 멱등성 설계의 전제 조건입니다. 조회 API도 idempotency key도 없는 외부 시스템에는 at-most-once(재시도 금지)만이 안전한 선택입니다.
+   - **[AI 코드 추론]** 그래서 프로덕션에서는 "확인 조회(reconciliation) API"가 있는지가 멱등성 설계의 전제 조건입니다. 조회 API도 idempotency key도 없는 외부 시스템에는 at-most-once(재시도 금지)만이 안전한 선택입니다.
 2. **잠금과 캐시의 수명이 프로세스 수명과 다릅니다.**
    - LangGraph의 `InMemoryCache`는 `threading.RLock`으로 같은 프로세스 안의 경합만 직렬화합니다. 재시작이나 다중 워커에는 효과가 없습니다.
-   - 📌 **개발자 직접 근거:** PR #4486에서 RedisCache는 TODO로 남았습니다.
+   - **[개발자 직접 근거]** PR #4486에서 RedisCache는 TODO로 남았습니다.
    - OpenHands의 `keepUnsaved()`도 메모리 보관이라, 재저장 전에 재시작하면 토큰이 유실됩니다.
    - 영속 백엔드 없이 이 패턴을 다중 워커에 그대로 옮기면 "잠금은 잡았는데 다른 워커는 모르는" 상태가 됩니다.
 3. **비결정적 입력으로 키가 흔들립니다.**
    - pickle 해시 기본 키나 `hash(..., tool_call_id)` 같은 키는 입력에 타임스탬프, 랜덤 ID, LLM이 매번 다르게 생성한 인자 순서가 섞이면 매번 달라집니다.
    - 키가 달라지면 중복 제거가 조용히 무력화됩니다.
    - 특히 재개 시 LLM이 **같은 의도의 도구 호출을 다른 `tool_call_id`로 재생성**하면, 호출 ID 기반 키는 이를 같은 호출로 인식하지 못합니다.
-   - 🧠 **AI 코드 추론:** 키는 "모델이 생성한 ID"가 아니라 **비즈니스 의미 단위로 정규화한 값**으로 만들어야 합니다. 예를 들면 `(incident_id, action_type, target)`입니다.
+   - **[AI 코드 추론]** 키는 "모델이 생성한 ID"가 아니라 **비즈니스 의미 단위로 정규화한 값**으로 만들어야 합니다. 예를 들면 `(incident_id, action_type, target)`입니다.
 4. **부분 성공을 표현할 방법이 없습니다.**
    - 도구 하나가 여러 외부 호출을 묶고 있으면(예: 티켓 생성 + 담당자 할당 + 라벨 부착), 중간 실패 시 무엇이 끝났는지 원장에 남지 않습니다.
-   - 🧠 **AI 코드 추론:** LangGraph `_cacheable()`의 판단 대상은 INTERRUPT와 ERROR뿐입니다. 부분 성공 정책은 코드상 드러나지 않습니다. 비가역 도구는 **외부 호출 1회 = 도구 1개**로 잘게 나누는 것이 안전합니다.
+   - **[AI 코드 추론]** LangGraph `_cacheable()`의 판단 대상은 INTERRUPT와 ERROR뿐입니다. 부분 성공 정책은 코드상 드러나지 않습니다. 비가역 도구는 **외부 호출 1회 = 도구 1개**로 잘게 나누는 것이 안전합니다.
 5. **병렬 guardrail의 취소는 늦을 수 있습니다.**
    - `cancel_tools_on_input_guardrail_rejection`은 진행 중인 도구를 취소합니다. 하지만 이미 소켓을 떠난 요청은 되돌리지 못합니다.
    - 비가역 도구가 guardrail 판정보다 먼저 시작될 수 있는 구성이라면 병렬 모드는 부적합합니다. 해당 도구만이라도 guardrail 완료 후 순차 실행으로 바꿔야 합니다.
@@ -415,7 +415,7 @@ flowchart LR
 
 - **모범 사고 흐름:**
   1. 캐시가 언제 쓰이는지 시점을 짚습니다. `cache.set()`은 노드가 **완료된 후**에 일어납니다. "외부 호출 성공 → 캐시 저장 전 크래시" 구간에서는 재개 시 캐시 미스가 나서 외부 호출이 반복됩니다.
-  2. 📌 `_loop.py` L169-172 주석이 말하듯 캐시 히트는 노드를 *건너뛰는* 장치입니다. 그래서 오류를 캐시하지 않습니다. 즉 캐시는 "결과 재사용"을 위한 최적화이고, exactly-once 보장 장치가 아닙니다.
+  2.  `_loop.py` L169-172 주석이 말하듯 캐시 히트는 노드를 *건너뛰는* 장치입니다. 그래서 오류를 캐시하지 않습니다. 즉 캐시는 "결과 재사용"을 위한 최적화이고, exactly-once 보장 장치가 아닙니다.
   3. `Durability='exit'`처럼 체크포인트 저장을 줄이면 재개 지점이 앞당겨집니다. 그만큼 재실행 범위가 넓어집니다. "저장 비용 절감"과 "재실행 범위 최소화"가 서로 상충한다는 점을 함께 언급합니다.
   4. 결론은 이렇습니다. 읽기·LLM 노드에는 캐시를 쓰고, 쓰기 노드에는 **호출 전 `pending` 기록 + 서버 측 키**를 씁니다. 캐시는 원장을 대체할 수 없습니다.
 - **평가 포인트:** "중복 저장 방지"와 "중복 실행 방지"를 구분하는지, 크래시 타이밍 창(window)을 구체적으로 짚는지를 봅니다.
@@ -425,7 +425,7 @@ flowchart LR
 - **모범 사고 흐름:**
   1. 잠금이 보장하는 것은 **"동시에 하나만 실행"** 까지입니다. 대기하던 프로세스가 잠금을 얻었을 때, 앞선 프로세스가 이미 refresh token을 소비했을 수 있습니다. 잠금 전에 읽은 값으로 진행하면 소비된 토큰을 또 쓰게 됩니다. 그래서 잠금 안에서 `readGrant()`로 다시 읽습니다(double-checked).
   2. CAS(`replacing: current.refreshToken`)는 다른 문제를 막습니다. 잠금 바깥의 경로(예: 사용자의 새 로그인)가 grant를 교체한 경우, 늦게 도착한 갱신 결과가 이를 덮어쓰는 것을 막습니다.
-     - 📌 L207-210 주석: *"A grant replaced meanwhile, by a new sign-in for the team, is never overwritten or forgotten by this late answer."*
+     -  L207-210 주석: *"A grant replaced meanwhile, by a new sign-in for the team, is never overwritten or forgotten by this late answer."*
   3. 트레이드오프를 정리합니다.
      - 잠금을 잡고 있는 동안 외부 호출을 하면, 그 지연이 모든 대기자에게 전파됩니다.
      - 잠금 TTL이 외부 호출 시간보다 짧으면 잠금이 풀린 상태에서 두 번째 소비가 일어납니다.
@@ -438,7 +438,7 @@ flowchart LR
 
 - **모범 사고 흐름:**
   1. 위험은 TOCTOU입니다. 승인 시점에 검증한 사전 조건이 실행 시점에는 더 이상 참이 아닐 수 있습니다. 예를 들어 이미 다른 사람이 롤백했거나, 대상 리소스가 바뀐 경우입니다.
-  2. 📌 OpenAI Agents SDK는 `pre_approval_tool_input_guardrails=True`일 때 승인 전에 검사하고, *"The same guardrails still run again immediately before tool execution after approval."* 즉 실행 직전에 다시 검사합니다. 이는 OpenHands의 "잠금 안 재확인"과 같은 원칙입니다. **검증은 사용 직전에, 가능하면 같은 원자적 구간 안에서** 해야 합니다.
+  2.  OpenAI Agents SDK는 `pre_approval_tool_input_guardrails=True`일 때 승인 전에 검사하고, *"The same guardrails still run again immediately before tool execution after approval."* 즉 실행 직전에 다시 검사합니다. 이는 OpenHands의 "잠금 안 재확인"과 같은 원칙입니다. **검증은 사용 직전에, 가능하면 같은 원자적 구간 안에서** 해야 합니다.
   3. 재개 시 히스토리 일관성도 함께 다룹니다. Codex는 fork 시 실제 interrupt와 **같은** `<turn_aborted>` 마커를 붙입니다. 그래서 모델이 미완 도구 호출을 "완료됨"으로 오해해 건너뛰거나, "미실행"으로 오해해 다시 실행하는 모호성을 줄입니다.
   4. 트레이드오프를 정리합니다.
      - 재검사는 지연을 늘리고, LLM guardrail이라면 비용도 늘립니다.

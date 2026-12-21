@@ -46,8 +46,8 @@ NeMo Guardrails는 LLM 호출 앞뒤와 도구 호출 경계에 '레일(Rail)'�
 - [runtime.py (L183-L189)](https://github.com/NVIDIA-NeMo/Guardrails/blob/7b101d48becbc26fcd3c43a886200bc418e8a09c/nemoguardrails/colang/v1_0/runtime/runtime.py#L183-L189) — `generate_events`: Listen 도달 시 종료, 300 이벤트 초과 시 안전 중단
 - [llmrails.py (L122-L122)](https://github.com/NVIDIA-NeMo/Guardrails/blob/7b101d48becbc26fcd3c43a886200bc418e8a09c/nemoguardrails/rails/llm/llmrails.py#L122-L122) — `_PARALLEL_OUTPUT_RAILS_ACTION`: 출력 레일 병렬 스트리밍 전용 액션 이름
 
-- 📌 **개발자 직접 근거:** runtime.py L273 docstring: 'Running flows in parallel is done by triggering a separate event loop with a start_flow event for each flow, in the context of the current event loop.' / runtime.py L308 주석: 'Copy the events to avoid modifying the original list' / runtime.py L255 주석: 'Stop execution to prevent further LLM generation after internal error' / PR #1295: 입출력 레일 병렬 실행 섹션과 예제 설정을 문서에 추가
-- 🧠 **AI 코드 추론:** 레일을 하위 이벤트 루프로 격리해 기존 Colang 의미론을 그대로 재사용하면서 병렬성을 얻는 설계로 보입니다. / stop/Exception이 있으면 post_event를 붙이지 않는 것은 'rail 통과' 이벤트가 차단 결과를 덮어쓰지 못하게 하는 안전 장치로 해석됩니다.
+- **[개발자 직접 근거]** runtime.py L273 docstring: 'Running flows in parallel is done by triggering a separate event loop with a start_flow event for each flow, in the context of the current event loop.' / runtime.py L308 주석: 'Copy the events to avoid modifying the original list' / runtime.py L255 주석: 'Stop execution to prevent further LLM generation after internal error' / PR #1295: 입출력 레일 병렬 실행 섹션과 예제 설정을 문서에 추가
+- **[AI 코드 추론]** 레일을 하위 이벤트 루프로 격리해 기존 Colang 의미론을 그대로 재사용하면서 병렬성을 얻는 설계로 보입니다. / stop/Exception이 있으면 post_event를 붙이지 않는 것은 'rail 통과' 이벤트가 차단 결과를 덮어쓰지 못하게 하는 안전 장치로 해석됩니다.
 
 ### [Ch.17] YARA 규칙 기반 코드/SQL/XSS 인젝션 탐지와 reject·omit 정책
 LLM 출력이나 실행 직전 텍스트를 YARA 규칙으로 스캔해 SQL, 코드, 템플릿, XSS 인젝션을 탐지합니다. 정책은 `reject`(차단), `omit`(매칭 바이트 구간 삭제), `sanitize`(미구현)로 나뉩니다. omit은 매칭 구간의 합집합을 UTF-8 바이트 단위로 잘라냅니다. 텍스트가 바뀌지 않았거나 reject 정책이면 `RailOutcome.block`을 반환합니다.
@@ -68,8 +68,8 @@ LLM 출력이나 실행 직전 텍스트를 YARA 규칙으로 스캔해 SQL, 코
 - [actions.py (L262-L287)](https://github.com/NVIDIA-NeMo/Guardrails/blob/7b101d48becbc26fcd3c43a886200bc418e8a09c/nemoguardrails/library/injection_detection/actions.py#L262-L287) — `_sanitize_injection`: sanitize는 위험해 미구현 상태로 명시
 - [actions.py (L296-L320)](https://github.com/NVIDIA-NeMo/Guardrails/blob/7b101d48becbc26fcd3c43a886200bc418e8a09c/nemoguardrails/library/injection_detection/actions.py#L296-L320) — `_reject_injection`: 출력·실행 가드레일 용도의 탐지 함수
 
-- 📌 **개발자 직접 근거:** actions.py L213-216: 'The caller must re-scan the result because deletion can assemble new injection patterns.' / actions.py L269-271: 'Sanitizing malicious input instead of rejecting or omitting it is inherently risky and generally not recommended.' / actions.py L300: 'This function is recommended as an output or execution guardrail.' / actions.py L63-64: 원문 텍스트는 outcome metadata에서 의도적으로 제외(로그·트레이싱 유출 방지) / PR #1091: '(sql, code, template, xss) injection detection support'
-- 🧠 **AI 코드 추론:** omit 후 텍스트가 원문과 같으면 block하는 것은 '탐지했지만 제거하지 못함'을 통과로 오판하지 않기 위한 fail-closed 처리로 보입니다. / 바이트 오프셋 기반 삭제는 YARA가 match 데이터를 잘라내거나 XOR 디코딩하는 경우에도 정확한 범위를 쓰기 위한 선택입니다.
+- **[개발자 직접 근거]** actions.py L213-216: 'The caller must re-scan the result because deletion can assemble new injection patterns.' / actions.py L269-271: 'Sanitizing malicious input instead of rejecting or omitting it is inherently risky and generally not recommended.' / actions.py L300: 'This function is recommended as an output or execution guardrail.' / actions.py L63-64: 원문 텍스트는 outcome metadata에서 의도적으로 제외(로그·트레이싱 유출 방지) / PR #1091: '(sql, code, template, xss) injection detection support'
+- **[AI 코드 추론]** omit 후 텍스트가 원문과 같으면 block하는 것은 '탐지했지만 제거하지 못함'을 통과로 오판하지 않기 위한 fail-closed 처리로 보입니다. / 바이트 오프셋 기반 삭제는 YARA가 match 데이터를 잘라내거나 XOR 디코딩하는 경우에도 정확한 범위를 쓰기 위한 선택입니다.
 
 ### [Ch.17] Manifest 선언으로 레일을 사전 컴파일하고 예외는 fail-closed 차단으로 변환
 각 레일 패키지는 `RailManifest`/`RailSurface`로 방향(INPUT/OUTPUT/TOOL_CALL/TOOL_RESULT), 액션 참조, 파라미터 바인딩, 프라이버시 속성을 선언합니다. `CompiledRail`은 엔진 생성 시 이 선언을 실행 계획으로 고정합니다. 요청마다 `action(**kwargs)`를 한 번 호출하고, 예외는 `rail_error_outcome`으로 차단 결과로 바꿉니다. 설정 오류는 서빙 중이 아니라 컴파일 시점의 `RailCompilationError`로 드러납니다.
@@ -90,8 +90,8 @@ LLM 출력이나 실행 직전 텍스트를 YARA 규칙으로 스캔해 SQL, 코
 - [compiled_rail.py (L286-L314)](https://github.com/NVIDIA-NeMo/Guardrails/blob/7b101d48becbc26fcd3c43a886200bc418e8a09c/nemoguardrails/guardrails/compiled_rail.py#L286-L314) — `_call_kwargs / _request_dependencies`: 시그니처가 받는 이름만 주입
 - [rail.py (L45-L97)](https://github.com/NVIDIA-NeMo/Guardrails/blob/7b101d48becbc26fcd3c43a886200bc418e8a09c/nemoguardrails/library/content_safety/rail.py#L45-L97) — `RAIL (content_safety)`: 입출력 surface, 바인딩, 모델 요구사항, 프라이버시 선언
 
-- 📌 **개발자 직접 근거:** compiled_rail.py L18-22: 엔진 생성 시 한 번 빌드되고, 이후 각 요청은 'one await action(**kwargs)' / compiled_rail.py L65-66: 'a rail that fails mid-request produces a blocking outcome through rail_guard instead' / compiled_rail.py L278-281: 동기 액션을 무조건 await하면 'the fail-closed envelope would report a working rail as a block' / compiled_rail.py L154-155: 요청 텍스트를 고정하면 이후 요청이 첫 요청에 묶이므로 컨텍스트 파라미터는 요청마다 채움 / PR #2157: lazy 참조로 discovery 비용을 낮추고 잘못된 바인딩은 카탈로그 구성 시 실패
-- 🧠 **AI 코드 추론:** Colang 이벤트 루프를 우회하고 선언적 계약으로 레일을 직접 호출해, 고처리량 경로와 범용 경로를 분리하는 이원화 전략입니다. / 보안 제품 특성상 가용성보다 안전성을 우선해 오류를 차단으로 처리했습니다. 대신 차단 원인을 span에 기록해 운영자가 오류 차단과 정책 차단을 구분하도록 했습니다.
+- **[개발자 직접 근거]** compiled_rail.py L18-22: 엔진 생성 시 한 번 빌드되고, 이후 각 요청은 'one await action(**kwargs)' / compiled_rail.py L65-66: 'a rail that fails mid-request produces a blocking outcome through rail_guard instead' / compiled_rail.py L278-281: 동기 액션을 무조건 await하면 'the fail-closed envelope would report a working rail as a block' / compiled_rail.py L154-155: 요청 텍스트를 고정하면 이후 요청이 첫 요청에 묶이므로 컨텍스트 파라미터는 요청마다 채움 / PR #2157: lazy 참조로 discovery 비용을 낮추고 잘못된 바인딩은 카탈로그 구성 시 실패
+- **[AI 코드 추론]** Colang 이벤트 루프를 우회하고 선언적 계약으로 레일을 직접 호출해, 고처리량 경로와 범용 경로를 분리하는 이원화 전략입니다. / 보안 제품 특성상 가용성보다 안전성을 우선해 오류를 차단으로 처리했습니다. 대신 차단 원인을 span에 기록해 운영자가 오류 차단과 정책 차단을 구분하도록 했습니다.
 
 ### [Ch.17] 도구 호출 인자와 도구 결과를 per-tool LLM 판정 레일로 검사
 `tool_safety_check`는 TOOL_CALL 방향(나가는 도구 인자)과 TOOL_RESULT 방향(돌아오는 도구 결과)의 surface를 따로 선언합니다. 덕분에 도구 오남용과 도구 출력에 숨은 간접 인젝션을 각각 검사할 수 있습니다. `$model=`, `$variant=`, `$argument=` surface 파라미터로 판정 모델, 프롬프트, 검사할 인자를 도구별로 고를 수 있습니다. 이 레일은 IORails 전용이며 Colang flow 파일은 없습니다.
@@ -110,8 +110,8 @@ LLM 출력이나 실행 직전 텍스트를 YARA 규칙으로 스캔해 SQL, 코
 - [compiled_rail.py (L163-L180)](https://github.com/NVIDIA-NeMo/Guardrails/blob/7b101d48becbc26fcd3c43a886200bc418e8a09c/nemoguardrails/guardrails/compiled_rail.py#L163-L180) — `_CONTEXT_KEYS / _request_context`: tool_call, tool_result, tool_definition을 요청 컨텍스트로 구성
 - [compiled_rail.py (L236-L252)](https://github.com/NVIDIA-NeMo/Guardrails/blob/7b101d48becbc26fcd3c43a886200bc418e8a09c/nemoguardrails/guardrails/compiled_rail.py#L236-L252) — `CompiledRail.execute`: per-tool dispatch에서만 tool 인자를 설정
 
-- 📌 **개발자 직접 근거:** tool_safety_check/rail.py L49-50 주석: 'Every surface here is TOOL_CALL/TOOL_RESULT (IORails-only), so this rail ships no Colang flow definitions at all.' / PR #2377: LLMRails는 per-tool 설정을 읽지 않으므로 조용히 폴백하지 않고 raise / PR #2386: 모호한 판정에는 '(not a silent block)' raise를 선택
-- 🧠 **AI 코드 추론:** 도구 결과를 TOOL_RESULT라는 독립 방향으로 다룬 것은 도구 출력을 사용자 입력과 같은 신뢰도 낮은 입력으로 취급하는 설계입니다. / 조용한 폴백 대신 raise를 택한 것은 보안 정책이 적용되지 않은 채 서빙되는 상황을 막으려는 의도로 보입니다. / 제공 코드에는 사람 승인 게이트가 없어, 09-01은 자동 판정 게이트로만 부분 충족됩니다.
+- **[개발자 직접 근거]** tool_safety_check/rail.py L49-50 주석: 'Every surface here is TOOL_CALL/TOOL_RESULT (IORails-only), so this rail ships no Colang flow definitions at all.' / PR #2377: LLMRails는 per-tool 설정을 읽지 않으므로 조용히 폴백하지 않고 raise / PR #2386: 모호한 판정에는 '(not a silent block)' raise를 선택
+- **[AI 코드 추론]** 도구 결과를 TOOL_RESULT라는 독립 방향으로 다룬 것은 도구 출력을 사용자 입력과 같은 신뢰도 낮은 입력으로 취급하는 설계입니다. / 조용한 폴백 대신 raise를 택한 것은 보안 정책이 적용되지 않은 채 서빙되는 상황을 막으려는 의도로 보입니다. / 제공 코드에는 사람 승인 게이트가 없어, 09-01은 자동 판정 게이트로만 부분 충족됩니다.
 
 ### [Ch.17] 투기적 생성, 판정 캐시, admission 한도로 가드레일 지연 통제
 IORails는 입력 레일 판정 전에 메인 생성을 투기적으로 시작합니다. 레일이 결론을 내기 전에 버퍼가 차면 `SpeculationBufferOverflowError`를 던집니다. 차단 시에는 `_cancel_and_drain`으로 진행 중인 태스크를 정리합니다. content safety 판정은 거의 결정론적인 `temperature 1e-20`으로 호출하고, 정규화된 프롬프트 키로 결과와 LLM 통계를 캐시합니다. 동시성은 `IORAILS_MAX_*` 환경변수로 큐, 워커, 스트림 수를 제한해 과부하 시 빠르게 거부합니다.
@@ -132,5 +132,5 @@ IORails는 입력 레일 판정 전에 메인 생성을 투기적으로 시작�
 - [actions.py (L52-L140)](https://github.com/NVIDIA-NeMo/Guardrails/blob/7b101d48becbc26fcd3c43a886200bc418e8a09c/nemoguardrails/library/content_safety/actions.py#L52-L140) — `content_safety_check_input`: 결정론적 판정 호출, 캐시 조회·저장, 정책 위반 metadata 포함 RailOutcome
 - [config.py (L98-L109)](https://github.com/NVIDIA-NeMo/Guardrails/blob/7b101d48becbc26fcd3c43a886200bc418e8a09c/nemoguardrails/rails/llm/config.py#L98-L109) — `ModelCacheConfig`: 모델별 캐시 활성화와 maxsize 설정
 
-- 📌 **개발자 직접 근거:** iorails.py L119-122 주석: 레일이 '고장난' 경우와 '차단을 결정한' 경우를 구분하고, LLMRails와 같은 문구를 써서 두 엔진의 장애 표시를 일치시킴 / iorails.py L179 주석: 'The type, not the shape: model text shaped like a payload must not end the stream ahead of the rails.' / iorails.py L203 주석: 'asyncio.wait, unlike awaiting each task, lets a cancellation of the caller propagate.' / iorails.py L134-136 주석: max_queue는 0이면 워커가 모두 바쁠 때 거부, 스트림은 큐 없이 한도에서 fail fast / iorails.py L161 주석: 서버가 오류를 클라이언트에 그대로 돌려줄 수 있으므로 원본 값은 로그에만 기록
-- 🧠 **AI 코드 추론:** 투기적 생성은 대부분의 요청이 안전하다는 가정 아래 지연을 줄이고, 드문 차단 시의 낭비를 감수하는 트레이드오프입니다. / temperature 1e-20은 판정의 재현성을 높여 캐시 적중의 의미를 보장하려는 선택으로 보입니다. / 오류 페이로드를 str 서브클래스 타입으로 표시한 것은 모델이 생성한 텍스트로 스트림 제어를 위조하는 공격을 막는 방어입니다.
+- **[개발자 직접 근거]** iorails.py L119-122 주석: 레일이 '고장난' 경우와 '차단을 결정한' 경우를 구분하고, LLMRails와 같은 문구를 써서 두 엔진의 장애 표시를 일치시킴 / iorails.py L179 주석: 'The type, not the shape: model text shaped like a payload must not end the stream ahead of the rails.' / iorails.py L203 주석: 'asyncio.wait, unlike awaiting each task, lets a cancellation of the caller propagate.' / iorails.py L134-136 주석: max_queue는 0이면 워커가 모두 바쁠 때 거부, 스트림은 큐 없이 한도에서 fail fast / iorails.py L161 주석: 서버가 오류를 클라이언트에 그대로 돌려줄 수 있으므로 원본 값은 로그에만 기록
+- **[AI 코드 추론]** 투기적 생성은 대부분의 요청이 안전하다는 가정 아래 지연을 줄이고, 드문 차단 시의 낭비를 감수하는 트레이드오프입니다. / temperature 1e-20은 판정의 재현성을 높여 캐시 적중의 의미를 보장하려는 선택으로 보입니다. / 오류 페이로드를 str 서브클래스 타입으로 표시한 것은 모델이 생성한 텍스트로 스트림 제어를 위조하는 공격을 막는 방어입니다.

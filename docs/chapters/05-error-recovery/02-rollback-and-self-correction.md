@@ -34,7 +34,7 @@ tags: ["self-correction", "lint-reflection", "state-isolation", "kill-and-restar
 2. **격리·복원:** 오염 범위를 어디까지로 보고, 무엇을 버리고 무엇을 보존하는가?
 3. **대안 경로:** 같은 시도를 반복할지, 다른 경로로 우회할지 무엇으로 판단하는가?
 
-> ⚠️ **데이터 범위에 대한 솔직한 고지:** 이번에 수집한 4개 레포의 Pass 1 데이터에는 **shadow git 같은 스냅샷 기반 롤백의 코드 근거가 없습니다.** Aider의 아키텍처 요약에 "파일에 적용한 뒤 git 커밋까지 수행"한다는 서술은 있습니다. 그러나 undo/롤백 경로의 코드 링크는 수집되지 않았습니다. 따라서 이 장에서는 **(1) 린트 피드백 기반 전진 수정(forward-fix)**, **(2) 영속/휘발 상태 분리 기반 부분 재시작**, **(3) 오류 분류 기반 경로 선택**, **(4) 도구 내부 대안 경로** 네 축을 실제 코드로 해부합니다. 스냅샷 롤백은 5장의 하이브리드 설계에서 "검증이 필요한 제안"으로만 다룹니다.
+> ⚠ **데이터 범위에 대한 솔직한 고지:** 이번에 수집한 4개 레포의 Pass 1 데이터에는 **shadow git 같은 스냅샷 기반 롤백의 코드 근거가 없습니다.** Aider의 아키텍처 요약에 "파일에 적용한 뒤 git 커밋까지 수행"한다는 서술은 있습니다. 그러나 undo/롤백 경로의 코드 링크는 수집되지 않았습니다. 따라서 이 장에서는 **(1) 린트 피드백 기반 전진 수정(forward-fix)**, **(2) 영속/휘발 상태 분리 기반 부분 재시작**, **(3) 오류 분류 기반 경로 선택**, **(4) 도구 내부 대안 경로** 네 축을 실제 코드로 해부합니다. 스냅샷 롤백은 5장의 하이브리드 설계에서 "검증이 필요한 제안"으로만 다룹니다.
 
 ---
 
@@ -57,20 +57,20 @@ tags: ["self-correction", "lint-reflection", "state-isolation", "kill-and-restar
   [linter.py (L82-L116)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/linter.py#L82-L116) · [linter.py (L118-L168)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/linter.py#L118-L168) · [linter.py (L201-L269)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/linter.py#L201-L269) · [base_coder.py (L97-L109)](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/coders/base_coder.py#L97-L109)
 
 - **장점 / 단점 / 적용하기 좋은 상황**
-  - ✅ 피드백의 신호 대 잡음비가 높습니다. 치명적 오류만 넘기므로 LLM이 스타일 수정에 토큰을 쓰거나 불필요한 리팩토링으로 새 버그를 만들지 않습니다.
-  - ✅ 스코프 맥락이 있어 LLM이 "어느 함수 안의 몇 번째 줄인지" 다시 추론하지 않아도 됩니다. 국소 수정의 정확도가 올라갑니다.
-  - ✅ `max_reflections = 3`으로 비용 상한이 명시적입니다.
+  - 피드백의 신호 대 잡음비가 높습니다. 치명적 오류만 넘기므로 LLM이 스타일 수정에 토큰을 쓰거나 불필요한 리팩토링으로 새 버그를 만들지 않습니다.
+  - 스코프 맥락이 있어 LLM이 "어느 함수 안의 몇 번째 줄인지" 다시 추론하지 않아도 됩니다. 국소 수정의 정확도가 올라갑니다.
+  - `max_reflections = 3`으로 비용 상한이 명시적입니다.
   - ❌ **복원이 아니라 전진 수정입니다.** 3회 안에 못 고치면 오염된 상태가 그대로 남습니다. 데이터의 risks 항목도 "반성 3회 안에 해결되지 않으면 오류가 남은 채로 커밋될 수 있다"고 명시합니다.
   - ❌ 깊은 AST에서는 `RecursionError`로 린트가 건너뛰어질 수 있습니다(감지 실패 = 무증상 오염).
   - ❌ 외부 린터 출력이 `file:line` 형식이 아니면 라인 추출에 실패해 맥락 렌더링이 약해집니다.
-  - 🎯 **적합한 상황:** LLM 편집이 문법·이름 오류를 자주 남기고, 대부분의 실패가 국소적이라 1~3회 재시도로 고쳐지는 작업.
+  -  **적합한 상황:** LLM 편집이 문법·이름 오류를 자주 남기고, 대부분의 실패가 국소적이라 1~3회 재시도로 고쳐지는 작업.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `linter.py` L202-204 docstring: *"Use tree-sitter to look for syntax errors, display them with tree context."* 오류를 트리 맥락과 함께 보여 주는 것이 명시적 설계 목표입니다.
     - `linter.py` L210 주석: *"Tree-sitter linter is not capable of working with typescript #1132"*. 파서 신뢰도가 낮은 언어는 감지기에서 빼는 결정입니다.
     - 반성 상한 3회, flake8 fatal 코드 목록의 선정 이유를 설명하는 Issue/PR은 **수집된 PR/Issue 데이터에 명시적 언급 없음.**
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - compile 트레이스백에서 `# USE TRACEBACK BELOW HERE` 마커 이전 프레임을 잘라냅니다. aider 내부 호출 스택은 LLM이 고칠 수 없는 노이즈이므로, **사용자 코드에 속한 프레임만 남겨** 잘못된 위치를 수정하지 않도록 한 것으로 보입니다.
     - 결과를 "오류 텍스트 + 구조적 코드 맥락"이라는 단일 형식으로 정규화했습니다. 린터가 tree-sitter든 compile이든 flake8이든 외부 명령이든 **반성 프롬프트 형식은 동일합니다.** 감지기와 복구기(LLM)를 느슨하게 결합하는 어댑터 패턴입니다.
     - `auto_test = False` 기본값은 테스트 실행이 린트보다 비싸고 느리며 프로젝트마다 명령이 다르다는 점을 고려한 보수적 기본값으로 추정됩니다.
@@ -95,21 +95,21 @@ tags: ["self-correction", "lint-reflection", "state-isolation", "kill-and-restar
   [loop.py (L106-L127)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/loop.py#L106-L127) · [loop.py (L159-L164)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/loop.py#L159-L164) · [session.py (L54-L54)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/repl/session.py#L54-L54) · [session.py (L222-L258)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/repl/session.py#L222-L258)
 
 - **장점 / 단점 / 적용하기 좋은 상황**
-  - ✅ 셀 하나의 행이 실행 전체를 죽이지 않습니다. 장기 작업의 진행분(브라우저 로그인 세션, 다운로드한 파일)이 보존됩니다.
-  - ✅ 인프라 실패(429/5xx)와 논리 실패(셀 예외)의 재시도 경로가 분리되어 서로의 예산을 잠식하지 않습니다.
+  - 셀 하나의 행이 실행 전체를 죽이지 않습니다. 장기 작업의 진행분(브라우저 로그인 세션, 다운로드한 파일)이 보존됩니다.
+  - 인프라 실패(429/5xx)와 논리 실패(셀 예외)의 재시도 경로가 분리되어 서로의 예산을 잠식하지 않습니다.
   - ❌ **"보존"이 곧 "오염도 보존"입니다.** 행 걸린 셀이 파일을 반쯤 쓰다 죽었다면 그 반쯤 쓴 파일도 살아남습니다. 이 방식은 행(hang)에 대한 복구이지 파일 오염에 대한 롤백이 아닙니다.
   - ❌ Python 변수가 사라지므로 모델이 상태를 다시 구성하는 데 턴과 토큰이 듭니다.
   - ❌ 예외 타입·오류 코드 목록이 길어 유지보수 부담이 큽니다. 프로바이더가 새 일시적 코드를 도입하면 비일시적 오류로 분류되어 조기 종료될 수 있습니다.
-  - 🎯 **적합한 상황:** 불안정한 웹페이지 스크립트를 실행하는 장기 작업, 레이트 리밋이 잦은 게이트웨이 환경, 비싼 외부 상태(로그인 세션 등)를 잃으면 안 되는 작업.
+  -  **적합한 상황:** 불안정한 웹페이지 스크립트를 실행하는 장기 작업, 레이트 리밋이 잦은 게이트웨이 환경, 비싼 외부 상태(로그인 세션 등)를 잃으면 안 되는 작업.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `session.py` L1 docstring: *"Kill-and-restart on timeout; files and the browser survive."*
     - `loop.py` L106 주석: *"0.13.14: one initial request plus ten retries, including the SDK"*. 11이라는 숫자는 이전 버전(0.13.14)의 복구 능력을 회귀 없이 맞추기 위한 값입니다.
     - `loop.py` L111-114 주석: HTTP 200 안의 `request_timeout`, `upstream_stream_failed`는 일시적이며 **과금되지 않습니다.** 재시도해도 비용 위험이 낮다는 근거입니다.
     - `loop.py` L119-122 주석: 300초 일괄 컷이 스트리밍 중인 턴을 끊어 전액 과금된 사례가 있었습니다(**$1.84 billed vs cost_usd $0.0074**). 이 때문에 `STREAM_TIMEOUT_S = 930`으로 분리했습니다.
     - PR #6710 본문: *"Keep the browser session and tool history intact. A successful inference gives the next turn a fresh budget."*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - **인프라 계층**(모델 요청 재시도는 코드가 자동 처리)과 **논리 계층**(셀 실패는 모델이 `max_steps` 안에서 스스로 판단해 재시도)을 분리했습니다. `service.py`의 REMOVED 안내에 있는 `max_failures` 제거와 같은 맥락입니다.
     - 상태를 **영속 계층(파일·브라우저)**과 **휘발 계층(Python 변수)**으로 나눈 것은 일종의 암묵적 체크포인트 전략입니다. "무엇을 잃어도 싸게 재구성할 수 있는가"를 기준으로 복구 경계를 그었습니다.
     - 타임아웃 값을 비용 사고 이후에 조정한 이력으로 보아, 이 팀은 **복구 정책을 비용 관측(billing) 데이터로 튜닝**하고 있습니다.
@@ -137,19 +137,19 @@ tags: ["self-correction", "lint-reflection", "state-isolation", "kill-and-restar
   [agent-runtime.ts (L61-L133)](https://github.com/cline/cline/blob/9989d14323e87ca176c90916100e9437751b9129/sdk/packages/agents/src/agent-runtime.ts#L61-L133)
 
 - **장점 / 단점 / 적용하기 좋은 상황**
-  - ✅ 결정적 실패에 재시도 비용을 쓰지 않습니다.
-  - ✅ "재시도"와 "경로 변경(압축)"과 "포기 + 사용자 안내"가 코드 수준에서 분리됩니다.
-  - ✅ 사용자에게 맞는 행동 지침을 줍니다(빈 응답이면 다시 시도, 필터 차단이면 프롬프트 수정).
+  - 결정적 실패에 재시도 비용을 쓰지 않습니다.
+  - "재시도"와 "경로 변경(압축)"과 "포기 + 사용자 안내"가 코드 수준에서 분리됩니다.
+  - 사용자에게 맞는 행동 지침을 줍니다(빈 응답이면 다시 시도, 필터 차단이면 프롬프트 수정).
   - ❌ 분류 정확도가 프로바이더별 오류 형식에 의존합니다. OpenRouter의 generic `"Provider returned error"`처럼 일시적·영구적 오류가 같은 형식으로 오면 오분류될 수 있습니다.
   - ❌ 재시도 3회, 대기 상한 15초는 browser-use(11회)보다 보수적이라 레이트 리밋이 긴 게이트웨이에서는 조기 포기할 수 있습니다.
-  - 🎯 **적합한 상황:** 여러 LLM 프로바이더를 지원하고 실패 원인이 다양한 환경. 오류 분류를 "다음 행동 선택기"로 쓰고 싶을 때.
+  -  **적합한 상황:** 여러 LLM 프로바이더를 지원하고 실패 원인이 다양한 환경. 오류 분류를 "다음 행동 선택기"로 쓰고 싶을 때.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `agent-runtime.ts` L77-86 주석: *"Retrying only transient errors — and never auth, context-overflow, or other client errors (see isRetryableProviderError) — keeps well-behaved providers on their existing single-request path"*
     - `agent-runtime.ts` L93-99 주석: *"...the two call for opposite user action: an empty response is worth retrying, a filtered one reproduces every time."*
     - 관련 Issue/PR은 **수집된 PR/Issue 데이터에 명시적 언급 없음.**
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `PROVIDER_ERROR_RETRY_MAX_DELAY_MS = 15_000`은 IDE 안에서 사용자가 기다리는 체감 시간과 rate limit 회복 시간의 균형점으로 보입니다.
     - 컨텍스트 오버플로우를 "재시도 불가지만 복구 가능"으로 분류한 것은 **같은 입력으로는 같은 실패가 재현되므로, 입력(컨텍스트)을 바꿔야 한다**는 원칙의 구현입니다. 코드 수정 실패에 옮기면 "같은 프롬프트로 같은 파일을 다시 고치게 하지 말고, 맥락이나 접근을 바꿔라"는 규칙에 해당합니다.
 
@@ -172,18 +172,18 @@ tags: ["self-correction", "lint-reflection", "state-isolation", "kill-and-restar
   [web_search.py (L156-L199)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/web_search.py#L156-L199) · [web_search.py (L201-L288)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/web_search.py#L201-L288) · [web_search.py (L290-L320)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/web_search.py#L290-L320) · [web_search.py (L64-L103)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/web_search.py#L64-L103)
 
 - **장점 / 단점 / 적용하기 좋은 상황**
-  - ✅ 인프라 수준 복구를 LLM이 의식하지 않습니다. 재시도 판단에 토큰을 쓰지 않습니다.
-  - ✅ 실패를 데이터로 반환하므로 상위 루프가 견고합니다.
+  - 인프라 수준 복구를 LLM이 의식하지 않습니다. 재시도 판단에 토큰을 쓰지 않습니다.
+  - 실패를 데이터로 반환하므로 상위 루프가 견고합니다.
   - ❌ 실패 원인(429, 네트워크, 정말 결과 없음)을 구분하지 않습니다. **결과가 실제로 없는 쿼리도 인프라 장애로 취급해 60초 쿨다운에 들어갑니다.** Cline이 피하려 한 "결정적 실패의 재시도" 문제가 그대로 나타납니다.
   - ❌ `requests.get`을 executor에서 돌리는 동기 I/O 방식입니다.
-  - 🎯 **적합한 상황:** 동등한 대체 구현이 여러 개 있고, 상태 변경이 없는(멱등) 읽기 도구.
+  -  **적합한 상황:** 동등한 대체 구현이 여러 개 있고, 상태 변경이 없는(멱등) 읽기 도구.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #772: *"I have some long-running projects ... I need robust web search because they keep failing."*, *"Critical for addressing API rate limits and unstable network conditions"*
     - PR #549 메인테이너 코멘트(@mannaandpoem): *"No need for GoogleSearch and BaiduSearch two WebSearch tools. Just one WebSearch"*
     - 도구 설명: *"If the primary search engine fails, it automatically falls back to alternative engines."*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 대안 경로를 도구 안에 숨긴 결정은 도구 선택 공간을 줄이는 효과(04-01과 연결)와 LLM의 재시도 판단 비용 절감을 동시에 노린 것입니다.
     - 다만 이 패턴은 **멱등 읽기 도구**에서만 안전합니다. 파일 쓰기처럼 상태를 바꾸는 도구에서 "다른 구현으로 다시 시도"하면 부분 적용된 상태 위에 두 번째 쓰기가 겹칠 수 있습니다. 코드 수정 에이전트에 그대로 옮기면 안 되는 이유입니다.
 
@@ -204,12 +204,12 @@ flowchart LR
 ```
 
 - 링크: [PR #6710 — fix(agent): recover from transient HTTP 429s after SDK retries](https://github.com/browser-use/browser-use/pull/6710)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 문제는 "429가 3회 연속 발생하면 SDK 기본 재시도가 소진되어 실행이 종료"된 것이었습니다. 이전 버전 0.13.14는 최대 10회 연속 429에서도 복구했으므로 **기능 회귀**입니다.
   - 결정은 SDK 초기 시도를 포함한 추론당 11회 예산입니다. 그 이후에는 SDK 재시도를 끄고 실패한 추론만 재시도합니다. 명시적 재시도 opt-out, quota 오류, 프로바이더 지연 요구를 존중합니다.
   - *"Keep the browser session and tool history intact. A successful inference gives the next turn a fresh budget."*
   - 남은 한계는 요청된 대기가 60초를 넘거나 delivery 마감 전 1초 미만이 남으면 중단한다는 점, 자체 재시도 루프가 있는 전송 계층은 예산 밖에 둔다는 점입니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - SDK 재시도와 앱 재시도가 **이중으로 중첩되면** 실제 시도 횟수가 곱해집니다. 첫 시도 후 SDK 재시도를 끄는 이유는 예산 회계를 한 곳(`rate_limit_attempts`)으로 모으기 위해서입니다.
   - "성공하면 새 예산"은 예산이 **실행 전체가 아니라 연속 실패 구간**에 걸린다는 의미입니다. 장기 작업에서 산발적 429가 누적되어 조기 종료되는 일을 막습니다.
 
@@ -224,10 +224,10 @@ flowchart LR
 ```
 
 - 링크: [PR #549 — feat: add Baidu, DuckDuckGo search tool and optional config](https://github.com/FoundationAgents/OpenManus/pull/549) · [PR #772 — feat(search): Add configurable fallback engines and retry logic for robust web search](https://github.com/FoundationAgents/OpenManus/pull/772)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - #549에서 메인테이너는 *"No need for GoogleSearch and BaiduSearch two WebSearch tools. Just one WebSearch"*라고 요청했습니다. 대안 엔진을 LLM에 노출하지 않는 구조가 여기서 정해졌습니다.
   - #772의 문제는 장기 실행 프로젝트에서 웹 검색이 자주 실패하고 429가 빈번하다는 것이었습니다. 다중 엔진 페일오버와 전체 재시도가 채택되었고, 메인테이너는 충돌 해결을 요청한 뒤 승인했습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 두 PR이 이어지면서 "대안 경로를 누가 선택하는가"가 **LLM에서 도구 내부 코드로** 이동했습니다. 그 결과 LLM은 실패 원인을 모르고 `error` 문자열만 받습니다. 실패 원인을 상위로 전달하는 채널이 약해진 것이 이 결정의 비용입니다.
 
 ### 3-3. Aider / Cline — PR 데이터 부족, 코드 근거 중심 정리
@@ -321,7 +321,7 @@ flowchart LR
 - **H3 (격리의 한계 확인):** C는 행이 발생한 케이스에서 진행 손실을 줄일 것입니다. 그러나 **오염 잔존률은 A와 비슷할 것입니다.** 부분 쓰기 파일과 픽스처 변경이 "영속 상태"로 함께 보존되기 때문입니다. 이 가설이 맞으면 C 단독으로는 이 문제를 해결하지 못하고 D의 스냅샷 계층이 필요하다는 근거가 됩니다.
 - **H4 (비용 정당성):** D의 케이스당 비용은 A보다 높겠지만, "해결률 1%p 상승당 추가 비용"과 "사람 개입 1건 감소당 추가 비용"이 사람 엔지니어 시간 비용보다 낮을 것입니다. 이 비교가 성립하지 않으면 D는 함정형(고위험) 케이스에만 선택 적용합니다.
 
-> 🧠 **AI 코드 추론:** H3을 따로 세운 이유는 Browser Use의 docstring *"files and the browser survive"*가 복구 범위를 정확히 밝히고 있기 때문입니다. 이 설계는 **행 복구**용이고, **파일 오염 롤백**용이 아닙니다. 두 문제를 하나의 지표로 섞어 측정하면 C의 효과를 과대평가하게 됩니다.
+> **[AI 코드 추론]** H3을 따로 세운 이유는 Browser Use의 docstring *"files and the browser survive"*가 복구 범위를 정확히 밝히고 있기 때문입니다. 이 설계는 **행 복구**용이고, **파일 오염 롤백**용이 아닙니다. 두 문제를 하나의 지표로 섞어 측정하면 C의 효과를 과대평가하게 됩니다.
 
 ---
 
@@ -345,13 +345,13 @@ flowchart LR
 
 ### 프로덕션 체크리스트
 1. **[ ] 복구 예산을 계층별로 분리했는가?** 인프라 재시도(Browser Use 11회 / Cline 3회), 논리 반성(Aider 3회), 스냅샷 복원 후 재도전(1회)이 서로의 예산을 잠식하지 않아야 합니다. SDK 재시도와 앱 재시도가 중첩되어 실제 시도 횟수가 곱해지지 않는지도 확인합니다.
-   - 📌 **개발자 직접 근거:** PR #6710은 첫 시도 이후 SDK 재시도를 끄고 예산을 한 곳에서 회계합니다.
+   - **[개발자 직접 근거]** PR #6710은 첫 시도 이후 SDK 재시도를 끄고 예산을 한 곳에서 회계합니다.
 2. **[ ] 타임아웃을 작업 유형별로 분리했는가?** 단일 타임아웃으로 스트리밍 응답을 끊으면 "실패했는데 전액 과금"되는 사고가 납니다.
-   - 📌 **개발자 직접 근거:** `loop.py` L119-122 주석의 $1.84 과금 사례와 `STREAM_TIMEOUT_S = 930` 분리.
+   - **[개발자 직접 근거]** `loop.py` L119-122 주석의 $1.84 과금 사례와 `STREAM_TIMEOUT_S = 930` 분리.
 3. **[ ] 최종 실패 시 저장소가 작업 전 상태 또는 명시적으로 표시된 상태인가?** 반성 한도를 넘긴 상태 그대로 커밋하지 않습니다. 복원하지 못하는 경우에는 최소한 `dirty` 플래그와 마지막 diff를 사람에게 넘깁니다.
 4. **[ ] 모델에게 복구 사실을 계약 형태로 통지하는가?** 재시작, 복원, 경로 변경 후에는 "무엇이 보존되었고 무엇이 사라졌는지, 이전에 어떤 접근이 실패했는지"를 구조화된 메시지로 전달합니다. 그렇지 않으면 모델은 사라진 변수나 롤백된 코드를 전제로 다음 행동을 합니다.
 5. **[ ] 실패 원인이 상위로 전달되는가?** 도구 내부 폴백이 실패 원인(429 / 네트워크 / 결과 없음)을 `error` 문자열 하나로 뭉개지 않아야 합니다.
-   - 🧠 **AI 코드 추론:** OpenManus #549 → #772 흐름에서 선택권이 도구 내부로 이동하면서 원인 정보가 손실되었습니다. 이 손실을 보완하는 방법은 `error_class` 필드를 추가하는 것입니다.
+   - **[AI 코드 추론]** OpenManus #549 → #772 흐름에서 선택권이 도구 내부로 이동하면서 원인 정보가 손실되었습니다. 이 손실을 보완하는 방법은 `error_class` 필드를 추가하는 것입니다.
 
 ### 남은 한계 (솔직한 평가)
 - 이번 수집 데이터에는 **스냅샷 기반 롤백 구현의 코드 근거가 없습니다.** 5장 D안의 복원 계층은 설계 제안이며, 스냅샷 생성 비용(대형 모노레포), 복원 중 사용자 동시 편집 충돌, IDE 버퍼와 디스크 상태 불일치는 자체 실험으로 검증해야 합니다.

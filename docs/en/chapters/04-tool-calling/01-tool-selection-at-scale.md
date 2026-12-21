@@ -71,12 +71,12 @@ The four open-source projects in this chapter attack the problem at different la
 - **Good fit:** Agents with dozens of MCP servers and function tools or more, that must move across several LLM providers, and whose tools are mostly an "occasionally used long tail."
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #5143 body: "agents with large toolsets can mark tools as defer_loading=True to keep them out of the model's initial context until they're discovered by keyword"
     - PR #5143 review comment (Wh1isper): the local fallback means "each discovery can change the tool-definition prefix ... invalidates the prompt cache"
     - PR #3611: "this only affects function tools ..., not output tools (used internally for structured output)"
     - `CapabilityOrdering` docstring: "the first capability in the list is the outermost layer, wrapping all others"
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - It solves tool selection as a "thin abstraction over provider features." If native tool search exists, it delegates to the server and preserves the cache; if not, it substitutes a local tool with equivalent semantics. Portability comes first and cache efficiency second.
     - `RawToolArgs` admitting `str` appears intended to let a pre-validation hook repair broken JSON strings. The more tools there are, the more arguments mix up schemas, so a post-selection correction path was designed alongside.
 
@@ -121,12 +121,12 @@ The four open-source projects in this chapter attack the problem at different la
 - **Good fit:** Attaching dozens of skills and MCP servers to one agent where long sessions must protect both the context window and prompt cache efficiency.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:** (No explicit mention in the collected PR/Issue data. The following comes from code comments and docstrings.)
+  - **[Developer Evidence]** (No explicit mention in the collected PR/Issue data. The following comes from code comments and docstrings.)
     - `mcp_tool.py` comment: "Server-generated schemas reach about 70,000 characters and Gemini expands each $ref when tokenizing, so eighteen such tools exceeded its 1,048,576-token input limit."
     - LAZY docstring: "Costs a model turn before the first load_skill, and keeps the system instruction free of skill names. Preferable for a large or changing catalog."
     - `revalidate_skills` description: "Off by default: a registry lookup per active skill per turn, and re-stating one invalidates the prompt cache."
     - `_skill_lifecycle_state_key` docstring: "Deliberately not under the _adk_activated_skill_ prefix: consumers elsewhere scan for that prefix"
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - It splits "what to expose" (discovery) and "how long to keep it" (lifecycle) into two orthogonal axes. Most frameworks address only the former; ADK uses the latter to handle active tools growing monotonically in long sessions.
     - Basing EPHEMERAL expiry on `invocation_id` looks like a balance point: preserve multi-step accuracy within a turn while reclaiming tokens at turn boundaries.
     - Turning `revalidate_skills` off by default reveals an operating philosophy that favors cache stability over consistency.
@@ -168,11 +168,11 @@ The four open-source projects in this chapter attack the problem at different la
 - **Good fit:** Sandboxed coding agents whose task domain (code editing, repository exploration) is clear and whose required tool set a human can design in advance.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:** (No explicit mention in the collected PR/Issue data. The following comes from code docstrings and templates.)
+  - **[Developer Evidence]** (No explicit mention in the collected PR/Issue data. The following comes from code docstrings and templates.)
     - `ToolFilterConfig` docstring: "Filter out commands that are blocked by the environment (for example interactive commands like `vim`)."
     - `parsing.py` module docstring: "If you do not use the FunctionCallingParser, you need to include documentation about the available tools in your system prompt ... {{command_docs}}" (the docstring cites #1130)
     - `command_cancelled_timeout_template`: "A common source of this error is if the command is interactive or requires user input"
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - SWE-agent does not solve "choosing among many tools" at runtime. It sidesteps it with an ACI philosophy: **expose only a small number of well-designed tools in the first place**. The pressure for tool count to grow is absorbed by `bash` alone; a general-purpose shell stands in for the long-tail tools.
     - Treating name collisions as exceptions rather than warnings suggests a judgment that confusion between similar tools is a failure that is very hard to debug at runtime.
     - Environment-variable tweaks like `PAGER=cat` normalize output without adding a tool wrapper. It is a low-cost improvement that does not grow the tool count.
@@ -210,10 +210,10 @@ The four open-source projects in this chapter attack the problem at different la
 - **Good fit:** Agents connecting to a small number (1–3) of MCP servers whose tools are added and removed dynamically. In this chapter's experiment, it works well as the **Baseline**.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `mcp.py` comments: "Track tool schemas to detect changes", "Refresh tools every N steps", "All tools removed indicates shutdown"
     - PR #1061: "mcp clients to support multiple mcp servers instead of one", "allow manus agent to connect to mcp servers whilst keeping the local tool set"
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Refreshing every N steps rather than every step is a compromise between the `list_tools` round-trip cost and information freshness.
     - OpenManus prioritized "**whether the displayed list matches reality**" over "which tools to show." But PR #1061 enabled multi-server connections, setting only the preconditions for the tool-count problem; no countermeasure exists yet.
     - Setting `tool_name_prefix=False` in `BrowserAgent` is presumed to preserve original tool names such as `browser_exec` as written in the prompt. A prefix prevents collisions, but it hurts prompt engineering and name stability.
@@ -232,8 +232,8 @@ flowchart LR
 ```
 
 - Link: [PR #5143](https://github.com/pydantic/pydantic-ai/pull/5143)
-- 📌 **Developer Evidence:** The PR started from the problem that large toolsets occupy the initial context (#4167, #4566). The solution was to auto-inject a `ToolSearch` capability that handles `defer_loading` tools through native tool search and falls back to a local `search_tools` tool for unsupported providers. Reviewer Wh1isper pointed out that the local path means "each discovery can change the tool-definition prefix ... invalidates the prompt cache". Maintainer DouweM decided to document this and to discuss the proxy approach in a separate issue.
-- 🧠 **AI Code Inference:** This decision puts "works on every provider" ahead of "optimal on every provider." That the proxy approach (keep tool definitions fixed and dispatch real tools through a single proxy tool) was pushed to a separate discussion means a cache-preserving fallback is still an open problem.
+- **[Developer Evidence]** The PR started from the problem that large toolsets occupy the initial context (#4167, #4566). The solution was to auto-inject a `ToolSearch` capability that handles `defer_loading` tools through native tool search and falls back to a local `search_tools` tool for unsupported providers. Reviewer Wh1isper pointed out that the local path means "each discovery can change the tool-definition prefix ... invalidates the prompt cache". Maintainer DouweM decided to document this and to discuss the proxy approach in a separate issue.
+- **[AI Code Inference]** This decision puts "works on every provider" ahead of "optimal on every provider." That the proxy approach (keep tool definitions fixed and dispatch real tools through a single proxy tool) was pushed to a separate discussion means a cache-preserving fallback is still an open problem.
 - **Remaining limitation:** Prompt cache invalidation on the local fallback path.
 
 ### 3-2. PydanticAI PR #3611 — Unifying `tool_choice`
@@ -247,14 +247,14 @@ flowchart LR
 ```
 
 - Link: [PR #3611](https://github.com/pydantic/pydantic-ai/pull/3611)
-- 📌 **Developer Evidence:** "this only affects function tools ..., not output tools (used internally for structured output)". For Bedrock's `'none'`, they chose to filter tools and handle it silently rather than emit a warning. The force-tool logic was split into a separate PR.
-- 🧠 **AI Code Inference:** `tool_choice: list[str]` becomes a means of enforcing the candidate set narrowed by search as a **hard constraint**. Combining search (a soft filter) with `tool_choice` (a hard filter) can reduce the failure where a tool is discovered but the model picks an unrelated core tool anyway. The restriction that it cannot be used together with Anthropic thinking mode narrows the scope of this combination, however.
+- **[Developer Evidence]** "this only affects function tools ..., not output tools (used internally for structured output)". For Bedrock's `'none'`, they chose to filter tools and handle it silently rather than emit a warning. The force-tool logic was split into a separate PR.
+- **[AI Code Inference]** `tool_choice: list[str]` becomes a means of enforcing the candidate set narrowed by search as a **hard constraint**. Combining search (a soft filter) with `tool_choice` (a hard filter) can reduce the failure where a tool is discovered but the model picks an unrelated core tool anyway. The restriction that it cannot be used together with Anthropic thinking mode narrows the scope of this combination, however.
 
 ### 3-3. PydanticAI PR #3826 — Delivering multimodal tool results (for reference)
 
 - Link: [PR #3826](https://github.com/pydantic/pydantic-ai/pull/3826)
-- 📌 **Developer Evidence:** Splitting multimodal tool results into a `UserPromptPart` triggered the error "tool_use ids were found without tool_result blocks" on Bedrock/Anthropic. The fix was to leave the multimodal content in `ToolReturnPart.content` and let each model adapter handle it. Only OpenAI Chat splits it at the model layer.
-- 🧠 **AI Code Inference:** This is not directly related to tool selection. It does teach a lesson, though: if the 1:1 pairing of tool calls and results is not kept in line with the provider protocol, protocol errors grow the more tools you use.
+- **[Developer Evidence]** Splitting multimodal tool results into a `UserPromptPart` triggered the error "tool_use ids were found without tool_result blocks" on Bedrock/Anthropic. The fix was to leave the multimodal content in `ToolReturnPart.content` and let each model adapter handle it. Only OpenAI Chat splits it at the model layer.
+- **[AI Code Inference]** This is not directly related to tool selection. It does teach a lesson, though: if the 1:1 pairing of tool calls and results is not kept in line with the provider protocol, protocol errors grow the more tools you use.
 
 ### 3-4. OpenManus PR #1061 — Multi-MCP-server support
 
@@ -266,8 +266,8 @@ flowchart LR
 ```
 
 - Link: [PR #1061](https://github.com/FoundationAgents/OpenManus/pull/1061)
-- 📌 **Developer Evidence:** "mcp clients to support multiple mcp servers instead of one", "allow manus agent to connect to mcp servers whilst keeping the local tool set". It was approved (LGTM).
-- 🧠 **AI Code Inference:** It expands connectivity first and defers selectivity, an order common in early-stage frameworks. The `tool_name_prefix` option only prevents name collisions, so "no collisions, but far too many candidates" becomes the default state. As connected servers increase, the symptom table in Section 1 (input token explosion, lower selection accuracy) reproduces exactly.
+- **[Developer Evidence]** "mcp clients to support multiple mcp servers instead of one", "allow manus agent to connect to mcp servers whilst keeping the local tool set". It was approved (LGTM).
+- **[AI Code Inference]** It expands connectivity first and defers selectivity, an order common in early-stage frameworks. The `tool_name_prefix` option only prevents name collisions, so "no collisions, but far too many candidates" becomes the default state. As connected servers increase, the symptom table in Section 1 (input token explosion, lower selection accuracy) reproduces exactly.
 - **Remaining limitation:** There is no tool search, filtering, or lifecycle management, and schema changes (changed) are not announced to the LLM.
 
 ### 3-5. Connecting the four projects' decisions in one line
@@ -280,7 +280,7 @@ flowchart LR
   D --> E["Open problem: cache-preserving dynamic exposure (proxy approach split out of the PR #5143 review)"]
 ```
 
-- 🧠 **AI Code Inference:** This sequence is ordered not chronologically but by **the depth of the layer at which each project handles the problem**. The wall all four projects hit is that "changing the exposed set dynamically breaks the prompt cache." The problem recurs in three places:
+- **[AI Code Inference]** This sequence is ordered not chronologically but by **the depth of the layer at which each project handles the problem**. The wall all four projects hit is that "changing the exposed set dynamically breaks the prompt cache." The problem recurs in three places:
   - The cache invalidation raised in the PydanticAI review
   - ADK's decision to default `revalidate_skills = False`
   - SWE-agent's static pinning strategy
@@ -360,7 +360,7 @@ flowchart LR
   M["MCP diff: added/removed/changed"] --> K
 ```
 
-🧠 **AI Code Inference:** Each component of D is drawn from the mechanisms dissected in this chapter. However, the input data contains no case of a single framework providing this combination out of the box. D is therefore a **design that requires you to write the glue code yourself**. In particular, layering ③ (lifecycle) on top of PydanticAI requires implementing the eviction logic for discovered tools yourself.
+**[AI Code Inference]** Each component of D is drawn from the mechanisms dissected in this chapter. However, the input data contains no case of a single framework providing this combination out of the box. D is therefore a **design that requires you to write the glue code yourself**. In particular, layering ③ (lifecycle) on top of PydanticAI requires implementing the eviction logic for discovered tools yourself.
 
 ### 5-3. Evaluation dataset and metrics
 
@@ -410,8 +410,8 @@ flowchart LR
 ### 6-3. Remaining limitations
 
 - **Cache-preserving dynamic exposure is still an open problem.** The proxy approach raised in the PR #5143 review was split off for separate discussion. This approach keeps tool definitions fixed and dispatches real tools through a single proxy tool.
-- 📌 **Developer Evidence:** That the proxy approach was split into a separate issue is confirmed by the PR #5143 review decision.
-- 🧠 **AI Code Inference:** The proxy approach preserves the cache but hides the real tools' argument schemas behind the proxy. It would also likely forfeit the benefit of the provider's native strict schema validation. As things stand, you must give up either "cache stability" or "schema precision."
+- **[Developer Evidence]** That the proxy approach was split into a separate issue is confirmed by the PR #5143 review decision.
+- **[AI Code Inference]** The proxy approach preserves the cache but hides the real tools' argument schemas behind the proxy. It would also likely forfeit the benefit of the provider's native strict schema validation. As things stand, you must give up either "cache stability" or "schema precision."
 
 ## 7. Likely Interview Follow-Up Questions (Deep-Dive Q&A)
 

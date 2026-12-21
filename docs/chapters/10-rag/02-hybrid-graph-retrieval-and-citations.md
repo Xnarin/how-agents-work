@@ -86,11 +86,11 @@ GraphRAG는 인덱싱 단계에서 다음 작업을 미리 해 둡니다.
   - 적용 상황: "데이터셋 전체의 주요 이슈는?" 같은 전역 요약형 질문.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `api/query.py` docstring: *"Enable dynamic community selection instead of using all community reports at a fixed level. Note that you can still provide community_level cap the maximum level to search."*
     - `global_search_config.py` 필드 설명: threshold는 *"Rating threshold to include a community report"*, max_level은 *"maximum level of community hierarchy to consider if none of the processed communities are relevant"*.
     - Global Search 설계 자체를 다룬 PR/Issue는 수집된 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `max_level`과 `keep_parent` 조합으로 보아, 커뮤니티 계층을 **위에서 아래로 내려가며 관련도를 평가**하는 구조입니다. 고정 레벨 전체 스캔보다 적은 비용으로 적절한 세분화 수준을 찾으려는 의도로 추정됩니다.
     - 선별 비용을 결과에 합산하는 것은 "동적 선별이 정말 싸다"는 주장을 검증할 수 있게 만드는 **계측 설계**입니다. 검색 모드 간 비용을 공정하게 비교하려는 목적으로 보입니다.
 
@@ -128,11 +128,11 @@ GraphRAG는 인덱싱 단계에서 다음 작업을 미리 해 둡니다.
   - 적용 상황: 단일 검색으로는 근거가 부족해 여러 하위 질문으로 분해해야 하는 복합 질의.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #1285: *"This PR adds a dynamic, graph reasoning module for performing GraphRAG queries."*
     - PR #1285: *"The QueryState and DRIFTAction objects were built to accommodate experimenting with different forms of reasoning chains."*
     - `drift_context.py` 주석: *"Vectorized cosine similarity computation"*.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 후속 질의를 점수로 랭킹해 상위 k개만 확장하는 방식은 **beam search형 탐색**입니다. 비용 폭증을 `drift_k_followups`(폭)와 `n_depth`(깊이) 두 축으로 제한합니다.
     - 로컬 검색에서 `text_unit_prop`을 0.9로 높인 것은, 커뮤니티 요약은 primer에서 이미 소비했으니 후속 단계에서는 **원문 근거로 환각을 줄이려는** 의도로 보입니다. 요약의 요약을 다시 읽으며 생기는 정보 왜곡을 막는 장치입니다.
 
@@ -181,12 +181,12 @@ RAGFlow의 Go 백엔드에는 두 경로가 있습니다.
   - 적용 상황: 사내 규정이나 매뉴얼처럼 질문의 고유명사·식별자가 정답 chunk에 그대로 등장하는 지식베이스.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `retrieval.go` 주석: *"evidenceBoost is applied only to the ordering score, never to the reported similarity or its threshold."*
     - *"Candidates with no lexical support keep their original score instead of being discarded."*, *"never let the majority gate remove a semantically relevant vector hit."*
     - `retrieval_nlp.go` 주석: *"fallback KNNTopK=TopN\*4 so rerank has headroom"*
     - PR #23663(아래 3절): 그림 설명 child chunk 도입 시 *"retaining its earliest valid evidence position"*. evidence 위치 정보를 보존해야 할 신호로 다룬다는 점이 명시되어 있습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 근거 검증을 **필터가 아니라 tie-breaker**로만 쓰는 보수적 설계입니다. threshold 의미가 바뀌는 회귀를 피하고, "어휘가 안 맞으면 버린다"는 공격적 규칙이 의미 hit를 죽이는 재현율 손실도 막습니다.
     - 숫자 질문을 식별자로 보존하는 분기는 사번이나 조항 번호가 stemming·불용어 처리 과정에서 손상되는 문제를 막으려는 것으로 추정됩니다.
 
@@ -220,13 +220,13 @@ RAGFlow의 Go 백엔드에는 두 경로가 있습니다.
   - 적용 상황: 여러 세션에 걸친 장기 대화 메모리에서 인물·엔티티나 기간 기준으로 사실을 회상해야 할 때.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - 헤더 주석: *"One hybrid query ... misses what a long conversation needs: a subject reached through the entity network, and a period reached through the time window."*
     - cap 주석: *"at 40 a single session's newest rows filled the whole arm ... (measured on BEAM: 49 of 60 retrieved rows came from the last session)"*
     - temporal 주석: *"Measured on BEAM, 42.9% of the rows it contributed carried the newest date"* → 시간창이 있을 때만 투표권을 줍니다.
     - *"one unavailable arm costs its own recall only, while every arm failing means the query could not run."*
     - 이 메커니즘 자체에 대한 PR/Issue는 수집된 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 엔진 내부 fusion 대신 **Go측 RRF**를 택한 것은 ES/Infinity 등 여러 엔진에서 동일한 동작을 보장하고, arm별 기여도를 관측하려는 목적으로 보입니다.
     - cap을 40에서 120으로 올린 결정은 **측정값(BEAM)으로 튜닝된 상수**입니다. 다른 데이터 분포에서는 재측정이 필요하다는 뜻이기도 합니다.
 
@@ -257,12 +257,12 @@ RAGFlow의 Go 백엔드에는 두 경로가 있습니다.
   - 적용 상황: 여러 단계의 질문 연쇄가 필요한 탐색형 심층 조사.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `deep_research.py` L17 주석: 안전 여유분을 두려고 컨텍스트 최대 단어를 25k로 둡니다.
     - L101-102 주석: 공백뿐인 값이 통과한 뒤 빈 문자열로 잘리지 않도록 검증 전에 정규화합니다.
     - `prompts.py` L310: 모든 실질적 주장·수치·인용에 출처 인용을 붙이고, 제공된 정보에 없는 출처는 인용하지 말 것을 규정합니다.
     - PR/Issue는 수집된 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 환각 방지를 별도 검증기 없이 **"구조화 추출 + 프롬프트 인용 규칙"**으로 해결하는 경량 접근입니다. 생성 단계에서 예방하는 쪽에 무게를 둡니다.
     - 동시성 기본값 2는 API 레이트리밋과 비용을 의식한 보수적 설정으로 보입니다.
 
@@ -292,12 +292,12 @@ RAGFlow의 Go 백엔드에는 두 경로가 있습니다.
   - 적용 상황: 많은 웹 페이지를 스크랩해 제한된 컨텍스트 창에 핵심만 넣어야 할 때.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `compression.py` docstring: 작은 문서 집합에서는 비싼 압축 파이프라인을 건너뛰고 문서를 그대로 씁니다.
     - `retriever.py` 주석: 스크랩한 PDF 같은 큰 문서는 임베딩 API 토큰 한도(예: OpenAI 요청당 300000토큰)를 넘을 수 있어 기본 50000자로 제한합니다.
     - `lexical.py` docstring: API·모델·임베딩 없이 로컬에서 밀리초 단위로 동작하는 의존성 없는 필터입니다.
     - `lexical.py` L93-95: 관련 문단이 하나뿐인 페이지가 예산을 채우려고 잡다한 내용까지 끌어오지 않도록 `relative_threshold`를 둡니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 압축 단계를 **비용 최적화 지점**으로 보고 임베딩을 "필요할 때만" 호출하도록 만든 설계입니다.
     - `relative_threshold`는 절대 점수가 아닌 **페이지 내 최고점 대비 비율**이라, 근거가 희박한 페이지에서 잡음 chunk가 컨텍스트로 섞여 드는 것을 줄여 간접적으로 환각을 억제합니다.
 
@@ -335,9 +335,9 @@ calculate_score` → `_a_generate_reason` → `success = score >= threshold`
   - 적용 상황: 오프라인 회귀 평가, 프롬프트·검색 설정 변경 전후 비교, 샘플링 기반 프로덕션 모니터링.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - Faithfulness 메트릭의 판정 기준이나 `idk` 처리 정책을 다룬 PR/Issue는 수집된 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - truths와 claims를 **분리 추출한 뒤 대조**하는 구조는 "긴 컨텍스트 전체 vs 긴 답변 전체"를 한 번에 비교할 때 생기는 판정 LLM의 주의 분산을 줄이려는 설계로 보입니다.
     - `idk`를 기본 통과로 둔 것은, 답변에 흔히 들어가는 일반 상식이나 연결 문장까지 환각으로 몰지 않으려는 **위양성 억제** 선택으로 추정됩니다. 반대로 법무·의료처럼 "근거 없는 주장 = 위험"인 도메인에서는 이 기본값을 반드시 뒤집어야 합니다.
 
@@ -361,9 +361,9 @@ calculate_score` → `_a_generate_reason` → `success = score >= threshold`
   - 적용 상황: 인용이 사용자에게 노출되는 모든 제품(리서치 리포트, 법무·규정 QA).
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - 인용 대조 판정 로직에 대한 PR/Issue와 주석은 수집된 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - DeepEval의 메트릭 설계는 하나의 종합 점수보다 **원인별로 분해된 점수 조합**을 지향합니다. 이는 평가를 "합격/불합격 게이트"가 아니라 **디버깅 도구**로 쓰라는 신호로 읽힙니다.
 
 ---
@@ -376,35 +376,35 @@ calculate_score` → `_a_generate_reason` → `success = score >= threshold`
 
 - **문제 인식:** Global Search는 전역 테마에 강하지만 원문 근거가 약하고, Local Search는 원문 근거에 강하지만 시야가 좁습니다. 복합 질의는 둘 다 필요합니다.
 - **결정:** 커뮤니티 리포트를 **primer**로 써서 방향을 잡고, 후속 질의마다 Local Search로 원문까지 내려가는 반복 구조를 도입했습니다.
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - PR #1285: *"This PR adds a dynamic, graph reasoning module for performing GraphRAG queries."*
   - PR #1285: *"The QueryState and DRIFTAction objects were built to accommodate experimenting with different forms of reasoning chains."*
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - "experimenting"이라는 표현과 `QueryState`의 분리는 DRIFT가 **완성된 알고리즘이 아니라 실험 플랫폼**으로 설계되었음을 뜻합니다. 그래서 `n_depth`, `drift_k_followups` 같은 탐색 축이 모두 설정값으로 노출되어 있습니다.
   - 2절에서 지적한 `llm_call_offset` 계산의 모호함도, 계측보다 탐색 구조 실험을 우선한 초기 설계의 흔적으로 보입니다.
 
 ### 3-2. RAGFlow: BEAM 측정이 상수와 게이팅을 결정하다
 
 - **문제 인식 1 — 최신 세션 편향:** arm당 후보 cap 40에서는 마지막 세션 행이 arm 전체를 채웠습니다.
-  - 📌 **개발자 직접 근거:** *"at 40 a single session's newest rows filled the whole arm ... (measured on BEAM: 49 of 60 retrieved rows came from the last session)"*
+  - **[개발자 직접 근거]** *"at 40 a single session's newest rows filled the whole arm ... (measured on BEAM: 49 of 60 retrieved rows came from the last session)"*
   - **결정:** `memoryArmCandidateCap`을 120으로 상향.
 - **문제 인식 2 — temporal arm의 최신 날짜 편향:** temporal arm이 기여한 행의 42.9%가 최신 날짜였습니다.
-  - 📌 **개발자 직접 근거:** *"Measured on BEAM, 42.9% of the rows it contributed carried the newest date"*
+  - **[개발자 직접 근거]** *"Measured on BEAM, 42.9% of the rows it contributed carried the newest date"*
   - **결정:** 시간창이 질문에 있을 때만 temporal arm에 투표권을 부여(게이팅).
 - **문제 인식 3 — 어휘 근거가 의미 hit를 죽이는 회귀:**
-  - 📌 **개발자 직접 근거:** *"evidenceBoost is applied only to the ordering score, never to the reported similarity or its threshold."*, *"never let the majority gate remove a semantically relevant vector hit."*
+  - **[개발자 직접 근거]** *"evidenceBoost is applied only to the ordering score, never to the reported similarity or its threshold."*, *"never let the majority gate remove a semantically relevant vector hit."*
   - **결정:** 근거 점수는 필터가 아닌 정렬 점수에만 반영.
 - **문제 인식 4 — child chunk 보강 시 근거 위치 손실 (PR #23663):**
-  - 📌 **개발자 직접 근거:** 그림 설명 child chunk 도입 시 *"retaining its earliest valid evidence position"*.
-  - 🧠 **AI 코드 추론:** `evidenceRank`가 `64 / (64 + pos)`로 **등장 위치**를 점수에 쓰므로, chunk를 합치거나 보강할 때 위치 정보가 사라지면 정렬이 조용히 무너집니다. PR #23663은 이 결합 관계를 인지하고 위치를 명시적으로 보존한 결정입니다.
+  - **[개발자 직접 근거]** 그림 설명 child chunk 도입 시 *"retaining its earliest valid evidence position"*.
+  - **[AI 코드 추론]** `evidenceRank`가 `64 / (64 + pos)`로 **등장 위치**를 점수에 쓰므로, chunk를 합치거나 보강할 때 위치 정보가 사라지면 정렬이 조용히 무너집니다. PR #23663은 이 결합 관계를 인지하고 위치를 명시적으로 보존한 결정입니다.
 
 ### 3-3. GPT Researcher: 운영 장애에서 역산한 방어 상수
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - `retriever.py` 주석: 스크랩한 PDF 같은 큰 문서가 임베딩 API 토큰 한도(예: 요청당 300000토큰)를 넘을 수 있어 50000자로 제한.
   - `deep_research.py` L101-102 주석: 공백뿐인 값이 검증을 통과한 뒤 빈 문자열로 잘리는 문제를 막기 위해 검증 전 정규화.
   - 위 결정과 연결된 PR/Issue 번호는 수집된 데이터에 명시적 언급이 없습니다.
-- 🧠 **AI 코드 추론:** 두 상수 모두 "실제로 터진 입력"에서 역산된 방어 코드입니다. 환각 방지 로직보다 **파이프라인이 중간에 조용히 빈 컨텍스트로 진행하는 것**을 막는 데 투자했다는 점이 눈에 띕니다. 빈 컨텍스트로 생성된 답변은 가장 순수한 형태의 환각이기 때문입니다.
+- **[AI 코드 추론]** 두 상수 모두 "실제로 터진 입력"에서 역산된 방어 코드입니다. 환각 방지 로직보다 **파이프라인이 중간에 조용히 빈 컨텍스트로 진행하는 것**을 막는 데 투자했다는 점이 눈에 띕니다. 빈 컨텍스트로 생성된 답변은 가장 순수한 형태의 환각이기 때문입니다.
 
 ### 3-4. 의사결정 흐름 종합
 

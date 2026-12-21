@@ -72,12 +72,12 @@ LLM이 한 턴에 `tool_calls` 5개를 동시에 반환하는 상황을 생각�
 - **적용하기 좋은 상황:** gunicorn 다중 워커와 동기 SDK 기반 외부 시스템(벡터 DB, 레거시 API)을 함께 쓰는 서버형 에이전트 백엔드. 도구 하나하나가 "느린 블로킹 I/O"인 경우입니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** (모두 코드 주석과 docstring, 수집된 PR/Issue 데이터에는 명시적 언급 없음)
+  - **[개발자 직접 근거]** (모두 코드 주석과 docstring, 수집된 PR/Issue 데이터에는 명시적 언급 없음)
     - `milvus_impl.py` 주석: 기본 executor는 **대기 큐가 무제한**이고 `UnifiedLock` 및 로그인 해싱과 공유됩니다. Milvus 호출을 거기 두면 lock 획득이 그 뒤에 줄을 서게 됩니다.
     - 같은 파일 주석: `run_in_storage_io`는 **워커가 1개**라서 모든 검색을 하나의 flush 뒤로 직렬화하게 됩니다. 즉 "단일 워커 직렬화"는 명시적으로 기각된 대안입니다.
     - docstring: 쓰기 중 호출자가 lock을 놓으면, 아직 실행 중인 호출이 **다른 writer가 쓴 행을 지울 수 있습니다.**
     - `shared_storage.py` docstring: 취소된 executor 스레드가 결국 lock을 잡으면 해제할 소유자가 없어 **모든 프로세스가 데드락**에 빠집니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 읽기와 쓰기에 다른 취소 의미론을 둔 것은 "읽기는 빠른 응답, 쓰기는 정합성"이라는 비대칭 요구를 코드로 고정한 것입니다.
     - lease를 메서드 전체가 아니라 **제출 단위**로 잡은 것은, 임베딩 생성 대기처럼 긴 구간이 재구성 경로를 막지 않게 하려는 의도로 보입니다.
     - 기본 executor 공유도, 단일 워커도 아닌 중간값(`MILVUS_SUBMIT_LIMIT`)을 택했다는 점이 핵심입니다. 이 장의 주제인 "순차 vs 무제한 병렬" 사이의 정답이 **리소스별 bounded 풀**이라는 실증입니다.
@@ -115,11 +115,11 @@ LLM이 한 턴에 `tool_calls` 5개를 동시에 반환하는 상황을 생각�
 - **적용하기 좋은 상황:** 하나의 대화 상태를 공유하면서 도구 호출, MCP 갱신, 설정 변경이 비동기로 겹치는 로컬 코딩 에이전트나 IDE 에이전트 런타임.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** (코드 주석, 수집된 PR/Issue 데이터에는 명시적 언급 없음)
+  - **[개발자 직접 근거]** (코드 주석, 수집된 PR/Issue 데이터에는 명시적 언급 없음)
     - `session.rs` L78 주석: *"A session has at most 1 running task at a time, and can be interrupted by user input."*
     - `session.rs` L104-105 주석: *"Serializes rebuild/apply cycles for the running proxy; each cycle rebuilds from the current SessionState while holding this lock."*
     - `session.rs` L116 주석: *"Owns invalidation and serializes refreshes without blocking captured calls."*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `FuturesOrdered` import로 미루어 보아, 병렬 실행된 도구 결과를 **원래 `call_id` 순서대로** 히스토리에 기록해 모델의 순서 기대를 지키는 것으로 추정됩니다. 다만 실제 사용 본문은 입력에 포함되지 않았으므로 확정할 수 없습니다.
     - proxy refresh를 "현재 상태에서 매번 재빌드"하는 방식은, 증분 패치끼리의 경합을 정면으로 다루는 대신 **멱등적 재구성**으로 문제 자체를 없앤 선택입니다.
     - `SharedTurnDiffTracker`는 병렬 도구들의 파일 변경을 누적합니다. 그러나 같은 파일을 두 도구가 동시에 수정할 때의 충돌 감지는 제공된 코드에서 확인되지 않습니다. 이 부분은 미해결 영역으로 남겨 둡니다.
@@ -160,12 +160,12 @@ LLM이 한 턴에 `tool_calls` 5개를 동시에 반환하는 상황을 생각�
 - **적용하기 좋은 상황:** 여러 에이전트와 스레드가 하나의 Memory 인스턴스를 공유하는 멀티에이전트 크루. 쓰기 처리량보다 쓰기 정합성이 중요한 경우입니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `unified_memory.py` L303-L307 주석: *"The future is tracked so that drain_writes() can wait for it. If the pool has been shut down ... the save runs synchronously as a fallback so late saves still succeed"*
     - `flow/runtime/__init__.py` L196-L197 주석: *"Isolate nested values. A shallow dict() copy leaves inner containers shared across flows built from the same declaration"*
     - `unified_memory.py` L180 주석: *"Deepcopy that handles unpickleable private attrs (ThreadPoolExecutor, Lock)"*
     - [PR #4420 "New Unified Memory System"](https://github.com/crewAIInc/crewAI/pull/4420): Flow 상태 프록시(`LockedListProxy`, `LockedDictProxy`)가 `isinstance` 검사를 통과하지 못하는 문제가 제기되었습니다. 이를 list/dict를 **상속**하도록 수정해, 락으로 보호된 상태 프록시가 일반 컨테이너처럼 동작하게 했습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - "쓰기는 직렬화, 읽기는 병렬"이라는 단순한 모델로, consolidation의 원자성을 세밀한 락 없이 확보하려는 의도로 보입니다. LightRAG가 **기각한** 단일 워커 직렬화를 CrewAI는 **채택**했습니다. 둘의 차이는 대상 워크로드에 있습니다. 검색 레이턴시가 중요한가(LightRAG), 쓰기 일관성이 중요한가(CrewAI)의 차이입니다.
     - `contextvars` 복사는 이벤트 버스와 트레이싱의 부모 스코프를 백그라운드 저장 이벤트까지 이어 주려는 것으로 추정됩니다.
 
@@ -200,10 +200,10 @@ LLM이 한 턴에 `tool_calls` 5개를 동시에 반환하는 상황을 생각�
 - **적용하기 좋은 상황:** 메시지 누적, 투표 집계, 병렬 검색 결과 합산처럼 교환법칙이 성립하거나 순서가 명확한 집계. 체크포인트 기반 재개와 재현성이 필요한 워크플로우.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** (docstring, 수집된 PR/Issue 데이터에는 명시적 언급 없음)
+  - **[개발자 직접 근거]** (docstring, 수집된 PR/Issue 데이터에는 명시적 언급 없음)
     - `checkpoint/base/__init__.py` L193-204 docstring: *"Live execution applies a super-step's tasks in this order, so a saver that replays stored writes... must sort them by it too, or an order-sensitive reducer rebuilds a different value"*
     - `func/__init__.py` docstring 예시 코드: `futures = [add_one_task(n) for n in numbers]; results = [f.result() for f in futures]`
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - LangGraph는 "병렬 실행의 순서 문제"를 **실행 시점이 아니라 적용(apply) 시점**에 해결합니다. 실행은 아무 순서로 끝나도 되고, 상태에 반영할 때만 결정론적 순서를 강제합니다.
     - `task_id`가 경로 해시 기반이라는 점에서, 같은 경로의 태스크가 여러 번 실행될 때 정렬 충돌이 생길 가능성이 있습니다.
     - `LastValue`를 기본값으로 둔 것은 단순한 케이스의 사용성을 높입니다. 대신 병렬 쓰기 시 데이터 손실 위험을 사용자가 스스로 인지해야 하는 부담이 생깁니다.
@@ -225,8 +225,8 @@ flowchart LR
 ```
 
 - 링크: [crewAIInc/crewAI PR #4420 — New Unified Memory System](https://github.com/crewAIInc/crewAI/pull/4420)
-- 📌 **개발자 직접 근거:** Flow 상태 프록시인 `LockedListProxy`와 `LockedDictProxy`가 `isinstance` 검사를 통과하지 못했습니다. 이들이 list/dict를 상속하도록 수정해, 락으로 보호된 상태 프록시가 일반 컨테이너처럼 동작하도록 했습니다. 수정 세부는 제공 본문이 잘려 있어 확인할 수 없습니다.
-- 🧠 **AI 코드 추론:** 동시성 보호를 위해 상태를 프록시로 감싸면, 사용자 코드나 Pydantic 검증의 `isinstance(x, list)` 분기가 깨집니다. **"동시성 안전성을 추가하는 순간 타입 투명성이 깨진다"**는 것은 병렬 상태 관리에서 매우 흔한 2차 장애입니다. 상속으로 해결하면 투명성은 회복됩니다. 다만 `list`의 C 구현 메서드 중 프록시가 오버라이드하지 않은 경로(예: 일부 in-place 연산)는 락을 우회할 수 있다는 점을 검증해야 합니다.
+- **[개발자 직접 근거]** Flow 상태 프록시인 `LockedListProxy`와 `LockedDictProxy`가 `isinstance` 검사를 통과하지 못했습니다. 이들이 list/dict를 상속하도록 수정해, 락으로 보호된 상태 프록시가 일반 컨테이너처럼 동작하도록 했습니다. 수정 세부는 제공 본문이 잘려 있어 확인할 수 없습니다.
+- **[AI 코드 추론]** 동시성 보호를 위해 상태를 프록시로 감싸면, 사용자 코드나 Pydantic 검증의 `isinstance(x, list)` 분기가 깨집니다. **"동시성 안전성을 추가하는 순간 타입 투명성이 깨진다"**는 것은 병렬 상태 관리에서 매우 흔한 2차 장애입니다. 상속으로 해결하면 투명성은 회복됩니다. 다만 `list`의 C 구현 메서드 중 프록시가 오버라이드하지 않은 경로(예: 일부 in-place 연산)는 락을 우회할 수 있다는 점을 검증해야 합니다.
 
 ### 3-2. 코드 주석으로 재구성한 LightRAG의 대안 기각 흐름
 
@@ -242,8 +242,8 @@ flowchart LR
   E --> F["채택: uninterruptible 쓰기 + asyncio.shield 콜백 반환"]
 ```
 
-- 📌 **개발자 직접 근거:** 모든 노드의 기각 사유는 `milvus_impl.py`와 `shared_storage.py`의 주석 및 docstring에 실제로 적혀 있습니다. 관련 PR/Issue 번호는 수집된 데이터에 없습니다.
-- 🧠 **AI 코드 추론:** 대안 두 개를 각각 "너무 공유됨", "너무 직렬화됨"으로 기각하고 중간값으로 수렴한 구조입니다. 이 장의 기본 발생 상황인 "순차 vs 무제한 병렬"을 그대로 재현합니다.
+- **[개발자 직접 근거]** 모든 노드의 기각 사유는 `milvus_impl.py`와 `shared_storage.py`의 주석 및 docstring에 실제로 적혀 있습니다. 관련 PR/Issue 번호는 수집된 데이터에 없습니다.
+- **[AI 코드 추론]** 대안 두 개를 각각 "너무 공유됨", "너무 직렬화됨"으로 기각하고 중간값으로 수렴한 구조입니다. 이 장의 기본 발생 상황인 "순차 vs 무제한 병렬"을 그대로 재현합니다.
 
 ### 3-3. 추가 조사 권장 키워드
 

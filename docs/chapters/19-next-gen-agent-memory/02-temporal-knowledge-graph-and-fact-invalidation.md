@@ -39,7 +39,7 @@ tags: [bi-temporal, temporal-knowledge-graph, fact-invalidation, self-editing-me
 
 이번 장에서는 이 문제를 정면으로 다루는 **Graphiti**(bi-temporal 지식 그래프)와, 사실을 자기편집 메모리 파일로 관리하고 시간축을 **Git 이력과 "최신 우선" 규칙**으로 대체한 **Letta Code**(MemFS)를 비교합니다.
 
-> ⚠️ 비교 전 주의: 수집된 Letta 데이터에는 `valid_at`/`invalid_at` 같은 사실 단위 시간 필드가 없습니다. Letta의 메커니즘은 원래 19-01(자기편집 메모리)에 더 가깝습니다. 이 장에서는 Letta를 "명시적 시간축 없이 버전 관리와 덮어쓰기로 사실 변화를 다루는 대조군"으로 분석합니다.
+> ⚠ 비교 전 주의: 수집된 Letta 데이터에는 `valid_at`/`invalid_at` 같은 사실 단위 시간 필드가 없습니다. Letta의 메커니즘은 원래 19-01(자기편집 메모리)에 더 가깝습니다. 이 장에서는 Letta를 "명시적 시간축 없이 버전 관리와 덮어쓰기로 사실 변화를 다루는 대조군"으로 분석합니다.
 
 ---
 
@@ -130,7 +130,7 @@ Graphiti의 해법은 두 개의 메커니즘으로 나뉩니다.
 - **적용하기 좋은 상황:** 사용자 상태, 직책, 담당자, 계약, API 스펙처럼 **같은 주어-관계 쌍의 값이 주기적으로 교체되는** 도메인입니다. "최신 사실 + 과거 이력"을 함께 유지해야 할 때 적합합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `temporal_edge_utils.py` docstring(L47-51)은 다음을 명시합니다.
       - 계획, 약속, 예정된 미래 사실의 `valid_at`은 미래 발생일이 아니라 **진술의 reference time**입니다.
       - 'will complete by Friday' 같은 soft deadline은 invalidation 시점이 아닙니다.
@@ -138,7 +138,7 @@ Graphiti의 해법은 두 개의 메커니즘으로 나뉩니다.
     - `change_set.py` 주석(L112-113): `edges_ended_by_candidate`는 분석이 본 모순의 시작을 end date로 갖는 생성 엣지이며, 에피소드가 직접 준 end date는 포함하지 않는다고 명시합니다.
     - `edge_db_queries.py` docstring(L139-143): 동시 수집 중 다른 writer가 삭제한 엣지가 다시 생성되지 않도록 MATCH 쿼리를 사용한다고 설명합니다.
     - PR #1224: "allow duplicate candidates to also be contradicted", "continuous indexing"
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 사건 시간축과 기록 시간축을 분리했기 때문에 "삭제 대신 `expired_at` 찍기"가 가능합니다. 두 시간을 하나의 `timestamp`로 합쳤다면, "현실에서 끝난 시점"과 "시스템이 폐기한 시점"이 섞여 과거 시점 질의가 불가능했을 것입니다.
     - LLM 추출(확률적)과 정규식 후처리(결정적)를 결합한 것은, **자주 틀리는 특정 패턴만 규칙으로 교정**하는 실용적 하이브리드 설계로 보입니다.
     - 판정(분석)과 적용(커밋)을 분리하고, 분석 시점에 본 후보와 스냅샷을 기록하는 구조는 **낙관적 동시성 제어**로 읽힙니다. 커밋 시 스냅샷과 현재 상태를 비교해 충돌을 탐지하려는 의도로 추정됩니다.
@@ -186,11 +186,11 @@ Graphiti의 해법은 두 개의 메커니즘으로 나뉩니다.
 - **적용하기 좋은 상황:** 페르소나, 사용자 선호, 프로젝트 컨벤션처럼 **"현재 값"만 중요하고 과거 시점 질의가 드문** 개인 에이전트에 적합합니다. 사실의 개수가 수십에서 수백 줄 수준이라 사람이 읽고 고칠 수 있는 규모일 때 잘 맞습니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `local-backend.ts` L132의 문구: "Treat the following freshly rendered memory context as authoritative from now on; where it conflicts with earlier memory context, this newer memory context wins."
     - PR #5306: "Agents edit memory directly using the memory skills. The memory builtin remains available to the harness for automatic conflict and invalid-tree repair"
     - **사실 단위의 유효기간(valid/invalid) 추적에 대해서는 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.**
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - MemGPT의 core memory 블록을 "파일 + Git"으로 재구성한 설계입니다. 시간에 따른 사실 변화를 **스냅샷 덮어쓰기 + 버전 이력**으로 처리하는 철학으로 보입니다. Graphiti가 모든 사실을 보존하고 "열린 것"만 고르는 방식이라면, Letta는 "열린 것만 남기고 닫힌 것은 Git으로 내리는" 방식입니다.
     - 모순 해소를 데이터 구조가 아니라 **프롬프트 규칙("newer wins")**으로 처리한 것은, 인프라 단순성을 위해 정합성 일부를 모델 능력에 위임한 트레이드오프입니다.
 
@@ -210,11 +210,11 @@ flowchart LR
 
 **[PR #1224 — feat: simplify extraction pipeline and add batch entity summarization](https://github.com/getzep/graphiti/pull/1224)**
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - **제기된 문제:** 엣지 중복 후보와 무효화 후보가 따로 인덱싱되어 있었습니다. 그 결과 중복 후보로 분류된 엣지는 모순 판정을 받을 수 없었습니다.
   - **결정:** 무효화 후보를 중복 후보와 대조해 겹치는 항목을 제거하고, 두 목록에 **연속 인덱싱(continuous indexing)**을 적용했습니다. `resolve_edge` 프롬프트를 `contradicted_facts` 필드로 통합해 "allow duplicate candidates to also be contradicted"를 가능하게 했습니다.
   - **남은 한계:** 판정 정확도는 단일 LLM 호출의 품질에 의존합니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 이전 구조에서는 "같은 노드 쌍, 거의 같은 문장"이 중복으로 빠지면서 모순 검사를 피해 가는 사각지대가 있었던 것으로 보입니다. 예를 들어 "Alice works at Acme"와 "Alice no longer works at Acme"는 임베딩이 매우 가까워 중복 후보로 잡히기 쉽지만, 실제로는 정반대의 사실입니다.
   - 연속 인덱싱은 LLM에게 하나의 번호 체계를 주어 "idx 3은 중복이자 모순"처럼 한 번에 답하게 하려는 장치입니다. 별도 번호 체계였다면 LLM이 두 목록의 인덱스를 혼동할 위험이 있었습니다.
 
@@ -230,18 +230,18 @@ flowchart LR
 
 **[PR #4634 — feat(memory): route incidental memory upkeep to the background worker](https://github.com/letta-ai/letta-code/pull/4634)**
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - **문제:** 작업 도중 부수적으로 나온 "기억해줘" 요청이 주 작업을 지연시켰습니다.
   - **결정:** 부수적 요청은 memory worker에 위임하고, 메모리가 주 요청이면 primary 에이전트가 직접 편집해 명시적 경로로 stage·commit하도록 했습니다. 전용 `memory` / `memory_apply_patch` 도구는 기본 toolset에서 제거했습니다.
   - **남은 한계:** 정책 준수는 모델마다 다릅니다(`letta/auto`는 위임하지 않고 직접 편집함). 페르소나 변경이 커밋 전에 현재 턴에 영향을 줄 수 있다는 리뷰 지적이 있었습니다.
 
 **[PR #5306 — feat(memory): hide the memory subagent from agents; keep it for automatic repair](https://github.com/letta-ai/letta-code/pull/5306)**
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - **문제:** memory 서브에이전트로 위임하는 경로가 불필요하게 복잡했습니다.
   - **결정:** 에이전트는 메모리 스킬로 직접 편집하고, memory builtin은 자동 충돌 및 invalid-tree 복구 전용으로 숨겼습니다.
   - **남은 한계:** 리뷰어가 두 가지를 질의했습니다. 동시 writer 경고 문구가 제거된 점, 그리고 transcript 추론만으로 사용자 정정("아니, 그거 바뀌었어")을 정확히 반영할 수 있는지입니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 두 PR의 왕복은 **지연 시간(백그라운드 위임)과 정합성(즉시 직접 편집)** 사이의 트레이드오프를 탐색한 과정입니다.
   - 이 장의 주제와 직결되는 포인트는 **"사용자 정정을 transcript 추론만으로 반영할 수 있는가"**라는 리뷰 질의입니다. 사실 무효화가 구조화된 판정 단계(Graphiti의 `resolve_edge`) 없이 에이전트의 자율 편집에 맡겨져 있음을 보여 줍니다.
   - "동시 writer 경고 제거"에 대한 우려는, reflection, repair worker, primary 에이전트가 같은 파일을 동시에 고칠 때의 충돌 문제가 아직 열려 있다는 신호입니다. Graphiti가 `ResolutionTrace` + MATCH 기반 갱신으로 이 문제를 다루는 것과 대조됩니다.
@@ -260,8 +260,8 @@ flowchart LR
 | 핵심 메커니즘 | EntityEdge에 `valid_at`/`invalid_at`(사건)과 `created_at`/`expired_at`(기록)을 저장하고, 모순 시 `EndEdge`로 소프트 무효화 | 에이전트가 메모리 파일을 덮어쓰고 Git commit, `<memory_update>`로 "newer wins" 주입 |
 | 판단 기준 / 트리거 | 새 에피소드 수집 시 같은 노드 쌍의 후보 엣지를 대상으로 LLM `resolve_edge` 판정, 미래형과 마감은 정규식으로 후처리 | 에이전트(또는 worker)가 스스로 "이 기억은 바뀌었다"고 판단할 때 |
 | 처리 시점 | 수집(ingestion) 파이프라인 내부, 동시 수집 시 분석과 커밋 분리 | 대화 턴 중(직접 편집) 또는 턴 이후(reflection, repair worker) |
-| 원본 재참조 가능 여부 | ✅ 옛 엣지가 그래프에 남고, 에피소드 출처(`AddEpisodesToEdge`)까지 추적 가능 | △ Git 이력으로 이전 파일 버전 복원 가능, 사건 시점 질의는 구조적으로 불가 |
-| 과거 시점 질의 ("6월에 누가?") | ✅ `valid_at ≤ t < invalid_at` 필터로 직접 지원 | ❌ 커밋 시각 기반의 근사만 가능 |
+| 원본 재참조 가능 여부 | 옛 엣지가 그래프에 남고, 에피소드 출처(`AddEpisodesToEdge`)까지 추적 가능 | △ Git 이력으로 이전 파일 버전 복원 가능, 사건 시점 질의는 구조적으로 불가 |
+| 과거 시점 질의 ("6월에 누가?") | `valid_at ≤ t < invalid_at` 필터로 직접 지원 | ❌ 커밋 시각 기반의 근사만 가능 |
 | 추가 LLM 호출 비용 | 엣지당 판정 1회(정확 일치는 생략)와 타임스탬프 추출 | 별도 판정 호출 없음, 대신 에이전트 턴 내 편집 토큰과 `<memory_update>` 중복 토큰 발생 |
 | 인프라 요구 | 그래프 DB(Neo4j, FalkorDB, Neptune 등)와 엔티티 병합 | 로컬 Git 저장소 |
 | 예상 위험 / 실패 모드 | LLM 오판으로 유효 사실이 조기 종료됨, 후보 검색 누락 시 모순이 계속 열림, 영어 외 언어 정규화 미적용, `reference_time` 오류 시 연쇄 오판 | 에이전트가 옛 줄을 안 지워 모순이 파일에 잔존, 히스토리 속 옛 메모리를 LLM이 계속 참조, 동시 writer 충돌 |

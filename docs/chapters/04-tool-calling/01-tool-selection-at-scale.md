@@ -71,12 +71,12 @@ tags: [tool-search, defer-loading, progressive-disclosure, mcp, prompt-cache, ac
 - **적용하기 좋은 상황:** MCP 서버와 함수 도구가 수십 개 이상이고, 여러 LLM 프로바이더를 오가야 하며, 도구 대부분이 "가끔 쓰는 롱테일"인 에이전트.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #5143 본문: "agents with large toolsets can mark tools as defer_loading=True to keep them out of the model's initial context until they're discovered by keyword"
     - PR #5143 리뷰 코멘트(Wh1isper): 로컬 fallback은 "each discovery can change the tool-definition prefix ... invalidates the prompt cache"
     - PR #3611: "this only affects function tools ..., not output tools (used internally for structured output)"
     - `CapabilityOrdering` docstring: "the first capability in the list is the outermost layer, wrapping all others"
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 도구 선택 문제를 "프로바이더 기능 위의 얇은 추상화"로 풀었습니다. 네이티브 tool search가 있으면 서버에 맡겨 캐시를 보존하고, 없으면 의미가 같은 로컬 도구로 대체합니다. 이식성을 우선했고 캐시 효율은 차선으로 둔 선택입니다.
     - `RawToolArgs`가 `str`까지 허용하는 것은, 깨진 JSON 문자열을 검증 이전 훅에서 수선할 수 있게 하려는 의도로 보입니다. 도구가 많아질수록 스키마를 혼동한 인자가 늘어나므로, 선택 이후의 교정 경로를 함께 설계한 것입니다.
 
@@ -121,12 +121,12 @@ tags: [tool-search, defer-loading, progressive-disclosure, mcp, prompt-cache, ac
 - **적용하기 좋은 상황:** 수십 개의 스킬과 MCP 서버를 한 에이전트에 붙이되, 장기 세션에서 컨텍스트 창과 프롬프트 캐시 효율을 함께 지켜야 하는 경우.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** (수집된 PR/Issue 데이터에 명시적 언급 없음. 아래는 코드 주석과 docstring에서 확인한 근거입니다.)
+  - **[개발자 직접 근거]** (수집된 PR/Issue 데이터에 명시적 언급 없음. 아래는 코드 주석과 docstring에서 확인한 근거입니다.)
     - `mcp_tool.py` 주석: "Server-generated schemas reach about 70,000 characters and Gemini expands each $ref when tokenizing, so eighteen such tools exceeded its 1,048,576-token input limit."
     - LAZY docstring: "Costs a model turn before the first load_skill, and keeps the system instruction free of skill names. Preferable for a large or changing catalog."
     - `revalidate_skills` 설명: "Off by default: a registry lookup per active skill per turn, and re-stating one invalidates the prompt cache."
     - `_skill_lifecycle_state_key` docstring: "Deliberately not under the _adk_activated_skill_ prefix: consumers elsewhere scan for that prefix"
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - "무엇을 노출할지"(discovery)와 "얼마나 오래 유지할지"(lifecycle)를 직교하는 두 축으로 분리했습니다. 대부분의 프레임워크가 전자만 다루는 데 비해, ADK는 장기 세션에서 활성 도구가 단조 증가하는 문제를 후자로 다룹니다.
     - EPHEMERAL 만료 기준을 `invocation_id`로 잡은 것은, 한 턴 안의 멀티스텝 정확도를 지키면서 턴 경계에서 토큰을 회수하려는 균형점으로 보입니다.
     - `revalidate_skills`를 기본으로 끈 것에서 "정합성보다 캐시 안정성"을 우선하는 운영 철학이 드러납니다.
@@ -168,11 +168,11 @@ tags: [tool-search, defer-loading, progressive-disclosure, mcp, prompt-cache, ac
 - **적용하기 좋은 상황:** 작업 도메인(코드 수정, 저장소 탐색)이 명확하고, 필요한 도구 집합을 사람이 미리 설계할 수 있는 샌드박스형 코딩 에이전트.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** (수집된 PR/Issue 데이터에 명시적 언급 없음. 아래는 코드 docstring과 템플릿에서 확인한 근거입니다.)
+  - **[개발자 직접 근거]** (수집된 PR/Issue 데이터에 명시적 언급 없음. 아래는 코드 docstring과 템플릿에서 확인한 근거입니다.)
     - `ToolFilterConfig` docstring: "Filter out commands that are blocked by the environment (for example interactive commands like `vim`)."
     - `parsing.py` 모듈 docstring: "If you do not use the FunctionCallingParser, you need to include documentation about the available tools in your system prompt ... {{command_docs}}" (docstring 내 #1130 참조 표기)
     - `command_cancelled_timeout_template`: "A common source of this error is if the command is interactive or requires user input"
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - SWE-agent는 "많은 도구 중 고르기"를 런타임에 풀지 않고, **애초에 적은 수의 잘 설계된 도구만 노출한다**는 ACI 철학으로 우회합니다. 도구 수가 늘어날 압력은 `bash` 하나가 흡수합니다. 범용 셸이 롱테일 도구를 대신하는 셈입니다.
     - 이름 충돌을 경고가 아니라 예외로 처리한 것은, 유사 도구 혼동이 런타임에 디버깅하기 매우 어려운 실패라는 판단으로 보입니다.
     - `PAGER=cat` 같은 환경 변수 조정은 도구 래퍼를 추가하지 않고도 출력을 정상화합니다. 도구 수를 늘리지 않는 저비용 개선입니다.
@@ -210,10 +210,10 @@ tags: [tool-search, defer-loading, progressive-disclosure, mcp, prompt-cache, ac
 - **적용하기 좋은 상황:** 도구가 동적으로 추가·제거되는 소수(1~3개)의 MCP 서버에 연결하는 에이전트. 이 장의 실험에서는 **Baseline**으로 쓰기에 적합합니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `mcp.py` 주석: "Track tool schemas to detect changes", "Refresh tools every N steps", "All tools removed indicates shutdown"
     - PR #1061: "mcp clients to support multiple mcp servers instead of one", "allow manus agent to connect to mcp servers whilst keeping the local tool set"
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 매 스텝이 아니라 N스텝마다 리프레시하는 것은 `list_tools` 왕복 비용과 정보 신선도 사이의 절충입니다.
     - OpenManus는 "어떤 도구를 보여줄지"보다 "**보여주는 목록이 실제와 일치하는지**"를 우선 해결했습니다. 다만 PR #1061로 다중 서버 연결이 가능해지면서 도구 수 문제의 전제 조건만 만들어 두고, 대응 메커니즘은 아직 없는 상태입니다.
     - `BrowserAgent`에서 `tool_name_prefix=False`로 둔 것은, 프롬프트에 적힌 `browser_exec` 같은 원래 도구 이름을 유지하려는 의도로 추정됩니다. 접두사는 충돌을 막아 주지만, 프롬프트 엔지니어링과 이름 안정성을 해칩니다.
@@ -232,8 +232,8 @@ flowchart LR
 ```
 
 - 링크: [PR #5143](https://github.com/pydantic/pydantic-ai/pull/5143)
-- 📌 **개발자 직접 근거:** PR은 큰 툴셋이 초기 컨텍스트를 차지한다는 문제(#4167, #4566)를 출발점으로 삼았습니다. 해법은 `defer_loading` 도구를 네이티브 tool search로 처리하고, 미지원 프로바이더에는 `search_tools` 로컬 도구로 fallback하는 `ToolSearch` capability를 자동 주입하는 것이었습니다. 리뷰어 Wh1isper는 로컬 경로가 "each discovery can change the tool-definition prefix ... invalidates the prompt cache"라고 지적했습니다. 메인테이너 DouweM은 이를 문서화하고, 프록시 방식은 별도 이슈에서 논의하기로 했습니다.
-- 🧠 **AI 코드 추론:** 이 결정은 "모든 프로바이더에서 동작"을 "모든 프로바이더에서 최적"보다 앞세운 선택입니다. 프록시 방식(도구 정의는 고정해 두고 단일 프록시 도구로 실제 도구를 디스패치)이 별도 논의로 밀렸다는 점은, 캐시 보존형 fallback이 아직 열린 문제라는 뜻입니다.
+- **[개발자 직접 근거]** PR은 큰 툴셋이 초기 컨텍스트를 차지한다는 문제(#4167, #4566)를 출발점으로 삼았습니다. 해법은 `defer_loading` 도구를 네이티브 tool search로 처리하고, 미지원 프로바이더에는 `search_tools` 로컬 도구로 fallback하는 `ToolSearch` capability를 자동 주입하는 것이었습니다. 리뷰어 Wh1isper는 로컬 경로가 "each discovery can change the tool-definition prefix ... invalidates the prompt cache"라고 지적했습니다. 메인테이너 DouweM은 이를 문서화하고, 프록시 방식은 별도 이슈에서 논의하기로 했습니다.
+- **[AI 코드 추론]** 이 결정은 "모든 프로바이더에서 동작"을 "모든 프로바이더에서 최적"보다 앞세운 선택입니다. 프록시 방식(도구 정의는 고정해 두고 단일 프록시 도구로 실제 도구를 디스패치)이 별도 논의로 밀렸다는 점은, 캐시 보존형 fallback이 아직 열린 문제라는 뜻입니다.
 - **남은 한계:** 로컬 fallback 경로의 프롬프트 캐시 무효화.
 
 ### 3-2. PydanticAI PR #3611 — `tool_choice` 공통화
@@ -247,14 +247,14 @@ flowchart LR
 ```
 
 - 링크: [PR #3611](https://github.com/pydantic/pydantic-ai/pull/3611)
-- 📌 **개발자 직접 근거:** "this only affects function tools ..., not output tools (used internally for structured output)". Bedrock의 `'none'`은 경고를 내는 대신 도구를 필터링해 조용히 처리하기로 했습니다. force tool 로직은 별도 PR로 분리했습니다.
-- 🧠 **AI 코드 추론:** `tool_choice: list[str]`은 검색으로 좁힌 후보군을 **하드 제약**으로 강제하는 수단이 됩니다. 검색(소프트 필터)과 tool_choice(하드 필터)를 조합하면 "발견은 했지만 엉뚱한 코어 도구를 고르는" 실패를 줄일 수 있습니다. 다만 Anthropic thinking 모드와 함께 쓸 수 없다는 제약이 이 조합의 적용 범위를 좁힙니다.
+- **[개발자 직접 근거]** "this only affects function tools ..., not output tools (used internally for structured output)". Bedrock의 `'none'`은 경고를 내는 대신 도구를 필터링해 조용히 처리하기로 했습니다. force tool 로직은 별도 PR로 분리했습니다.
+- **[AI 코드 추론]** `tool_choice: list[str]`은 검색으로 좁힌 후보군을 **하드 제약**으로 강제하는 수단이 됩니다. 검색(소프트 필터)과 tool_choice(하드 필터)를 조합하면 "발견은 했지만 엉뚱한 코어 도구를 고르는" 실패를 줄일 수 있습니다. 다만 Anthropic thinking 모드와 함께 쓸 수 없다는 제약이 이 조합의 적용 범위를 좁힙니다.
 
 ### 3-3. PydanticAI PR #3826 — 멀티모달 도구 결과 전달 (참고)
 
 - 링크: [PR #3826](https://github.com/pydantic/pydantic-ai/pull/3826)
-- 📌 **개발자 직접 근거:** 멀티모달 도구 결과를 `UserPromptPart`로 분리하자 Bedrock/Anthropic에서 "tool_use ids were found without tool_result blocks" 오류가 났습니다. 해결책으로 `ToolReturnPart.content`에 멀티모달을 그대로 두고 각 모델 어댑터가 처리하게 했습니다. OpenAI Chat만 모델 계층에서 분리합니다.
-- 🧠 **AI 코드 추론:** 도구 선택 문제와 직접 관련은 없습니다. 다만 도구 호출과 결과의 1:1 짝을 프로바이더 프로토콜에 맞게 유지하지 않으면, 도구를 많이 쓸수록 프로토콜 오류가 늘어난다는 교훈을 줍니다.
+- **[개발자 직접 근거]** 멀티모달 도구 결과를 `UserPromptPart`로 분리하자 Bedrock/Anthropic에서 "tool_use ids were found without tool_result blocks" 오류가 났습니다. 해결책으로 `ToolReturnPart.content`에 멀티모달을 그대로 두고 각 모델 어댑터가 처리하게 했습니다. OpenAI Chat만 모델 계층에서 분리합니다.
+- **[AI 코드 추론]** 도구 선택 문제와 직접 관련은 없습니다. 다만 도구 호출과 결과의 1:1 짝을 프로바이더 프로토콜에 맞게 유지하지 않으면, 도구를 많이 쓸수록 프로토콜 오류가 늘어난다는 교훈을 줍니다.
 
 ### 3-4. OpenManus PR #1061 — 다중 MCP 서버 지원
 
@@ -266,8 +266,8 @@ flowchart LR
 ```
 
 - 링크: [PR #1061](https://github.com/FoundationAgents/OpenManus/pull/1061)
-- 📌 **개발자 직접 근거:** "mcp clients to support multiple mcp servers instead of one", "allow manus agent to connect to mcp servers whilst keeping the local tool set". 승인(LGTM)되었습니다.
-- 🧠 **AI 코드 추론:** 연결성을 연결성을 먼저 확장하고 선택성(selectivity)을 뒤로 미룬, 초기 단계 프레임워크에서 흔한 순서입니다. `tool_name_prefix` 옵션으로 이름 충돌만 막아 두었으므로, "충돌은 없지만 후보가 너무 많은" 상태가 기본값이 됩니다. 연결 서버가 늘수록 1절의 증상표(입력 토큰 폭증, 선택 정확도 저하)가 그대로 재현됩니다.
+- **[개발자 직접 근거]** "mcp clients to support multiple mcp servers instead of one", "allow manus agent to connect to mcp servers whilst keeping the local tool set". 승인(LGTM)되었습니다.
+- **[AI 코드 추론]** 연결성을 연결성을 먼저 확장하고 선택성(selectivity)을 뒤로 미룬, 초기 단계 프레임워크에서 흔한 순서입니다. `tool_name_prefix` 옵션으로 이름 충돌만 막아 두었으므로, "충돌은 없지만 후보가 너무 많은" 상태가 기본값이 됩니다. 연결 서버가 늘수록 1절의 증상표(입력 토큰 폭증, 선택 정확도 저하)가 그대로 재현됩니다.
 - **남은 한계:** 도구 검색·필터링·수명주기 관리가 없고, 스키마 변경(changed)은 LLM에 통지되지 않습니다.
 
 ### 3-5. 네 프로젝트의 의사결정을 한 줄로 이어 보면
@@ -280,7 +280,7 @@ flowchart LR
   D --> E["열린 문제: 캐시를 보존하는 동적 노출 (PR #5143 리뷰에서 분리된 프록시 방식)"]
 ```
 
-- 🧠 **AI 코드 추론:** 이 흐름은 시간 순서가 아니라 **문제를 다루는 층위의 깊이**를 기준으로 배열한 것입니다. 네 프로젝트가 공통으로 부딪힌 벽은 "노출 집합을 동적으로 바꾸면 프롬프트 캐시가 깨진다"는 점입니다. 이 문제는 다음 세 곳에서 반복해서 나타납니다.
+- **[AI 코드 추론]** 이 흐름은 시간 순서가 아니라 **문제를 다루는 층위의 깊이**를 기준으로 배열한 것입니다. 네 프로젝트가 공통으로 부딪힌 벽은 "노출 집합을 동적으로 바꾸면 프롬프트 캐시가 깨진다"는 점입니다. 이 문제는 다음 세 곳에서 반복해서 나타납니다.
   - PydanticAI 리뷰의 캐시 무효화 지적
   - ADK가 `revalidate_skills = False`를 기본값으로 둔 결정
   - SWE-agent의 정적 고정 전략
@@ -360,7 +360,7 @@ flowchart LR
   M["MCP diff: added/removed/changed"] --> K
 ```
 
-🧠 **AI 코드 추론:** D의 각 구성 요소는 원고에서 해부한 메커니즘에서 가져왔습니다. 다만 하나의 프레임워크에서 이 조합을 기본으로 제공하는 사례는 입력 데이터에 없습니다. 따라서 D는 **글루 코드를 직접 작성해야 하는 설계안**입니다. 특히 ③(수명주기)을 PydanticAI 위에 얹으려면 발견된 도구의 방출 로직을 직접 구현해야 합니다.
+**[AI 코드 추론]** D의 각 구성 요소는 원고에서 해부한 메커니즘에서 가져왔습니다. 다만 하나의 프레임워크에서 이 조합을 기본으로 제공하는 사례는 입력 데이터에 없습니다. 따라서 D는 **글루 코드를 직접 작성해야 하는 설계안**입니다. 특히 ③(수명주기)을 PydanticAI 위에 얹으려면 발견된 도구의 방출 로직을 직접 구현해야 합니다.
 
 ### 5-3. 평가 데이터셋과 측정 지표
 
@@ -410,8 +410,8 @@ flowchart LR
 ### 6-3. 남은 한계
 
 - **캐시를 보존하는 동적 노출은 아직 열린 문제입니다.** PR #5143 리뷰에서 거론된 프록시 방식은 별도 논의로 분리되었습니다. 이 방식은 도구 정의를 고정한 채 단일 프록시 도구로 실제 도구를 디스패치합니다.
-- 📌 **개발자 직접 근거:** 프록시 방식이 별도 이슈로 분리되었다는 사실은 PR #5143 리뷰 결정에서 확인한 것입니다.
-- 🧠 **AI 코드 추론:** 프록시 방식은 캐시를 지키는 대신, 실제 도구의 인자 스키마가 프록시 뒤로 숨는 문제를 낳습니다. 프로바이더의 네이티브 strict 스키마 검증 이점도 잃을 가능성이 큽니다. 현재로서는 "캐시 안정성"과 "스키마 정밀도" 중 하나를 포기해야 하는 구조입니다.
+- **[개발자 직접 근거]** 프록시 방식이 별도 이슈로 분리되었다는 사실은 PR #5143 리뷰 결정에서 확인한 것입니다.
+- **[AI 코드 추론]** 프록시 방식은 캐시를 지키는 대신, 실제 도구의 인자 스키마가 프록시 뒤로 숨는 문제를 낳습니다. 프로바이더의 네이티브 strict 스키마 검증 이점도 잃을 가능성이 큽니다. 현재로서는 "캐시 안정성"과 "스키마 정밀도" 중 하나를 포기해야 하는 구조입니다.
 
 ## 7. 면접 예상 꼬리 질문 (Deep-Dive Q&A)
 

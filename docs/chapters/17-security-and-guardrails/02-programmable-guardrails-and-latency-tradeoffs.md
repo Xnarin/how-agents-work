@@ -80,7 +80,7 @@ NeMo Guardrails는 이 문제를 가장 정면으로 다룹니다. 세 개의 �
   - 캐시는 정규화된 프롬프트가 완전히 같아야 히트하고, 정책이 바뀐 뒤에도 이전 판정이 재사용될 위험이 있습니다.
 - **적용하기 좋은 상황:** 판정 모델 호출 지연이 크고, 대부분의 트래픽이 정상이며, 대규모 스트리밍 응답을 서빙하는 경우.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - runtime.py L273 docstring: *"Running flows in parallel is done by triggering a separate event loop with a start_flow event for each flow, in the context of the current event loop."*
     - L308 주석: *"Copy the events to avoid modifying the original list"*
     - L255 주석: *"Stop execution to prevent further LLM generation after internal error"*
@@ -94,7 +94,7 @@ NeMo Guardrails는 이 문제를 가장 정면으로 다룹니다. 세 개의 �
     - L134-136: max_queue가 0이면 워커가 모두 바쁠 때 거부하고, 스트림은 큐 없이 fail fast한다고 설명합니다.
     - L161: 원본 값은 로그에만 기록한다고 설명합니다.
     - PR #1295와 #2157의 관련 내용은 3절에서 다룹니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - **이원화 전략:** 범용성(Colang `LLMRails`)과 처리량(`IORails`)을 한 엔진에서 동시에 얻으려 하지 않았습니다. 대신 범용 경로는 이벤트 루프 의미론을 유지한 채 하위 루프로 병렬화하고, 정형화된 레일만 manifest로 컴파일해 고처리량 경로로 분리했습니다.
     - **`temperature=1e-20`의 의미:** 판정의 재현성을 높여 캐시 적중의 의미를 보장합니다. 같은 입력에 대해 판정이 흔들리지 않게 해서 간헐적 오탐을 줄이는 효과도 있습니다.
     - **투기적 생성의 전제:** "대부분의 요청은 안전하다"는 기저율 가정 위의 낙관적 실행입니다. 차단률이 높은 도메인이라면 낭비 비용이 이득을 상쇄할 수 있습니다.
@@ -132,14 +132,14 @@ NeMo Guardrails는 이 문제를 가장 정면으로 다룹니다. 세 개의 �
   - 제공된 데이터에는 여러 가드레일을 병렬로 실행하는 오케스트레이터가 명시되어 있지 않습니다. 병렬성은 Presidio 청크 수준에서만 확인됩니다.
 - **적용하기 좋은 상황:** 멀티 공급자·멀티 엔드포인트 트래픽에 하나의 보안 정책을 적용해야 하는 사내 LLM 게이트웨이.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - bedrock_guardrails.py L152-154: 잘라내면 사용자가 한도 뒤에 콘텐츠를 숨길 수 있으므로 절대 자르지 않는다고 명시합니다.
     - L158-160: PII 위치 키를 제거해 로그에서 탐지 범위를 재구성할 수 없게 한다고 명시합니다.
     - L178-181: tool/function 결과와 user 콘텐츠는 외부 영향을 받을 수 있어 신뢰하지 않는다고 명시합니다.
     - straiker.py L113-114: 훅 요청 dict에 프록시 상태(deployment 자격증명)가 섞여 있으므로 명시된 필드만 전달한다고 명시합니다.
     - compresr.py L277-281: 인젝션된 retrieve 호출이 거대하거나 제어문자가 섞인 문자열을 넘길 수 있어 정제한다고 명시합니다.
     - PR #34940, #41011, #45874는 3절에서 다룹니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - deny-list 대신 allowlist와 신뢰 역할 집합을 쓰는 것은 secure-by-default 원칙입니다. 새로 생긴 필드나 출처는 기본적으로 신뢰받지 않습니다. 이것이 "규칙 → 경량 → LLM" 계층 중 **가장 싼 첫 계층**의 역할입니다.
     - Presidio의 루프별 세마포어는 멀티 이벤트 루프 환경에서 `asyncio.Semaphore`를 공유할 때 생기는 오류를 피하면서, 외부 분석 서비스의 과부하를 막는 설계로 보입니다.
     - 혼합 스트림을 fail-open으로 처리한 것은 출력 가용성을 마스킹 완전성보다 우선한 결정입니다. NeMo의 fail-closed와 정반대 지점입니다.
@@ -165,11 +165,11 @@ NeMo Guardrails는 이 문제를 가장 정면으로 다룹니다. 세 개의 �
   - 수집 데이터에는 판정 캐시나 계층화 장치가 없습니다.
 - **적용하기 좋은 상황:** 에이전트 프레임워크 안에서 가드레일을 tripwire 의미론(통과 또는 중단)으로 단순하게 다루고 싶은 고객 대면 에이전트.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - run_config.py L132-136: *"Awaiting application code at that boundary can leave the rejected output reachable through cancellation traceback locals or partially sanitized state."* 포매터를 동기로 강제하는 이유입니다.
     - run_config.py L155-156 주석: *"The same guardrails still run again immediately before tool execution after approval."*
     - 병렬 input guardrail 자체에 대한 Issue/PR 근거는 수집된 PR/Issue 데이터에 명시적 언급이 없습니다(관련 PR #5513은 트레이싱 주제).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - NeMo IORails의 투기적 생성과 같은 계열의 낙관적 병렬화입니다. 다만 NeMo는 버퍼 상한(`SpeculationBufferOverflowError`)으로 "레일 판정 전에 사용자에게 토큰이 새는 것"을 명시적으로 막습니다. 반면 OpenAI SDK는 tripwire 예외와 도구 취소로 부작용(side effect)을 막는 데 초점이 있습니다.
     - 승인 전후 이중 실행은 TOCTOU 회피로 추론됩니다.
 
@@ -187,12 +187,12 @@ NeMo Guardrails는 이 문제를 가장 정면으로 다룹니다. 세 개의 �
 - **단점:** 의미 기반 판정(인젝션 문장 탐지)은 불가능합니다. 실제 집행은 CLI 샌드박스에 의존합니다. 병합 규칙이 비직관적입니다.
 - **적용하기 좋은 상황:** 도구 오남용을 LLM 판정이 아니라 **권한 자체를 줄이는 방식**으로 막을 수 있는 코딩·문서 에이전트.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - subprocess_cli.py L74-76: allow-list, excludedCommands, ignoreViolations를 합치면 옵션이 선택한 것보다 더 많이 허용·면제·은닉하게 되므로 교체한다고 명시합니다.
     - L88-91: 쌍으로 묶인 객체를 섞으면 인증서와 키가 어긋난다고 명시합니다.
     - L178, L191: 그렇지 않으면 파일시스템 격리가 꺼지거나 프록시 트래픽이 목록을 우회한다고 명시합니다.
     - Issue/PR 근거는 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:** 런타임 가드레일이 처리해야 할 요청 수를 애초에 줄이는 "권한 최소화 → 런타임 판정" 순서의 다층 방어입니다. 판정 LLM이 놓친 공격도 권한이 없으면 실행되지 않으므로, 이 계층 덕분에 LLM 판정의 임계값을 더 느슨하게(오탐을 줄이는 쪽으로) 잡을 여지가 생깁니다.
+  - **[AI 코드 추론]** 런타임 가드레일이 처리해야 할 요청 수를 애초에 줄이는 "권한 최소화 → 런타임 판정" 순서의 다층 방어입니다. 판정 LLM이 놓친 공격도 권한이 없으면 실행되지 않으므로, 이 계층 덕분에 LLM 판정의 임계값을 더 느슨하게(오탐을 줄이는 쪽으로) 잡을 여지가 생깁니다.
 
 ## 3. Issue · PR 의사결정 과정 추적
 
@@ -208,14 +208,14 @@ flowchart LR
 ```
 
 - **[PR #1295 docs: add parallel rail section + split config page](https://github.com/NVIDIA-NeMo/Guardrails/pull/1295)**
-  - 📌 **개발자 직접 근거:** 설정 문서가 단일 페이지였고, 입출력 레일 병렬 실행 안내가 없었습니다. 페이지를 분리하고 병렬 실행 섹션을 추가했습니다. 리뷰어 요청에 따라 별도 튜토리얼 대신 같은 섹션에 예제 설정과 주의 노트를 넣었습니다.
-  - 🧠 **AI 코드 추론:** 병렬 실행이 기본값이 아니라 **opt-in 설정**으로 노출된다는 점에서, 레일 간 의존성(순차 변환 레일)이 있을 때 병렬화가 위험하다는 인식이 반영된 것으로 보입니다. 다만 "주의 노트"의 구체 내용은 수집 데이터에 없습니다.
+  - **[개발자 직접 근거]** 설정 문서가 단일 페이지였고, 입출력 레일 병렬 실행 안내가 없었습니다. 페이지를 분리하고 병렬 실행 섹션을 추가했습니다. 리뷰어 요청에 따라 별도 튜토리얼 대신 같은 섹션에 예제 설정과 주의 노트를 넣었습니다.
+  - **[AI 코드 추론]** 병렬 실행이 기본값이 아니라 **opt-in 설정**으로 노출된다는 점에서, 레일 간 의존성(순차 변환 레일)이 있을 때 병렬화가 위험하다는 인식이 반영된 것으로 보입니다. 다만 "주의 노트"의 구체 내용은 수집 데이터에 없습니다.
 - **[PR #2157 feat(rails): add rail manifest contract](https://github.com/NVIDIA-NeMo/Guardrails/pull/2157)**
-  - 📌 **개발자 직접 근거:** 설정, 런타임, 카탈로그 코드가 구체 라이브러리 구현에 의존하고 있었습니다. 중립 패키지 `nemoguardrails.manifests`를 도입하고, `ActionRef`/`ConfigSpecRef`를 lazy `module:attribute` 참조로 두어 discovery 시 import하지 않게 했습니다. 잘못된 바인딩은 카탈로그 구성 시점에 실패하게 했습니다. 남은 한계는 manifest 계층이 지원하는 형식만 surface 참조로 인정된다는 점입니다.
-  - 🧠 **AI 코드 추론:** 이 PR이 `CompiledRail` 고처리량 경로의 전제 조건입니다. "요청마다 한 번의 await"가 가능하려면 해석·검증이 모두 기동 시점으로 이동해야 하기 때문입니다.
+  - **[개발자 직접 근거]** 설정, 런타임, 카탈로그 코드가 구체 라이브러리 구현에 의존하고 있었습니다. 중립 패키지 `nemoguardrails.manifests`를 도입하고, `ActionRef`/`ConfigSpecRef`를 lazy `module:attribute` 참조로 두어 discovery 시 import하지 않게 했습니다. 잘못된 바인딩은 카탈로그 구성 시점에 실패하게 했습니다. 남은 한계는 manifest 계층이 지원하는 형식만 surface 참조로 인정된다는 점입니다.
+  - **[AI 코드 추론]** 이 PR이 `CompiledRail` 고처리량 경로의 전제 조건입니다. "요청마다 한 번의 await"가 가능하려면 해석·검증이 모두 기동 시점으로 이동해야 하기 때문입니다.
 - **[PR #2223 docs(skills): add rail contribution, review, and recorded-test skills](https://github.com/NVIDIA-NeMo/Guardrails/pull/2223)**
-  - 📌 **개발자 직접 근거:** 새 레일 기여 시 검토 기준이 일관되지 않았습니다. 리뷰 기준에 privacy honesty, retry semantics, fail-closed behavior를 명시하고, 기계적으로 검사 가능한 항목은 테스트로 두었습니다. 문서 전용 PR입니다.
-  - 🧠 **AI 코드 추론:** 서드파티 레일이 예외를 삼키고 allow를 반환하는 "조용한 fail-open"을 리뷰 프로세스 수준에서 막으려는 거버넌스 장치입니다.
+  - **[개발자 직접 근거]** 새 레일 기여 시 검토 기준이 일관되지 않았습니다. 리뷰 기준에 privacy honesty, retry semantics, fail-closed behavior를 명시하고, 기계적으로 검사 가능한 항목은 테스트로 두었습니다. 문서 전용 PR입니다.
+  - **[AI 코드 추론]** 서드파티 레일이 예외를 삼키고 allow를 반환하는 "조용한 fail-open"을 리뷰 프로세스 수준에서 막으려는 거버넌스 장치입니다.
 
 ### 3-2. LiteLLM: 오탐 완화와 표면 누락 수정의 반복
 
@@ -231,14 +231,14 @@ flowchart LR
 ```
 
 - **[PR #34940 feat(guardrails): add Lakera v2 skip-message honoring and advisory (inject_system_message) mode](https://github.com/BerriAI/litellm/pull/34940)**
-  - 📌 **개발자 직접 근거:** `skip_system_message` 플래그가 무시되어 시스템 프롬프트가 제3자 API에 노출됐고, 지시형 문구 때문에 프롬프트 인젝션 오탐이 발생했습니다. 공용 `filter_messages_by_skip_flags()` 헬퍼를 추가했습니다. 또한 `on_flagged='inject_system_message'` 모드를 도입해 차단 대신 경고 시스템 메시지를 삽입하고, 오탐 여부 판단을 LLM에 맡깁니다. 필터링된 부분집합에 마스킹을 다시 쓰면 메시지가 누락될 수 있어, 그 경우 in-place 마스킹을 하지 않습니다.
-  - 🧠 **AI 코드 추론:** 이 문제의 **오탐 통제** 측면에서 가장 중요한 결정입니다. 이진(allow/block) 판정을 3값(allow/advise/block)으로 확장해, 탐지기의 정밀도가 낮은 구간에서는 사용자를 차단하지 않고 메인 모델의 맥락 판단으로 위험을 흡수합니다. 대가는 공격 성공률이 일부 남는다는 점입니다.
+  - **[개발자 직접 근거]** `skip_system_message` 플래그가 무시되어 시스템 프롬프트가 제3자 API에 노출됐고, 지시형 문구 때문에 프롬프트 인젝션 오탐이 발생했습니다. 공용 `filter_messages_by_skip_flags()` 헬퍼를 추가했습니다. 또한 `on_flagged='inject_system_message'` 모드를 도입해 차단 대신 경고 시스템 메시지를 삽입하고, 오탐 여부 판단을 LLM에 맡깁니다. 필터링된 부분집합에 마스킹을 다시 쓰면 메시지가 누락될 수 있어, 그 경우 in-place 마스킹을 하지 않습니다.
+  - **[AI 코드 추론]** 이 문제의 **오탐 통제** 측면에서 가장 중요한 결정입니다. 이진(allow/block) 판정을 3값(allow/advise/block)으로 확장해, 탐지기의 정밀도가 낮은 구간에서는 사용자를 차단하지 않고 메인 모델의 맥락 판단으로 위험을 흡수합니다. 대가는 공격 성공률이 일부 남는다는 점입니다.
 - **[PR #41011 fix(guardrails)!: check Anthropic and Responses request tools in tool_permission pre_call](https://github.com/BerriAI/litellm/pull/41011)**
-  - 📌 **개발자 직접 근거:** Chat Completions 도구 이름만 읽어서 `/v1/messages`와 `/v1/responses`에서 deny 규칙이 발동하지 않았습니다. namespace, hosted tool, extra_body 등 각 형태를 모두 읽도록 고쳤습니다. block 모드는 400을 반환하고, rewrite 모드는 거부된 도구와 `tool_choice`를 제거합니다. 공급자별 형태가 계속 늘어 지속적인 유지보수가 필요합니다.
-  - 🧠 **AI 코드 추론:** 가드레일의 **미탐(False Negative)**은 탐지 모델의 정확도보다 "입력 정규화 누락"에서 더 자주 생긴다는 사례입니다.
+  - **[개발자 직접 근거]** Chat Completions 도구 이름만 읽어서 `/v1/messages`와 `/v1/responses`에서 deny 규칙이 발동하지 않았습니다. namespace, hosted tool, extra_body 등 각 형태를 모두 읽도록 고쳤습니다. block 모드는 400을 반환하고, rewrite 모드는 거부된 도구와 `tool_choice`를 제거합니다. 공급자별 형태가 계속 늘어 지속적인 유지보수가 필요합니다.
+  - **[AI 코드 추론]** 가드레일의 **미탐(False Negative)**은 탐지 모델의 정확도보다 "입력 정규화 누락"에서 더 자주 생긴다는 사례입니다.
 - **[PR #45874 fix(guardrails)!: preserve Bedrock Converse redactions and honor tool-only scans](https://github.com/BerriAI/litellm/pull/45874)**
-  - 📌 **개발자 직접 근거:** Converse 경로에서 가드레일이 평탄화된 텍스트만 보았고, 마스킹이 요청에 반영되지 않아 카드번호가 유출됐습니다. chat completions 형태로 검사한 뒤 Converse 요청에 되쓰고, 안전하게 되쓸 수 없으면 500을 반환합니다.
-  - 🧠 **AI 코드 추론:** transform(마스킹) 레일은 "검사"와 "되쓰기" 두 단계가 모두 성공해야 안전합니다. 되쓰기를 실패하면 fail-closed(500)를 택했다는 점에서, LiteLLM도 **변환 레일에서는** NeMo와 같은 쪽으로 기울어 있습니다.
+  - **[개발자 직접 근거]** Converse 경로에서 가드레일이 평탄화된 텍스트만 보았고, 마스킹이 요청에 반영되지 않아 카드번호가 유출됐습니다. chat completions 형태로 검사한 뒤 Converse 요청에 되쓰고, 안전하게 되쓸 수 없으면 500을 반환합니다.
+  - **[AI 코드 추론]** transform(마스킹) 레일은 "검사"와 "되쓰기" 두 단계가 모두 성공해야 안전합니다. 되쓰기를 실패하면 fail-closed(500)를 택했다는 점에서, LiteLLM도 **변환 레일에서는** NeMo와 같은 쪽으로 기울어 있습니다.
 
 ### 3-3. 추가 조사 키워드
 

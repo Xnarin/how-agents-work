@@ -122,14 +122,14 @@ tags: ["context-compaction", "summarization", "sliding-window", "overflow-recove
 
 **설계 의도 분리**
 
-- 📌 **개발자 직접 근거**
+- **[개발자 직접 근거]**
   - `compaction.ts`의 fallback 경고 문구(L131-214 범위, 데이터상 L174-175): *"older messages were dropped because compaction could not reduce the context. The latest turn was kept."*
     → 절단 fallback의 목적이 **최신 턴 보존**임을 명시합니다.
   - `compaction.ts` 에러 메시지(데이터상 L122-123): *"Irreducible context: full compaction would not reduce the message count or estimated tokens."*
   - `pi-stream-adapter.ts` 에러 메시지(데이터상 L173): *"The engine would silently truncate the prompt, dropping memory and persona before the model sees them."*
     → 조용한 절단을 막는 것이 floor 검사의 직접적인 동기입니다.
   - Issue/PR: 수집된 PR/Issue 데이터에 명시적 언급 없음
-- 🧠 **AI 코드 추론**
+- **[AI 코드 추론]**
   - `sliding_window`를 기본값으로 둔 것은 "최근 맥락은 요약하지 않고 원문 그대로"를 우선한 선택으로 보입니다.
   - `self_compact_*` 모드는 같은 모델이 자기 대화를 요약하게 해서 프롬프트 캐시를 재사용하고 서술 일관성을 노린 것으로 추정됩니다.
   - 진척 부재 에러를 모드별로 분리한 것은 상위 로직이 "sliding window 실패 → full 모드로 escalate"하는 분기를 위한 것으로 보입니다.
@@ -196,11 +196,11 @@ tags: ["context-compaction", "summarization", "sliding-window", "overflow-recove
 
 **설계 의도 분리**
 
-- 📌 **개발자 직접 근거**
+- **[개발자 직접 근거]**
   - `summarization.py` L44-51 docstring: *"Offloaded messages are stored as markdown at /conversation_history/{session_id}.md ... Base64 media in evicted messages is written separately under <artifacts_root>/conversation_history/media/ and referenced by path from the markdown, so the history file stays text-only"*
   - `summarization.py` L231-258 `TruncateArgsSettings` 주석: *"This is a lightweight, pre-summarization optimization that fires at a lower token threshold than full conversation compaction. When triggered, only the args values on AIMessage.tool_calls in messages before the keep window are shortened"*
   - Issue/PR: 수집된 PR/Issue 데이터에 명시적 언급 없음
-- 🧠 **AI 코드 추론**
+- **[AI 코드 추론]**
   - fraction 트리거는 모델마다 다른 창 크기에 자동으로 적응하려는 설계로, 절대 토큰 수를 하드코딩하는 방식보다 유지보수성이 높습니다.
   - 미디어를 분리하고 XML 태그로 참조하게 한 것은 요약 모델이 텍스트만 처리하면서도 미디어의 **위치 정보**는 잃지 않도록 하려는 트레이드오프입니다.
   - 오프로드 파일은 Deep Agents의 `FilesystemMiddleware` 파일 도구로 에이전트가 다시 읽을 수 있습니다. 따라서 "요약은 인덱스, 원문은 파일"이라는 **계층형 기억 구조**로 볼 수 있습니다.
@@ -250,12 +250,12 @@ tags: ["context-compaction", "summarization", "sliding-window", "overflow-recove
 
 **설계 의도 분리**
 
-- 📌 **개발자 직접 근거**
+- **[개발자 직접 근거]**
   - `loop.py` L4 docstring: *"compaction (server-side, else a summary checkpoint)"*
   - `service.py` L235-237: *"past 75% of this many characters of conversation the agent compacts its history into a summary checkpoint (default 4 per token ... not used where the provider compacts server-side)"*
   - `loop.py` L158 주석: *"consume a context-window error only once, even across 429 retries"*
   - Issue/PR: 수집된 PR/Issue 데이터에 명시적 언급 없음
-- 🧠 **AI 코드 추론**
+- **[AI 코드 추론]**
   - 별도의 memory 모듈을 없애고 "대화 자체를 단일 진실 원천"으로 둔 것은 memory와 대화가 서로 어긋나는 **상태 불일치 버그 클래스 전체를 제거**하려는 단순화로 보입니다.
   - `usage_after`로 체크포인트 이전과 이후의 측정값을 구분합니다. 이렇게 하면 압축 직후 다음 임계 판단이 압축 전 수치로 오염되는 일을 막을 수 있습니다.
 
@@ -310,11 +310,11 @@ tags: ["context-compaction", "summarization", "sliding-window", "overflow-recove
 
 **설계 의도 분리**
 
-- 📌 **개발자 직접 근거**
+- **[개발자 직접 근거]**
   - PR [#10651](https://github.com/cline/cline/pull/10651) 본문: *"messages.json remains the canonical transcript: full-fidelity, append-only session history. The compaction sidecar stores derived working context plus source-prefix metadata."*
   - `sdk-compaction-coordinator.ts` L1-25 주석: *"Before this, the VSCode button sent the literal text /compact to the model, which the SDK does not treat as a runtime command, so the model improvised a fake Conversation Summary instead of compacting (CLINE-2503)."*
     → 압축을 **모델에게 텍스트로 부탁하면 모델이 가짜 요약을 지어낸다**는 실제 장애 사례입니다.
-- 🧠 **AI 코드 추론**
+- **[AI 코드 추론]**
   - sidecar 분리는 체크포인트(Time Travel) 기능과 직접 연결되어 있습니다. 원본이 보존되어야 특정 시점으로 롤백할 수 있습니다.
   - `overflowRecovery`일 때 agentic 전략을 금지한 것은 "복구 경로는 또 다른 확률적 LLM 요청에 의존하면 안 된다"는 안전 원칙을 반영한 것입니다.
 
@@ -337,21 +337,21 @@ flowchart LR
 ```
 
 - **PR:** [#10651 Preserve canonical session history during compaction ENG-1967](https://github.com/cline/cline/pull/10651)
-  - 📌 **개발자 직접 근거**
+  - **[개발자 직접 근거]**
     - **문제 제기:** 기존 압축이 canonical session history를 덮어쓰거나 교체해 원본 트랜스크립트가 소실되었습니다.
     - **결정:**
       - `messages.json`을 append-only로 유지합니다.
       - compaction sidecar를 별도로 저장합니다.
       - `prepareTurn`은 "모델 요청을 만들 때만 쓰는 프로젝션"으로 역할을 제한합니다.
     - **리뷰 지적(@saoudrizwan):** `--compaction off`인 세션에서 `/compact`를 실행하면 sidecar는 쓰이지만 런타임이 이를 무시합니다. 명확한 실패 메시지를 내거나 projection 경로를 활성화해야 한다는 지적이 남은 한계로 기록되어 있습니다.
-  - 🧠 **AI 코드 추론**
+  - **[AI 코드 추론]**
     - 이 PR의 핵심 전환은 **"압축 = 저장 연산"에서 "압축 = 읽기 시점의 뷰(projection)"로의 패러다임 변화**입니다. DB 용어로 말하면 원본 테이블은 그대로 두고 materialized view를 추가한 것입니다.
     - 그 대가로 "뷰가 원본과 동기화되어 있는가"라는 일관성 문제가 생겼고, 이것이 source-prefix 메타데이터 검증이 필요한 이유입니다.
     - 리뷰어의 지적은 **설정 축(compaction on/off)과 명령 축(/compact)이 독립적으로 존재할 때 생기는 조합 폭발 버그**의 전형적인 예입니다.
 
 ### 3-2. PR 데이터가 없는 레포: 코드 흔적으로 본 진화
 
-| 레포 | 코드에 남은 진화 흔적 | 📌 근거 | 🧠 추론 |
+| 레포 | 코드에 남은 진화 흔적 |  근거 |  추론 |
 |---|---|---|---|
 | Letta | 진척 부재 에러, fallback 경고 문구, 프롬프트 floor 에러 | compaction.ts·pi-stream-adapter.ts의 에러/경고 문자열 | 로컬 모델에서 "압축했는데 안 줄어듦"과 "Ollama가 조용히 잘라냄" 장애를 실제로 겪은 뒤 방어 코드를 추가한 것으로 보임 |
 | Deep Agents | args 절단 단계 추가, 미디어 분리 | `TruncateArgsSettings` 주석, 모듈 docstring | 전체 요약 비용이 부담되어 더 싼 1단계를 앞에 끼운 것으로 보임 |

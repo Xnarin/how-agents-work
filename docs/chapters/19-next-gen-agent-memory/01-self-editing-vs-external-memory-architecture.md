@@ -11,7 +11,7 @@ tags: [self-editing-memory, memfs, working-memory, observational-memory, bi-temp
 
 > **핵심 질문:** 자기편집 메모리와 시간축(Temporal) 지식 그래프는 장기 기억을 어떻게 혁신하는가?
 
-> ⚠️ **데이터 범위 고지:** 제목에는 Mem0가 들어 있지만, 이번 Pass 1 입력에는 **Mem0 레포 분석 데이터가 없습니다.** 그래서 "파이프라인 뒤에서 별도 추출기가 메모리를 관리하는" 외부 추출 계열의 대표로 **Zep Graphiti**를 사용합니다. Graphiti는 LLM 추출 → 엔티티 병합 → 모순 판정 → 저장 순서로 동작하는 외부 추출 파이프라인입니다. 다만 입력된 Graphiti 메커니즘은 원래 문제 19-02(시간축 그래프)를 위해 수집된 것입니다(score 5). 따라서 이 문서의 Graphiti 분석은 **"추출 결과를 어떻게 정규화·저장하는가"** 측면에 한정됩니다. Mem0 고유의 ADD/UPDATE/DELETE 판정 로직은 이 문서에서 다루지 않습니다. 근거 없이 서술하지 않기 위해서입니다.
+> ⚠ **데이터 범위 고지:** 제목에는 Mem0가 들어 있지만, 이번 Pass 1 입력에는 **Mem0 레포 분석 데이터가 없습니다.** 그래서 "파이프라인 뒤에서 별도 추출기가 메모리를 관리하는" 외부 추출 계열의 대표로 **Zep Graphiti**를 사용합니다. Graphiti는 LLM 추출 → 엔티티 병합 → 모순 판정 → 저장 순서로 동작하는 외부 추출 파이프라인입니다. 다만 입력된 Graphiti 메커니즘은 원래 문제 19-02(시간축 그래프)를 위해 수집된 것입니다(score 5). 따라서 이 문서의 Graphiti 분석은 **"추출 결과를 어떻게 정규화·저장하는가"** 측면에 한정됩니다. Mem0 고유의 ADD/UPDATE/DELETE 판정 로직은 이 문서에서 다루지 않습니다. 근거 없이 서술하지 않기 위해서입니다.
 
 ---
 
@@ -70,10 +70,10 @@ tags: [self-editing-memory, memfs, working-memory, observational-memory, bi-temp
 - **적용하기 좋은 상황:** 페르소나, 사용자 선호, 프로젝트 지식을 에이전트가 직접 관리하며 수개월 단위로 유지해야 하는 개인 코딩 에이전트. 사용자가 메모리 파일을 직접 열어보고 고칠 수 있다는 점도 중요한 가치입니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `local-backend.ts` L132 문구: *"Treat the following freshly rendered memory context as authoritative from now on; where it conflicts with earlier memory context, this newer memory context wins."* 옛 컨텍스트를 제거하지 않고 우선순위 선언으로 충돌을 해소하겠다는 의도가 코드에 직접 드러납니다.
     - PR #5306: *"Agents edit memory directly using the memory skills. The memory builtin remains available to the harness for automatic conflict and invalid-tree repair"*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - MemGPT의 core memory 블록(라벨이 붙은 텍스트 블록)을 **파일 + Git**으로 재구성한 설계로 보입니다. 자기편집 메모리에 버전 관리, diff, 병합이라는 성숙한 협업 도구를 그대로 얹은 셈입니다.
     - `promptRecompile`을 capability 플래그로 분리했습니다. 클라우드 백엔드와 로컬 백엔드가 메모리 반영 방식을 다르게 가져갈 수 있도록 추상화한 것으로 추론됩니다.
     - mid-conversation 주입은 **KV/프롬프트 캐시 보존**과 **즉시 반영** 사이의 절충으로 보입니다. 시스템 프롬프트를 통째로 바꾸면 앞부분 캐시가 깨지지만, 대화 끝에 블록을 덧붙이면 앞부분 캐시는 유지됩니다(입력에 명시된 근거는 아니며, 구조에서 추론한 내용입니다).
@@ -115,11 +115,11 @@ tags: [self-editing-memory, memfs, working-memory, observational-memory, bi-temp
 - **적용하기 좋은 상황:** 사용자 프로필이나 작업 상태를 구조화해서 유지해야 하는 장기 대화형 에이전트. 세션이 수십만 토큰까지 길어지는 코딩 에이전트.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #9254: 메모리 기능이 다른 에이전트 processor와 **같은 방식으로 동작하도록** processor로 마이그레이션했습니다.
     - PR #33141: 임계값 기본값은 *관찰 전 메시지 15%, 반영 전 관찰 20%*이며, 200,000 토큰 윈도우에서 Mastra Code의 30,000/40,000 토큰에 해당한다고 명시했습니다.
     - `thread-title.ts` 주석: 사용자가 `session.thread.rename()`으로 고정한 제목(`titlePinned`)은 OM 사이클이 바꾸지 않습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - Letta식 자기편집(Working Memory 도구)과 Mem0식 외부 추출(Observer/Reflector)을 **한 프레임워크 안에서 계층별로 나눈 절충**으로 보입니다. "에이전트가 의식적으로 관리해야 하는 작은 구조화 상태"와 "자동으로 압축되어야 하는 대용량 이력"을 다른 쓰기 주체에 맡긴 것입니다.
     - 임계값을 절대 토큰이 아니라 **컨텍스트 윈도우 비율**로 둔 것은, 모델을 128k에서 1M으로 바꿔도 망각 시점이 비례 조정되게 하려는 설계로 추론됩니다.
     - Reflector 임계값(20%)을 Observer(15%)보다 높게 둔 것은, 관찰이 어느 정도 쌓인 뒤 재압축해 Reflector 호출 빈도를 제한하려는 의도로 보입니다.
@@ -161,11 +161,11 @@ tags: [self-editing-memory, memfs, working-memory, observational-memory, bi-temp
 - **적용하기 좋은 상황:** 사용자 상태, 직책, 계약, 담당자처럼 **시간에 따라 바뀌는 사실**을 장기 기억으로 유지해야 하는 에이전트. 감사 요구가 있는 엔터프라이즈 환경.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `temporal_edge_utils.py` docstring(L47-51): 계획, 약속, 예정된 미래 사실의 `valid_at`은 미래 발생일이 아니라 **진술의 reference time**입니다. *"will complete by Friday"* 같은 soft deadline은 invalidation 시점이 아니라고 명시합니다.
     - `bulk_utils.py` 주석(L192-195): `attributes`에 `reference_time` 등 typed 필드의 stale 문자열 버전이 있을 수 있어, 명시 필드를 덮어쓰지 않도록 병합한다고 설명합니다.
     - Issue/PR: **수집된 PR/Issue 데이터에 명시적 언급 없음**
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 사건 시간축과 기록 시간축을 분리했기 때문에, 사실을 삭제하지 않고 `expired_at`만 찍는 **소프트 무효화**가 가능합니다. Mastra의 deep merge가 안고 있는 "삭제 표현 불가" 문제에 대한 하나의 답입니다.
     - LLM 추출(확률적) 뒤에 정규식 후처리(결정적)를 두는 하이브리드는, 외부 추출 메모리의 품질을 **프롬프트 튜닝만이 아니라 코드 레벨 불변식**으로 지키려는 실용적 선택으로 보입니다.
 
@@ -185,19 +185,19 @@ flowchart LR
 ```
 
 - **[PR #4634 — feat(memory): route incidental memory upkeep to the background worker](https://github.com/letta-ai/letta-code/pull/4634)**
-  - 📌 **개발자 직접 근거:** 작업 도중 부수적으로 나온 "기억해줘" 요청이 주 작업을 지연시키는 문제가 제기되었습니다. 결정 내용은 다음과 같습니다.
+  - **[개발자 직접 근거]** 작업 도중 부수적으로 나온 "기억해줘" 요청이 주 작업을 지연시키는 문제가 제기되었습니다. 결정 내용은 다음과 같습니다.
     - 부수적 요청은 memory worker에 위임합니다.
     - 메모리가 주 요청이면 primary가 직접 편집하고 **명시적 경로로 stage·commit**합니다.
     - 전용 `memory` / `memory_apply_patch` 도구는 기본 toolset에서 제거합니다.
 
     남은 한계로는 정책 준수가 모델마다 다르다는 점(`letta/auto`는 위임하지 않고 직접 편집함)이 기록되었습니다. 또 페르소나 변경이 커밋 전에 현재 턴에 영향을 줄 수 있다는 리뷰 지적이 있었습니다.
-  - 🧠 **AI 코드 추론:** 전용 메모리 도구를 없애고 일반 파일·쉘 도구로 편집하게 한 것은, 메모리 편집을 **"특수 API"에서 "일반 코딩 행위"로 격하**한 결정입니다. 코딩 에이전트는 이미 파일 편집과 git 사용에 능숙하므로 별도 스키마를 학습시킬 필요가 줄어듭니다. 대신 "어떤 파일을 stage할지"를 모델 판단에 맡기므로, `git add -A` 같은 실수로 무관한 변경이 메모리 커밋에 섞일 위험이 생깁니다. "명시적 경로로 stage"라는 규약이 강조된 이유로 보입니다.
+  - **[AI 코드 추론]** 전용 메모리 도구를 없애고 일반 파일·쉘 도구로 편집하게 한 것은, 메모리 편집을 **"특수 API"에서 "일반 코딩 행위"로 격하**한 결정입니다. 코딩 에이전트는 이미 파일 편집과 git 사용에 능숙하므로 별도 스키마를 학습시킬 필요가 줄어듭니다. 대신 "어떤 파일을 stage할지"를 모델 판단에 맡기므로, `git add -A` 같은 실수로 무관한 변경이 메모리 커밋에 섞일 위험이 생깁니다. "명시적 경로로 stage"라는 규약이 강조된 이유로 보입니다.
 
 - **[PR #5306 — feat(memory): hide the memory subagent from agents; keep it for automatic repair](https://github.com/letta-ai/letta-code/pull/5306)**
-  - 📌 **개발자 직접 근거:** memory 서브에이전트 위임 경로가 불필요하게 복잡하다는 문제가 제기되었습니다. 결정 내용은 *"Agents edit memory directly using the memory skills. The memory builtin remains available to the harness for automatic conflict and invalid-tree repair"*입니다. 리뷰어는 두 가지를 질의했습니다.
+  - **[개발자 직접 근거]** memory 서브에이전트 위임 경로가 불필요하게 복잡하다는 문제가 제기되었습니다. 결정 내용은 *"Agents edit memory directly using the memory skills. The memory builtin remains available to the harness for automatic conflict and invalid-tree repair"*입니다. 리뷰어는 두 가지를 질의했습니다.
     - 동시 writer 경고 문구가 제거된 점
     - transcript 추론만으로 사용자 정정을 정확히 반영할 수 있는가
-  - 🧠 **AI 코드 추론:** 결국 Letta는 **"쓰기는 에이전트가, 복구는 하네스가"**라는 역할 분리에 도달했습니다. 위임(#4634)은 지연을 줄였지만, 모델별 정책 준수 편차와 위임 경로의 복잡도라는 비용을 낳았습니다. #5306은 이 비용이 지연 이득보다 크다고 판단한 것으로 보입니다. 리뷰어의 두 질문은 이 설계의 진짜 잔여 위험을 짚습니다.
+  - **[AI 코드 추론]** 결국 Letta는 **"쓰기는 에이전트가, 복구는 하네스가"**라는 역할 분리에 도달했습니다. 위임(#4634)은 지연을 줄였지만, 모델별 정책 준수 편차와 위임 경로의 복잡도라는 비용을 낳았습니다. #5306은 이 비용이 지연 이득보다 크다고 판단한 것으로 보입니다. 리뷰어의 두 질문은 이 설계의 진짜 잔여 위험을 짚습니다.
     - **동시 쓰기 정합성**
     - **사후 추론 기반 정정의 정확도**
 
@@ -213,23 +213,23 @@ flowchart LR
 ```
 
 - **[PR #9254 — feat(@mastra/memory): migrate memory to processors](https://github.com/mastra-ai/mastra/pull/9254)**
-  - 📌 **개발자 직접 근거:** 대화 히스토리, 시맨틱 리콜, Working Memory가 다른 에이전트 processor와 다른 경로로 동작하던 문제를 해결했습니다. 설정에 따라 자동 추가되도록 했고, 사용자가 순서를 직접 정할 수도 있게 했습니다. `SemanticRecall`에는 LRU 기반 임베딩 캐시를 추가했습니다. 예시 설정은 `lastMessages: 10`입니다. 남은 한계는 사용자가 processor 순서를 이해해야 한다는 점입니다.
-  - 🧠 **AI 코드 추론:** 메모리를 processor로 만들면 **"메모리 주입 전에 가드레일 실행"** 같은 정책을 파이프라인 순서로 표현할 수 있습니다. 반대로 순서를 잘못 두면, 예를 들어 PII 필터가 메모리 주입 뒤에 오면, 필터링되지 않은 과거 정보가 모델로 흘러갈 수 있습니다. 유연성과 실수 가능성을 맞바꾼 결정입니다.
+  - **[개발자 직접 근거]** 대화 히스토리, 시맨틱 리콜, Working Memory가 다른 에이전트 processor와 다른 경로로 동작하던 문제를 해결했습니다. 설정에 따라 자동 추가되도록 했고, 사용자가 순서를 직접 정할 수도 있게 했습니다. `SemanticRecall`에는 LRU 기반 임베딩 캐시를 추가했습니다. 예시 설정은 `lastMessages: 10`입니다. 남은 한계는 사용자가 processor 순서를 이해해야 한다는 점입니다.
+  - **[AI 코드 추론]** 메모리를 processor로 만들면 **"메모리 주입 전에 가드레일 실행"** 같은 정책을 파이프라인 순서로 표현할 수 있습니다. 반대로 순서를 잘못 두면, 예를 들어 PII 필터가 메모리 주입 뒤에 오면, 필터링되지 않은 과거 정보가 모델로 흘러갈 수 있습니다. 유연성과 실수 가능성을 맞바꾼 결정입니다.
 
 - **[PR #33141 — feat(opencode): rewrite the plugin for OpenCode 2 with Observational Memory](https://github.com/mastra-ai/mastra/pull/33141)**
-  - 📌 **개발자 직접 근거:** OpenCode 세션에서 Observational Memory가 compaction, revert, fork와 맞물려 동작해야 했습니다. 결정 내용은 다음과 같습니다.
+  - **[개발자 직접 근거]** OpenCode 세션에서 Observational Memory가 compaction, revert, fork와 맞물려 동작해야 했습니다. 결정 내용은 다음과 같습니다.
     - 세션 메시지를 로컬 LibSQL로 미러링합니다.
     - Observer/Reflector를 숨은 OpenCode 에이전트로 실행합니다.
     - recall 도구를 추가합니다.
     - 임계값은 세션 모델 컨텍스트 윈도우의 15%/20%로 정합니다.
 
     대가로 OpenCode 1 지원을 중단하고 `memory_status`, `memory_observations` 도구를 제거했으며, 패키지는 ESM 전용이 되었습니다.
-  - 🧠 **AI 코드 추론:** "숨은 에이전트로 Observer/Reflector 실행"은 Letta #5306의 "memory 서브에이전트를 에이전트에게서 숨김"과 **같은 방향의 수렴**입니다. 두 프로젝트 모두 메모리 관리 주체를 주 에이전트의 도구 목록에 노출하지 않고 하네스 내부로 감췄습니다. 메모리 상태를 조회하는 도구(`memory_status` 등)를 제거한 것도 같은 맥락으로 읽힙니다. 에이전트가 메모리 시스템 자체를 관리 대상으로 의식하게 만드는 표면적을 줄이려는 의도로 추론됩니다.
+  - **[AI 코드 추론]** "숨은 에이전트로 Observer/Reflector 실행"은 Letta #5306의 "memory 서브에이전트를 에이전트에게서 숨김"과 **같은 방향의 수렴**입니다. 두 프로젝트 모두 메모리 관리 주체를 주 에이전트의 도구 목록에 노출하지 않고 하네스 내부로 감췄습니다. 메모리 상태를 조회하는 도구(`memory_status` 등)를 제거한 것도 같은 맥락으로 읽힙니다. 에이전트가 메모리 시스템 자체를 관리 대상으로 의식하게 만드는 표면적을 줄이려는 의도로 추론됩니다.
 
 ### 3-3. Graphiti: PR 데이터 부족
 
-- 📌 **개발자 직접 근거:** 수집된 PR/Issue 데이터에 명시적 언급 없음. 코드 docstring(L47-51)과 주석(L192-195)이 유일한 1차 근거입니다.
-- 🧠 **AI 코드 추론:** `normalize_future_temporal_bounds`처럼 특정 실패 패턴(마감일 오해석)을 겨냥한 정규화 함수가 있다는 것은, 실제 운영에서 **조기 무효화 버그 리포트**가 있었을 가능성을 시사합니다. 다만 근거로 확인된 바는 없습니다.
+- **[개발자 직접 근거]** 수집된 PR/Issue 데이터에 명시적 언급 없음. 코드 docstring(L47-51)과 주석(L192-195)이 유일한 1차 근거입니다.
+- **[AI 코드 추론]** `normalize_future_temporal_bounds`처럼 특정 실패 패턴(마감일 오해석)을 겨냥한 정규화 함수가 있다는 것은, 실제 운영에서 **조기 무효화 버그 리포트**가 있었을 가능성을 시사합니다. 다만 근거로 확인된 바는 없습니다.
 - **추가 조사 권장 키워드:** `invalid_at deadline`, `future tense valid_at`, `temporal invalidation false positive`, `reference_time stale attributes`, `edge contradiction`, `bi-temporal`
 
 ---

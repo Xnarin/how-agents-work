@@ -58,12 +58,12 @@ In the end, you have to design for: "What do we save, at which boundary, under w
   - You want to move the **same agent code** from `memory://` in development to `postgresql://` or managed `agentengine://` in production.
   - You must route a human's response to a long-running tool call back to the exact right agent.
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - runners.py docstring: *"It manages the execution of an agent within a session, handling message processing, event generation, and interaction with various services like artifact storage, session management, and memory."*
     - `_session_for_routing` docstring: *"_find_agent_to_run runs before new_message is appended to session.events, so a user FunctionResponse must be attached here to route back to the agent that issued the FunctionCall."*
     - fast_api.py docstring: `session_service_uri` *"Defaults to per-agent local SQLite storage if None."*
     - PR #1644 fixed an event-leak bug in the DB session service (issue 1641).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Instead of mutating the session object, the code builds a routing-only view with `model_copy`, **separating the decision phase from the persistence phase**. Even if routing fails midway, the stored session stays clean.
     - Making `memory_service` optional appears intended to take long-term memory off the critical path, limiting the minimum state needed for resume to a single "session event log."
     - As a result, ADK's resume is closer to **event sourcing**: it replays events to compute the current view rather than restoring a state snapshot.
@@ -102,13 +102,13 @@ In the end, you have to design for: "What do we save, at which boundary, under w
   - Conversations must persist across web sessions.
   - You need an HITL flow like `HandoffTermination`: "stop → resume hours later with the human's reply."
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `_states.py` L7 docstring: *"Base class for all saveable state"*
     - `_base_group_chat.py` L59-61 docstring: *"handles high-level features like running, pausing, resuming, and resetting the team."*
     - `_base_group_chat.py` L291 example comment: *"Run the team again without a task to continue the previous task."*
     - `_swarm_group_chat.py` L66-69: When resuming from `HandoffTermination`, it instructs you to pass a `HandoffMessage` with a valid target as the new task.
     - PR #4005 (.NET runtime refactoring): It lists *"AgentState: persistent state for agents"* as a separate service. However, this PR concerns the .NET service structure and does not directly discuss the design of Python AgentChat's `save_state`/`load_state`.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The `dump()` dict + `MessageFactory` combination **decouples the storage format from runtime classes**. Saved data is less likely to break when class names change.
     - Each manager inherits `BaseGroupChatManagerState` and adds only one or two cursor fields, so adding a new team type is cheap.
     - HITL is solved with a **terminate → preserve state → re-enter** pattern rather than a blocking wait during execution. That's why even multi-hour waits don't hold the process.
@@ -127,7 +127,7 @@ In the end, you have to design for: "What do we save, at which boundary, under w
 - **Implementation code:**
   - [SdkController.ts (L9-L24)](https://github.com/cline/cline/blob/9989d14323e87ca176c90916100e9437751b9129/apps/vscode/src/sdk/SdkController.ts#L9-L24) — imports of `findCheckpointForRun` / `readSessionCheckpointHistory` / `createRestoredCheckpointMetadata` (the time-travel entry points)
   - [SdkController.ts (L82-L86)](https://github.com/cline/cline/blob/9989d14323e87ca176c90916100e9437751b9129/apps/vscode/src/sdk/SdkController.ts#L82-L86) — `findVisibleCheckpointUserMessageByRun` / `getCheckpointRunCountForMessage`
-  - ⚠️ Both links point to **import statements**. The actual logic for sidecar validation and restoration is not in the code range collected this time.
+  - ⚠ Both links point to **import statements**. The actual logic for sidecar validation and restoration is not in the code range collected this time.
 
 - **Pros:**
   - Preserving the original lets you restore to any point, enabling debugging and "roll back to just before the agent made a mistake."
@@ -138,10 +138,10 @@ In the end, you have to design for: "What do we save, at which boundary, under w
   - If new work after a checkpoint restore conflicts with the previous sidecar, the compacted context can drift out of sync.
 - **Good fit when:** IDE-integrated agents, like coding agents, that try experimental changes in several directions and frequently roll back to a point before a mistake
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #10651 body: *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
     - The same PR raised the problem that "if compaction replaces canonical history, the original data is lost on checkpoint restore."
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The `SessionVersioningService` import at `local-runtime-host.ts` L104 is presumed to be used for checking sidecar compatibility across session versions.
     - `createCoreSessionSnapshot` (L103) appears to snapshot the current state when a checkpoint is created, presumably playing a role at the SDK level similar to a shadow git.
     - The core design principle is **separating the source of truth from its projection**. It has the same shape as CQRS's split between event store and read model.
@@ -177,10 +177,10 @@ In the end, you have to design for: "What do we save, at which boundary, under w
   - Resuming without a `checkpoint_id` runs against the latest checkpoint and can unintentionally overwrite state.
 - **Good fit when:** Long-running workflows with a human-approval gate in the middle of the graph that need both crash recovery and "try a different path from a past point"
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `_loop.py` L229-244 comment: *"a checkpoint never becomes durable before the writes that produced it. If a write or the previous save failed, the save fails too"*
     - PR #8548 body: *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - DeltaChannel saves more storage than a full snapshot, but at the cost of making it harder to track which branch a write belongs to when branching.
     - `Durability='exit'` gains performance on short graphs by skipping intermediate saves. In exchange, a mid-run crash forces a full re-execution. Durability is thus a **dial the operator uses to trade recovery-point density against write latency**.
 
@@ -197,11 +197,11 @@ flowchart LR
 ```
 
 - [PR #8548 — fix(langgraph): don't replay an abandoned branch into a DeltaChannel fork](https://github.com/langchain-ai/langgraph/pull/8548)
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - When a new branch started from a past checkpoint, the previous branch's pending writes leaked into the new branch through the ancestor walk.
     - The fix: "the new branch's first checkpoint snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."
     - A plain resume reuses the loaded writes, so it doesn't need a snapshot. A resume addressed by `checkpoint_id`, however, re-executes tasks and therefore still needs a seal.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - "Resume" and "fork" share the same checkpoint API but **mean different things**. Resume *continues the same future*; fork *creates a different future*.
     - A delta storage scheme that doesn't distinguish the two mixes up futures. When introducing delta/incremental storage, design a **seal (forced snapshot)** rule at branch boundaries alongside it.
 
@@ -216,10 +216,10 @@ flowchart LR
 ```
 
 - [PR #10651 — Preserve canonical session history during compaction ENG-1967](https://github.com/cline/cline/pull/10651)
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
     - The ownership race condition of the hub compaction sidecar was handled in a separate commit.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Context compaction (a Chapter 05-type problem) and resume (this problem) are not independent. The moment compaction *mutates* the original, the foundation for resume and rollback disappears.
     - That's why you need the boundary "the original is immutable; compaction is a projection," and the sidecar's validity check (prefix-hash) is the mechanism that enforces it.
 
@@ -234,19 +234,19 @@ flowchart LR
 ```
 
 - [PR #1644 — fix: issue 1641 database session service leaks events](https://github.com/google/adk-python/pull/1644)
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - The DB session service's event leak was resolved with an implementation fix.
     - Review only asked for a commit squash, and the PR body does not describe the detailed root cause.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - In an event-sourced design, **storage isolation = resume correctness**. Since the backend is pluggable, you need a **shared conformance test** that verifies for every backend that it never returns another session's events.
 
 ### 3-4. AutoGen PR #4005 — Making state an explicit, separate service
 
 - [PR #4005 — Refactoring the services and implementing an in-memory runtime for .NET](https://github.com/microsoft/autogen/pull/4005)
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - While reorganizing the .NET runtime into Worker/Gateway/Registry/AgentState services, it listed *"AgentState: persistent state for agents"* as an independent service.
     - Management/Scheduling/Discovery were left on the roadmap.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Python AgentChat's `save_state`/`load_state` is a library-level API where "the caller picks the storage." On the .NET side, by contrast, the direction appears to be elevating state persistence into a **runtime infrastructure service**.
     - That said, this PR does not directly deal with the Python state schema.
 
@@ -342,10 +342,10 @@ Workers are rescheduled frequently on Kubernetes.
 ### 6-1. Edge Cases
 
 - **The "tool ran but its result wasn't recorded" window:** All four repos' checkpoints deal with consistency of the *agent's internal state*. None guarantees atomicity between an external API call and the state save.
-  - 🧠 **AI Code Inference:** LangGraph's invariant *"a checkpoint never becomes durable before the writes that produced it"* ([\_loop.py L175-L282](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L175-L282)) preserves the ordering of internal writes and the checkpoint. But it doesn't undo an HTTP request that went out from inside that node. An interrupted node is re-executed, so side-effecting tools must be idempotent.
+  - **[AI Code Inference]** LangGraph's invariant *"a checkpoint never becomes durable before the writes that produced it"* ([\_loop.py L175-L282](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L175-L282)) preserves the ordering of internal writes and the checkpoint. But it doesn't undo an HTTP request that went out from inside that node. An interrupted node is re-executed, so side-effecting tools must be idempotent.
 - **Schema evolution:** AutoGen has a `BaseState.version = '1.0.0'` field ([\_states.py L6-L80](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/state/_states.py#L6-L80)), but no cross-version migration logic was found in the collected code range. Renaming a field or adding a required field can make `model_validate` fail on old snapshots.
 - **Missing custom message types:** In AutoGen, calling `load_state` without registering `custom_message_types` leaves `MessageFactory.create` unable to restore messages. This failure surfaces **only at resume time**, not at save time.
-- **Confusing fork with resume:** In LangGraph, specifying `checkpoint_id` creates a *branch* that re-executes tasks from that point. If you intended to "continue where it left off," pass only `thread_id` without `checkpoint_id`. 📌 **Developer Evidence:** PR #8548 states explicitly that plain resume and resume addressed by `checkpoint_id` have different seal requirements.
+- **Confusing fork with resume:** In LangGraph, specifying `checkpoint_id` creates a *branch* that re-executes tasks from that point. If you intended to "continue where it left off," pass only `thread_id` without `checkpoint_id`. **[Developer Evidence]** PR #8548 states explicitly that plain resume and resume addressed by `checkpoint_id` have different seal requirements.
 - **The execution environment isn't restored:** As with Cline's `CLOUD_SANDBOX_IDLE_HOURS = 24`, conversation state may survive while the sandbox, filesystem, and temporary credentials expire. Restoring only conversation state leads to a resume that tries to "edit files that no longer exist."
 - **Concurrent resume:** If two workers resume the same session at once (e.g., a retransmitted approval webhook), events get appended twice, or a `StaleSessionError` occurs, as in ADK. The resume path also needs a per-session lock or optimistic concurrency control.
 
@@ -398,14 +398,14 @@ Workers are rescheduled frequently on Kubernetes.
 
 1. **Don't rely on process memory.** While waiting, *terminate* execution and leave only the state behind. AutoGen's `HandoffTermination` → resume-with-`HandoffMessage` pattern is an example.
 2. **Put the routing key in the state explicitly.** Store the ID of the tool call that triggered the wait and the identifier of the agent that issued it.
-3. **Mention ADK's subtle ordering issue.** 📌 According to the `_session_for_routing` docstring, the routing decision (`_find_agent_to_run`) happens *before* the new message is appended to the session. So the FunctionResponse is pre-attached to a session **copy** to make the decision ([runners.py L145-L166](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/runners.py#L145-L166)). 🧠 Because the decision view is separated from persistence, a routing failure leaves the stored session uncontaminated.
+3. **Mention ADK's subtle ordering issue.**  According to the `_session_for_routing` docstring, the routing decision (`_find_agent_to_run`) happens *before* the new message is appended to the session. So the FunctionResponse is pre-attached to a session **copy** to make the decision ([runners.py L145-L166](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/runners.py#L145-L166)).  Because the decision view is separated from persistence, a routing failure leaves the stored session uncontaminated.
 4. **Cover the edge cases too.** Webhooks can be delivered twice, so put a session lock or optimistic concurrency control at the resume entry point. Premises may have changed over those three hours, so add a step that re-verifies the situation right after resume.
 
 ### Q4. "We introduced context compaction and rollback broke. What's the cause and the fix?"
 
 **Model line of reasoning:**
 
-- **Cause:** The compaction result *replaced* the original history. The original messages at the restore target are already gone. 📌 This is exactly the problem Cline PR #10651 raised.
+- **Cause:** The compaction result *replaced* the original history. The original messages at the restore target are already gone.  This is exactly the problem Cline PR #10651 raised.
 - **Fix:**
   - Keep the original (`messages.json`) append-only and immutable.
   - Record compaction only as a sidecar projection.
@@ -414,7 +414,7 @@ Workers are rescheduled frequently on Kubernetes.
 - **Trade-offs:**
   - Storage grows (you keep both the original and the projection).
   - On a stale fallback, first-turn tokens and latency increase.
-  - In multi-writer environments, a sidecar ownership race condition arises. 📌 PR #10651 also handled this problem in a separate commit.
+  - In multi-writer environments, a sidecar ownership race condition arises.  PR #10651 also handled this problem in a separate commit.
 - **Generalization:** This is the same principle as CQRS's "write model (immutable original) / read model (projection)" split.
   - Compaction (Chapter 05) and resume (Chapter 07) shouldn't be designed as independent features, but as **two consumers sharing the same original**.
   - LangGraph PR #8548's fork-seal problem teaches the same lesson: when introducing a derived or incremental representation, decide **what to seal at the boundary (branch, compaction point)** at the same time.

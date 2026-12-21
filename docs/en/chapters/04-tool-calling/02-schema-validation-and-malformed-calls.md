@@ -75,12 +75,12 @@ The design space for this problem therefore comes down to four axes. **① Where
 - **Good fit:** Agents with many external-API and resource-lookup tools, where "argument correction failures" and "definitive upstream failures" are mixed. Especially durable execution environments such as Temporal.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `ModelRetry` docstring: *"For a terminal failure the model should see but not retry, raise ToolFailed instead."*
     - `ToolFailed` docstring: *"unlike ModelRetry it does not prepend retry/correction instructions and does not consume the tool's retry budget. Bound repeated failures with UsageLimits at the run level instead."*
     - `CapabilityOrdering` docstring: *"the first capability in the list is the outermost layer, wrapping all others"*
     - The collected data contains no explicit Issue/PR discussion about the exception split relevant to this problem (04-02). All evidence above comes from code docstrings.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Infrastructure errors (the `ModelHTTPError` family) are model-layer exceptions, while tool logic failures are split into `ModelRetry`/`ToolFailed`. This looks like a design that **encodes in the type hierarchy** the question "who can fix this failure?" (infrastructure retry / model correction / nobody).
     - Opening `RawToolArgs` to `str | dict` appears intended to let hooks see not only dicts the provider already parsed but also malformed JSON strings. In other words, it is an ACI design that lets repair sit in front of validation.
     - The message-based `__eq__`/`__hash__` is presumably a mechanism for comparing exception identity in replay or tests.
@@ -126,12 +126,12 @@ The design space for this problem therefore comes down to four axes. **① Where
 - **Good fit:** Running open-weight models that lack native function calling or follow formats unreliably. Shell or code-execution environments where side effects are costly.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `max_requeries` docstring: *"Maximum number of times to requery the model after an error, such as a formatting error, a blocked action, or a bash syntax error."*
     - `XMLFunctionCallingParser` comment: *"Handle different names in SWE-agent vs. SWE-gym"*
     - Comment: *"sometimes the model will include the end_name in the arguments - just ignore it"*
     - PR #682: fixed handling of `CostLimitExceeded` occurring during a requery (see Section 3).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Errors are standardized into the `FormatError` hierarchy and the messages are split out into templates. You can swap parsers (`ThoughtActionParser`, `XMLFunctionCallingParser`, etc.) and **reuse the requery loop unchanged**.
     - Branching templates on `error_code` implements "per-error-type correction strategy" **at the prompt level** rather than in code. You can tune the correction wording through YAML config alone, with no code deploy.
     - The normalization (aliases, ignoring `end_name`) reads as the principle: "silently fix mistakes the model makes often and that are semantically harmless; send back only the ones whose meaning is ambiguous."
@@ -170,12 +170,12 @@ The design space for this problem therefore comes down to four axes. **① Where
 - **Good fit:** Coding/editing agents that must support many LLMs, including weak ones, where native tool-calling quality varies widely across models. Tools whose arguments contain hundreds of lines of code.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `base_coder.py` L156-159 comment: *"If the edit format changes, we can't leave old ASSISTANT messages in the chat history. The old edit format will confused the new LLM. It may try and imitate it, disobeying the system prompt."*
     - `base_coder.py` L79 comment: the quadruple-backtick fence is *"LLMs ignore and revert to triple-backtick, causing #2879"*
     - `args.py` L43-45 comment: *"Dynamically gather them from the registered coder classes so the list stays in sync if new formats are added."*
     - PR #3828: fixed misrecognition of edit blocks in diff-fenced mode (see Section 3).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Aider reframes this problem as **"choosing, per model, an interface with a low failure rate (ACI)"** rather than "recovering after failure." Per-model empirical results are externalized into config files, so you can tune without code changes.
     - History summarization addresses the flip side of recovery: **"keeping past wrong or outdated formats from ruining future calls."** It is an easy point to miss when designing a correction loop.
     - Implementing `SwitchCoder` as an exception appears intended to hand control back to the main loop immediately, even from deep inside command handling, so the Coder can be swapped.
@@ -210,12 +210,12 @@ The design space for this problem therefore comes down to four axes. **① Where
 - **Good fit:** Agents that call several independent lookup tools in parallel within one turn. Workflows that need approval (human-in-the-loop) and resumption.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `run_config.py` L147-150 docstring: *"Set to None to preserve the default behavior, which starts all function tool calls emitted in a turn. This does not change provider-side parallel_tool_calls behavior."*
     - `run_config.py` L105-108: states that the raw exception may contain sensitive data, so the application should return only information it has approved.
     - PR #5332: *"The run still reports the failure, and rejected input or tool output is not published."*
     - The collected data contains no explicit PR/Issue covering the motivation for introducing `ToolNotFoundBehavior`.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Opening a **path that returns errors to the model as input** rather than as exceptions, and exposing it as a policy type, appears intended to give the LLM a chance to correct a wrong tool name or arguments itself.
     - The per-`kind` formatter is the minimal structure that lets the model tell "what failed." It is the same idea as SWE-agent's `error_code`, at a coarser granularity.
     - Preserving results on parallel failure is a precondition for any correction loop. If a retry re-runs calls that already succeeded, side effects get duplicated.
@@ -237,8 +237,8 @@ flowchart LR
 ```
 
 - 🔗 [PR #682 — Important fix: Catch CostLimitExceeded in retry because of format/block](https://github.com/SWE-agent/SWE-agent/pull/682)
-- 📌 **Developer Evidence:** `CostLimitExceeded` occurring in the middle of a requery triggered by a format error or blocked action was not handled properly (#681), and the fix catches it on the requery path too. The PR body contains only "Closes #681," so the specific handling cannot be verified.
-- 🧠 **AI Code Inference:** The correction loop is a **nested loop** inside the main loop. Because of this, the path taken when an outer-loop termination condition (cost limit, call-count limit, timeout) fires inside the inner loop is easy to miss. The lesson can be read as: "when you add a correction loop, verify that every upstream termination exception is propagated or handled inside that loop too."
+- **[Developer Evidence]** `CostLimitExceeded` occurring in the middle of a requery triggered by a format error or blocked action was not handled properly (#681), and the fix catches it on the requery path too. The PR body contains only "Closes #681," so the specific handling cannot be verified.
+- **[AI Code Inference]** The correction loop is a **nested loop** inside the main loop. Because of this, the path taken when an outer-loop termination condition (cost limit, call-count limit, timeout) fires inside the inner loop is easy to miss. The lesson can be read as: "when you add a correction loop, verify that every upstream termination exception is propagated or handled inside that loop too."
 
 ### 3-2. Aider: Regressions in per-format heuristic parsers
 
@@ -251,8 +251,8 @@ flowchart LR
 ```
 
 - 🔗 [PR #3828 — fix: correctly detect edit blocks in diff-fenced mode](https://github.com/Aider-AI/aider/pull/3828)
-- 📌 **Developer Evidence:** The `'<<<<<<< SEARCH'` match only checked the line immediately after the fence, but in the diff-fenced format the marker sits two lines below the fence. The fix checks one more line. Also, the `base_coder.py` L79 comment records that LLMs ignore the 4-backtick fence and revert to 3 backticks, which caused #2879.
-- 🧠 **AI Code Inference:** This is a case where, before ruling that "the model is wrong," **the parser may be wrong**. A correction feedback loop can mistake a parser bug for a model error and requery a valid response with "your format is wrong." Cost goes up and the model gets confused. Parser regression tests are part of correction-loop quality.
+- **[Developer Evidence]** The `'<<<<<<< SEARCH'` match only checked the line immediately after the fence, but in the diff-fenced format the marker sits two lines below the fence. The fix checks one more line. Also, the `base_coder.py` L79 comment records that LLMs ignore the 4-backtick fence and revert to 3 backticks, which caused #2879.
+- **[AI Code Inference]** This is a case where, before ruling that "the model is wrong," **the parser may be wrong**. A correction feedback loop can mistake a parser bug for a model error and requery a valid response with "your format is wrong." Cost goes up and the model gets confused. Parser regression tests are part of correction-loop quality.
 
 ### 3-3. OpenAI Agents SDK: What to preserve on partial failure
 
@@ -265,8 +265,8 @@ flowchart LR
 ```
 
 - 🔗 [PR #5332 — fix: preserve completed tool outputs when a sibling fails](https://github.com/openai/openai-agents-python/pull/5332)
-- 📌 **Developer Evidence:** Accepted call/output pairs, required reasoning, and replay ancestry are preserved in Session history, error details, stream results, and `RunState` recovery. Accepted records are written after the tool output guardrail and provider conversion, and before custom-data extraction and the end hook. A detached recovery snapshot is used so that late-running callbacks cannot mutate published history. *"The run still reports the failure, and rejected input or tool output is not published."* The case where `on_llm_end` throws before tool execution, and recovery of server-managed conversations, were deliberately deferred.
-- 🧠 **AI Code Inference:** This is **"separating failure reporting from result preservation"**: the failure is not hidden (the run reports it), but the successful parts are preserved. To guarantee that a correction loop "only redoes the failed call," this layer has to exist first.
+- **[Developer Evidence]** Accepted call/output pairs, required reasoning, and replay ancestry are preserved in Session history, error details, stream results, and `RunState` recovery. Accepted records are written after the tool output guardrail and provider conversion, and before custom-data extraction and the end hook. A detached recovery snapshot is used so that late-running callbacks cannot mutate published history. *"The run still reports the failure, and rejected input or tool output is not published."* The case where `on_llm_end` throws before tool execution, and recovery of server-managed conversations, were deliberately deferred.
+- **[AI Code Inference]** This is **"separating failure reporting from result preservation"**: the failure is not hidden (the run reports it), but the successful parts are preserved. To guarantee that a correction loop "only redoes the failed call," this layer has to exist first.
 
 ### 3-4. PydanticAI: How tool exposure/delivery-layer decisions affect the correction loop
 
@@ -278,8 +278,8 @@ flowchart LR
   D --> E["Remaining limitation: direct link to the correction loop not verifiable from collected data"]
 ```
 
-- 📌 **Developer Evidence:** What the collected scope confirms is that #4167 and #4566 raised the problem of large toolsets occupying context, and that #5143, #3611, and #3826 are classified as decisions in the tool selection/delivery layer. No body text in these PRs directly mentions the `ModelRetry`/`ToolFailed` correction loop.
-- 🧠 **AI Code Inference:** The "nonexistent tool name" and "missing required parameter" failures from Section 1 tend to grow **in proportion to the number of exposed tools and schema size**. Decisions that shrink the exposure scope are an **upstream remedy** that reduces the volume of failures entering the correction loop in the first place. It is in the same family as Aider's "pick a format that won't break." Conversely, introducing lazy exposure (showing tools only when needed) creates a new failure mode: "calling a tool that hasn't been exposed yet." In that case you need a path like the OpenAI SDK's `return_error_to_model` that **returns the fact that "the tool doesn't exist" along with a list of available alternatives**.
+- **[Developer Evidence]** What the collected scope confirms is that #4167 and #4566 raised the problem of large toolsets occupying context, and that #5143, #3611, and #3826 are classified as decisions in the tool selection/delivery layer. No body text in these PRs directly mentions the `ModelRetry`/`ToolFailed` correction loop.
+- **[AI Code Inference]** The "nonexistent tool name" and "missing required parameter" failures from Section 1 tend to grow **in proportion to the number of exposed tools and schema size**. Decisions that shrink the exposure scope are an **upstream remedy** that reduces the volume of failures entering the correction loop in the first place. It is in the same family as Aider's "pick a format that won't break." Conversely, introducing lazy exposure (showing tools only when needed) creates a new failure mode: "calling a tool that hasn't been exposed yet." In that case you need a path like the OpenAI SDK's `return_error_to_model` that **returns the fact that "the tool doesn't exist" along with a list of available alternatives**.
 
 ### 3-5. Pulling the four repositories' decisions together
 
@@ -291,7 +291,7 @@ flowchart LR
   B --> S["Preservation: keep partial-failure results · history sanitization (OpenAI SDK, Aider)"]
 ```
 
-- 🧠 **AI Code Inference:** The four repositories each put particular care into **a different stage** of the same pipeline. Rather than picking one repository's approach, a real system is safer when it covers all five stages and chooses an implementation for each.
+- **[AI Code Inference]** The four repositories each put particular care into **a different stage** of the same pipeline. Rather than picking one repository's approach, a real system is safer when it covers all five stages and chooses an implementation for each.
 
 ---
 
@@ -303,11 +303,11 @@ flowchart LR
 | **Where failures are caught** | raw args → validate → execute hook chain | parser (regex) → argument validation → `bash -n` pre-check | edit-block parser, post-hoc Linter | tool lookup (missing) · execution exceptions · approval rejection |
 | **What is returned to the model** | `ModelRetry` message + correction instructions / `ToolFailed` returns the result only | Jinja template per `error_code` | Linter errors (reflection), list of valid formats | message built by `tool_error_formatter(kind)` |
 | **Retry budget scope** | per-tool retry + run-level `UsageLimits` | agent-global `max_requeries = 3` | `max_reflections = 3` | run-global `DEFAULT_MAX_TURNS = 10` |
-| **Distinguishes unfixable failures** | ✅ `ToolFailed` (no budget decrement) | ❌ single shared budget | △ lists valid options on format rejection | △ distinguishes only the kind via `kind` |
+| **Distinguishes unfixable failures** | `ToolFailed` (no budget decrement) | ❌ single shared budget | △ lists valid options on format rejection | △ distinguishes only the kind via `kind` |
 | **Malformed-JSON handling** | repairable via raw-stage hook | `invalid_json` code + regex pre-check | avoids JSON altogether (text edit formats) | no dedicated handling found in collected data |
-| **History pollution handling** | not verified | not verified | ✅ summarize on format switch | ✅ publish accepted pairs only, rejected output not published |
-| **Parallel partial failure** | not verified | N/A (single action) | N/A | ✅ completed results preserved via PR #5332 |
-| **Sensitive-information defense** | tool author controls the message | template controls the output | N/A | ✅ explicitly says to return only approved information |
+| **History pollution handling** | not verified | not verified | summarize on format switch | publish accepted pairs only, rejected output not published |
+| **Parallel partial failure** | not verified | N/A (single action) | N/A | completed results preserved via PR #5332 |
+| **Sensitive-information defense** | tool author controls the message | template controls the output | N/A | explicitly says to return only approved information |
 | **Main cost** | convention dependence (which exception to raise) | an LLM call per requery | per-format parser maintenance | no per-tool budget |
 
 ### If-Then Architecture Selection Guide

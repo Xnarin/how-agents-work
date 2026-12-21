@@ -47,8 +47,8 @@ OpenManus는 `BaseAgent.run`의 스텝 루프 위에 `ReActAgent` → `ToolCallA
 - [planning.py (L213-L229)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/flow/planning.py#L213-L229) — `PlanningFlow._get_current_step_info`: 완료되지 않은 첫 스텝 탐색 (plan_data의 steps/step_statuses 직접 접근)
 - [planning.py (L120-L186)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/planning.py#L120-L186) — `PlanningTool._create_plan / _update_plan`: step_statuses/step_notes 초기화, 계획 수정 시 기존 상태 보존
 
-- 📌 **개발자 직접 근거:** app/flow/planning.py `_get_current_step_info` docstring: 'Parse the current plan to identify the first non-completed step's index and info.' / app/flow/planning.py `get_executor` docstring: 'Can be extended to select agents based on step type/requirements.' / app/tool/planning.py `_update_plan` 주석: 'Preserve existing step statuses for unchanged steps' / app/flow/planning.py 계획 프롬프트: 'Focus on key milestones rather than detailed sub-steps.'
-- 🧠 **AI 코드 추론:** 계획을 LLM 컨텍스트가 아닌 도구 내부 저장소에 두어 진행 상태의 단일 진실 공급원으로 삼으려는 설계로 보입니다. / `plan_id`를 LLM 인자 대신 플로우 값으로 강제 덮어쓰는 것은 LLM이 임의 ID를 만들어 추적이 끊기는 문제를 막기 위한 방어로 추정됩니다. / 재계획은 `update` 명령에 위임하고, 상태 보존 로직으로 부분 수정 시 진행 정보가 손실되지 않게 한 구조입니다. 다만 재계획 시점을 판단하는 정책은 LLM/에이전트 쪽에 맡겨져 있습니다.
+- **[개발자 직접 근거]** app/flow/planning.py `_get_current_step_info` docstring: 'Parse the current plan to identify the first non-completed step's index and info.' / app/flow/planning.py `get_executor` docstring: 'Can be extended to select agents based on step type/requirements.' / app/tool/planning.py `_update_plan` 주석: 'Preserve existing step statuses for unchanged steps' / app/flow/planning.py 계획 프롬프트: 'Focus on key milestones rather than detailed sub-steps.'
+- **[AI 코드 추론]** 계획을 LLM 컨텍스트가 아닌 도구 내부 저장소에 두어 진행 상태의 단일 진실 공급원으로 삼으려는 설계로 보입니다. / `plan_id`를 LLM 인자 대신 플로우 값으로 강제 덮어쓰는 것은 LLM이 임의 ID를 만들어 추적이 끊기는 문제를 막기 위한 방어로 추정됩니다. / 재계획은 `update` 명령에 위임하고, 상태 보존 로직으로 부분 수정 시 진행 정보가 손실되지 않게 한 구조입니다. 다만 재계획 시점을 판단하는 정책은 LLM/에이전트 쪽에 맡겨져 있습니다.
 
 ### [Ch.06] 중복 assistant 응답 카운팅 기반 stuck 감지와 전략 전환 프롬프트 주입
 `BaseAgent.run`은 매 스텝 후 `is_stuck`을 호출합니다. 마지막 메시지와 내용이 같은 assistant 메시지가 `duplicate_threshold`(2)개 이상이면 stuck으로 판단합니다. stuck이면 루프를 끊지 않고 `next_step_prompt` 앞에 '새 전략을 고려하라'는 문구를 덧붙여 행동 전환을 유도합니다. 최종 종료는 `max_steps`, `Terminate` 특수 도구, 토큰 한도 초과(`TokenLimitExceeded`)라는 세 겹의 장치가 보장합니다.
@@ -70,8 +70,8 @@ OpenManus는 `BaseAgent.run`의 스텝 루프 위에 `ReActAgent` → `ToolCallA
 - [toolcall.py (L57-L73)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/agent/toolcall.py#L57-L73) — `ToolCallAgent.think (TokenLimitExceeded 처리)`: 재시도 래핑된 토큰 한도 초과를 감지해 FINISHED 전환
 - [toolcall.py (L218-L235)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/agent/toolcall.py#L218-L235) — `_handle_special_tool / _is_special_tool`: Terminate 같은 특수 도구 실행 시 에이전트 종료
 
-- 📌 **개발자 직접 근거:** app/agent/base.py `is_stuck` docstring: 'Check if the agent is stuck in a loop by detecting duplicate content' / app/agent/base.py stuck_prompt: 'Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.' / app/agent/toolcall.py 주석: 'Check if this is a RetryError containing TokenLimitExceeded'
-- 🧠 **AI 코드 추론:** 탐지 후 강제 종료 대신 프롬프트로 개입하는 것은 정상 작업이 우연히 같은 텍스트를 낸 경우의 오탐 비용을 줄이려는 선택으로 보입니다. / 토큰 한도 오류만 재시도 래퍼에서 꺼내 종료시키는 것은, 재시도로 해결할 수 없는 영구 오류를 일시 오류와 구분하려는 의도로 해석됩니다.
+- **[개발자 직접 근거]** app/agent/base.py `is_stuck` docstring: 'Check if the agent is stuck in a loop by detecting duplicate content' / app/agent/base.py stuck_prompt: 'Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.' / app/agent/toolcall.py 주석: 'Check if this is a RetryError containing TokenLimitExceeded'
+- **[AI 코드 추론]** 탐지 후 강제 종료 대신 프롬프트로 개입하는 것은 정상 작업이 우연히 같은 텍스트를 낸 경우의 오탐 비용을 줄이려는 선택으로 보입니다. / 토큰 한도 오류만 재시도 래퍼에서 꺼내 종료시키는 것은, 재시도로 해결할 수 없는 영구 오류를 일시 오류와 구분하려는 의도로 해석됩니다.
 
 ### [Ch.04] 도구 호출 오류를 예외 대신 관찰(Observation) 문자열로 되돌려 LLM 자기 교정 유도
 `ToolCallAgent.execute_tool`은 잘못된 명령 형식, 알 수 없는 도구 이름, 깨진 JSON 인자, 도구 내부 예외를 모두 잡아 `Error: ...` 문자열로 바꿉니다. 이 문자열은 tool 메시지로 메모리에 들어가므로, 다음 think 단계에서 LLM이 오류를 보고 인자를 고칠 수 있습니다. 결과는 `max_observe`로 자를 수 있고, 이미지 결과는 별도 user 메시지로 분리해 멀티모달 컨텍스트로 주입합니다.
@@ -92,8 +92,8 @@ OpenManus는 `BaseAgent.run`의 스텝 루프 위에 `ReActAgent` → `ToolCallA
 - [sb_browser_tool.py (L41-L127)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/sandbox/sb_browser_tool.py#L41-L127) — `SandboxBrowserTool.parameters`: action enum과 action별 필수 인자를 `dependencies`로 명시한 ACI 스키마
 - [sb_browser_tool.py (L313-L320)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/sandbox/sb_browser_tool.py#L313-L320) — `SandboxBrowserTool.execute`: action별 필수 인자 누락 시 fail_response로 명확한 오류 반환
 
-- 📌 **개발자 직접 근거:** app/agent/toolcall.py `execute_tool` docstring: 'Execute a single tool call with robust error handling' / app/tool/sandbox/sb_browser_tool.py 설명: 'Each action requires specific parameters as defined in the tool's dependencies' / PR #864: 'the gpt4o and claude3 maybe max token desc this patch simple the prompt'
-- 🧠 **AI 코드 추론:** 오류를 예외로 올리지 않고 관찰로 내리는 것은 ReAct 루프의 연속성을 최우선으로 둔 설계입니다. 복구 판단을 LLM에 위임한 셈입니다. / 단일 도구에 action enum과 dependencies를 묶는 방식은 도구 수를 줄여 선택 공간을 좁히는 대신, 인자 조합 검증을 도구 내부로 옮긴 트레이드오프입니다.
+- **[개발자 직접 근거]** app/agent/toolcall.py `execute_tool` docstring: 'Execute a single tool call with robust error handling' / app/tool/sandbox/sb_browser_tool.py 설명: 'Each action requires specific parameters as defined in the tool's dependencies' / PR #864: 'the gpt4o and claude3 maybe max token desc this patch simple the prompt'
+- **[AI 코드 추론]** 오류를 예외로 올리지 않고 관찰로 내리는 것은 ReAct 루프의 연속성을 최우선으로 둔 설계입니다. 복구 판단을 LLM에 위임한 셈입니다. / 단일 도구에 action enum과 dependencies를 묶는 방식은 도구 수를 줄여 선택 공간을 좁히는 대신, 인자 조합 검증을 도구 내부로 옮긴 트레이드오프입니다.
 
 ### [Ch.05] 검색 엔진 다중 폴백 + 전체 실패 시 쿨다운 재시도
 `WebSearch.execute`는 설정된 엔진 순서대로 `_try_all_engines`를 시도하고, 처음 결과를 낸 엔진의 응답을 사용합니다. 모든 엔진이 실패하면 `retry_delay`초 대기 후 전체 시퀀스를 다시 돌리며, 이를 최대 `max_retries`회 반복합니다. 끝까지 실패하면 예외 대신 `error`가 채워진 `SearchResponse`를 반환해 에이전트가 대안을 판단하도록 합니다.
@@ -114,8 +114,8 @@ OpenManus는 `BaseAgent.run`의 스텝 루프 위에 `ReActAgent` → `ToolCallA
 - [web_search.py (L290-L320)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/web_search.py#L290-L320) — `WebSearch._try_all_engines`: 엔진 순서대로 시도하고 실패 엔진을 추적
 - [web_search.py (L64-L103)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/tool/web_search.py#L64-L103) — `SearchResponse.populate_output`: 검색 결과를 LLM이 읽기 쉬운 출력 텍스트로 정규화
 
-- 📌 **개발자 직접 근거:** PR #772: 'I have some long-running projects ... I need robust web search because they keep failing.' / PR #772: 'Critical for addressing API rate limits and unstable network conditions' / PR #549 코멘트(@mannaandpoem): 'No need for GoogleSearch and BaiduSearch two WebSearch tools. Just one WebSearch' / app/tool/web_search.py 설명: 'If the primary search engine fails, it automatically falls back to alternative engines.'
-- 🧠 **AI 코드 추론:** 인프라 수준 복구(엔진 전환, 대기)를 도구 내부에 캡슐화해 LLM이 재시도 판단에 토큰을 쓰지 않게 한 설계입니다. / 도구 수를 하나로 유지한 결정은 도구 선택 공간 축소(04-01)와도 연결됩니다.
+- **[개발자 직접 근거]** PR #772: 'I have some long-running projects ... I need robust web search because they keep failing.' / PR #772: 'Critical for addressing API rate limits and unstable network conditions' / PR #549 코멘트(@mannaandpoem): 'No need for GoogleSearch and BaiduSearch two WebSearch tools. Just one WebSearch' / app/tool/web_search.py 설명: 'If the primary search engine fails, it automatically falls back to alternative engines.'
+- **[AI 코드 추론]** 인프라 수준 복구(엔진 전환, 대기)를 도구 내부에 캡슐화해 LLM이 재시도 판단에 토큰을 쓰지 않게 한 설계입니다. / 도구 수를 하나로 유지한 결정은 도구 선택 공간 축소(04-01)와도 연결됩니다.
 
 ### [Ch.04] MCP 도구 스키마 주기적 리프레시와 변경 사항의 시스템 메시지 통지
 `MCPAgent`는 연결 시 MCP 서버의 도구 목록과 서버 instructions를 시스템 메시지에 넣습니다. 이후 `_refresh_tools_interval`(5) 스텝마다 `list_tools`로 스키마를 다시 받아 추가·제거·변경된 도구를 diff합니다. 추가와 제거는 system 메시지로 LLM에 알리고, 모든 도구가 사라지면 서버 종료로 간주해 에이전트를 종료합니다.
@@ -137,5 +137,5 @@ OpenManus는 `BaseAgent.run`의 스텝 루프 위에 `ReActAgent` → `ToolCallA
 - [mcp.py (L149-L172)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/agent/mcp.py#L149-L172) — `MCPAgent.think / _should_finish_execution`: 주기적 리프레시, 서버 종료 감지, terminate 종료 판정
 - [browser.py (L83-L114)](https://github.com/FoundationAgents/OpenManus/blob/3309bf4e416fb1c74b008f3e86494439a31bad53/app/agent/browser.py#L83-L114) — `BrowserAgent`: Browser Use CLI MCP 서버를 접두사 없이 연결하고 Terminate 도구를 추가
 
-- 📌 **개발자 직접 근거:** app/agent/mcp.py 주석: 'Track tool schemas to detect changes', 'Refresh tools every N steps' / app/agent/mcp.py 주석: 'All tools removed indicates shutdown' / PR #1061: 'mcp clients to support multiple mcp servers instead of one', 'allow manus agent to connect to mcp servers whilst keeping the local tool set'
-- 🧠 **AI 코드 추론:** 매 스텝이 아니라 N스텝마다 리프레시하는 것은 `list_tools` 왕복 비용과 도구 정보 신선도 사이의 절충입니다. / `tool_name_prefix` 옵션은 다중 서버 간 도구 이름 충돌을 피하기 위한 장치로 보입니다. BrowserAgent에서 False로 둔 것은 프롬프트에 적힌 `browser_exec` 같은 원래 이름을 유지하기 위해서로 추정됩니다.
+- **[개발자 직접 근거]** app/agent/mcp.py 주석: 'Track tool schemas to detect changes', 'Refresh tools every N steps' / app/agent/mcp.py 주석: 'All tools removed indicates shutdown' / PR #1061: 'mcp clients to support multiple mcp servers instead of one', 'allow manus agent to connect to mcp servers whilst keeping the local tool set'
+- **[AI 코드 추론]** 매 스텝이 아니라 N스텝마다 리프레시하는 것은 `list_tools` 왕복 비용과 도구 정보 신선도 사이의 절충입니다. / `tool_name_prefix` 옵션은 다중 서버 간 도구 이름 충돌을 피하기 위한 장치로 보입니다. BrowserAgent에서 False로 둔 것은 프롬프트에 적힌 `browser_exec` 같은 원래 이름을 유지하기 위해서로 추정됩니다.

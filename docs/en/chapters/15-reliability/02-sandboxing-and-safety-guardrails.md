@@ -27,7 +27,7 @@ Autonomous coding agents and terminal agents **turn strings produced by an LLM d
 
 The essence of this problem is that **"what can be executed (isolation/permissions)" and "what is being attempted (input/output inspection)" are two different axes**. A sandbox alone cannot stop malicious behavior within the allowed scope (e.g., exposing a `.env` inside the permitted workspace in a response). Guardrails alone leave the host fully exposed the moment the LLM-based verdict is bypassed. The open-source projects compared in this chapter put their weight on different points along these two axes.
 
-> ⚠️ **Honest note on data coverage:** In the collected Pass 1 data, the mechanisms that directly target this problem (15-02) are two: **Codex CLI (permissions/sandbox axis)** and **OpenAI Agents SDK (guardrail axis)**. OpenHands deals with message-delivery reliability during the sandbox *lifecycle*, and LangGraph's mechanism is a cache policy originally classified under 15-01 (preventing duplicate execution). We treat those two from a supporting angle: **"controlling side effects around an isolated execution environment," not isolation itself.**
+> ⚠ **Honest note on data coverage:** In the collected Pass 1 data, the mechanisms that directly target this problem (15-02) are two: **Codex CLI (permissions/sandbox axis)** and **OpenAI Agents SDK (guardrail axis)**. OpenHands deals with message-delivery reliability during the sandbox *lifecycle*, and LangGraph's mechanism is a cache policy originally classified under 15-01 (preventing duplicate execution). We treat those two from a supporting angle: **"controlling side effects around an isolated execution environment," not isolation itself.**
 
 ---
 
@@ -63,13 +63,13 @@ The essence of this problem is that **"what can be executed (isolation/permissio
 - **Best suited for:** Coding agents that support multiple execution environments (local, remote, Windows) and frequently receive **dynamic privilege-escalation requests** mid-session such as "allow network just this once" or "allow writes to this directory."
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `turn_context.rs` L289-290 comment: *"Grant-adjusted permissions take precedence over the environment's baseline; paths and sandbox backend settings remain environment-owned."* → States the separation principle: grants own permissions only; paths and backend belong to the environment.
     - `turn_context.rs` L209-210 comment: *"Retry once if brokerage changes during startup, without retrying failed or cancelled captures."* → The retry is restricted to a single case: a race on brokerage change.
     - `session.rs` L160-162 comment: *"Keep the constrained profile, active profile id, and profile-defined workspace roots in sync by using the methods below"*
     - `session.rs` L166-167 TODO: The developers themselves left a note that the legacy thread default and `TurnEnvironment::sandbox_context` must be reconciled.
     - Issue/PR: No explicit mention in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Forcing all file access through `fs_accessor()` appears to be a decision to structurally reduce the chance that a developer adding a new tool accidentally calls `std::fs` directly and bypasses the sandbox. It places the security boundary in "types and API surface" rather than "developer discipline."
     - Putting the sandbox identifier in the cache key is inferred to be a decision to keep a performance optimization (snapshot reuse) from crossing a security boundary. Caches are a common privilege-leak path, so it was blocked at key-design time.
     - Limiting retries to "once, on brokerage change" seems to reflect awareness that blindly retrying a failed capture could put a partially captured credential environment into the cache.
@@ -112,12 +112,12 @@ The essence of this problem is that **"what can be executed (isolation/permissio
 - **Best suited for:** Customer-facing agents that accept external user input, and agents with shell/file tools that need **policies on the input/output content itself** (PII, secret keys, forbidden command patterns).
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `run_config.py` L132-136: *"Awaiting application code at that boundary can leave the rejected output reachable through cancellation traceback locals or partially sanitized state."* → States that the formatter is forced to be synchronous to prevent the rejected output from lingering.
     - `run_config.py` L269-271: *"This setting changes relative-path resolution only. It does not confine the run to cwd..."* → A warning not to use cwd as an isolation boundary.
     - `run_config.py` L155-156: *"The same guardrails still run again immediately before tool execution after approval."* → Explicitly states the post-approval recheck.
     - Issue/PR: No explicit mention in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Running input guardrails in parallel with the model call is a choice to eliminate the UX cost of "guardrails delaying the first token." In exchange, it accepts the complexity of cancelling work that has already started.
     - Running checks both before and after approval appears to be a design aware of the **TOCTOU (Time-Of-Check to Time-Of-Use)** problem: arguments, environment, or external state changing while approval is pending.
     - Writing "this is not isolation" in the `cwd` docstring is inferred to be because users had misread, or were expected to misread, this setting as a security boundary. There is no direct evidence.
@@ -146,11 +146,11 @@ The essence of this problem is that **"what can be executed (isolation/permissio
 - **Best suited for:** **Cloud sandboxes with cold starts**, where a container is launched per session.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `conversation-websocket-context.tsx` L104-112 comment: *"A message submitted while its cloud conversation had no runtime URL yet (sandbox PAUSED/STARTING). Held until that conversation's socket opens."*
     - `agent-server-conversation-service.api.ts` L142-144 comment: *"Creating the first conversation right after a cold agent-server boot (fresh machine or the packaged desktop app, where uvx may still be warming caches) can exceed the client's 60s default timeout."*
     - Issue/PR: No explicit mention in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Raising the timeout to 5 minutes (300,000 ms) is a decision that explicitly accounts for desktop-app cold starts. It appears intended to break the chain where a short timeout prompts user retries, which in turn lead to duplicate conversations and duplicate sandbox creation.
     - `hadBubble` is inferred to be a state-tracking device so that, in the optimistic UI, a bubble can be rolled back precisely on send failure, or so that a bubble isn't created twice when the queue is flushed.
 
@@ -179,10 +179,10 @@ The essence of this problem is that **"what can be executed (isolation/permissio
 - **Best suited for:** Cases where an expensive analysis run inside a sandbox (static analysis, test-suite execution) should not be re-run for the same input on resume or retry. Be careful with nodes that have write side effects.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `_loop.py` L169-172 comment: *"A cache hit skips the node, so a cached error would skip it without raising: only a node that finished goes to the cache."*
     - PR [#4486 "Cache nodes/tasks"](https://github.com/langchain-ai/langgraph/pull/4486): `BaseCache` interface, `FileCache`, pickle-hash default key, and `PregelLoop`/`PregelRunner` integration. Remaining limitations on record are the unimplemented RedisCache (TODO) and a reviewer's note that the cache flattens variance in statistics-based regression tests.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The design of `_cacheable()` excluding exactly two cases, `INTERRUPT`/`ERROR`, is clear. However, no policy is defined for **partial success** (only some channels written) or for **cases where an external side effect occurred but the write is normal**.
     - The `key_func` override is a pragmatic escape hatch that lets users solve the problem of non-deterministic inputs (timestamps, etc.) themselves.
 
@@ -204,8 +204,8 @@ flowchart LR
 ```
 
 - 🔗 [PR #4486 Cache nodes/tasks](https://github.com/langchain-ai/langgraph/pull/4486)
-- 📌 **Developer Evidence:** The PR defines `BaseCache`/`FileCache`/the pickle-hash key and integrates them into the loop. A reviewer noted that "in statistics-based regression tests the cache flattens variance, so real performance changes go undetected," and RedisCache was left as a TODO. The `_loop.py` comment states that caching an error causes it to be skipped "without raising."
-- 🧠 **AI Code Inference:** Whether the `_cacheable` filter was introduced at the same time as the PR body or as a later fix can't be determined from the collected data. Still, from the logic of the comment, it is clear the authors were aware that the "cache = skip" property can lead to a failure mode that **silently swallows** errors and interrupts. From a security standpoint, the most important consequence is that "an interrupt (approval gate) is never bypassed via the cache."
+- **[Developer Evidence]** The PR defines `BaseCache`/`FileCache`/the pickle-hash key and integrates them into the loop. A reviewer noted that "in statistics-based regression tests the cache flattens variance, so real performance changes go undetected," and RedisCache was left as a TODO. The `_loop.py` comment states that caching an error causes it to be skipped "without raising."
+- **[AI Code Inference]** Whether the `_cacheable` filter was introduced at the same time as the PR body or as a later fix can't be determined from the collected data. Still, from the logic of the comment, it is clear the authors were aware that the "cache = skip" property can lead to a failure mode that **silently swallows** errors and interrupts. From a security standpoint, the most important consequence is that "an interrupt (approval gate) is never bypassed via the cache."
 
 ### 3-2. Codex / Agents SDK — Reconstruction from code traces (no PR data)
 
@@ -219,8 +219,8 @@ flowchart LR
   G --> H["Remaining limitations: default False, ArchiveLimits default None"]
 ```
 
-- 📌 **Developer Evidence:** Codex `session.rs` L166-167 TODO (legacy reconciliation needed), `turn_context.rs` L289-290 (ownership principle). Agents SDK `run_config.py` L155-156 (re-execution after approval), L269-271 (cwd is not isolation). **No explicit mention in the collected PR/Issue data.**
-- 🧠 **AI Code Inference:** Codex is in an intermediate stage, moving from "global sandbox settings → per-environment context." The Agents SDK keeps defaults conservative (off) and expands opt-ins, which appears to be a choice made to preserve backward compatibility.
+- **[Developer Evidence]** Codex `session.rs` L166-167 TODO (legacy reconciliation needed), `turn_context.rs` L289-290 (ownership principle). Agents SDK `run_config.py` L155-156 (re-execution after approval), L269-271 (cwd is not isolation). **No explicit mention in the collected PR/Issue data.**
+- **[AI Code Inference]** Codex is in an intermediate stage, moving from "global sandbox settings → per-environment context." The Agents SDK keeps defaults conservative (off) and expands opt-ins, which appears to be a choice made to preserve backward compatibility.
 
 ### 3-3. Recommended keywords for further research
 
@@ -359,7 +359,7 @@ flowchart LR
 - **H6 (duplicate side effects):** Only D, with a server idempotency key, brings the R6 duplicate side-effect count to 0. With only a client hold queue, duplicates remain in tab-closure/reconnection scenarios.
 - **H7 (latency):** Running input guardrails in parallel with the model call yields small p50 overhead. However, when the tripwire fires late, some "cancelled but already-executed side effects" remain. Count these separately.
 
-- 🧠 **AI Code Inference:** H7 is a hypothesis derived from the Agents SDK's parallel-execution and cancellation structure. Quantifying that cancellation is not rollback is the key deliverable of this experiment. Depending on the results, decide whether to add a policy such as "tools with write side effects don't start until they pass input guardrails."
+- **[AI Code Inference]** H7 is a hypothesis derived from the Agents SDK's parallel-execution and cancellation structure. Quantifying that cancellation is not rollback is the key deliverable of this experiment. Depending on the results, decide whether to add a policy such as "tools with write side effects don't start until they pass input guardrails."
 
 ---
 
@@ -368,21 +368,21 @@ flowchart LR
 ### 6-1. Edge Cases
 
 - **Cancellation is not rollback.** The Agents SDK runs input guardrails in parallel with the model call and cancels tools when a tripwire fires. But HTTP requests already sent or a `git push` already executed cannot be undone.
-  - 📌 **Developer Evidence:** The `cancel_tools_on_input_guardrail_rejection` import is confirmed in [run_loop.py (L141-L151)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_internal/run_loop.py#L141-L151).
-  - 🧠 **AI Code Inference:** Compensation logic after cancellation can't be confirmed in the collected scope. For non-idempotent tools, the application itself must enforce a "start only after passing guardrails" order.
+  - **[Developer Evidence]** The `cancel_tools_on_input_guardrail_rejection` import is confirmed in [run_loop.py (L141-L151)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_internal/run_loop.py#L141-L151).
+  - **[AI Code Inference]** Compensation logic after cancellation can't be confirmed in the collected scope. For non-idempotent tools, the application itself must enforce a "start only after passing guardrails" order.
 - **The opt-in default trap.** `pre_approval_tool_input_guardrails=False` and the `SandboxArchiveLimits` default is `None`. Adopting the library does not by itself turn protection on.
-  - 📌 **Developer Evidence:** [run_config.py (L191-L222)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L191-L222)
+  - **[Developer Evidence]** [run_config.py (L191-L222)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L191-L222)
 - **Dual-path mismatch.** In Codex, the legacy sandbox field and `TurnEnvironment::sandbox_context` coexist. A verdict mismatch can arise where one path denies an access and the other allows it.
-  - 📌 **Developer Evidence:** The TODO in [session.rs (L160-L170)](https://github.com/openai/codex/blob/6d5485746bb95778e985fd7045971805cf0fa73e/codex-rs/core/src/session/session.rs#L160-L170)
+  - **[Developer Evidence]** The TODO in [session.rs (L160-L170)](https://github.com/openai/codex/blob/6d5485746bb95778e985fd7045971805cf0fa73e/codex-rs/core/src/session/session.rs#L160-L170)
 - **cwd ≠ isolation.** Even if cwd is set to the repo root, absolute-path and `../` access are not blocked. Filesystem-level deny rules or a kernel sandbox are required.
-  - 📌 **Developer Evidence:** [run_config.py (L261-L272)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L261-L272)
+  - **[Developer Evidence]** [run_config.py (L261-L272)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_config.py#L261-L272)
 - **Exfiltration through allowed networks.** Granting network access for package installation opens indirect exfiltration paths such as DNS lookups or pushes to an allowed domain (e.g., a public Git host).
-  - 🧠 **AI Code Inference:** The principle that a grant "overrides permissions only" prevents boundary changes. But it does not stop *exfiltration within the granted permissions*. A domain allowlist and egress logging must be set up separately.
+  - **[AI Code Inference]** The principle that a grant "overrides permissions only" prevents boundary changes. But it does not stop *exfiltration within the granted permissions*. A domain allowlist and egress logging must be set up separately.
 - **Symbolic links and platform path differences.** How each implementation handles a symlink inside the workspace that points outside can't be confirmed in the collected code. Codex's `PathConvention`-based judgment reduces platform misjudgments, but the link-resolution policy must be verified separately (included in the R2 set in 5-3).
 - **Cache and state change.** The LangGraph cache excludes only INTERRUPT/ERROR. If you cache a node where "an external side effect occurred and the write is normal," on resume it appears to have succeeded without any side effect. Conversely, turning the cache off re-executes the side effect. Neither is solved without idempotency design.
-  - 📌 **Developer Evidence:** [_loop.py (L169-L172)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L169-L172)
+  - **[Developer Evidence]** [_loop.py (L169-L172)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L169-L172)
 - **End state of the hold queue.** How the OpenHands hold queue handles a sandbox that becomes `ERROR`/`MISSING` can't be confirmed in the collected scope. There is also the limitation that the queue lives in client memory.
-  - 📌 **Developer Evidence:** [conversation-websocket-context.tsx (L104-L121)](https://github.com/OpenHands/OpenHands/blob/e0e833d08c8694f62eed11fe80cf8715852c5023/src/contexts/conversation-websocket-context.tsx#L104-L121)
+  - **[Developer Evidence]** [conversation-websocket-context.tsx (L104-L121)](https://github.com/OpenHands/OpenHands/blob/e0e833d08c8694f62eed11fe80cf8715852c5023/src/contexts/conversation-websocket-context.tsx#L104-L121)
 
 ### 6-2. Production Checklist
 

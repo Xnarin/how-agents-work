@@ -45,8 +45,8 @@ QueryParam은 6가지 검색 모드를 제공하며 기본값은 그래프와 �
 - [constants.py (L66-L85)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/constants.py#L66-L85) — `DEFAULT_TOP_K 등`: 검색 기본값과 관계 후보 상한 공식 상수
 - [query_routes.py (L41-L122)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/api/routers/query_routes.py#L41-L122) — `QueryRequest`: REST 레벨의 모드·top_k·토큰 예산·키워드 상한 검증
 
-- 📌 **개발자 직접 근거:** base.py docstring: 'local' focuses on context-dependent information, 'global' utilizes global knowledge, 'mix' integrates knowledge graph and vector retrieval / base.py docstring: 두 키워드 리스트 모두에 쓸 수 있는 키워드가 없으면 LLM이 질의에서 둘 다 추출함 / constants.py 주석: 로컬 검색은 최대 max(FLOOR, MULTIPLIER * max_relation_tokens // MIN_RECORD_TOKENS)개의 관계만 읽으며, 16토큰보다 짧은 관계 레코드는 없음 / base.py docstring: diagnostics는 답변 중인 그 질의에서 나오며, 추가 검색이나 LLM 호출이 없음
-- 🧠 **AI 코드 추론:** 관계 후보 상한을 토큰 예산에서 역산하는 설계는 '어차피 예산 때문에 버려질 후보는 읽지 않는다'는 비용 최적화로 보입니다. / 기본 모드를 mix로 둔 것은 그래프만 쓸 때 놓치는 원문 근거를 벡터 청크로 보완해 환각을 줄이려는 의도로 추정됩니다.
+- **[개발자 직접 근거]** base.py docstring: 'local' focuses on context-dependent information, 'global' utilizes global knowledge, 'mix' integrates knowledge graph and vector retrieval / base.py docstring: 두 키워드 리스트 모두에 쓸 수 있는 키워드가 없으면 LLM이 질의에서 둘 다 추출함 / constants.py 주석: 로컬 검색은 최대 max(FLOOR, MULTIPLIER * max_relation_tokens // MIN_RECORD_TOKENS)개의 관계만 읽으며, 16토큰보다 짧은 관계 레코드는 없음 / base.py docstring: diagnostics는 답변 중인 그 질의에서 나오며, 추가 검색이나 LLM 호출이 없음
+- **[AI 코드 추론]** 관계 후보 상한을 토큰 예산에서 역산하는 설계는 '어차피 예산 때문에 버려질 후보는 읽지 않는다'는 비용 최적화로 보입니다. / 기본 모드를 mix로 둔 것은 그래프만 쓸 때 놓치는 원문 근거를 벡터 청크로 보완해 환각을 줄이려는 의도로 추정됩니다.
 
 ### [Ch.13] corpus version을 캐시 키에 넣어 답변 캐시를 무효화하고, 추출 캐시는 참조를 먼저 기록
 질의 답변 캐시 키에 워크스페이스별 corpus_version 토큰을 포함합니다. 삽입이나 삭제가 일어나면 토큰을 교체해 기존 캐시를 '스캔 삭제' 없이 도달 불가능하게 만듭니다. 엔티티 추출 LLM 캐시는 청크의 llm_cache_list에 키를 먼저 기록한 뒤 캐시 행을 씁니다. 그래서 중단이 일어나도 고아 행 대신 무해한 dangling reference만 남습니다. REST 입력 검증은 값을 원형 그대로 유지해, SDK와 REST가 같은 캐시 키를 만들도록 합니다.
@@ -64,8 +64,8 @@ QueryParam은 6가지 검색 모드를 제공하며 기본값은 그래프와 �
 - [query_routes.py (L211-L220)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/api/routers/query_routes.py#L211-L220) — `QueryRequest.response_type_not_blank`: REST와 SDK가 동일한 답변 캐시 키를 만들도록 값을 원형 그대로 반환
 - [constants.py (L25-L27)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/constants.py#L25-L27) — `DEFAULT_MAX_GLEANING`: gleaning 횟수 1. 추출 캐시 순서 변경의 비용 근거
 
-- 📌 **개발자 직접 근거:** PR #4875: 이전 답변을 ingestion 경로에서 스캔·삭제하는 대신 도달 불가능하게 만듦 / PR #3916: 남는 상태가 도달 불가능한 행(해로움)에서 dangling reference(무해함)로 바뀜 / query_routes.py 주석: 공백이 아닌 값은 원형 그대로 반환해 REST와 SDK가 같은 answer-cache key를 만들고 기존 엔트리가 계속 적중하도록 함
-- 🧠 **AI 코드 추론:** 버전 토큰 방식은 캐시 무효화를 '삭제' 문제에서 '키 공간 전환' 문제로 바꿉니다. 분산 저장소에서도 원자성을 단순하게 확보할 수 있습니다. / keywords 캐시를 버전에서 제외한 것은 키워드 추출이 질의 텍스트에만 의존한다는 점을 활용해, 비싼 LLM 호출의 적중률을 지키려는 선택으로 보입니다.
+- **[개발자 직접 근거]** PR #4875: 이전 답변을 ingestion 경로에서 스캔·삭제하는 대신 도달 불가능하게 만듦 / PR #3916: 남는 상태가 도달 불가능한 행(해로움)에서 dangling reference(무해함)로 바뀜 / query_routes.py 주석: 공백이 아닌 값은 원형 그대로 반환해 REST와 SDK가 같은 answer-cache key를 만들고 기존 엔트리가 계속 적중하도록 함
+- **[AI 코드 추론]** 버전 토큰 방식은 캐시 무효화를 '삭제' 문제에서 '키 공간 전환' 문제로 바꿉니다. 분산 저장소에서도 원자성을 단순하게 확보할 수 있습니다. / keywords 캐시를 버전에서 제외한 것은 키워드 추출이 질의 텍스트에만 의존한다는 점을 활용해, 비싼 LLM 호출의 적중률을 지키려는 선택으로 보입니다.
 
 ### [Ch.02] 증분 병합 시 description 요약 트리거와 source_id 상한(KEEP/FIFO)으로 장기 지식 관리
 새 문서에서 같은 엔티티나 관계가 추출되면 description 조각과 source_id를 GRAPH_FIELD_SEP로 누적합니다. 조각 수 또는 토큰 수가 임계값을 넘으면 LLM 요약으로 압축합니다. source_id와 file_path는 개수 상한을 두며, 넘으면 KEEP(가장 오래된 것 유지) 또는 FIFO 정책으로 잊습니다. 엔티티나 관계를 삭제할 때는 청크 추적 행까지 단계적으로 정리해, 삭제된 세대의 출처가 재삽입 시 되살아나지 않게 합니다.
@@ -85,8 +85,8 @@ QueryParam은 6가지 검색 모드를 제공하며 기본값은 그래프와 �
 - [constants.py (L87-L107)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/constants.py#L87-L107) — `DEFAULT_MAX_SOURCE_IDS_PER_ENTITY / SOURCE_IDS_LIMIT_METHOD_KEEP`: source_id·file_path 상한과 KEEP/FIFO 망각 정책
 - [utils_graph.py (L173-L239)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/utils_graph.py#L173-L239) — `relation_evidence_source_ids / apply_relation_weight_floor`: 플레이스홀더를 제외한 고유 증거 수 계산과 weight 하한 보정
 
-- 📌 **개발자 직접 근거:** constants.py 주석: KEEP은 가장 오래된 것을 유지하며 병합 작업이 적고 더 빠름 / constants.py 주석: file_path 필드는 표시용일 뿐 질의 성능에 영향을 주지 않음 / utils_graph.py docstring: 관계 weight는 증거 수에 선택적 수동 boost를 더한 값이며, 음수 weight는 항상 무효 / PR #3836: 이전 순서에서는 일시적 백엔드 실패가 추적 행 없는 살아있는 객체를 남겨, 다른 문서가 참조하는 엔티티를 삭제할 수 있었음
-- 🧠 **AI 코드 추론:** 기본값을 FIFO가 아닌 KEEP으로 둔 것은 정보의 신선도보다 쓰기 증폭 감소를 우선한 트레이드오프입니다. / 요약 트리거를 조각 수와 토큰 수 두 축으로 둔 것은, 짧은 조각이 많이 쌓이는 경우와 긴 조각 몇 개만 있는 경우를 모두 잡기 위한 것으로 보입니다.
+- **[개발자 직접 근거]** constants.py 주석: KEEP은 가장 오래된 것을 유지하며 병합 작업이 적고 더 빠름 / constants.py 주석: file_path 필드는 표시용일 뿐 질의 성능에 영향을 주지 않음 / utils_graph.py docstring: 관계 weight는 증거 수에 선택적 수동 boost를 더한 값이며, 음수 weight는 항상 무효 / PR #3836: 이전 순서에서는 일시적 백엔드 실패가 추적 행 없는 살아있는 객체를 남겨, 다른 문서가 참조하는 엔티티를 삭제할 수 있었음
+- **[AI 코드 추론]** 기본값을 FIFO가 아닌 KEEP으로 둔 것은 정보의 신선도보다 쓰기 증폭 감소를 우선한 트레이드오프입니다. / 요약 트리거를 조각 수와 토큰 수 두 축으로 둔 것은, 짧은 조각이 많이 쌓이는 경우와 긴 조각 몇 개만 있는 경우를 모두 잡기 위한 것으로 보입니다.
 
 ### [Ch.14] 무방향 엣지 정규화 unique index와 keyed lock으로 동시 그래프 쓰기 충돌 방지
 MongoDB 백엔드는 엣지 양 끝점을 정렬해 (edge_lo, edge_hi) 두 필드로 저장합니다. 여기에 compound unique index를 걸어, 방향이 다른 동시 삽입 중 두 번째를 DB가 거부하게 합니다. 수동 엔티티 편집은 요청된 철자와 정규화된 철자를 모두 keyed lock으로 잡습니다. 그래서 문서 ingest 파이프라인과 같은 GraphDB 네임스페이스에서 상호 배제됩니다. self-loop나 빈 description 같은 검증은 lock 획득 전에 수행해, 거부된 요청은 아무것도 쓰지 않습니다.
@@ -107,8 +107,8 @@ MongoDB 백엔드는 엣지 양 끝점을 정렬해 (edge_lo, edge_hi) 두 필�
 - [utils_graph.py (L251-L276)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/utils_graph.py#L251-L276) — `_reject_self_loop_relation`: keyed lock 전에 self-loop를 거부
 - [utils_graph.py (L305-L319)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/utils_graph.py#L305-L319) — `_manual_entity_lock_keys`: 요청·정규화 철자를 모두 포함한 정렬된 lock 키
 
-- 📌 **개발자 직접 근거:** mongo_impl.py docstring: 정렬된 쌍이 (A,B)와 (B,A)를 같은 값으로 매핑하므로, compound unique index가 방향과 무관하게 두 경합 삽입 중 두 번째를 거부함 / utils_graph.py docstring: 두 철자를 모두 lock하는 이유는 doc-ingest 파이프라인이 같은 GraphDB 네임스페이스에서 정규화 이름을 lock하기 때문 / utils_graph.py docstring: 빈 description과 같은 계층, 즉 keyed lock 이전에 거부하므로 거부된 요청은 아무것도 쓰지 않음
-- 🧠 **AI 코드 추론:** 충돌 해결을 DB 제약 계층으로 내린 것은, 다중 프로세스에서 애플리케이션 lock만으로는 막기 어려운 check-then-insert 경합을 근본적으로 차단하려는 설계입니다. / 검증을 lock 밖에서 수행해 lock 보유 시간을 최소화한 것은 처리량을 고려한 선택으로 보입니다.
+- **[개발자 직접 근거]** mongo_impl.py docstring: 정렬된 쌍이 (A,B)와 (B,A)를 같은 값으로 매핑하므로, compound unique index가 방향과 무관하게 두 경합 삽입 중 두 번째를 거부함 / utils_graph.py docstring: 두 철자를 모두 lock하는 이유는 doc-ingest 파이프라인이 같은 GraphDB 네임스페이스에서 정규화 이름을 lock하기 때문 / utils_graph.py docstring: 빈 description과 같은 계층, 즉 keyed lock 이전에 거부하므로 거부된 요청은 아무것도 쓰지 않음
+- **[AI 코드 추론]** 충돌 해결을 DB 제약 계층으로 내린 것은, 다중 프로세스에서 애플리케이션 lock만으로는 막기 어려운 check-then-insert 경합을 근본적으로 차단하려는 설계입니다. / 검증을 lock 밖에서 수행해 lock 보유 시간을 최소화한 것은 처리량을 고려한 선택으로 보입니다.
 
 ### [Ch.14] 백엔드별 bounded executor, 취소 안전 lock, 컬렉션 리더 게이트로 동시성 제어
 블로킹 Milvus SDK 호출은 기본 executor가 아닌 MILVUS_SUBMIT_LIMIT 크기의 전용 스레드풀에서 실행되며, 루프별 세마포어로 제출 수를 제한합니다. 쓰기처럼 호출자가 먼저 빠져나가면 안 되는 작업은 run_in_milvus_executor_uninterruptible로 완료까지 취소를 유예합니다. 컬렉션을 재구성할 때는 _CollectionGate가 새 리더 lease를 막고, 진행 중인 lease가 drain될 때까지 기다립니다. UnifiedLock은 executor 스레드에서 프로세스 lock을 얻다가 취소될 때 생기는 고아 lock을 shield와 콜백으로 즉시 반환합니다.
@@ -129,5 +129,5 @@ MongoDB 백엔드는 엣지 양 끝점을 정렬해 (edge_lo, edge_hi) 두 필�
 - [shared_storage.py (L255-L290)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/kg/shared_storage.py#L255-L290) — `UnifiedLock._acquire_mp_lock_in_executor`: 취소 시 고아 lock 획득을 방지하는 shield 처리
 - [constants.py (L112-L114)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/constants.py#L112-L114) — `DEFAULT_MAX_ASYNC / DEFAULT_MAX_PARALLEL_INSERT`: LLM 비동기 동시성과 병렬 삽입 기본 상한
 
-- 📌 **개발자 직접 근거:** milvus_impl.py 주석: 기본 executor는 대기 큐가 무제한이고 UnifiedLock·로그인 해싱과 공유되므로, Milvus 호출을 거기 두면 lock 획득이 그 뒤에 줄을 서게 됨 / milvus_impl.py 주석: run_in_storage_io는 워커가 1개라 모든 검색을 하나의 flush 뒤로 직렬화하게 됨 / milvus_impl.py docstring: 쓰기 중 호출자가 lock을 놓으면, 아직 실행 중인 호출이 다른 writer가 쓴 행을 지울 수 있음 / shared_storage.py docstring: 취소된 executor 스레드가 결국 lock을 잡으면 해제할 소유자가 없어 모든 프로세스가 데드락에 빠짐
-- 🧠 **AI 코드 추론:** 읽기와 쓰기에 서로 다른 취소 의미론을 둔 것은 '읽기는 빠른 응답, 쓰기는 정합성'이라는 비대칭 요구를 반영한 것입니다. / lease를 메서드 단위가 아닌 제출 단위로 잡은 것은, 임베딩 대기처럼 긴 구간이 재구성 경로를 막지 않게 하려는 의도로 보입니다.
+- **[개발자 직접 근거]** milvus_impl.py 주석: 기본 executor는 대기 큐가 무제한이고 UnifiedLock·로그인 해싱과 공유되므로, Milvus 호출을 거기 두면 lock 획득이 그 뒤에 줄을 서게 됨 / milvus_impl.py 주석: run_in_storage_io는 워커가 1개라 모든 검색을 하나의 flush 뒤로 직렬화하게 됨 / milvus_impl.py docstring: 쓰기 중 호출자가 lock을 놓으면, 아직 실행 중인 호출이 다른 writer가 쓴 행을 지울 수 있음 / shared_storage.py docstring: 취소된 executor 스레드가 결국 lock을 잡으면 해제할 소유자가 없어 모든 프로세스가 데드락에 빠짐
+- **[AI 코드 추론]** 읽기와 쓰기에 서로 다른 취소 의미론을 둔 것은 '읽기는 빠른 응답, 쓰기는 정합성'이라는 비대칭 요구를 반영한 것입니다. / lease를 메서드 단위가 아닌 제출 단위로 잡은 것은, 임베딩 대기처럼 긴 구간이 재구성 경로를 막지 않게 하려는 의도로 보입니다.

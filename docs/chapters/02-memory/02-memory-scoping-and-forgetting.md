@@ -69,12 +69,12 @@ Mem0에는 두 개의 메커니즘이 함께 동작합니다. (1) SQLite 기반 
 - **적용하기 좋은 상황:** 여러 사용자와 에이전트가 하나의 메모리 백엔드를 공유하는 멀티테넌트 서비스. 또는 감사가 필요한 단일 노드 임베디드 에이전트.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `storage.py` L279-281 주석: *"Evict old messages beyond the most recent 10 for this scope. Wrapped in a derived table to force SQLite to materialize the ORDER BY before the outer NOT IN evaluates it."*
     - `main.py` L138-139 주석: *"Tenant-scoping fields that caller-supplied metadata must never set, on either the creation or the update path (issues #4490, #6277, #6655)."* 스코프 누출이 **세 개의 서로 다른 이슈에서 반복 보고**되었다는 사실이 주석에 남아 있습니다.
     - `main.py` L330-332 docstring: *"identity keys in input_metadata are dropped, so freeform metadata cannot place a memory into an unrequested scope."*
     - PR #5494: *"decay usage notice for repeated deletes / bulk deletes"*. OSS 사용자가 decay를 반복 삭제로 우회하고 있었다는 문제 인식이 담겨 있습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 쓰기 시점 즉시 eviction은 "상한 보장"을 "코드 단순성"과 맞바꾼 선택입니다. 백그라운드 잡이 실패하거나 지연되는 실패 모드를 아예 없앴습니다.
     - `history`를 벡터 스토어와 별도인 SQLite에 둔 이유는 15종 이상의 벡터 스토어 어댑터 중 무엇을 쓰든 감사 기능이 동일하게 동작하게 하려는 것으로 보입니다.
     - `run_id`는 작업(task) 메모리, `user_id`는 장기 메모리 경계로 쓰라는 의도로 추정됩니다. 다만 스코프마다 다른 망각 정책(예: run 스코프는 N일 후 만료)을 거는 로직은 코드에 없습니다. 경계는 있지만, 경계별 수명 정책은 사용자 몫입니다.
@@ -110,12 +110,12 @@ Mem0에는 두 개의 메커니즘이 함께 동작합니다. (1) SQLite 기반 
 - **적용하기 좋은 상황:** 여러 실행에 걸쳐 축적되는 사실과 선호를 별도 스키마 설계 없이 재사용해야 하는 크루/플로우. 스코프 오분류가 보안 사고로 이어지지 않는 단일 조직 내부 환경.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #4420: 결과는 *"composite score blending semantic similarity, recency, and importance -- not just vector distance"* 로 정렬됩니다.
     - PR #4420: ConsolidationFlow는 *"detects near-duplicate records and merges/updates/deletes them automatically"*.
     - PR #8142: *"delivery is at least once ... and memory consolidation normally merges the repeat"*.
     - `unified_memory.py` L112-115 주석: *"Recency score halves every N days (exponential decay)"*.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 망각을 삭제가 아닌 감쇠로 구현해 데이터 손실 위험을 피했습니다. 그 대가로 스토리지 증가와 회상 노이즈를 감수했습니다.
     - `root_scope`는 LLM이 추론한 scope가 다른 크루 영역을 오염시키지 않도록 **결정적 prefix로 감싸는 안전장치**입니다. 확률적 분류 위에 결정적 경계를 한 겹 씌운 구조입니다.
     - 분석용 LLM을 복사해 `stream=False`로 두는 `_non_streaming_analysis_llm`은 에이전트의 스트리밍 설정이 내부 분석 경로에 새어 들어가지 않게 하려는 의도로 보입니다.
@@ -150,11 +150,11 @@ Mem0에는 두 개의 메커니즘이 함께 동작합니다. (1) SQLite 기반 
 - **적용하기 좋은 상황:** 도구와 런북이 많은 사내 운영 에이전트. 조직 공통 스킬 위에 팀별 커스터마이징이 필요한 엔터프라이즈 환경.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `skills.py` L8-13: *"Sources are loaded in order, with later sources overriding earlier ones when skills have the same name (last one wins). This enables layering: base -> user -> project -> team skills."*
     - `skills.py` L160-161: *"# Security: Maximum size for SKILL.md files to prevent DoS attacks (10MB)"*
     - PR #6552: 스킬에 연결된 도구가 처음부터 모두 노출되어 컨텍스트가 낭비되고 불필요한 도구 호출이 생긴다는 문제 제기 → `metadata.include_tools` 선언 후 스킬을 읽었을 때만 공개.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 이 패턴은 "장기 메모리 → 작업 메모리" 승격을 **에이전트의 명시적 행동(스킬 읽기)** 에 연결합니다. 유사도 기반 자동 주입보다 오검색이 적고, 승격 이유를 추적하기 쉬운 구조입니다.
     - 이름 64자, 설명 1024자 제한은 보안 목적과 함께 "상시 노출되는 인덱스의 크기"를 묶어 두는 효과가 있습니다.
 
@@ -186,12 +186,12 @@ Mem0에는 두 개의 메커니즘이 함께 동작합니다. (1) SQLite 기반 
 - **적용하기 좋은 상황:** 문서가 계속 누적되는 장기 운영 지식 그래프(사내 위키, 포스트모템 아카이브 등).
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `constants.py` 주석: KEEP은 가장 오래된 것을 유지하며 병합 작업이 적고 더 빠릅니다.
     - `constants.py` 주석: file_path 필드는 표시용일 뿐 질의 성능에 영향을 주지 않습니다.
     - `utils_graph.py` docstring: 관계 weight는 증거 수에 선택적 수동 boost를 더한 값이며, 음수 weight는 항상 무효입니다.
     - PR #3836: 이전 순서에서는 일시적 백엔드 실패가 추적 행 없는 살아있는 객체를 남겼고, 그 결과 다른 문서가 참조하는 엔티티가 삭제될 수 있었습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - KEEP을 기본값으로 둔 것은 정보 신선도보다 **쓰기 증폭 감소**를 우선한 트레이드오프입니다. 상한에 도달한 노드는 이후 source 목록을 갱신할 필요가 거의 없습니다.
     - 망각이 "사실(description)"과 "출처(source_id)"에 서로 다르게 적용됩니다. 사실은 요약으로 압축하고, 출처는 개수로 절단합니다. 이 비대칭 때문에 "요약에는 남았는데 출처는 사라진" 근거 없는 주장이 생길 수 있습니다.
 
@@ -231,28 +231,28 @@ flowchart LR
 ```
 
 #### Mem0 — PR [#910](https://github.com/mem0ai/mem0/pull/910) "[Improvement] Use SQLite for chat memory"
-- 📌 **개발자 직접 근거:** 앱의 채팅 히스토리를 저장할 로컬 영속 저장소가 필요해서 SQLite로 리팩터링했습니다. 이후 질문에서 이전 문답을 맥락으로 쓰기 위한 변경입니다. 입력 데이터에 따르면 embedchain 시절의 변경이며, 현재 `messages` 테이블의 10개 제한 정책과는 별개의 이력입니다.
-- 🧠 **AI 코드 추론:** "단기 맥락은 로컬 관계형 저장소, 장기 사실은 벡터 저장소"라는 저장소 이원화가 이때부터 이어진 것으로 보입니다. 다만 10개 상한이 언제 어떤 논의로 정해졌는지는 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
+- **[개발자 직접 근거]** 앱의 채팅 히스토리를 저장할 로컬 영속 저장소가 필요해서 SQLite로 리팩터링했습니다. 이후 질문에서 이전 문답을 맥락으로 쓰기 위한 변경입니다. 입력 데이터에 따르면 embedchain 시절의 변경이며, 현재 `messages` 테이블의 10개 제한 정책과는 별개의 이력입니다.
+- **[AI 코드 추론]** "단기 맥락은 로컬 관계형 저장소, 장기 사실은 벡터 저장소"라는 저장소 이원화가 이때부터 이어진 것으로 보입니다. 다만 10개 상한이 언제 어떤 논의로 정해졌는지는 수집된 PR/Issue 데이터에 명시적 언급이 없습니다.
 
 #### Mem0 — PR [#5494](https://github.com/mem0ai/mem0/pull/5494) "feat(memory): add OSS-to-Platform notices"
-- 📌 **개발자 직접 근거:** OSS에 decay/temporal 기능이 없어 사용자가 반복 삭제로 이를 우회하고 있었습니다. *"decay usage notice for repeated deletes / bulk deletes"* 와 decay feature-error notice를 추가했습니다. posthog >= 7.14.0 의존성이 추가되었습니다.
-- 🧠 **AI 코드 추론:** 사용자 행동(반복 삭제)이 곧 **충족되지 않은 망각 요구의 신호**로 해석된 사례입니다. 엔지니어링 관점에서 보면 OSS의 장기 메모리 망각은 의도적으로 비워 둔 영역입니다. 이 라이브러리를 채택하는 팀은 TTL/decay를 직접 구현해야 합니다.
+- **[개발자 직접 근거]** OSS에 decay/temporal 기능이 없어 사용자가 반복 삭제로 이를 우회하고 있었습니다. *"decay usage notice for repeated deletes / bulk deletes"* 와 decay feature-error notice를 추가했습니다. posthog >= 7.14.0 의존성이 추가되었습니다.
+- **[AI 코드 추론]** 사용자 행동(반복 삭제)이 곧 **충족되지 않은 망각 요구의 신호**로 해석된 사례입니다. 엔지니어링 관점에서 보면 OSS의 장기 메모리 망각은 의도적으로 비워 둔 영역입니다. 이 라이브러리를 채택하는 팀은 TTL/decay를 직접 구현해야 합니다.
 
 #### CrewAI — PR [#4420](https://github.com/crewAIInc/crewAI/pull/4420) "New Unified Memory System"
-- 📌 **개발자 직접 근거:** ShortTerm/LongTerm/Entity/External 4종 분리와 벡터 거리 중심 검색이 문제였습니다. 이를 단일 Memory, RecallFlow(적응형 심화 회상), ConsolidationFlow(근접 중복 병합/갱신/삭제), 계층형 scope(MemoryScope, MemorySlice)로 교체했고, `Crew.memory`를 단일 필드로 단순화했습니다. 남은 한계는 LLM 분석 의존과 textual 코어 의존성 추가입니다.
-- 🧠 **AI 코드 추론:** "계층별 분리 저장"에서 "단일 저장 + 계층형 scope 경로 + 점수 기반 망각"으로 패러다임이 바뀌었습니다. 경계를 물리적 테이블에서 논리적 경로 prefix로 옮긴 것입니다.
+- **[개발자 직접 근거]** ShortTerm/LongTerm/Entity/External 4종 분리와 벡터 거리 중심 검색이 문제였습니다. 이를 단일 Memory, RecallFlow(적응형 심화 회상), ConsolidationFlow(근접 중복 병합/갱신/삭제), 계층형 scope(MemoryScope, MemorySlice)로 교체했고, `Crew.memory`를 단일 필드로 단순화했습니다. 남은 한계는 LLM 분석 의존과 textual 코어 의존성 추가입니다.
+- **[AI 코드 추론]** "계층별 분리 저장"에서 "단일 저장 + 계층형 scope 경로 + 점수 기반 망각"으로 패러다임이 바뀌었습니다. 경계를 물리적 테이블에서 논리적 경로 prefix로 옮긴 것입니다.
 
 #### CrewAI — PR [#8142](https://github.com/crewAIInc/crewAI/pull/8142) "fix(flow): learn from resumed human feedback and keep the reviewed output's type"
-- 📌 **개발자 직접 근거:** 재개된 사람 피드백에서 레슨이 학습되지 않던 문제를 고쳤습니다. 레슨을 리뷰 확정 전에 저장해 at-least-once를 택했고, *"memory consolidation normally merges the repeat"* 로 중복 처리를 위임했습니다.
-- 🧠 **AI 코드 추론:** **메모리 계층의 망각/병합 기능이 상위 워크플로우의 전달 보장 설계를 단순화하는 데 쓰인** 사례입니다. 반대로 말하면 consolidation이 실패하면(유사도 < 0.85로 판정되는 표현 차이 등) 중복이 영구히 남습니다. "normally"라는 단어 선택 자체가 이 불확실성을 인정합니다.
+- **[개발자 직접 근거]** 재개된 사람 피드백에서 레슨이 학습되지 않던 문제를 고쳤습니다. 레슨을 리뷰 확정 전에 저장해 at-least-once를 택했고, *"memory consolidation normally merges the repeat"* 로 중복 처리를 위임했습니다.
+- **[AI 코드 추론]** **메모리 계층의 망각/병합 기능이 상위 워크플로우의 전달 보장 설계를 단순화하는 데 쓰인** 사례입니다. 반대로 말하면 consolidation이 실패하면(유사도 < 0.85로 판정되는 표현 차이 등) 중복이 영구히 남습니다. "normally"라는 단어 선택 자체가 이 불확실성을 인정합니다.
 
 #### Deep Agents — PR [#6552](https://github.com/langchain-ai/deepagents/pull/6552) "feat(sdk): load a skill's tools only when the skill is read"
-- 📌 **개발자 직접 근거:** 스킬 도구 선노출로 인한 컨텍스트 낭비와 불필요한 도구 호출을 해결하려고 `metadata.include_tools` 선언과 읽기 후 공개를 도입했습니다. ProviderToolSearchMiddleware와 함께 쓰면 deferred 도구도 검색 없이 공개할 수 있습니다. 리뷰(richardscarrott)에서 리졸버가 이미 바인딩된 deferred 도구를 identity 비교로 분류할 때 오작동할 가능성이 지적되었습니다.
-- 🧠 **AI 코드 추론:** 장기 저장소에서 작업 컨텍스트로 승격되는 시점을 "유사도"가 아닌 "명시적 읽기 행동"으로 정의했습니다. 메모리 경계 설계의 또 다른 축입니다.
+- **[개발자 직접 근거]** 스킬 도구 선노출로 인한 컨텍스트 낭비와 불필요한 도구 호출을 해결하려고 `metadata.include_tools` 선언과 읽기 후 공개를 도입했습니다. ProviderToolSearchMiddleware와 함께 쓰면 deferred 도구도 검색 없이 공개할 수 있습니다. 리뷰(richardscarrott)에서 리졸버가 이미 바인딩된 deferred 도구를 identity 비교로 분류할 때 오작동할 가능성이 지적되었습니다.
+- **[AI 코드 추론]** 장기 저장소에서 작업 컨텍스트로 승격되는 시점을 "유사도"가 아닌 "명시적 읽기 행동"으로 정의했습니다. 메모리 경계 설계의 또 다른 축입니다.
 
 #### LightRAG — PR [#3836](https://github.com/HKUDS/LightRAG/pull/3836) "fix: clear chunk tracking on entity and relation deletion"
-- 📌 **개발자 직접 근거:** 삭제 후 청크 추적 행이 남아 재삽입 시 삭제된 세대의 청크가 출처로 다시 붙었습니다. 이전 순서에서는 일시적 백엔드 실패가 추적 행 없는 살아있는 객체를 남겨, 다른 문서가 참조하는 엔티티를 지울 수 있었습니다. 백엔드마다 내구성 시점이 다르므로 그래프 commit → 추적 행 삭제·commit → 벡터 flush 순서를 강제했습니다.
-- 🧠 **AI 코드 추론:** **"망각은 단일 연산이 아니라 다중 저장소 트랜잭션"** 이라는 교훈을 줍니다. 그래프, 추적 테이블, 벡터 중 하나라도 순서가 어긋나면 잊었던 지식이 좀비처럼 되살아납니다.
+- **[개발자 직접 근거]** 삭제 후 청크 추적 행이 남아 재삽입 시 삭제된 세대의 청크가 출처로 다시 붙었습니다. 이전 순서에서는 일시적 백엔드 실패가 추적 행 없는 살아있는 객체를 남겨, 다른 문서가 참조하는 엔티티를 지울 수 있었습니다. 백엔드마다 내구성 시점이 다르므로 그래프 commit → 추적 행 삭제·commit → 벡터 flush 순서를 강제했습니다.
+- **[AI 코드 추론]** **"망각은 단일 연산이 아니라 다중 저장소 트랜잭션"** 이라는 교훈을 줍니다. 그래프, 추적 테이블, 벡터 중 하나라도 순서가 어긋나면 잊었던 지식이 좀비처럼 되살아납니다.
 
 **추가 조사 권장 키워드:** `mem0 run_id expiration`, `mem0 issue 4490 metadata user_id`, `crewai consolidation_threshold false merge`, `crewai recency_half_life`, `deepagents skill tool unload`, `lightrag SOURCE_IDS_LIMIT `_METHOD FIFO`, `lightrag force_llm_summary_on_merge`, `lightrag deletion tracking zombie entity`
 
@@ -339,11 +339,11 @@ flowchart LR
 ### 5-4. 검증 가설
 
 - **H1 (경계):** B와 D는 leakage가 0건이고, A는 측정 가능한 수준으로 발생하며, C는 `root_scope` 덕분에 팀 간 누출은 0에 가깝지만 팀 내 하위 scope 오분류가 발생할 것입니다.
-  - 🧠 **AI 코드 추론:** C의 경계는 prefix가 결정적이고 하위 경로가 확률적입니다. 팀 간 누출은 막히지만 팀 내 회상 품질에는 오분류 영향이 남을 것으로 예상합니다.
+  - **[AI 코드 추론]** C의 경계는 prefix가 결정적이고 하위 경로가 확률적입니다. 팀 간 누출은 막히지만 팀 내 회상 품질에는 오분류 영향이 남을 것으로 예상합니다.
 - **H2 (낡은 사실):** C는 A보다 stale recall이 낮지만, 의미 유사도가 높은 질의에서는 여전히 폐기된 사실이 상위에 남을 것입니다. D는 supersede 배제로 C 대비 stale recall을 절반 이하로 낮출 것입니다.
   - 근거: 감쇠가 뺄 수 있는 점수는 최대 0.3이라는 계산(2장 해결 방식 B)입니다.
 - **H3 (중복):** C와 D의 top-k 중복 비율은 A, B보다 유의미하게 낮지만, 표현이 다른 중복(유사도 < 0.85)은 남을 것입니다.
-  - 📌 **개발자 직접 근거:** PR #8142의 *"normally merges"* 표현이 보장이 아님을 시사합니다.
+  - **[개발자 직접 근거]** PR #8142의 *"normally merges"* 표현이 보장이 아님을 시사합니다.
 - **H4 (비용):** D는 도구 지연 공개로 턴당 토큰을 A 대비 크게 줄이고, 쓰기당 LLM 호출 수는 C보다 적을 것입니다(단기 버퍼 eviction과 그래프 요약은 임계값 기반이므로).
 - **H5 (트레이드오프):** B에서 N=10은 긴 인시던트(100턴 이상)에서 RCA 정답률을 떨어뜨리고, D의 "eviction + 요약" 조합이 이 손실을 회복할 것입니다.
 
@@ -357,7 +357,7 @@ flowchart LR
 
 - **감쇠는 삭제가 아닙니다.** CrewAI식 점수 감쇠만 쓰면 규제상 삭제 요청을 처리할 수 없습니다. 데이터는 그대로 남아 있고, 다른 질의에서 언제든 다시 상위로 올라올 수 있습니다.
 - **Consolidation의 false merge.** "결제 DB는 ap-northeast-2"와 "결제 캐시는 ap-northeast-2"처럼 표면이 비슷한 다른 사실이 유사도 0.85를 넘으면 하나로 합쳐질 수 있습니다. LLM이 삭제 판정을 내리면 되돌릴 근거가 없습니다.
-  - 🧠 **AI 코드 추론:** 수집된 CrewAI 코드 범위에서는 병합 전후 이력을 남기는 감사 장치를 확인할 수 없었습니다. Mem0의 `history`처럼 old/new를 기록하는 계층을 별도로 붙이는 것이 안전합니다.
+  - **[AI 코드 추론]** 수집된 CrewAI 코드 범위에서는 병합 전후 이력을 남기는 감사 장치를 확인할 수 없었습니다. Mem0의 `history`처럼 old/new를 기록하는 계층을 별도로 붙이는 것이 안전합니다.
 - **KEEP 정책의 신선도 역설.** LightRAG 기본값 `KEEP`에서는 출처가 200개를 넘은 "인기 엔티티"일수록 최신 문서가 출처에 반영되지 않습니다. 가장 자주 참조되는 지식이 가장 늦게 갱신되는 역설이 생깁니다.
 - **경계는 있지만 경계별 수명 정책은 없습니다.** Mem0는 `run_id`를 구분하지만 run 스코프 만료 로직은 제공하지 않습니다. 작업 메모리가 장기 메모리처럼 영구히 쌓이는 것을 막으려면 TTL 잡을 직접 만들어야 합니다.
 - **기본값의 함정.** Mem0의 `db_path = ':memory:'`는 재시작 시 감사 이력이 사라집니다. CrewAI 기본 LLM/임베더는 OpenAI 키가 없으면 초기화에 실패합니다. 프로덕션 배포 전에 기본값을 모두 명시적으로 덮어써야 합니다.

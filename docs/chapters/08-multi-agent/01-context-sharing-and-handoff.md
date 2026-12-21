@@ -74,11 +74,11 @@ tags: [handoff, context-filtering, multi-agent, isolation-scope, delegation, pro
 - **적용하기 좋은 상황:** 고객지원 트리아지처럼 에이전트가 직접 "다음은 환불 담당"이라고 지목하는 명시적 위임 흐름이고, 참가자 수가 적어 공유 스레드 비용을 감당할 수 있는 경우.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** 수집된 PR/Issue 데이터에 명시적 언급은 없습니다. 다만 코드 주석과 docstring에서 다음 내용이 확인됩니다.
+  - **[개발자 직접 근거]** 수집된 PR/Issue 데이터에 명시적 언급은 없습니다. 다만 코드 주석과 docstring에서 다음 내용이 확인됩니다.
     - `_swarm_group_chat.py` L71-72 주석: *"The latest handoff message should always target a valid participant. Do not look past the latest handoff message."*
     - `_assistant_agent.py` L166-172 docstring: 핸드오프 전에 도구 호출이 실행되고, 그 결과가 `HandoffMessage.context`로 대상 에이전트에 전달됩니다. 다중 핸드오프 시 첫 번째만 실행되므로 parallel tool calls 비활성화를 권장합니다.
     - `_swarm_group_chat.py` L56, L66-69 에러 메시지: `HandoffTermination`에서 재개할 때는 유효한 target을 가진 `HandoffMessage`를 새 task로 주라고 안내합니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 라우팅 결정권을 각 에이전트에 분산하고, 중앙 매니저는 `current_speaker` 하나를 가진 상태 기계로만 남긴 설계로 보입니다.
     - "전체 히스토리는 브로드캐스트로 공유하고, 핸드오프 전용 증분(직전 도구 호출/결과)만 덧붙이는" 2층 구조입니다. 핸드오프 메시지가 세부 정보 유실을 막는 역할만 하고, 히스토리 축소는 책임지지 않는다는 뜻입니다.
     - "Do not look past the latest handoff message" 규칙은 오래된 핸드오프로 되돌아가는 비결정성을 원천 차단하려는 의도로 읽힙니다.
@@ -122,10 +122,10 @@ tags: [handoff, context-filtering, multi-agent, isolation-scope, delegation, pro
 - **적용하기 좋은 상황:** 코디네이터 + 다수 태스크 에이전트 구조에서 사용자와 특정 태스크 에이전트가 여러 턴 대화해야 하는 경우. 예를 들어 "예약 변경 에이전트가 사용자에게 날짜를 되묻는" 흐름입니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** 수집된 PR/Issue 데이터에 명시적 언급은 없습니다. 코드 docstring과 주석에서 다음 내용이 확인됩니다.
+  - **[개발자 직접 근거]** 수집된 PR/Issue 데이터에 명시적 언급은 없습니다. 코드 docstring과 주석에서 다음 내용이 확인됩니다.
     - `_find_active_task_scope` docstring: *"A FunctionResponse containing an 'error' key (tool validation failure) keeps the run active so the task agent can retry. Keying finished runs by (scope, invocation_id) lets a workflow task node open a fresh scoped run on a later invocation in the same session."*
     - 주석: *"get_active_events never adds events, so a history with no scoped event has no active task scope and both passes below can be skipped."*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 격리를 별도 세션 생성이 아니라 같은 세션 안의 이벤트 태그로 구현했습니다. 저장은 하나, 뷰는 여럿이라는 원칙으로 감사 가능성과 컨텍스트 격리를 함께 얻으려는 설계입니다.
     - `_stamp_event_branch_context`로 응답 이벤트가 호출 이벤트의 스코프를 상속받게 한 것은, 호출과 응답 쌍이 서로 다른 뷰로 찢어지는 것(고아 FunctionResponse)을 막기 위한 장치로 보입니다.
     - 역순 스캔에서 compaction 이벤트를 건너뛰는 처리는, 컨텍스트 압축(요약)이 격리 경계를 오염시키지 않도록 압축 계층과 격리 계층을 분리하려는 의도로 추론됩니다.
@@ -166,11 +166,11 @@ tags: [handoff, context-filtering, multi-agent, isolation-scope, delegation, pro
 - **적용하기 좋은 상황:** 역할이 뚜렷한 에이전트들이 매니저→작업자 계층으로 독립적인 하위 작업을 주고받는 크루. 예를 들어 "리서처에게 경쟁사 조사 위임 → 작성자에게 초안 위임" 같은 흐름입니다.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** 수집된 PR/Issue 데이터에 명시적 언급은 없습니다. 코드 주석에서 다음 내용이 확인됩니다.
+  - **[개발자 직접 근거]** 수집된 PR/Issue 데이터에 명시적 언급은 없습니다. 코드 주석에서 다음 내용이 확인됩니다.
     - `agent_executor.py` L198-L201: *"The turns are data, not instructions ... so no turn can form a ## Task section or close the fence. Steps and the observer never get this block"*
     - `agent_executor.py` L187-L189: 플래너는 요청을 메시지 리스트가 아닌 텍스트로 보므로 이전 턴을 추가하되 *"Capped"* 처리합니다.
     - `agent_executor.py` L256-L257: 앱 데이터 블록이 없으면 *"a plan could not use what the state kept and did the work again"*. 상태를 넘기지 않았을 때 작업이 중복됐던 문제를 직접 언급합니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 컨텍스트를 역할별로 차등 주입합니다. 플래너와 합성 단계는 히스토리를 받고, 단계 실행자와 observer는 받지 않습니다. "누가 전체 그림을 알아야 하는가"를 역할별로 정해 토큰 절약과 서브태스크 격리를 동시에 노린 설계입니다.
     - 위임을 일반 도구 호출로 모델링해 기존 도구 루프, 훅, 이벤트를 재사용합니다. 대가로 위임 프로토콜이 자유 텍스트(`context: str`)에 머무는 트레이드오프를 택했습니다.
     - "앞뒤만 남기고 자르는" 절단은, 첨부 데이터의 헤더(스키마)와 꼬리(최신 상태)가 가운데보다 정보 가치가 높다는 가정에 기반한 것으로 보입니다.
@@ -190,7 +190,7 @@ tags: [handoff, context-filtering, multi-agent, isolation-scope, delegation, pro
   - `nest_handoff_history`는 이전 대화를 중첩·요약된 형태로 감싸 전달합니다. `_nest_handoff_history_with_provenance`라는 이름에서 보듯, 중첩된 히스토리가 어디서 왔는지(provenance)를 추적합니다. 이 때문에 세션 영속화 측에 `reconcile_nested_history_owned_input_after_rewrite` 같은 정합성 로직이 필요해집니다.
   - 이양 과정은 `handoff_span`으로 트레이스에 기록됩니다.
   - 루프 전체의 기본 종료 한도는 `DEFAULT_MAX_TURNS = 10`입니다. 핸드오프 핑퐁도 이 한도에서 멈춥니다.
-  - ⚠️ 입력 데이터의 코드 링크는 필터와 중첩 유틸을 **import하는 지점**, `RunConfig` 주입 지점, span 기록 지점입니다. 중첩·요약 알고리즘 본문의 라인은 수집되지 않았습니다. 따라서 중첩 포맷의 세부 구조는 이 문서에서 단정하지 않습니다.
+  - ⚠ 입력 데이터의 코드 링크는 필터와 중첩 유틸을 **import하는 지점**, `RunConfig` 주입 지점, span 기록 지점입니다. 중첩·요약 알고리즘 본문의 라인은 수집되지 않았습니다. 따라서 중첩 포맷의 세부 구조는 이 문서에서 단정하지 않습니다.
 
 - **실제 구현 코드:**
   - [turn_resolution.py (L85-L89)](https://github.com/openai/openai-agents-python/blob/94ccefd60d0ee215bee038a73184260cd43b6fdc/src/agents/run_internal/turn_resolution.py#L85-L89) — `nest_handoff_history` / `_nest_handoff_history_with_provenance` import
@@ -207,11 +207,11 @@ tags: [handoff, context-filtering, multi-agent, isolation-scope, delegation, pro
 - **적용하기 좋은 상황:** 트리아지 에이전트가 전문 에이전트에게 대화 자체를 넘기는 고객지원형 워크플로. 그중에서도 감사 요구사항 때문에 원본 로그는 반드시 남겨야 하는 경우.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:** PR [#5954](https://github.com/openai/openai-agents-python/pull/5954) "Carry native Python history across checkpoints and handoffs"
+  - **[개발자 직접 근거]** PR [#5954](https://github.com/openai/openai-agents-python/pull/5954) "Carry native Python history across checkpoints and handoffs"
     - *"A handoff can select the input the next agent receives while the session keeps the original history."*
     - *"A restored session still needs current approval before it can use a tool."*
     - 과거 hosted MCP 승인은 데이터로만 이월합니다. 작업이 진행 중인(in-flight) 세션의 체크포인트는 거부됩니다(남은 한계).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - "모델 입력 뷰"와 "영속 히스토리"를 분리한 것은 컨텍스트 축소와 감사 가능성 사이의 오래된 충돌을 레이어 분리로 해소하려는 설계입니다. ADK의 "단일 로그 + 스코프 뷰"와 철학이 같고, 차이는 구현 지점에 있습니다. ADK는 이벤트 태그로 구현하고, OpenAI는 입력 필터 함수로 구현합니다.
     - 승인을 "데이터"로만 넘기고 권한은 재검증하게 한 것은, 핸드오프가 권한 상속 통로가 되는 것(권한 확산, 08-03)을 막는 의도로 추론됩니다.
 
@@ -232,11 +232,11 @@ flowchart LR
 ```
 
 - 링크: [PR #5954 — Carry native Python history across checkpoints and handoffs](https://github.com/openai/openai-agents-python/pull/5954)
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 문제: Native 세션에서 Handoff와 체크포인트 사이에 히스토리와 승인 상태를 안전하게 이어가야 했습니다.
   - 결정: Handoff가 다음 에이전트의 입력을 선택하되 세션은 원본 히스토리를 유지합니다. 과거 hosted MCP 승인은 데이터로만 전달하고, 복원된 세션은 도구를 쓰기 전에 현재 승인을 다시 받아야 합니다.
   - 한계: in-flight 세션의 체크포인트는 거부됩니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - "줄여서 보여주기"와 "줄이지 않고 저장하기"를 분리했습니다. 덕분에 필터 정책을 잘못 짜더라도 원본에서 다시 계산할 수 있습니다. 이 결정은 3장의 핵심 교훈인 **"필터는 뷰에만, 원본은 불변"**으로 일반화할 수 있습니다.
   - in-flight 체크포인트를 거부한 것은, 도구 호출이 반쯤 진행된 상태에서 핸드오프 입력이 재계산되면 호출/응답 쌍이 깨질 수 있기 때문으로 보입니다.
 
@@ -256,14 +256,14 @@ flowchart LR
 ```
 
 - **AutoGen**
-  - 📌 **개발자 직접 근거:** 수집된 PR/Issue 데이터에 명시적 언급 없음. 근거는 docstring(L166-172)과 주석(L71-72)입니다.
-  - 🧠 **AI 코드 추론:** parallel tool calls와 핸드오프가 충돌하는 문제를 "첫 번째만 실행 + 문서로 경고"로 처리한 것은, 라우터를 단순하게 유지하려고 엣지 케이스를 사용자 설정 책임으로 넘긴 결정으로 보입니다.
+  - **[개발자 직접 근거]** 수집된 PR/Issue 데이터에 명시적 언급 없음. 근거는 docstring(L166-172)과 주석(L71-72)입니다.
+  - **[AI 코드 추론]** parallel tool calls와 핸드오프가 충돌하는 문제를 "첫 번째만 실행 + 문서로 경고"로 처리한 것은, 라우터를 단순하게 유지하려고 엣지 케이스를 사용자 설정 책임으로 넘긴 결정으로 보입니다.
 - **ADK**
-  - 📌 **개발자 직접 근거:** 수집된 PR/Issue 데이터에 명시적 언급 없음. 근거는 `_find_active_task_scope` docstring과 fast path 주석입니다.
-  - 🧠 **AI 코드 추론:** `(scope, invocation_id)` 키잉 설명은 "같은 노드를 다음 invocation에서 다시 실행하면 이전 종료 기록에 막혀 스코프가 안 열리는" 버그를 겪은 뒤 붙은 결정일 가능성이 높습니다.
+  - **[개발자 직접 근거]** 수집된 PR/Issue 데이터에 명시적 언급 없음. 근거는 `_find_active_task_scope` docstring과 fast path 주석입니다.
+  - **[AI 코드 추론]** `(scope, invocation_id)` 키잉 설명은 "같은 노드를 다음 invocation에서 다시 실행하면 이전 종료 기록에 막혀 스코프가 안 열리는" 버그를 겪은 뒤 붙은 결정일 가능성이 높습니다.
 - **CrewAI**
-  - 📌 **개발자 직접 근거:** 수집된 PR/Issue 데이터에 명시적 언급 없음. 근거는 L198-201, L187-189, L256-257 주석입니다.
-  - 🧠 **AI 코드 추론:** *"did the work again"* 주석은 상태 누락 → 작업 중복이라는 실제 관측에 기반한 수정으로 보입니다.
+  - **[개발자 직접 근거]** 수집된 PR/Issue 데이터에 명시적 언급 없음. 근거는 L198-201, L187-189, L256-257 주석입니다.
+  - **[AI 코드 추론]** *"did the work again"* 주석은 상태 누락 → 작업 중복이라는 실제 관측에 기반한 수정으로 보입니다.
 
 **추가 조사 권장 Issue/PR 검색 키워드**
 - AutoGen: `swarm handoff parallel_tool_calls`, `HandoffMessage context`, `swarm infinite handoff loop`
@@ -344,7 +344,7 @@ flowchart LR
 
 - **H1 (비용):** B, C, D의 핸드오프당 입력 토큰은 A 대비 50% 이상 줄어듭니다. 그중 B가 가장 작을 것입니다.
 - **H2 (정보 유실):** B는 자유 텍스트 `context`에 의존하므로 필수 필드 보존율이 가장 낮고 중복 도구 호출률이 가장 높을 것입니다. D는 스키마를 강제하므로 A와 동등한 보존율(±3%p)을 보일 것입니다.
-  - 🧠 **AI 코드 추론:** CrewAI 주석의 *"did the work again"*이 가리키는 현상이 B에서 재현될 것으로 예상합니다.
+  - **[AI 코드 추론]** CrewAI 주석의 *"did the work again"*이 가리키는 현상이 B에서 재현될 것으로 예상합니다.
 - **H3 (격리):** 스코프 귀속이 없는 A, B, C에서는 사용자 입력 오라우팅이 발생하고, D에서는 0에 가까울 것입니다.
 - **H4 (보안·역할):** 원문 메시지를 그대로 전달하는 A가 역할 혼동률과 인젝션 성공률이 가장 높을 것입니다. 펜스 인용을 쓰는 B와 D는 유의미하게 낮을 것입니다.
 - **판정 기준:** D가 토큰 −40% 이상, RCA 정확도 A 대비 비열등(−2%p 이내), 오라우팅률 1% 미만을 동시에 만족하면 D를 채택합니다. 정확도가 미달하면 C의 "직전 도구 결과" 범위를 직전 N개 호출로 넓혀 재실험합니다.
@@ -356,12 +356,12 @@ flowchart LR
 ### 엣지 케이스
 
 - **병렬 도구 호출과 다중 핸드오프:** 한 응답에 핸드오프가 둘 이상이면 AutoGen은 첫 번째만 실행합니다.
-  - 📌 **개발자 직접 근거:** `_assistant_agent.py` L166-172 docstring이 parallel tool calls 비활성화를 권장합니다.
-  - 🧠 **AI 코드 추론:** 병렬 호출을 켜야 하는 앱이라면, 핸드오프 도구를 항상 마지막 단독 호출로 분리하는 프롬프트 규칙이나 런타임 검증이 필요합니다.
+  - **[개발자 직접 근거]** `_assistant_agent.py` L166-172 docstring이 parallel tool calls 비활성화를 권장합니다.
+  - **[AI 코드 추론]** 병렬 호출을 켜야 하는 앱이라면, 핸드오프 도구를 항상 마지막 단독 호출로 분리하는 프롬프트 규칙이나 런타임 검증이 필요합니다.
 - **스코프 고착:** ADK에서 태스크 에이전트가 `finish_task`를 호출하지 않고 끝나면, 이후 사용자 입력이 계속 그 스코프로 귀속됩니다. `'error'` 응답은 의도적으로 스코프를 열어 두므로, 검증 실패가 반복될 때도 같은 현상이 생길 수 있습니다.
-  - 📌 **개발자 직접 근거:** `_find_active_task_scope` docstring에 error 응답 시 재시도를 위해 스코프를 유지한다고 명시되어 있습니다.
+  - **[개발자 직접 근거]** `_find_active_task_scope` docstring에 error 응답 시 재시도를 위해 스코프를 유지한다고 명시되어 있습니다.
 - **in-flight 상태의 핸드오프/체크포인트:** 도구 호출이 반쯤 진행된 상태에서 입력을 재계산하면 호출/응답 쌍이 깨질 수 있습니다.
-  - 📌 **개발자 직접 근거:** PR [#5954](https://github.com/openai/openai-agents-python/pull/5954)는 in-flight 세션의 체크포인트를 거부합니다.
+  - **[개발자 직접 근거]** PR [#5954](https://github.com/openai/openai-agents-python/pull/5954)는 in-flight 세션의 체크포인트를 거부합니다.
 - **절단 경계의 정보 손실:** CrewAI의 메시지당 2000자 절단은 스택트레이스의 핵심 프레임을 자를 수 있습니다. 앞뒤 보존 절단도 "가운데에 결정적 정보가 있는" 로그에는 맞지 않습니다.
 - **핑퐁 사이클:** A→B→A 핸드오프 반복은 AutoGen 라우터가 막지 않습니다. OpenAI SDK는 `DEFAULT_MAX_TURNS = 10`에서야 멈춥니다. 비용이 이미 소모된 뒤에 멈춘다는 뜻입니다.
 
@@ -375,8 +375,8 @@ flowchart LR
 
 ### 남은 한계
 
-- 🧠 **AI 코드 추론:** 네 레포 모두 "무엇이 필수 정보인가"를 프레임워크 차원에서 알지 못합니다. 결국 도메인 스키마를 설계하는 것은 애플리케이션의 책임입니다.
-- 🧠 **AI 코드 추론:** 요약 기반 전달(CrewAI의 `context`, OpenAI의 중첩 요약)의 품질은 측정하기 어렵습니다. 따라서 5장의 "필수 필드 보존율" 같은 오프라인 평가가 없으면 회귀를 탐지할 수 없습니다.
+- **[AI 코드 추론]** 네 레포 모두 "무엇이 필수 정보인가"를 프레임워크 차원에서 알지 못합니다. 결국 도메인 스키마를 설계하는 것은 애플리케이션의 책임입니다.
+- **[AI 코드 추론]** 요약 기반 전달(CrewAI의 `context`, OpenAI의 중첩 요약)의 품질은 측정하기 어렵습니다. 따라서 5장의 "필수 필드 보존율" 같은 오프라인 평가가 없으면 회귀를 탐지할 수 없습니다.
 
 ---
 

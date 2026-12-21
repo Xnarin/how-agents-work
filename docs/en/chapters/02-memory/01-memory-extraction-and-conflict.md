@@ -77,7 +77,7 @@ Mem0 popularized the "textbook two-stage pipeline" for this problem. It is also 
   - **ADD-only approach:** environments where memory loss is fatal and long-term history must be preserved
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - prompts.py L67-68: "GENERATE FACTS SOLELY BASED ON THE USER'S MESSAGES ... YOU WILL BE PENALIZED IF YOU INCLUDE INFORMATION FROM ASSISTANT OR SYSTEM MESSAGES"
     - prompts.py L62: "Enhanced version based on platform implementation"
     - prompts.py L217: "keep the fact which has the most information."
@@ -85,7 +85,7 @@ Mem0 popularized the "textbook two-stage pipeline" for this problem. It is also 
     - storage.py L279-281: "Evict old messages beyond the most recent 10 for this scope. Wrapped in a derived table to force SQLite to materialize the ORDER BY before the outer NOT IN evaluates it."
     - PR #4811 adopts "ADD-only extraction, entity linking, multi-signal retrieval" and lists "ADD-only events" as an OSS breaking change.
     - PR #5494 added a "decay usage notice for repeated deletes / bulk deletes."
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Showing integer IDs (`'0'`, `'1'`) instead of real UUIDs appears intended to reduce LLM ID hallucination and token waste.
     - Splitting prompts by speaker appears designed to make "whose memory is this?" unambiguous in multi-agent and role-play settings.
     - The ADD-only switch reads as a **trade-off that removes destructive writes from the write path**. Contradiction resolution is deferred to read-time multi-signal ranking and asynchronous consolidation (`/mem0-dream`).
@@ -128,11 +128,11 @@ In PR #4420, CrewAI merged its four memory types (ShortTerm/LongTerm/Entity/Exte
 - **Where it fits:** Multi-agent crews/flows that reuse lessons and preferences across runs without a dedicated schema. Especially suited to environments with many retry/resume paths where duplicate writes are unavoidable.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR #4420: results are ranked by a "composite score blending semantic similarity, recency, and importance -- not just vector distance". ConsolidationFlow "detects near-duplicate records and merges/updates/deletes them automatically".
     - PR #8142: "delivery is at least once ... and memory consolidation normally merges the repeat"
     - unified_memory.py field comment (within L76-L164): "Recency score halves every N days (exponential decay)"
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Implementing forgetting as score decay rather than deletion avoids the risk of data loss. The price is storage growth and recall noise, and the design accepts both.
     - `root_scope` is **a device that draws a trust boundary with a structural prefix**, so that LLM-inferred scopes don't contaminate another crew's area.
     - `_non_streaming_analysis_llm`, which copies the analysis LLM with `stream=False`, appears intended to keep the agent's streaming settings from leaking into internal JSON analysis.
@@ -172,11 +172,11 @@ LightRAG is not conversational memory; it is a **document knowledge graph**. But
 - **Where it fits:** Long-lived knowledge bases such as internal wikis, runbooks, and incident reports, where documents keep accumulating and "what is the evidence" matters more than "what is the latest."
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - constants.py comments: KEEP retains the oldest entries and involves less merge work, so it is faster. The file_path field is for display only and does not affect query performance.
     - utils_graph.py docstring: a relation's weight is the evidence count plus an optional manual boost, and negative weights are always invalid.
     - PR #3836: under the previous order, a transient backend failure could leave a live object with no tracking rows, which could delete entities referenced by other documents.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Defaulting to KEEP rather than FIFO is a trade-off that prioritizes reduced write amplification over information freshness.
     - Using two axes for the summarization trigger — fragment count (8) and tokens (1200) — seems meant to catch both cases: many short fragments piling up, and a few long fragments piling up.
     - This design **delegates conflicts in bulk to the summarization LLM instead of adjudicating them one by one**. Adjudication cost drops, but contradiction-handling quality becomes dependent on the summarization prompt.
@@ -185,7 +185,7 @@ LightRAG is not conversational memory; it is a **document knowledge graph**. But
 
 ### Approach D. Deep Agents — "Last one wins" source layering for procedural memory (Skills) + revealing tools only after reading
 
-> ⚠️ **Scope note:** Deep Agents' loading mechanism is not a device for *extracting* facts from conversations. It loads **procedural long-term memory** — human-authored SKILL.md files — and controls their disclosure. Its only point of contact with this problem is that **"when memories with the same name conflict across multiple sources, they are resolved by deterministic priority."** It is included in the comparison only from that angle.
+> ⚠ **Scope note:** Deep Agents' loading mechanism is not a device for *extracting* facts from conversations. It loads **procedural long-term memory** — human-authored SKILL.md files — and controls their disclosure. Its only point of contact with this problem is that **"when memories with the same name conflict across multiple sources, they are resolved by deterministic priority."** It is included in the comparison only from that angle.
 
 - **Flow:**
   `load SKILL.md from sources paths in order (base → user → project → team) → skills with the same name are overridden by later sources → only names/descriptions are exposed in the system prompt → when the agent calls a skill-read tool, _find_skill_reads detects it → _plan_disclosure via metadata.include_tools → _acall_resolver/_call_resolver (SkillToolResolver) obtains the actual tools → tools included in the next model call`
@@ -208,11 +208,11 @@ LightRAG is not conversational memory; it is a **document knowledge graph**. But
   - The resolver runs on every model call, so there is latency without caching. If the returned tools change, the prompt cache breaks.
 - **Where it fits:** When **human-curated procedural memory** such as project rules and runbooks needs base/project/team priority layering.
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - skills.py L8-13: "Sources are loaded in order, with later sources overriding earlier ones when skills have the same name (last one wins). This enables layering: base -> user -> project -> team skills."
     - skills.py L160-161: "# Security: Maximum size for SKILL.md files to prevent DoS attacks (10MB)"
     - PR #6552: reveals the `metadata.include_tools` tools only after the skill has been read.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Unlike automatically extracted memory (Mem0, CrewAI), this reads as a design judgment that **for high-trust, human-authored memory, deterministic priority is a better fit than LLM adjudication**.
     - Progressive disclosure also helps reduce confusion in tool selection.
 
@@ -233,19 +233,19 @@ flowchart LR
 ```
 
 - **[PR #4811 — docs: new algorithm migration guides + memory evaluation](https://github.com/mem0ai/mem0/pull/4811)**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - The new algorithm adopts ADD-only extraction, entity linking, multi-signal retrieval, and a `score_breakdown` response.
     - It lists "ADD-only events," `top_k → limit`, and changed threshold/rerank defaults as OSS breaking changes.
     - Existing users must adapt to the changed event semantics and score semantics, and need a separate rollback procedure.
-  - 🧠 **AI Code Inference:** The code importing `ADDITIVE_EXTRACTION_PROMPT`, `generate_additive_extraction_prompt`, and `extract_entities` ([main.py (L17-L24)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L17-L24), [main.py (L61-L61)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L61-L61)) supports this transition. Once UPDATE/DELETE events disappear, most old→new records in the `history` table also become ADDs. As a result, **the meaning of the audit history shifts from "change tracking" to "append log."**
+  - **[AI Code Inference]** The code importing `ADDITIVE_EXTRACTION_PROMPT`, `generate_additive_extraction_prompt`, and `extract_entities` ([main.py (L17-L24)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L17-L24), [main.py (L61-L61)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L61-L61)) supports this transition. Once UPDATE/DELETE events disappear, most old→new records in the `history` table also become ADDs. As a result, **the meaning of the audit history shifts from "change tracking" to "append log."**
 - **[PR #5459 — feat: add @mem0/pi-agent-plugin for Pi Agent memory](https://github.com/mem0ai/mem0/pull/5459)**
-  - 📌 **Developer Evidence:** The `/mem0-dream` command performs "merge duplicates, prune stale, resolve contradictions." It is implemented at the plugin (TS) level.
-  - 🧠 **AI Code Inference:** The responsibility for cleaning up contradictions accumulated under ADD-only has moved to an **offline batch that the user explicitly invokes**. Other integrations (such as the Python SDK) would have to reimplement the same cleanup.
+  - **[Developer Evidence]** The `/mem0-dream` command performs "merge duplicates, prune stale, resolve contradictions." It is implemented at the plugin (TS) level.
+  - **[AI Code Inference]** The responsibility for cleaning up contradictions accumulated under ADD-only has moved to an **offline batch that the user explicitly invokes**. Other integrations (such as the Python SDK) would have to reimplement the same cleanup.
 - **[PR #5494 — feat(memory): add OSS-to-Platform notices](https://github.com/mem0ai/mem0/pull/5494)**
-  - 📌 **Developer Evidence:** Users had been bypassing decay with repeated deletions. In response, a "decay usage notice for repeated deletes / bulk deletes" was added, along with a posthog >= 7.14.0 dependency.
-  - 🧠 **AI Code Inference:** The fact that OSS doesn't solve "when to forget" and only detects it through user-behavior signals shows an **unresolved point** in this problem area.
+  - **[Developer Evidence]** Users had been bypassing decay with repeated deletions. In response, a "decay usage notice for repeated deletes / bulk deletes" was added, along with a posthog >= 7.14.0 dependency.
+  - **[AI Code Inference]** The fact that OSS doesn't solve "when to forget" and only detects it through user-behavior signals shows an **unresolved point** in this problem area.
 - **[PR #910 — [Improvement] Use SQLite for chat memory](https://github.com/mem0ai/mem0/pull/910)**
-  - 📌 **Developer Evidence:** From the embedchain era, this change stored chat history in local SQLite so that earlier Q&A could serve as context. It is a separate lineage from the current 10-message limit policy.
+  - **[Developer Evidence]** From the embedchain era, this change stored chat history in local SQLite so that earlier Q&A could serve as context. It is a separate lineage from the current 10-message limit policy.
 
 ### 3-2. CrewAI: Four separate memories → Unified Memory + consolidation, and the duplicate-tolerance policy
 
@@ -259,14 +259,14 @@ flowchart LR
 ```
 
 - **[PR #4420 — New Unified Memory System](https://github.com/crewAIInc/crewAI/pull/4420)**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Replaced the four memory types with a single `Memory`. On save, the LLM infers scope/category/importance; RecallFlow handles adaptive deep recall, and ConsolidationFlow handles merging/updating/deleting near-duplicates.
     - Introduced hierarchical scopes (MemoryScope, MemorySlice).
     - Remaining limitations are recorded as dependence on LLM analysis and an added textual core dependency.
-  - 🧠 **AI Code Inference:** Narrowing the conflict-resolution scope with `consolidation_threshold = 0.85` and `consolidation_limit = 5` controls cost better than Mem0's legacy approach of "putting all similar memories into the prompt." The trade-off is that it can miss **low-similarity contradictions (sentences with opposite meanings)**.
+  - **[AI Code Inference]** Narrowing the conflict-resolution scope with `consolidation_threshold = 0.85` and `consolidation_limit = 5` controls cost better than Mem0's legacy approach of "putting all similar memories into the prompt." The trade-off is that it can miss **low-similarity contradictions (sentences with opposite meanings)**.
 - **[PR #8142 — fix(flow): learn from resumed human feedback and keep the reviewed output's type](https://github.com/crewAIInc/crewAI/pull/8142)**
-  - 📌 **Developer Evidence:** "delivery is at least once ... and memory consolidation normally merges the repeat"
-  - 🧠 **AI Code Inference:** A decision to give up exactly-once guarantees on the write path and push idempotency down to the memory layer's consolidation. It applies the distributed-systems "at-least-once + idempotent consumer" pattern to memory.
+  - **[Developer Evidence]** "delivery is at least once ... and memory consolidation normally merges the repeat"
+  - **[AI Code Inference]** A decision to give up exactly-once guarantees on the write path and push idempotency down to the memory layer's consolidation. It applies the distributed-systems "at-least-once + idempotent consumer" pattern to memory.
 
 ### 3-3. LightRAG: A deletion-order bug and source tracking
 
@@ -279,11 +279,11 @@ flowchart LR
 ```
 
 - **[PR #3836 — fix: clear chunk tracking on entity and relation deletion](https://github.com/HKUDS/LightRAG/pull/3836)**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Chunk-tracking rows remained even after entities and relations were deleted. So when the same subject was inserted again, chunks from the already-deleted generation came back to life as sources.
     - The fix also addressed an ordering problem. Under the order that deletes tracking rows first, a transient backend failure leaves a live object with no tracking rows. That can then cause entities referenced by other documents to be deleted as well.
     - The final order is `graph commit → delete chunk-tracking rows and commit → vector flush`.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The key point of this PR is that **"forgetting is also a write."** A delete operation is a distributed write across several stores (graph, tracking table, vector). Without atomicity, you have to choose the order by asking *which side failing first is less dangerous*.
     - LightRAG judged "an object remaining without reference information" to be more dangerous than "reference information remaining." Leftover reference information converges on retry, whereas an object left without references can spread into wrongly deleting other documents' entities.
     - The evidence-count weight floor in [utils_graph.py (L173-L239)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/utils_graph.py#L173-L239) is in the same vein. Accurate source tracking is what makes the weight-floor calculation accurate.
@@ -299,8 +299,8 @@ flowchart LR
 ```
 
 - **PR #6552 — Reveal tools after a skill is read**
-  - 📌 **Developer Evidence:** Tools declared in `metadata.include_tools` are revealed only after the skill has been read. The layering rule is stated in the skills.py L8-13 comment "later sources overriding earlier ones ... (last one wins)" ([skills.py (L1-L98)](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/skills.py#L1-L98)).
-  - 🧠 **AI Code Inference:** This is a design that **separates conflict resolution (which memory wins) from disclosure scope (when that memory enters the context) into distinct stages**. The separation carries over directly to conversational memory. For example, the storage layer decides "which facts are valid," and the recall layer decides "whether to show that fact right now."
+  - **[Developer Evidence]** Tools declared in `metadata.include_tools` are revealed only after the skill has been read. The layering rule is stated in the skills.py L8-13 comment "later sources overriding earlier ones ... (last one wins)" ([skills.py (L1-L98)](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/skills.py#L1-L98)).
+  - **[AI Code Inference]** This is a design that **separates conflict resolution (which memory wins) from disclosure scope (when that memory enters the context) into distinct stages**. The separation carries over directly to conversational memory. For example, the storage layer decides "which facts are valid," and the recall layer decides "whether to show that fact right now."
 
 ### 3-5. The common trajectory of the four projects
 
@@ -315,7 +315,7 @@ flowchart LR
   W -.->|"Human-authored memory"| DET["Deterministic priority (Deep Agents)"]
 ```
 
-🧠 **AI Code Inference:** Automatically extracted memory is converging on **"removing destruction from the write path and pushing cleanup to read time and asynchronous batches."** Human-authored, high-trust memory, on the other hand, doesn't use LLM adjudication at all. The difference between the two boils down to the principle that **"you pick the conflict-resolution mechanism according to the trustworthiness of the memory's source."**
+**[AI Code Inference]** Automatically extracted memory is converging on **"removing destruction from the write path and pushing cleanup to read time and asynchronous batches."** Human-authored, high-trust memory, on the other hand, doesn't use LLM adjudication at all. The difference between the two boils down to the principle that **"you pick the conflict-resolution mechanism according to the trustworthiness of the memory's source."**
 
 ---
 
@@ -335,7 +335,7 @@ flowchart LR
 | Storage growth | Suppressed | Linear growth | Linear growth + near-duplicate merging | Proportional to entity count; sources capped | Almost none |
 | Determinism | Low | High for writes; ranking is score-based | Low (LLM merge) | High for merge keys; low for summarization | Fully deterministic |
 
-🧠 **AI Code Inference:** The "LLM calls per write" row is inferred from the structure of each code path. It can vary with implementation version and configuration (e.g., whether consolidation candidates exist, whether entity extraction is enabled).
+**[AI Code Inference]** The "LLM calls per write" row is inferred from the structure of each code path. It can vary with implementation version and configuration (e.g., whether consolidation candidates exist, whether entity extraction is enabled).
 
 ### If-Then Architecture Selection Guide
 
@@ -406,7 +406,7 @@ The risks in this scenario are the same as in the table in Section 1: generating
 - **H4 (cost):** Thanks to hash deduplication and deterministic paths, D will have lower LLM Calls/Write than B, and its synchronous-path p95 will be similar to C's.
 - **H5 (speaker separation):** B, C, and D, which use speaker-separated prompts, will significantly reduce Speaker Leakage compared with A. However, cases where the user quotes an assistant utterance ("I'll use Python, like you said") will be the main source of residual errors.
 
-🧠 **AI Code Inference:** The directions of the hypotheses above are derived from the structural characteristics of each implementation. Effect sizes can't be known before running the experiment. H2 and H3 in particular depend heavily on the embedding model and domain vocabulary, so they must be measured on your own data.
+**[AI Code Inference]** The directions of the hypotheses above are derived from the structural characteristics of each implementation. Effect sizes can't be known before running the experiment. H2 and H3 in particular depend heavily on the embedding model and domain vocabulary, so they must be measured on your own data.
 
 ---
 
@@ -414,7 +414,7 @@ The risks in this scenario are the same as in the table in Section 1: generating
 
 ### 6-1. Edge cases
 
-- **Relativity of time expressions.** "I'm moving next week" must be normalized to an absolute date relative to the save time. Per the analysis data, if Mem0's extraction-prompt date is fixed at module load time, the normalized date can drift in a long-running process (🧠 AI Code Inference). Inject the date at every request.
+- **Relativity of time expressions.** "I'm moving next week" must be normalized to an absolute date relative to the save time. Per the analysis data, if Mem0's extraction-prompt date is fixed at module load time, the normalized date can drift in a long-running process ([AI Code Inference]). Inject the date at every request.
 - **Conditional or scope-limited facts.** "Vitest on company projects, Jest on personal projects" is not a contradiction. If stored without scope, an UPDATE decision will erase one side. You need structural separation like CrewAI's hierarchical scopes and `root_scope`.
 - **Temporary state vs. lasting preference.** If "I'm tired today, keep answers short" is stored as a long-term preference, every later session is contaminated. The extraction stage needs a "persistence" judgment, but none of the four implementations handles this as an explicit field.
 - **Entity normalization failure.** If "PG," "Postgres," and "PostgreSQL" split into separate nodes, even LightRAG-style key merging misses the duplicates. As a result, contradictions hide in different nodes.
@@ -430,7 +430,7 @@ The risks in this scenario are the same as in the table in Section 1: generating
 
 ### 6-3. Remaining limitations
 
-- **"When to forget" is still unsolved.** 📌 Mem0 PR #5494 only detects, via a notice, that users work around the lack of decay in OSS by repeatedly deleting. CrewAI's decay only lowers ranking, and LightRAG's cap only trims sources. **None of the four projects has, as a core feature, an implementation that accurately determines semantic-level forgetting (this fact is no longer true).**
+- **"When to forget" is still unsolved.**  Mem0 PR #5494 only detects, via a notice, that users work around the lack of decay in OSS by repeatedly deleting. CrewAI's decay only lowers ranking, and LightRAG's cap only trims sources. **None of the four projects has, as a core feature, an implementation that accurately determines semantic-level forgetting (this fact is no longer true).**
 - **The quality of contradiction resolution ultimately depends on the LLM prompt.** Write-time adjudication (Mem0 legacy), near-neighbor merging (CrewAI), summarization (LightRAG), and the dream batch (Mem0 plugin) all leave the final judgment to an LLM. To get reproducible adjudication, pin the adjudication model and prompt versions and run a regression golden set.
 
 ---
@@ -441,7 +441,7 @@ The risks in this scenario are the same as in the table in Section 1: generating
 
 **Model thought process**
 1. **Reframe the problem:** The failure costs of write-time adjudication are asymmetric. A wrong ADD adds one piece of noise, but a wrong DELETE is an unrecoverable loss. And a probabilistic LLM makes that call on every write.
-2. **Cite the evidence:** 📌 PR #4811 lists "ADD-only events" as an OSS breaking change and introduces multi-signal retrieval and `score_breakdown` together. 📌 PR #5459 assigns "merge duplicates, prune stale, resolve contradictions" to `/mem0-dream`.
+2. **Cite the evidence:**  PR #4811 lists "ADD-only events" as an OSS breaking change and introduces multi-signal retrieval and `score_breakdown` together.  PR #5459 assigns "merge duplicates, prune stale, resolve contradictions" to `/mem0-dream`.
 3. **Trade-offs:** What was gained is write-path safety and one fewer LLM call. What was lost is linear storage growth, the possibility of contradictions surfacing at read time, and a weakened audit history. `history` changes from "change tracking" to "append log."
 4. **My judgment:** Contradiction resolution splits into three layers. Read-time ranking first lifts the latest and most relevant memories; offline dream cleans up second; human approval controls destructive deletion third. But the fact that dream exists only in a TS plugin and not in core is a gap that other integrations must fill by reimplementing it.
 
@@ -450,21 +450,21 @@ The risks in this scenario are the same as in the table in Section 1: generating
 **Model thought process**
 1. **Sanity-check the intuition:** Lowering the threshold raises candidate recall. But two costs grow with it. One is LLM input size and call frequency; the other is **the risk of mis-merging, where related but distinct memories get merged or deleted**.
 2. **Identify the root cause:** The problem isn't the threshold but **the kind of signal**. Embedding similarity measures topical proximity, not logical contradiction. The similarity between "likes cheese" and "quit cheese" could be high because the topic is the same, or low because the phrasing differs. You have to measure to know.
-3. **Alternative:** Switch candidate selection to multiple signals. Anything matching the same attribute key, the same entity, or above a certain similarity becomes a candidate. For judgment, filter first with a lightweight NLI classifier instead of an LLM, and pass only pairs judged contradictory to the LLM merge. 📌 Keep a cap like `consolidation_limit = 5` to control cost.
+3. **Alternative:** Switch candidate selection to multiple signals. Anything matching the same attribute key, the same entity, or above a certain similarity becomes a candidate. For judgment, filter first with a lightweight NLI classifier instead of an LLM, and pass only pairs judged contradictory to the LLM merge.  Keep a cap like `consolidation_limit = 5` to control cost.
 4. **Validation:** On a golden set made up of opposite pairs, conditional pairs, and unrelated pairs, measure candidate recall and mis-merge rate together. You need both metrics at once to judge the effect of threshold tuning.
 
 ### Q3. "Why did LightRAG choose KEEP rather than FIFO as the default for the source_id cap policy? Would you change it?"
 
 **Model thought process**
-1. **Evidence:** 📌 The constants.py comment explains that KEEP retains the oldest entries and involves less merge work, so it is faster ([constants.py (L87-L107)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/constants.py#L87-L107)).
-2. **Interpretation:** 🧠 When a new source arrives at an entity that has hit the cap, KEEP leaves the existing list untouched. FIFO has to rewrite the list every time. So it's a trade-off of **write amplification vs. information freshness**, and the default chose bulk-ingestion throughput.
+1. **Evidence:**  The constants.py comment explains that KEEP retains the oldest entries and involves less merge work, so it is faster ([constants.py (L87-L107)](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/constants.py#L87-L107)).
+2. **Interpretation:**  When a new source arrives at an entity that has hit the cap, KEEP leaves the existing list untouched. FIFO has to rewrite the list every time. So it's a trade-off of **write amplification vs. information freshness**, and the default chose bulk-ingestion throughput.
 3. **Domain-dependent judgment:** For scholarly literature, where the original sources matter, KEEP is right. For incident reports and runbooks, where the latest evidence matters, FIFO is right. Even so, switching to FIFO doesn't guarantee content freshness, because **the description summary already has older information melted into it**; only the source list gets refreshed.
 4. **Mitigations:** Attach timestamps to sources. State "prefer the latest source on conflict" in the summarization prompt. Flag entities that hit the cap as targets for offline re-summarization.
 
 ### Q4. "When auto-extracted memory and a human-authored rule conflict, which should win? How would you enforce that in the system?"
 
 **Model thought process**
-1. **Principle:** The higher-trust source should win. A rule that a human reviewed and committed has a higher trust level than a fact the LLM inferred from conversation. 📌 Deep Agents making the same judgment — using "last one wins" layering with no LLM adjudication for human-authored skills — reflects this ([skills.py (L1-L98)](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/skills.py#L1-L98)).
+1. **Principle:** The higher-trust source should win. A rule that a human reviewed and committed has a higher trust level than a fact the LLM inferred from conversation.  Deep Agents making the same judgment — using "last one wins" layering with no LLM adjudication for human-authored skills — reflects this ([skills.py (L1-L98)](https://github.com/langchain-ai/deepagents/blob/bd22f401582ee016cf9fa9354db3092551fd0dae/libs/deepagents/deepagents/middleware/skills.py#L1-L98)).
 2. **Structural enforcement:** Physically separate the two stores, and always pin human-authored rules to the top section when assembling context. The auto-extraction path gets no write permission to the rule store. This is the same idea as CrewAI's `root_scope` and `read_only`: drawing the trust boundary in code structure.
 3. **Exception handling:** When a rule-change signal like "we switched to Vitest now" is detected in conversation, don't let automatic memory overwrite the rule. Instead, generate a proposal (PR) to edit the rule file. That way the change is promoted to the high-trust layer through human approval.
 4. **Trade-off:** Changes take effect more slowly. In exchange, the non-determinism of "the agent wavering between the retired rule and the new one" disappears, and the change history lives in version control. The larger the team, the more worthwhile it is to accept this loss of speed.

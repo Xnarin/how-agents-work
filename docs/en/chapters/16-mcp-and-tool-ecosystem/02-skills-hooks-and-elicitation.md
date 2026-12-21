@@ -84,11 +84,11 @@ This chapter dissects how four open-source projects handle each of these three a
   - Best fit: tools on an MCP server you build yourself that need user confirmation before dangerous actions, requests for missing credentials, or server-side LLM-assisted judgment.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - resolve.py docstring: "Only asked outcomes ride request_state, so each question is asked once ... a resolver's own computation always wins over anything the client echoes back in request_state."
     - resolve.py validation-logic comment: mixing Resolve with a manual InputRequiredResult means "the two flows would overwrite each other's state and the call could never converge".
     - PR #2969: explains that resolvers are excluded from the JSON input schema via `skip_names`, bypassing argument validation just as `Context` does.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The rule that the resolver's recomputed result wins over client-returned state looks like **a line of defense that reduces state forgery via untrusted client echo.** Client state carries only "answers to questions already asked," while computable values are recomputed by the server every time.
     - Defaulting the sampling and elicitation callbacks to reject reads as an intent to open reverse-direction features, which cost human approval or LLM spend, **only through explicit opt-in.**
 
@@ -126,12 +126,12 @@ This chapter dissects how four open-source projects handle each of these three a
   - Best fit: project and user configs have accumulated many skills, and you want to statically narrow the exposure scope per subagent or use case.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `_validate_skill_name` comment: states that the `--allowedTools` tokenizer does not support escaping. A name containing a delimiter can't be passed reliably, and a dead rule that can never match is made to **fail with a loud error** instead of silently allowing nothing.
     - `_reject_non_list_skills` comment: states that a string is iterated character by character, and any non-list iterable is dropped at initialize, so **the skills filter is never installed at all.**
     - `_convert_hook_output_for_cli` comment: states that Python uses `async_` and `continue_` to avoid keyword collisions, but the CLI expects `async` and `continue`.
     - PR #226: added fields missing from the Python hook output types relative to the TypeScript SDK (reason, continue_, suppressOutput, stopReason, etc.).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Sending the same allowlist both as a CLI flag and in initialize looks like a design to **sync "what is visible" (prompt) and "what is executable" (permissions) from the same source.** Narrowing only one side creates a mismatch: a hidden skill can run, or an executable skill is invisible to the model.
     - The essence of fail-loud validation is preventing the security config from being **silently neutralized (silent no-op).** In particular, the "filter not installed = everything allowed" failure mode is the most dangerous one in a permission system.
 
@@ -174,12 +174,12 @@ This chapter dissects how four open-source projects handle each of these three a
   - Best fit: development environments that dynamically attach and detach many remote and local MCP servers and extensions; organizations whose skill catalog keeps growing.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - mcp-client.ts timeout constant comments: state that timeouts are differentiated as 10 minutes for the default call, 60 seconds for server handshake/connect, and 10 seconds for discovery RPC.
     - mcp-client.ts `McpClient` field comment: states that progress tokens are mapped to tool call IDs so progress notifications are routed to the right call.
     - PR #8290: for the problem of MCP servers becoming ready after config initialization, the authors judged that "loading twice, before and after initialization, so that most are immediately available is better."
     - The rationale for introducing Skills progressive disclosure itself has **no explicit mention in the collected PR/Issue data.**
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Setting the discovery timeout (10s) 60× shorter than the call timeout (10 min) is a **partial-availability-first** design: "listing should be cheap and fast, and if it fails only that server drops out while the rest carry on."
     - Skills progressive disclosure looks like a complement to MCP tool explosion. "What can be done" is always exposed, and "how to do it" is loaded when needed.
     - Sharing one MCP connection across the main and subagent registries while separating only the exposure scope looks intended to **decouple connection cost from exposure scope.**
@@ -225,13 +225,13 @@ This chapter dissects how four open-source projects handle each of these three a
   - Best fit: web products whose chat UI must show token streaming together with human approval (HITL) flows.
 
 - **Design intent, separated:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `resolveToolApproval` comment: tools that don't need approval must not consume an approval id, so id generation stays stable for callers that depend on a deterministic id sequence.
     - Same function's comment: when a signature is present, a later request could replay an approval from client history and execute the tool, so **a denied call must not be signed.**
     - `model-call-end` comment: the queue is consumed so another finish event can't re-run the same call.
     - tool-loop-agent-settings.ts comment: HMAC signing prevents client-forged approvals.
     - PR #11110: integrated human approval for OpenAI's built-in MCP tools into the existing tool definition and approval flow.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - A comment near the execution site says "don't await execution," yet the actual code uses `await executeToolCall`. This looks like **a leftover comment** from when execution was moved to `model-call-end`. It's a case where you should trust the code over the comment.
     - Because the approval verdict is expressed as a **stream part** rather than a separate RPC, the UI layer can render the approval UI using only the same stream protocol.
     - Making the retry boundary a first-class stream type is a design that separates "stream retry" from "tool side effects" at the type level.
@@ -267,7 +267,7 @@ flowchart TD
 ```
 
 **MCP Python SDK — [PR #2969 Add resolver dependency injection for MCPServer tools](https://github.com/modelcontextprotocol/python-sdk/pull/2969)**
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - Problem statement: parameters like login and confirmation should come from the server or user, not the LLM, but there was no way to express this declaratively.
   - Decision 1: Reuse the existing `Context` injection path. Exclude from the schema via `skip_names` and inject via `arguments_to_pass_directly`.
   - Decision 2 (from review):
@@ -276,22 +276,22 @@ flowchart TD
     - Memoize bound methods by the (`__func__`, `__self__`) key.
   - Follow-up: #2986 added 2026-07-28 input_required transport support as a stacked PR.
   - Remaining limit: each resolver runs at most once per `tools/call`, but on the 2026 transport the body can re-run every round.
-- 🧠 **AI Code Inference:** Reusing the `Context` path instead of building a new injection mechanism is a **minimally invasive decision** that avoids touching the schema generator and argument validator. Keying bound-method memoization on (`__func__`, `__self__`) appears intended to get the DAG deduplication semantics right: "the same method on different instances is a different resolver."
+- **[AI Code Inference]** Reusing the `Context` path instead of building a new injection mechanism is a **minimally invasive decision** that avoids touching the schema generator and argument validator. Keying bound-method memoization on (`__func__`, `__self__`) appears intended to get the DAG deduplication semantics right: "the same method on different instances is a different resolver."
 
 **Claude Agent SDK — [PR #226 Add missing hook output fields to match TypeScript SDK](https://github.com/anthropics/claude-agent-sdk-python/pull/226)**
-- 📌 **Developer Evidence:** Python hook output types were lacking compared to the TS SDK (reason, continue_, suppressOutput, stopReason, the approve decision, etc.). The PR added the missing fields, `AsyncHookJSONOutput`, and a `hookSpecificOutput` discriminated union, and integrated E2E tests into CI. The remaining limit is that TS parity must be maintained manually.
-- 🧠 **AI Code Inference:** A hook is a **wire protocol** consumed by the runtime (CLI). So a missing field in a language SDK means "that control is impossible in that language." The key conversion in `_convert_hook_output_for_cli` and this PR's field additions solve the same problem, **language neutrality of the hook contract**, at two different layers.
+- **[Developer Evidence]** Python hook output types were lacking compared to the TS SDK (reason, continue_, suppressOutput, stopReason, the approve decision, etc.). The PR added the missing fields, `AsyncHookJSONOutput`, and a `hookSpecificOutput` discriminated union, and integrated E2E tests into CI. The remaining limit is that TS parity must be maintained manually.
+- **[AI Code Inference]** A hook is a **wire protocol** consumed by the runtime (CLI). So a missing field in a language SDK means "that control is impossible in that language." The key conversion in `_convert_hook_output_for_cli` and this PR's field additions solve the same problem, **language neutrality of the hook contract**, at two different layers.
 - The PR that introduced fail-loud validation for the skill allowlist has **no explicit mention in the collected PR/Issue data.** The only evidence is code comments. Additional search keywords: `allowedTools tokenizer`, `skills allowlist`, `Skill( rule`, `dead rule`.
 
 **Gemini CLI — [PR #8290 Fix MCP prompt slash commands not appearing.](https://github.com/google-gemini/gemini-cli/pull/8290)**
-- 📌 **Developer Evidence:** MCP servers became ready after config initialization, so prompt-based slash commands didn't appear. Instead of the "delay loading until initialization" alternative, they adopted loading twice, before and after initialization, to make most commands available immediately. Most of the test matrix (Windows/Linux, etc.) was left unverified.
-- 🧠 **AI Code Inference:** This decision is a tradeoff that picks **"initial responsiveness"** over "completeness." The later `list_changed`-based rediscovery and the `pendingToolRefresh` coalescing structure can be seen as a generalization of this double load. However, the PR that introduced Skills progressive disclosure is not in the collected data. Additional search keywords: `activate_skill`, `available_skills`, `progressive disclosure skills`.
+- **[Developer Evidence]** MCP servers became ready after config initialization, so prompt-based slash commands didn't appear. Instead of the "delay loading until initialization" alternative, they adopted loading twice, before and after initialization, to make most commands available immediately. Most of the test matrix (Windows/Linux, etc.) was left unverified.
+- **[AI Code Inference]** This decision is a tradeoff that picks **"initial responsiveness"** over "completeness." The later `list_changed`-based rediscovery and the `pendingToolRefresh` coalescing structure can be seen as a generalization of this double load. However, the PR that introduced Skills progressive disclosure is not in the collected data. Additional search keywords: `activate_skill`, `available_skills`, `progressive disclosure skills`.
 
 **Vercel AI SDK — [PR #734 Tool Calling and Parallel Function Calling](https://github.com/vercel/ai/pull/734) → [PR #11110 feat(openai): MCP tool approval](https://github.com/vercel/ai/pull/11110)**
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - #734: When OpenAI `tool_calls` made multiple function calls in one response possible, parallel support was added starting with the initial Svelte implementation. Extending to other frameworks was requested in review.
   - #11110: Integrated human approval for OpenAI's built-in MCP tools into the existing tool definition. It parses `mcp_approval_request` and returns `mcp_approval_response` to the model. Reviewers requested tests in generate-text.ts/stream-text.ts, and the warning system for other providers was deferred to a follow-up PR.
-- 🧠 **AI Code Inference:** With parallel calls (#734) landing first, the situation arose where "a single step has multiple calls, and only some need approval." The current `toolCallsToExecute` queue, 4-branch approval, and `mapWithConcurrency` look like the evolutionary result of handling that situation. #11110 absorbed even the case where the approver is not the local SDK but **the provider server (remote MCP)** into the same part types.
+- **[AI Code Inference]** With parallel calls (#734) landing first, the situation arose where "a single step has multiple calls, and only some need approval." The current `toolCallsToExecute` queue, 4-branch approval, and `mapWithConcurrency` look like the evolutionary result of handling that situation. #11110 absorbed even the case where the approver is not the local SDK but **the provider server (remote MCP)** into the same part types.
 
 ## 4. Technical Comparison and Selection Criteria
 

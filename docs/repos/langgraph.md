@@ -44,8 +44,8 @@ PregelLoop는 매 슈퍼스텝 완료 후 BaseCheckpointSaver를 통해 채널 �
 - [_loop.py (L175-L282)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L175-L282) — `PregelLoop`: 루프 상태 관리 필드 정의. _delta_write_futs, _exit_delta_writes, _stored_delta_writes 등 DeltaChannel 영속화 조율
 - [types.py (L100-L106)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/types.py#L100-L106) — `Durability`: 영속화 시점 제어 타입. 'sync'/'async'/'exit' 세 가지 모드
 
-- 📌 **개발자 직접 근거:** PR #8548 본문: 'The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch.' / _loop.py L229-244 주석: 'a checkpoint never becomes durable before the writes that produced it. If a write or the previous save failed, the save fails too'
-- 🧠 **AI 코드 추론:** DeltaChannel의 ancestor walk 방식은 전체 스냅샷 대비 저장 공간을 절약하지만, 브랜치 분기 시 writes 귀속 추적이 복잡해지는 트레이드오프가 있다 / Durability='exit' 모드는 단기 실행 그래프에서 불필요한 중간 체크포인트 저장을 생략해 성능을 높이지만, 중간 크래시 시 전체 재실행이 필요하다
+- **[개발자 직접 근거]** PR #8548 본문: 'The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch.' / _loop.py L229-244 주석: 'a checkpoint never becomes durable before the writes that produced it. If a write or the previous save failed, the save fails too'
+- **[AI 코드 추론]** DeltaChannel의 ancestor walk 방식은 전체 스냅샷 대비 저장 공간을 절약하지만, 브랜치 분기 시 writes 귀속 추적이 복잡해지는 트레이드오프가 있다 / Durability='exit' 모드는 단기 실행 그래프에서 불필요한 중간 체크포인트 저장을 생략해 성능을 높이지만, 중간 크래시 시 전체 재실행이 필요하다
 
 ### [Ch.09] INTERRUPT 채널 기반 실행 중단과 상태 수정 후 재개(HITL)
 LangGraph는 INTERRUPT 상수 키를 가진 특수 채널을 통해 그래프 실행을 임의 지점에서 중단하고 사람의 피드백을 기다린다. interrupt_before/interrupt_after 옵션으로 특정 노드 전후에 자동 중단 게이트를 설정하거나, 노드 내부에서 interrupt() 함수를 직접 호출해 세밀한 제어가 가능하다. 재개 시 update_state()로 상태를 수정하거나 Command 객체로 다음 경로를 지정한 뒤 동일 thread_id로 재호출하면 중단 지점 이후부터 실행이 이어진다.
@@ -65,8 +65,8 @@ LangGraph는 INTERRUPT 상수 키를 가진 특수 채널을 통해 그래프 �
 - [_loop.py (L41-L65)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L41-L65) — `CONFIG_KEY_RESUMING, CONFIG_KEY_STRICT_RESUME, CONFIG_KEY_RESUME_MAP`: 재개 실행 제어를 위한 config 키 임포트. 루프가 재개 모드인지 판별하는 데 사용
 - [main.py (L86-L92)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/main.py#L86-L92) — `INTERRUPT, CONFIG_KEY_CHECKPOINT_ID`: Pregel 실행 엔진에서 인터럽트 처리와 체크포인트 연동을 위한 상수 임포트
 
-- 📌 **개발자 직접 근거:** types.py L100-106: Durability 타입 docstring에서 'sync'/'async'/'exit' 각 모드의 영속화 시점 명시 / _loop.py L193-194: interrupt_after, interrupt_before 필드가 PregelLoop 클래스 레벨에 명시적으로 선언
-- 🧠 **AI 코드 추론:** INTERRUPT를 별도 채널 상수로 분리한 설계는 인터럽트 상태를 일반 채널 값과 동일한 체크포인트 메커니즘으로 영속화할 수 있게 해 구현 복잡도를 낮춘다 / interrupt_before/after를 컴파일 시점에 지정하는 방식은 런타임 오버헤드 없이 정적으로 중단 게이트를 삽입하지만, 동적 조건부 중단은 노드 내부 interrupt() 호출로만 가능하다
+- **[개발자 직접 근거]** types.py L100-106: Durability 타입 docstring에서 'sync'/'async'/'exit' 각 모드의 영속화 시점 명시 / _loop.py L193-194: interrupt_after, interrupt_before 필드가 PregelLoop 클래스 레벨에 명시적으로 선언
+- **[AI 코드 추론]** INTERRUPT를 별도 채널 상수로 분리한 설계는 인터럽트 상태를 일반 채널 값과 동일한 체크포인트 메커니즘으로 영속화할 수 있게 해 구현 복잡도를 낮춘다 / interrupt_before/after를 컴파일 시점에 지정하는 방식은 런타임 오버헤드 없이 정적으로 중단 게이트를 삽입하지만, 동적 조건부 중단은 노드 내부 interrupt() 호출로만 가능하다
 
 ### [Ch.14] reducer 어노테이션과 BinaryOperatorAggregate로 병렬 상태 충돌 해결
 StateGraph는 상태 필드에 Annotated[type, reducer_fn] 형태로 reducer 함수를 지정하면, 병렬로 실행된 여러 노드가 같은 필드에 쓴 값들을 BinaryOperatorAggregate 채널이 자동으로 집계한다. reducer가 없는 필드는 LastValue 채널로 처리되어 마지막 쓰기가 승리한다. 함수형 API의 @task 데코레이터는 Future를 반환해 asyncio.gather나 f.result() 패턴으로 병렬 실행을 자연스럽게 표현할 수 있다.
@@ -85,8 +85,8 @@ StateGraph는 상태 필드에 Annotated[type, reducer_fn] 형태로 reducer 함
 - [__init__.py (L193-L204)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/checkpoint/langgraph/checkpoint/base/__init__.py#L193-L204) — `writes_sort_key`: 병렬 태스크 writes의 결정론적 정렬 키. (task_path, task_id, idx) 튜플로 실행 순서 재현
 - [__init__.py (L86-L94)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/func/__init__.py#L86-L94) — `_TaskFunction.__call__`: Future 반환으로 병렬 실행 표현. retry_policy, cache_policy, timeout을 _call_with_options에 위임
 
-- 📌 **개발자 직접 근거:** checkpoint/base/__init__.py L193-204 docstring: 'Live execution applies a super-step's tasks in this order, so a saver that replays stored writes... must sort them by it too, or an order-sensitive reducer rebuilds a different value' / func/__init__.py L186-192 예시 코드: futures = [add_one_task(n) for n in numbers]; results = [f.result() for f in futures]
-- 🧠 **AI 코드 추론:** writes_sort_key에서 task_id를 경로 해시로 사용하는 것은 병렬 태스크 간 일관된 순서를 보장하지만, 동일 경로의 태스크가 여러 번 실행될 때 충돌 가능성이 있다 / LastValue 채널을 기본값으로 두고 reducer를 opt-in 방식으로 설계한 것은 단순한 케이스의 사용성을 높이지만, 병렬 쓰기 시 데이터 손실을 사용자가 명시적으로 인지해야 하는 부담을 준다
+- **[개발자 직접 근거]** checkpoint/base/__init__.py L193-204 docstring: 'Live execution applies a super-step's tasks in this order, so a saver that replays stored writes... must sort them by it too, or an order-sensitive reducer rebuilds a different value' / func/__init__.py L186-192 예시 코드: futures = [add_one_task(n) for n in numbers]; results = [f.result() for f in futures]
+- **[AI 코드 추론]** writes_sort_key에서 task_id를 경로 해시로 사용하는 것은 병렬 태스크 간 일관된 순서를 보장하지만, 동일 경로의 태스크가 여러 번 실행될 때 충돌 가능성이 있다 / LastValue 채널을 기본값으로 두고 reducer를 opt-in 방식으로 설계한 것은 단순한 케이스의 사용성을 높이지만, 병렬 쓰기 시 데이터 손실을 사용자가 명시적으로 인지해야 하는 부담을 준다
 
 ### [Ch.15] CachePolicy와 Durability로 재시도·재개 시 중복 실행 방지
 LangGraph는 노드/태스크 단위로 CachePolicy를 설정해 동일 입력에 대한 결과를 캐시하고, 재시도나 재개 시 외부 API 중복 호출을 방지한다. InMemoryCache는 threading.RLock으로 스레드 안전성을 보장하며, TTL 기반 만료를 지원한다. PregelLoop는 캐시 히트 시 노드 실행을 건너뛰고 저장된 writes를 직접 적용하며, INTERRUPT나 ERROR가 포함된 writes는 캐시하지 않아 오류 상태가 캐시되는 것을 방지한다.
@@ -105,8 +105,8 @@ LangGraph는 노드/태스크 단위로 CachePolicy를 설정해 동일 입력�
 - [__init__.py (L96-L106)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/func/__init__.py#L96-L106) — `_TaskFunction.clear_cache, aclear_cache`: 특정 태스크의 캐시를 선택적으로 무효화하는 메서드
 - [__init__.py (L11-L53)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/checkpoint/langgraph/cache/memory/__init__.py#L11-L53) — `InMemoryCache`: threading.RLock 기반 스레드 안전 인메모리 캐시. TTL 만료 처리 포함
 
-- 📌 **개발자 직접 근거:** _loop.py L169-172 주석: 'A cache hit skips the node, so a cached error would skip it without raising: only a node that finished goes to the cache.'
-- 🧠 **AI 코드 추론:** _cacheable() 함수가 INTERRUPT와 ERROR 두 가지만 제외하는 단순한 설계는 명확하지만, 부분 성공(일부 채널만 쓴 경우)에 대한 캐시 처리 정책이 불명확하다 / 캐시 키를 사용자 정의 함수(key_func)로 오버라이드 가능하게 한 것은 비결정론적 입력 문제를 사용자가 직접 해결할 수 있게 하는 실용적 설계다
+- **[개발자 직접 근거]** _loop.py L169-172 주석: 'A cache hit skips the node, so a cached error would skip it without raising: only a node that finished goes to the cache.'
+- **[AI 코드 추론]** _cacheable() 함수가 INTERRUPT와 ERROR 두 가지만 제외하는 단순한 설계는 명확하지만, 부분 성공(일부 채널만 쓴 경우)에 대한 캐시 처리 정책이 불명확하다 / 캐시 키를 사용자 정의 함수(key_func)로 오버라이드 가능하게 한 것은 비결정론적 입력 문제를 사용자가 직접 해결할 수 있게 하는 실용적 설계다
 
 ### [Ch.06] recursion_limit과 TimeoutPolicy로 무한 루프 및 장기 실행 안전 종료
 PregelLoop는 step 카운터와 stop 한도를 비교해 recursion_limit 초과 시 GraphRecursionError를 발생시켜 무한 루프를 방지한다. _TimedAttemptScope는 노드/태스크 단위로 run_timeout(벽시계 한도)과 idle_timeout(진행 신호 기반 갱신 한도)을 조합해 장기 실행을 제어하며, LangChain 콜백 이벤트나 runtime.heartbeat() 호출로 idle timeout을 갱신한다. 타임아웃 발생 시 NodeTimeoutError가 raise되고 RetryPolicy가 재시도 여부를 결정한다.
@@ -126,5 +126,5 @@ PregelLoop는 step 카운터와 stop 한도를 비교해 recursion_limit 초과 
 - [_retry.py (L124-L219)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_retry.py#L124-L219) — `_TimedAttemptScope`: run_timeout/idle_timeout 관리 클래스. _guard_send/stream/call로 취소 후 writes 직렬화 보호
 - [_retry.py (L270-L308)](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_retry.py#L270-L308) — `_IdleProgressCallbackHandler`: LangChain 콜백 이벤트를 idle timeout 갱신 신호로 변환. weakref로 scope 수명 관리
 
-- 📌 **개발자 직접 근거:** _retry.py L124-137 docstring: 'Guarded writes are serialized with close() so cancelled background tasks cannot persist writes past the timeout boundary.' / func/__init__.py L162-169: timeout 파라미터 docstring에서 'Supported only for async tasks; sync tasks cannot be safely cancelled in-process' 명시
-- 🧠 **AI 코드 추론:** _TimedAttemptScope가 send/stream/call을 각각 별도로 guard하는 설계는 취소 후 부분 writes가 체크포인트에 저장되는 것을 방지하지만, 콜백은 lock 외부에서 실행해 임의 사용자 코드의 데드락을 예방한다 / idle_timeout의 진행 신호를 LangChain 콜백 시스템에 연결한 것은 기존 LangChain 에코시스템과의 통합을 최대화하지만, LangChain을 사용하지 않는 순수 Python 노드는 heartbeat()를 명시적으로 호출해야 한다
+- **[개발자 직접 근거]** _retry.py L124-137 docstring: 'Guarded writes are serialized with close() so cancelled background tasks cannot persist writes past the timeout boundary.' / func/__init__.py L162-169: timeout 파라미터 docstring에서 'Supported only for async tasks; sync tasks cannot be safely cancelled in-process' 명시
+- **[AI 코드 추론]** _TimedAttemptScope가 send/stream/call을 각각 별도로 guard하는 설계는 취소 후 부분 writes가 체크포인트에 저장되는 것을 방지하지만, 콜백은 lock 외부에서 실행해 임의 사용자 코드의 데드락을 예방한다 / idle_timeout의 진행 신호를 LangChain 콜백 시스템에 연결한 것은 기존 LangChain 에코시스템과의 통합을 최대화하지만, LangChain을 사용하지 않는 순수 Python 노드는 heartbeat()를 명시적으로 호출해야 한다

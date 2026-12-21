@@ -43,7 +43,7 @@ Multi-model gateway failures rarely look like "one model goes down." In practice
 | Reduced availability | No fallback chain; in-flight agent runs lost on process crash |
 | Security incident | Virtual keys (Bearer tokens) persisted in logs while recording retry/fallback history |
 
-> ⚠️ **Data scope notice:** The Pass 1 input did not collect any code reference that directly implements "deployment-level cooldown" (excluding a deployment from routing for N seconds after a certain number of failures). The closest evidence to cooldown is the Vercel AI SDK's `retry-after`-respecting logic and Mastra's fallback based on `modelList.enabled` / `maxRetries`. Deployment cooldown is covered in Section 6 as an "area for further investigation."
+> ⚠ **Data scope notice:** The Pass 1 input did not collect any code reference that directly implements "deployment-level cooldown" (excluding a deployment from routing for N seconds after a certain number of failures). The closest evidence to cooldown is the Vercel AI SDK's `retry-after`-respecting logic and Mastra's fallback based on `modelList.enabled` / `maxRetries`. Deployment cooldown is covered in Section 6 as an "area for further investigation."
 
 ## 2. Anatomy of Each Open-Source Solution
 
@@ -99,14 +99,14 @@ The four repos handle **different layers** of the same problem.
 - **Best fit:** When an app server calls multiple providers or the AI Gateway directly and wants to absorb **transient, seconds-scale failures** such as 429s and 5xxs without extra infrastructure.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Comment at `retry-with-exponential-backoff.ts` L35: *"retry-ms is more precise than retry-after and used by e.g. OpenAI"*. This is the rationale for prioritizing `retry-after-ms`.
     - L68-72 docstring: states that the design makes failures at the **start** of a model call and retryable errors from a "response stream that **has not yet produced output**" share the same definition.
     - L82-84 docstring: rate limit headers are respected only when provided and within a reasonable range (0–60 seconds).
     - `normalize-stream-provider-error.ts` L5-8: only well-formed provider errors are normalized; existing Errors and malformed values are left unchanged.
     - Same file, L96 comment: an Error created in a different JavaScript realm won't be caught by `instanceof`, so a `toString` check is used alongside it.
     - No explicit mention in the collected PR/Issue data (Issue/PR evidence is empty).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Limiting retries to "streams with no output yet" appears to be a boundary that prevents **duplicate output** from retrying after partial tokens have reached the client.
     - The three-step "explicit flag → message → status code" inference is a design that **minimizes misjudgment conservatively**: it trusts the signal the provider gave directly and uses inference only as a last resort.
     - The 60-second cap seems to reflect "the practical limit of how long the SDK call layer can hold a request thread while waiting." It implies a division of responsibility: longer cooldowns belong to a higher layer (gateway/router).
@@ -151,12 +151,12 @@ The four repos handle **different layers** of the same problem.
 - **Best fit:** A **multi-tenant enterprise gateway** where multiple teams, virtual keys, and customer orgs share the TPM of a single provider account.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - L1-5: *"This is a rate limiter implementation based on a similar one by Envoy proxy. This is currently in development and not yet ready for production."*
     - L213 docstring: *"Inherited team per-model limits the dynamic rate limiter enforces at saturation instead of the regular limiter."*
     - L223 docstring: *"The most the team may use while borrowing, or None when it may borrow up to the model's own limit."*
     - PR #43887: a request that exceeds its budget follows `router_settings.fallbacks`, and **all budget and access rules are re-checked on the fallback model** (details in Section 3).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Making limit objects frozen/slots dataclasses seems intended to keep per-request limit values from being shared or mutated across async handlers.
     - Coupling borrowing to the "existence of a dynamic limiter" reads as a safety mechanism. **Without something to measure saturation**, borrowing effectively degrades into unlimited usage.
     - Handling an invalid multiple with a warning instead of an exception is an availability-first choice, avoiding "one gateway config mistake making all traffic return 500."
@@ -201,13 +201,13 @@ The four repos handle **different layers** of the same problem.
 - **Best fit:** Production agents that mix long-running tool calls, human-approval waits, and multi-worker rolling deployments, where "the process disappearing mid-run" is routine.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Comment in `durable-loop-builder.ts`: the persistent snapshot supports both `resumeStream()` after a suspend and **boot-time recovery of orphaned RUNNING runs after a process restart**. For the latter, it says the row must actually be recorded as `running` during loop execution (with a comment referencing issue #19056).
     - Comment in the same file: `persistStepUpdate` does not overwrite a suspended/paused snapshot with a later running update, so returning true for running is safe.
     - Comment in `types.ts`: headers are intentionally excluded and stored in the in-process `RunRegistryEntry` so they never touch durable storage.
     - Comment in `llm-execution.ts`: a total timeout must **surface as a run failure**, not a clean abort, and is not subject to retry or fallback. The step budget falls back to the next model.
     - `agentVersionId` is marked in the input data as introduced by #22128.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The agent loop sits on top of the workflow engine rather than a separate runtime. This appears designed to reuse persistence, resumption, and distributed execution in one engine, and as a result **the fallback policy itself becomes part of the state**.
     - Separating step and total timeouts encodes the principle "absorb local failures through alternate paths; fail fast on global budget overrun and tell the upstream system (queue, user)."
     - Excluding headers is interpreted as preventing virtual keys or provider keys from lingering in long-term storage, **remaining a leak surface even after key rotation**.
@@ -239,12 +239,12 @@ The four repos handle **different layers** of the same problem.
 - **Best fit:** Products where gateway fallbacks and retries are exposed in the user UI or audit logs, and both per-attempt visibility and key-leak prevention are required.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `tool_activity.py` L111-112 docstring: the id is `<backend run_id>:<tool_call_id>`, so parallel same-name calls and retry attempts are not merged.
     - Same file, L3-4: purely in-memory, persists no state, and reads only allowlisted fields.
     - `think_tags.py` L3-6: the problem where a tool call cuts off generation before `</think>`, so the final answer renders as thinking (with a comment linking issue #41558).
     - No explicit mention of gateway fallback or rate limiting in the collected PR/Issue data.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Keeping the projection layer purely functional seems intended to use the same logic for real-time events and history reconstruction.
     - From a gateway perspective, it can also be read as defensive normalization that absorbs, at the protocol layer, output-format defects that arise when **models of different families (reasoning ↔ general)** get mixed by fallback.
 
@@ -263,21 +263,21 @@ flowchart LR
 ```
 
 **① LiteLLM — [PR #43887: feat(proxy): per-model team member budgets with router fallback](https://github.com/BerriAI/litellm/pull/43887)**
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - **Problem:** Budgets couldn't be assigned separately per team member and per model, and there was no way to route a member who had exhausted an expensive model's limit to a cheaper model.
   - **Decision:** Introduce `team_member_model_max_budget` to meter members per model within a team. A request that exceeds its budget moves along `router_settings.fallbacks`, and **all budget and access rules are checked again on the fallback model**.
   - **Remaining limitation:** The fallback chain depends on the `router_settings.fallbacks` configuration.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - The key judgment is to "treat a budget overrun as a **routing event, not an error**." Failure fallback (availability) and budget fallback (cost) end up sharing the same `fallbacks` path.
   - Re-checking on the fallback model seems to be an essential guard against bypass paths. Without it, you get "budget overrun → fallback → use of a model the user has no access to," or unbounded exhaustion of the fallback model's budget.
   - Combined with the v3 limiter's "borrowing at saturation," this yields a layering: **limits are flexible (borrowing), budgets are strict (re-check + fallback)**.
 
 **② Mastra — [PR #31481: fix(core,libsql,pg): keep signals of running evented agents in memory storage](https://github.com/mastra-ai/mastra/pull/31481)**
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - **Problem:** A signal sent to a running evented agent lived only in the memory of the process that called `stream()`, so when a different worker ran the next step, it never saw the signal.
   - **Decision:** Added a pending-signals contract to `MemoryStorage`, including `enqueuePendingSignal` and `claimPendingSignals`. Signals are stored as message rows under the reserved thread id `'mastra-queue:pending:...'`, so wherever the next step runs, it can pick them up.
   - **Remaining limitation:** It is experimental, and only in-memory, libsql, and pg are implemented.
-- 🧠 **AI Code Inference:** From the gateway-fallback perspective, this PR teaches one lesson: **"Run state (fallback chain, timeout budget, user-intervention signals) must live in shared storage, not process memory."** When a crash or autoscaling hands a step to a different worker, any policy or signal that existed only in memory silently disappears.
+- **[AI Code Inference]** From the gateway-fallback perspective, this PR teaches one lesson: **"Run state (fallback chain, timeout budget, user-intervention signals) must live in shared storage, not process memory."** When a crash or autoscaling hands a step to a different worker, any policy or signal that existed only in memory silently disappears.
 
 **③ Repos without PR evidence (Vercel AI SDK, Dify)**
 - The Vercel AI SDK's retry logic has no Issue/PR evidence in the input. The code comments (L35, L68-72, L82-84) are the only developer evidence.

@@ -58,12 +58,12 @@ tags: [checkpoint, resume, event-sourcing, time-travel, human-in-the-loop, durab
   - 개발 중에는 `memory://`, 프로덕션에서는 `postgresql://`이나 관리형 `agentengine://`으로 **같은 에이전트 코드**를 옮기려는 경우
   - 장기 실행 도구 호출에 대한 사람의 응답을 정확한 에이전트로 되돌려야 하는 경우
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - runners.py docstring: *"It manages the execution of an agent within a session, handling message processing, event generation, and interaction with various services like artifact storage, session management, and memory."*
     - `_session_for_routing` docstring: *"_find_agent_to_run runs before new_message is appended to session.events, so a user FunctionResponse must be attached here to route back to the agent that issued the FunctionCall."*
     - fast_api.py docstring: `session_service_uri` *"Defaults to per-agent local SQLite storage if None."*
     - PR #1644에서 DB 세션 서비스의 이벤트 누출 버그(issue 1641)를 수정했습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 세션 객체를 직접 변경하지 않고 `model_copy`로 라우팅용 뷰를 만들어 **판단 단계와 영속화 단계를 분리**했습니다. 라우팅 판단 중 실패해도 저장된 세션은 오염되지 않습니다.
     - `memory_service`를 선택값으로 둔 것은 장기 기억을 필수 경로에서 빼서, 재개에 필요한 최소 상태를 "세션 이벤트 로그" 하나로 한정하려는 의도로 보입니다.
     - 결과적으로 ADK의 재개는 **이벤트 소싱(event sourcing)**에 가깝습니다. 상태 스냅샷이 아니라 이벤트를 재생해 현재 뷰를 계산합니다.
@@ -102,13 +102,13 @@ tags: [checkpoint, resume, event-sourcing, time-travel, human-in-the-loop, durab
   - 웹 세션 간 대화 지속
   - `HandoffTermination` 기반 HITL처럼 "멈추고 → 몇 시간 뒤 사람 응답으로 이어가기" 흐름
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `_states.py` L7 docstring: *"Base class for all saveable state"*
     - `_base_group_chat.py` L59-61 docstring: *"handles high-level features like running, pausing, resuming, and resetting the team."*
     - `_base_group_chat.py` L291 예시 주석: *"Run the team again without a task to continue the previous task."*
     - `_swarm_group_chat.py` L66-69: `HandoffTermination`에서 재개할 때 유효한 target을 가진 `HandoffMessage`를 새 task로 주라고 안내합니다.
     - PR #4005(.NET 런타임 리팩터링): *"AgentState: persistent state for agents"*를 별도 서비스로 명시했습니다. 다만 이 PR은 .NET 서비스 구조에 관한 것이며, Python AgentChat의 `save_state`/`load_state` 설계를 직접 논의하지는 않습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `dump()` dict + `MessageFactory` 조합은 **저장 포맷과 런타임 클래스를 분리**합니다. 클래스 이름이 바뀌어도 저장 데이터가 덜 깨집니다.
     - 매니저마다 `BaseGroupChatManagerState`를 상속해 커서 필드 한두 개만 추가하는 구조라, 새 팀 타입을 추가하는 비용이 낮습니다.
     - HITL을 "실행 중 블로킹 대기"가 아니라 **종료 → 상태 보존 → 재입력** 패턴으로 풀었습니다. 그래서 몇 시간짜리 대기에도 프로세스를 붙잡지 않습니다.
@@ -127,7 +127,7 @@ tags: [checkpoint, resume, event-sourcing, time-travel, human-in-the-loop, durab
 - **실제 구현 코드:**
   - [SdkController.ts (L9-L24)](https://github.com/cline/cline/blob/9989d14323e87ca176c90916100e9437751b9129/apps/vscode/src/sdk/SdkController.ts#L9-L24) — `findCheckpointForRun` / `readSessionCheckpointHistory` / `createRestoredCheckpointMetadata` 임포트(Time Travel 진입점)
   - [SdkController.ts (L82-L86)](https://github.com/cline/cline/blob/9989d14323e87ca176c90916100e9437751b9129/apps/vscode/src/sdk/SdkController.ts#L82-L86) — `findVisibleCheckpointUserMessageByRun` / `getCheckpointRunCountForMessage`
-  - ⚠️ 두 링크 모두 **임포트 구문**입니다. sidecar 유효성 검증과 복원의 실제 본문 로직은 이번에 수집된 코드 범위에 포함되지 않았습니다.
+  - ⚠ 두 링크 모두 **임포트 구문**입니다. sidecar 유효성 검증과 복원의 실제 본문 로직은 이번에 수집된 코드 범위에 포함되지 않았습니다.
 
 - **장점:**
   - 원본을 보존하므로 임의 시점으로 복원할 수 있고, 디버깅이나 "에이전트가 실수하기 직전으로 롤백"이 가능합니다.
@@ -138,10 +138,10 @@ tags: [checkpoint, resume, event-sourcing, time-travel, human-in-the-loop, durab
   - 체크포인트를 복원한 뒤 새 작업이 이전 sidecar와 충돌하면 압축 컨텍스트가 어긋날 수 있습니다.
 - **적용하기 좋은 상황:** 코딩 에이전트처럼 실험적인 변경을 여러 방향으로 시도하고, 실수 이전 시점으로 자주 롤백해야 하는 IDE 통합 에이전트
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #10651 본문: *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
     - 같은 PR에서 "압축이 canonical history를 교체하면 체크포인트 복원 시 원본 데이터가 소실된다"는 문제를 제기했습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `local-runtime-host.ts` L104의 `SessionVersioningService` 임포트는 세션 버전 간 sidecar 호환성 검증에 쓰이는 것으로 추정됩니다.
     - `createCoreSessionSnapshot`(L103)은 체크포인트 생성 시 현재 상태를 스냅샷하는 함수로 보이며, shadow git과 비슷한 역할을 SDK 레벨에서 수행하는 것으로 추정됩니다.
     - 핵심 설계 원칙은 **"원본(source of truth)과 투영(projection)의 분리"**입니다. CQRS의 이벤트 저장소/읽기 모델 분리와 같은 형태입니다.
@@ -177,10 +177,10 @@ tags: [checkpoint, resume, event-sourcing, time-travel, human-in-the-loop, durab
   - `checkpoint_id` 없이 재개하면 최신 체크포인트 기준으로 실행되어 의도치 않게 상태를 덮어쓸 수 있습니다.
 - **적용하기 좋은 상황:** 사람 승인 게이트가 그래프 중간에 있고, 크래시 복구와 "과거 시점에서 다른 경로 시도"가 모두 필요한 장기 실행 워크플로
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `_loop.py` L229-244 주석: *"a checkpoint never becomes durable before the writes that produced it. If a write or the previous save failed, the save fails too"*
     - PR #8548 본문: *"The first checkpoint of a new branch snapshots the delta channels its base has pending writes for, so the walk stops inside the branch."*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - DeltaChannel은 전체 스냅샷보다 저장 공간을 아끼지만, 브랜치를 분기할 때 writes가 어느 브랜치에 속하는지 추적하기 어려워지는 트레이드오프가 있습니다.
     - `Durability='exit'`는 짧은 그래프에서 중간 저장을 생략해 성능을 얻습니다. 대신 중간에 크래시가 나면 전체를 재실행해야 합니다. 즉 Durability는 **"복구 지점 밀도 ↔ 쓰기 지연"을 운영자가 직접 고르는 다이얼**입니다.
 
@@ -197,11 +197,11 @@ flowchart LR
 ```
 
 - [PR #8548 — fix(langgraph): don't replay an abandoned branch into a DeltaChannel fork](https://github.com/langchain-ai/langgraph/pull/8548)
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - 과거 체크포인트에서 새 브랜치를 시작하면 이전 브랜치의 pending writes가 ancestor walk를 통해 새 브랜치로 새어 들어왔습니다.
     - 수정 방식은 "새 브랜치의 첫 체크포인트가 base의 pending writes가 있는 delta channel을 스냅샷해서 walk가 브랜치 안에서 멈추게" 하는 것입니다.
     - plain resume은 로드된 writes를 재사용하므로 스냅샷이 필요 없습니다. 반면 `checkpoint_id`로 주소를 지정한 resume은 태스크를 재실행하므로 여전히 seal이 필요합니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - "재개(resume)"와 "분기(fork)"는 같은 체크포인트 API를 공유하지만 **의미가 다릅니다**. resume은 *같은 미래를 이어가는 것*이고, fork는 *다른 미래를 만드는 것*입니다.
     - 델타 저장 방식은 이 둘을 구분하지 않으면 미래가 섞입니다. 델타/증분 저장을 도입할 때는 브랜치 경계에서 **seal(스냅샷 강제)** 규칙을 함께 설계해야 합니다.
 
@@ -216,10 +216,10 @@ flowchart LR
 ```
 
 - [PR #10651 — Preserve canonical session history during compaction ENG-1967](https://github.com/cline/cline/pull/10651)
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - *"Resume/start paths preserve canonical history and use only the latest valid sidecar projection."*
     - hub compaction sidecar의 소유권 경쟁 조건은 별도 커밋으로 처리되었습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 컨텍스트 압축(Chapter 05류 문제)과 재개(이 문제)는 서로 독립적이지 않습니다. 압축이 원본을 *변형*하는 순간 재개와 롤백의 기반이 사라집니다.
     - 그래서 "원본은 불변, 압축은 투영"이라는 경계가 필요하며, sidecar의 유효성(prefix-hash)이 그 경계를 지키는 장치입니다.
 
@@ -234,19 +234,19 @@ flowchart LR
 ```
 
 - [PR #1644 — fix: issue 1641 database session service leaks events](https://github.com/google/adk-python/pull/1644)
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - DB 세션 서비스가 이벤트를 누출하는 문제를 구현 수정으로 해결했습니다.
     - 리뷰에서는 커밋 squash만 요구되었고, PR 본문에 상세 원인은 기술되어 있지 않습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 이벤트 소싱 구조에서는 **저장소 격리 = 재개 정확성**입니다. 백엔드를 플러그형으로 교체할 수 있게 한 만큼, 백엔드마다 "다른 세션 이벤트를 반환하지 않는가"를 검증하는 **공통 conformance 테스트**가 필요합니다.
 
 ### 3-4. AutoGen PR #4005 — 상태를 별도 서비스로 명시
 
 - [PR #4005 — Refactoring the services and implementing an in-memory runtime for .NET](https://github.com/microsoft/autogen/pull/4005)
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - .NET 런타임을 Worker/Gateway/Registry/AgentState 서비스로 정리하면서 *"AgentState: persistent state for agents"*를 독립 서비스로 명시했습니다.
     - Management/Scheduling/Discovery는 로드맵으로 남았습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - Python AgentChat의 `save_state`/`load_state`는 "호출자가 저장소를 고른다"는 라이브러리 수준 API입니다. 반면 .NET 쪽에서는 상태 영속화를 **런타임 인프라 서비스**로 끌어올리려는 방향이 보입니다.
     - 다만 이 PR은 Python 상태 스키마를 직접 다루지 않습니다.
 
@@ -342,10 +342,10 @@ flowchart LR
 ### 6-1. 엣지 케이스
 
 - **"도구는 실행됐는데 결과는 기록되지 않음" 구간:** 네 레포의 체크포인트는 모두 *에이전트 내부 상태*의 일관성을 다룹니다. 외부 API 호출과 상태 저장 사이의 원자성은 보장하지 않습니다.
-  - 🧠 **AI 코드 추론:** LangGraph의 불변식 *"a checkpoint never becomes durable before the writes that produced it"*([\_loop.py L175-L282](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L175-L282))는 내부 writes와 체크포인트의 순서를 지킵니다. 하지만 그 노드 안에서 나간 HTTP 요청까지 되돌리지는 않습니다. 중단된 노드는 재실행되므로 부작용 도구는 반드시 멱등해야 합니다.
+  - **[AI 코드 추론]** LangGraph의 불변식 *"a checkpoint never becomes durable before the writes that produced it"*([\_loop.py L175-L282](https://github.com/langchain-ai/langgraph/blob/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/_loop.py#L175-L282))는 내부 writes와 체크포인트의 순서를 지킵니다. 하지만 그 노드 안에서 나간 HTTP 요청까지 되돌리지는 않습니다. 중단된 노드는 재실행되므로 부작용 도구는 반드시 멱등해야 합니다.
 - **스키마 진화:** AutoGen은 `BaseState.version = '1.0.0'` 필드를 두었지만([\_states.py L6-L80](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/state/_states.py#L6-L80)), 수집된 코드 범위에서 버전 간 마이그레이션 로직은 확인되지 않았습니다. 필드명을 바꾸거나 필수 필드를 추가하면 구버전 스냅샷의 `model_validate`가 실패할 수 있습니다.
 - **커스텀 메시지 타입 누락:** AutoGen에서 `custom_message_types`를 등록하지 않은 채 `load_state`를 호출하면 `MessageFactory.create`가 메시지를 복원하지 못합니다. 이 장애는 저장 시점이 아니라 **재개 시점에야** 드러납니다.
-- **fork와 resume의 혼동:** LangGraph에서 `checkpoint_id`를 지정하면 그 시점부터 태스크를 재실행하는 *분기*가 됩니다. "이어서 실행"을 의도했다면 `checkpoint_id` 없이 `thread_id`만 넘겨야 합니다. 📌 **개발자 직접 근거:** PR #8548은 plain resume과 `checkpoint_id` 지정 resume이 서로 다른 seal 요구 조건을 가진다고 명시합니다.
+- **fork와 resume의 혼동:** LangGraph에서 `checkpoint_id`를 지정하면 그 시점부터 태스크를 재실행하는 *분기*가 됩니다. "이어서 실행"을 의도했다면 `checkpoint_id` 없이 `thread_id`만 넘겨야 합니다. **[개발자 직접 근거]** PR #8548은 plain resume과 `checkpoint_id` 지정 resume이 서로 다른 seal 요구 조건을 가진다고 명시합니다.
 - **실행 환경은 복원되지 않음:** Cline의 `CLOUD_SANDBOX_IDLE_HOURS = 24`처럼 대화 상태는 남아도 샌드박스·파일시스템·임시 자격증명은 만료될 수 있습니다. 대화 상태만 복원하면 "존재하지 않는 파일을 수정하려는" 재개가 일어납니다.
 - **동시 재개:** 같은 세션을 두 워커가 동시에 재개하면(예: 승인 웹훅 재전송) 이벤트가 두 번 append되거나, ADK에서처럼 `StaleSessionError`가 발생합니다. 재개 경로에도 세션 단위 락이나 낙관적 동시성 제어가 필요합니다.
 
@@ -398,14 +398,14 @@ flowchart LR
 
 1. **프로세스 메모리에 의존하면 안 됩니다.** 대기 중에는 실행을 *종료*하고 상태만 남겨야 합니다. AutoGen의 `HandoffTermination` → `HandoffMessage`로 재개하는 패턴이 그 예입니다.
 2. **라우팅 키를 상태에 명시합니다.** 대기를 유발한 tool call ID와, 그것을 낸 에이전트 식별자를 저장합니다.
-3. **ADK의 미묘한 순서 문제를 언급합니다.** 📌 `_session_for_routing` docstring에 따르면, 라우팅 판단(`_find_agent_to_run`)은 새 메시지가 세션에 append되기 *전에* 일어납니다. 그래서 FunctionResponse를 세션 **복사본**에 미리 붙여 판단합니다([runners.py L145-L166](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/runners.py#L145-L166)). 🧠 판단용 뷰와 영속화를 분리한 덕분에, 라우팅에 실패해도 저장된 세션은 오염되지 않습니다.
+3. **ADK의 미묘한 순서 문제를 언급합니다.**  `_session_for_routing` docstring에 따르면, 라우팅 판단(`_find_agent_to_run`)은 새 메시지가 세션에 append되기 *전에* 일어납니다. 그래서 FunctionResponse를 세션 **복사본**에 미리 붙여 판단합니다([runners.py L145-L166](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/runners.py#L145-L166)).  판단용 뷰와 영속화를 분리한 덕분에, 라우팅에 실패해도 저장된 세션은 오염되지 않습니다.
 4. **엣지 케이스까지 다룹니다.** 웹훅이 중복 전송될 수 있으므로 재개 진입점에 세션 락이나 낙관적 동시성 제어를 둡니다. 3시간 사이 전제가 바뀌었을 수 있으므로 재개 직후 상황을 재검증하는 스텝을 넣습니다.
 
 ### Q4. "컨텍스트 압축을 도입했더니 롤백 기능이 깨졌습니다. 원인과 해결책은?"
 
 **모범 사고 흐름:**
 
-- **원인:** 압축 결과가 원본 히스토리를 *교체*했기 때문입니다. 복원 대상 시점의 원본 메시지가 이미 사라졌습니다. 📌 Cline PR #10651이 제기한 바로 그 문제입니다.
+- **원인:** 압축 결과가 원본 히스토리를 *교체*했기 때문입니다. 복원 대상 시점의 원본 메시지가 이미 사라졌습니다.  Cline PR #10651이 제기한 바로 그 문제입니다.
 - **해결:**
   - 원본(`messages.json`)은 append-only 불변으로 유지합니다.
   - 압축은 sidecar 투영으로만 기록합니다.
@@ -414,7 +414,7 @@ flowchart LR
 - **트레이드오프:**
   - 저장 공간이 늘어납니다(원본과 투영을 모두 보관).
   - stale 폴백 시 첫 턴의 토큰과 지연이 증가합니다.
-  - 다중 작성자 환경에서는 sidecar 소유권 경쟁 조건이 생깁니다. 📌 PR #10651에서도 이 문제를 별도 커밋으로 처리했습니다.
+  - 다중 작성자 환경에서는 sidecar 소유권 경쟁 조건이 생깁니다.  PR #10651에서도 이 문제를 별도 커밋으로 처리했습니다.
 - **일반화:** 이것은 CQRS의 "쓰기 모델(불변 원본) / 읽기 모델(투영)" 분리와 같은 원리입니다.
   - 압축(Chapter 05)과 재개(Chapter 07)는 독립된 기능이 아니라, **같은 원본을 공유하는 두 소비자**로 설계해야 합니다.
   - LangGraph PR #8548의 fork seal 문제도 같은 교훈을 줍니다. 파생·증분 표현을 도입할 때는 **경계(브랜치, 압축 시점)에서 무엇을 봉인할지**를 함께 정해야 합니다.

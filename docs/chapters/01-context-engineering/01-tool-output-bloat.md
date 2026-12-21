@@ -88,13 +88,13 @@ Deep Agents는 미들웨어 스택에서 두 계층을 모두 구현합니다.
   - 요약 호출이 실패하면 `file_path`가 None으로 기록되어 히스토리를 복구할 수 없게 됩니다.
 - **적용하기 좋은 상황:** grep/execute처럼 출력이 큰 도구가 많은 코드베이스 탐색 에이전트, 그리고 장기 실행 태스크.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - summarization.py L44-51 docstring: *"Offloaded messages are stored as markdown at /conversation_history/{session_id}.md ... Base64 media in evicted messages is written separately under <artifacts_root>/conversation_history/media/ and referenced by path from the markdown, so the history file stays text-only"*
     - L231-258 `TruncateArgsSettings` 주석: *"lightweight, pre-summarization optimization that fires at a lower token threshold than full conversation compaction"*
     - filesystem.py L126-135: *"make sure to only read part of the result at a time ... specifying an offset and limit"*
     - Nemotron 하네스 L202-207: *"The file likely continues past this window. To read further, call read_file again with offset={offset + limit}"*
     - 이 설계를 도입한 Issue/PR은 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 인수 축약 → 전체 요약의 2단계 구조는 "LLM 호출이 필요 없는 저비용 수단을 먼저 쓴다"는 비용 계단 전략입니다.
     - `ReadFileContinuationNoticeMiddleware`를 모델 하네스 전용으로 분리한 것은 특정 모델의 실패 모드에 대응한 것으로 보입니다. limit에 정확히 도달한 결과를 파일 끝으로 오인하는 문제를 범용 로직을 오염시키지 않고 고친 것입니다.
     - 이는 **오프로드 방식이 모델의 "재조회 의지"에 의존한다는 약점**을 개발자도 인지하고 있다는 증거입니다.
@@ -146,14 +146,14 @@ Browser Use 1.0은 접근을 근본적으로 바꿨습니다. 0.x에서는 DOM �
   - 구조가 제각각인 웹페이지를 코딩 능력이 강한 모델로 정밀 추출하는 작업
   - 스크린샷을 자주 찍는 장기 브라우저 세션
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - session.py L42 주석: *"per cell, cut in the worker so a huge print never crosses the channel"*
     - L214 `_head` docstring: *"a cell may have printed gigabytes before it hung"*
     - worker.py L64 주석: *"full-page captures exceeded OpenAI's 30k-patch limit (bub2-002)"*
     - loop.py L88-91 주석: 매 스크린샷 프루닝 시 캐시 미스 실측(*"BU Bench 1.0.3: 705 steps, 27.8M input, 1.6M cached"*), *"Not never: Anthropic rejects a request with more than 100 images."*
     - legacy.py L76: `browser_use.dom` → `_IN_PYTHON` 매핑
     - PR [#4587](https://github.com/browser-use/browser-use/pull/4587), [#5541](https://github.com/browser-use/browser-use/pull/5541)(3장에서 상세히 다룸)
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - PR #4587·#5541처럼 DOM 직렬화의 성능과 표현력 문제를 계속 패치하던 흐름이 끝내 **"직렬화 계층 자체를 제거"**로 귀결된 것으로 보입니다.
     - 프루닝 정책은 토큰 절감보다 **캐시 접두부 안정성**을 우선합니다. 이 설계는 "토큰 수"가 아니라 "과금되는 토큰(캐시 미적용분)"을 최소화 목표로 삼습니다.
 
@@ -184,10 +184,10 @@ Cline의 관심사는 "얼마나 줄이느냐"보다 **"줄인 뒤에도 원본�
   - **도구 결과 하나하나의 크기를 소스에서 제한하는 장치는 입력 데이터에 나타나지 않습니다.** 즉 히스토리 계층에 집중한 방식입니다.
 - **적용하기 좋은 상황:** 수십 턴 이상 이어지는 코딩 세션, 그리고 롤백·감사·재현이 중요한 IDE 에이전트.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR [#10651](https://github.com/cline/cline/pull/10651) 본문: *"messages.json remains the canonical transcript: full-fidelity, append-only session history. The compaction sidecar stores derived working context plus source-prefix metadata."*
     - sdk-compaction-coordinator.ts L1-25 주석: *"Before this, the VSCode button sent the literal text /compact to the model, which the SDK does not treat as a runtime command, so the model improvised a fake Conversation Summary instead of compacting (CLINE-2503)."*
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - sidecar 분리는 체크포인트(Time Travel) 기능의 전제 조건으로 보입니다. 원본을 덮어쓰면 특정 시점으로 되돌릴 수 없기 때문입니다.
     - overflow 시 agentic 전략을 금지한 것은 **"복구 경로가 또 다른 LLM 요청에 의존하면 안 된다"**는 안전 원칙을 반영한 것입니다.
     - CLINE-2503 사례는 "압축을 모델에게 텍스트로 부탁하는 방식"이 실패한다는 교훈입니다. 압축은 반드시 런타임 명령이어야 합니다.
@@ -222,12 +222,12 @@ OpenCode는 요약이 *느리다*는 사실(30~60초)을 정면으로 다룹니�
   - 백그라운드 요약이 2회 실패하면 다음 압축 때 동기 지연이 다시 생깁니다.
 - **적용하기 좋은 상황:** 대형 파일 읽기와 도구 출력이 반복되는 장기 코딩 세션, 그리고 압축 지연이 UX를 해치는 대화형 에이전트.
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - compaction.ts L127-132: *"Single steps grew by up to ~22k tokens at p99 in real sessions. How far ahead to start depends on that growth, not on the window, so the lead is fixed."*
     - L155-164: *"Writing one takes 30-60 s, and in that time the conversation grows by a few thousand tokens at the median but by 25k or more one time in twenty"*
     - claude-context-caps.ts L6-10: 1M 모델을 432k로 제한하는 이유(*"a session left to grow to the usual 850k pays for about twice the context per step"*)
     - PR [#8465](https://github.com/anomalyco/opencode/pull/8465)
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `CACHE_LIFETIME`/`CACHE_MARGIN` 조합은 프롬프트 캐시가 아직 살아 있을 때 요약 요청을 보내 **요약 호출 자체의 입력 비용을 캐시로 할인**받으려는 설계로 보입니다.
     - `TRANSCRIPT_LEVELS`는 "요약 요청이 overflow되는" 2차 실패를 막는 장치입니다. Cline의 basic 강제와 문제의식은 같지만, OpenCode는 LLM 요약을 유지하면서 입력을 깎는 쪽을 택했습니다.
 
@@ -247,7 +247,7 @@ flowchart LR
 
 **[PR #4587](https://github.com/browser-use/browser-use/pull/4587) — perf: fix O(n²) bottlenecks in DOM capture for heavy pages**
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 문제: 요소 20k개 기준으로 DOM 캡처에 수백 초가 걸려 타임아웃이 났고, 연속 5회 실패로 에이전트가 종료되었습니다.
   - 조치:
     - isClickable 목록을 set으로 변환
@@ -258,10 +258,10 @@ flowchart LR
 
 **[PR #5541](https://github.com/browser-use/browser-use/pull/5541) — fix(dom): expose image context for clickable elements**
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 문제: 텍스트 없는 이미지 전용 클릭 요소가 직렬화 결과에서 서로 구분되지 않았습니다.
   - 조치: 하위 이미지의 alt/title/aria-label/파일명을 부모 요소에 노출했습니다. 이미지 3개, 순회 노드 100개, 값당 100자로 제한했습니다. 이 역시 0.x 직렬화기 기준의 개선입니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 두 PR은 직렬화기가 놓인 **"속도 vs 표현력" 딜레마**를 보여줍니다.
     - 성능을 위해 상한을 두면(#4587) 정보가 줄어듭니다.
     - 정보를 늘리면(#5541) 토큰과 처리 비용이 늘어납니다.
@@ -280,12 +280,12 @@ flowchart LR
 
 **[PR #10651](https://github.com/cline/cline/pull/10651) — Preserve canonical session history during compaction ENG-1967**
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - 기존 압축이 canonical session history를 교체해 원본 트랜스크립트가 사라졌습니다.
   - 해결책으로 messages.json은 append-only로 두고, compaction sidecar는 별도로 저장하며, prepareTurn은 요청 프로젝션 전용으로 제한했습니다.
   - 리뷰어 @saoudrizwan의 지적: `--compaction off` 상태에서 `/compact`를 실행하면 sidecar는 쓰이지만 런타임이 이를 무시합니다. 명확한 실패 메시지를 내거나 projection 경로를 활성화해야 합니다.
   - 코디네이터 주석(CLINE-2503): VSCode 버튼이 `/compact`를 리터럴 텍스트로 보내는 바람에 모델이 가짜 Conversation Summary를 지어냈습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - "원본(저장)"과 "모델에게 보내는 뷰(projection)"를 분리한 것은 데이터베이스의 **이벤트 소싱 + 머터리얼라이즈드 뷰** 패턴과 같은 구조입니다.
   - 리뷰어의 지적은 이 분리에서 생기는 전형적인 부작용인 "쓰기 경로와 읽기 경로의 설정 불일치"를 보여줍니다.
 
@@ -301,17 +301,17 @@ flowchart LR
 
 **[PR #8465](https://github.com/anomalyco/opencode/pull/8465) — fix(opencode): add input limit for compaction**
 
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - models.dev의 input limit이 압축 트리거에 반영되지 않아 일부 모델에서 자동 압축이 동작하지 않았습니다.
   - optional input limit을 읽어 임계값 계산에 쓰도록 고쳤습니다.
   - "다음 발신 메시지가 한도를 초과하는 경우"는 `SessionRetry.retryable`에 force auto-compaction을 통합해야 하는 문제로, 이 PR 범위 밖으로 남겼습니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 현재 커밋의 `Trigger` 타입에 `overflow`가 따로 있고 `SHRINK_STEPS` 폴백이 있습니다. 이 PR이 남긴 과제가 이후 구조에 반영된 흔적으로 보입니다. 다만 직접 연결된 후속 PR은 수집 데이터에 없습니다.
   - 교훈: **"컨텍스트 창(context window)"과 "입력 한도(input limit)"는 다른 값**입니다. 트리거 계산에서 이 둘을 혼동하면 압축이 아예 발동하지 않습니다.
 
 ### 3-4. Deep Agents
 
-- 📌 **개발자 직접 근거:** 수집된 PR/Issue 데이터에 명시적 언급 없음. 근거는 코드 docstring과 주석(2장 참조)뿐입니다.
+- **[개발자 직접 근거]** 수집된 PR/Issue 데이터에 명시적 언급 없음. 근거는 코드 docstring과 주석(2장 참조)뿐입니다.
 - 🔎 **추가 조사 키워드 제안:**
   - `deepagents "TruncateArgsSettings"`
   - `deepagents "conversation_history" offload`

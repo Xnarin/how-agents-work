@@ -72,12 +72,12 @@ Each of the four repos compared in this chapter digs deep into a different part 
 - **Best suited for:** Server-style agent backends that run multiple gunicorn workers alongside external systems with synchronous SDKs (vector DBs, legacy APIs), where each tool is "slow blocking I/O."
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:** (All from code comments and docstrings; the collected PR/Issue data contains no explicit mention)
+  - **[Developer Evidence]** (All from code comments and docstrings; the collected PR/Issue data contains no explicit mention)
     - `milvus_impl.py` comment: The default executor has an **unbounded wait queue** and is shared with `UnifiedLock` and login hashing. Putting Milvus calls there would make lock acquisition queue up behind them.
     - Comment in the same file: `run_in_storage_io` has **a single worker**, which would serialize every search behind one flush. In other words, "single-worker serialization" is an explicitly rejected alternative.
     - Docstring: If the caller releases the lock mid-write, the still-running call **can delete rows written by another writer.**
     - `shared_storage.py` docstring: If a cancelled executor thread eventually acquires the lock, no owner remains to release it, and **every process deadlocks.**
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Giving reads and writes different cancellation semantics hard-codes an asymmetric requirement into the code: "reads want fast response, writes want consistency."
     - Taking leases per **submission** rather than per method seems intended to keep long spans, such as waiting on embedding generation, from blocking the rebuild path.
     - The key point is choosing a middle value (`MILVUS_SUBMIT_LIMIT`) rather than either the shared default executor or a single worker. It is empirical evidence that the answer between this chapter's "sequential vs. unbounded parallel" is a **per-resource bounded pool.**
@@ -115,11 +115,11 @@ Each of the four repos compared in this chapter digs deep into a different part 
 - **Best suited for:** Local coding agents or IDE agent runtimes that share a single conversation state while tool calls, MCP refreshes, and settings changes overlap asynchronously.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:** (Code comments; the collected PR/Issue data contains no explicit mention)
+  - **[Developer Evidence]** (Code comments; the collected PR/Issue data contains no explicit mention)
     - `session.rs` L78 comment: *"A session has at most 1 running task at a time, and can be interrupted by user input."*
     - `session.rs` L104-105 comment: *"Serializes rebuild/apply cycles for the running proxy; each cycle rebuilds from the current SessionState while holding this lock."*
     - `session.rs` L116 comment: *"Owns invalidation and serializes refreshes without blocking captured calls."*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Judging from the `FuturesOrdered` import, parallel tool results are presumably recorded in history **in original `call_id` order** to honor the model's ordering expectations. However, the actual usage body wasn't included in the input, so this cannot be confirmed.
     - "Rebuild from current state every time" for proxy refresh sidesteps the problem through **idempotent reconstruction** rather than confronting races between incremental patches head-on.
     - `SharedTurnDiffTracker` accumulates file changes from parallel tools. But conflict detection when two tools modify the same file concurrently is not visible in the provided code. This remains an open area.
@@ -160,12 +160,12 @@ Each of the four repos compared in this chapter digs deep into a different part 
 - **Best suited for:** Multi-agent crews where several agents and threads share one Memory instance, and write consistency matters more than write throughput.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `unified_memory.py` L303-L307 comment: *"The future is tracked so that drain_writes() can wait for it. If the pool has been shut down ... the save runs synchronously as a fallback so late saves still succeed"*
     - `flow/runtime/__init__.py` L196-L197 comment: *"Isolate nested values. A shallow dict() copy leaves inner containers shared across flows built from the same declaration"*
     - `unified_memory.py` L180 comment: *"Deepcopy that handles unpickleable private attrs (ThreadPoolExecutor, Lock)"*
     - [PR #4420 "New Unified Memory System"](https://github.com/crewAIInc/crewAI/pull/4420): It was reported that the Flow state proxies (`LockedListProxy`, `LockedDictProxy`) failed `isinstance` checks. The fix made them **subclass** list/dict so lock-protected state proxies behave like ordinary containers.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - With the simple model "writes serialized, reads parallel," the intent seems to be securing consolidation atomicity without fine-grained locking. CrewAI **adopted** the single-worker serialization that LightRAG **rejected.** The difference lies in the target workload: whether search latency matters (LightRAG) or write consistency matters (CrewAI).
     - Copying `contextvars` is presumed to carry the parent scope of the event bus and tracing through to background save events.
 
@@ -200,10 +200,10 @@ Each of the four repos compared in this chapter digs deep into a different part 
 - **Best suited for:** Aggregations that are commutative or have a clear order, such as message accumulation, vote tallies, and merging parallel search results. Also workflows that need checkpoint-based resumption and reproducibility.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:** (Docstrings; the collected PR/Issue data contains no explicit mention)
+  - **[Developer Evidence]** (Docstrings; the collected PR/Issue data contains no explicit mention)
     - `checkpoint/base/__init__.py` L193-204 docstring: *"Live execution applies a super-step's tasks in this order, so a saver that replays stored writes... must sort them by it too, or an order-sensitive reducer rebuilds a different value"*
     - `func/__init__.py` docstring example: `futures = [add_one_task(n) for n in numbers]; results = [f.result() for f in futures]`
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - LangGraph solves "ordering of parallel execution" **at apply time rather than at execution time.** Execution may finish in any order; a deterministic order is enforced only when results are applied to state.
     - Since `task_id` is derived from a path hash, sort collisions may occur when tasks on the same path run multiple times.
     - Making `LastValue` the default improves usability for simple cases. The cost is that users must recognize the risk of data loss under parallel writes themselves.
@@ -225,8 +225,8 @@ flowchart LR
 ```
 
 - Link: [crewAIInc/crewAI PR #4420 — New Unified Memory System](https://github.com/crewAIInc/crewAI/pull/4420)
-- 📌 **Developer Evidence:** The Flow state proxies `LockedListProxy` and `LockedDictProxy` failed `isinstance` checks. They were changed to subclass list/dict so lock-protected state proxies behave like ordinary containers. The details of the fix cannot be confirmed because the provided body is truncated.
-- 🧠 **AI Code Inference:** Wrapping state in a proxy for concurrency protection breaks `isinstance(x, list)` branches in user code and Pydantic validation. **"Type transparency breaks the moment you add concurrency safety"** is a very common secondary failure in parallel state management. Subclassing restores transparency. However, you must verify that code paths in `list`'s C-implemented methods that the proxy doesn't override (e.g., some in-place operations) can't bypass the lock.
+- **[Developer Evidence]** The Flow state proxies `LockedListProxy` and `LockedDictProxy` failed `isinstance` checks. They were changed to subclass list/dict so lock-protected state proxies behave like ordinary containers. The details of the fix cannot be confirmed because the provided body is truncated.
+- **[AI Code Inference]** Wrapping state in a proxy for concurrency protection breaks `isinstance(x, list)` branches in user code and Pydantic validation. **"Type transparency breaks the moment you add concurrency safety"** is a very common secondary failure in parallel state management. Subclassing restores transparency. However, you must verify that code paths in `list`'s C-implemented methods that the proxy doesn't override (e.g., some in-place operations) can't bypass the lock.
 
 ### 3-2. LightRAG's Rejected-Alternatives Flow, Reconstructed from Code Comments
 
@@ -242,8 +242,8 @@ flowchart LR
   E --> F["Adopted: uninterruptible writes + asyncio.shield callback release"]
 ```
 
-- 📌 **Developer Evidence:** The rejection reasons for every node are actually written in the comments and docstrings of `milvus_impl.py` and `shared_storage.py`. No related PR/Issue numbers exist in the collected data.
-- 🧠 **AI Code Inference:** The structure rejects the two alternatives as "too shared" and "too serialized," respectively, and converges on a middle value. It exactly reproduces this chapter's baseline scenario of "sequential vs. unbounded parallel."
+- **[Developer Evidence]** The rejection reasons for every node are actually written in the comments and docstrings of `milvus_impl.py` and `shared_storage.py`. No related PR/Issue numbers exist in the collected data.
+- **[AI Code Inference]** The structure rejects the two alternatives as "too shared" and "too serialized," respectively, and converges on a middle value. It exactly reproduces this chapter's baseline scenario of "sequential vs. unbounded parallel."
 
 ### 3-3. Recommended Keywords for Further Research
 

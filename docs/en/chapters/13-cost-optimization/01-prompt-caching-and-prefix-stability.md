@@ -73,12 +73,12 @@ The four repos compared in this chapter attack the problem at different layers:
 - **Best fit:** Running long multi-turn sessions on Claude-family models in parallel with `run-batch`.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:** There is no explicit mention in the collected PR/Issue data. However, the code docstrings provide the following evidence.
+  - **[Developer Evidence]** There is no explicit mention in the collected PR/Issue data. However, the code docstrings provide the following evidence.
     - `CacheControlHistoryProcessor`: *"Use this when running with anthropic claude."*
     - `last_n_messages`: *"In most cases this should be set to 2 (caching for multi-turn conversations). When resampling and running concurrent instances, you want to set it to 1."*
     - `polling`: *"This is useful for caching, as we want to remove more and more messages, but every time we change the history, we need to cache everything again."*
     - `choose_api_key_by_thread`: *"This ensures that with run-batch, we use the same API key within a single-thread so that prompt caching still works."*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Thanks to the idempotent "wipe everything, then re-apply" design, the breakpoint count never exceeds `last_n_messages` no matter how upstream processors transform the history. There is also no need to track earlier marking state.
     - `polling` exposes the compaction-vs-hit-rate trade-off as a single integer. A larger `polling` makes boundary moves rarer, so the cache lasts longer, but the context gets longer on average.
     - The reason for recommending 1 under resampling or concurrent runs seems to be that multiple branches fork from the same prefix at the same time. In that case, the cache write at the second breakpoint is likely wasted because other branches can't reuse it.
@@ -118,11 +118,11 @@ The four repos compared in this chapter attack the problem at different layers:
 - **Best fit:** Anthropic-family usage in long interactive sessions on the same repository, repeatedly sending a large fixed context. It suits interactive environments where a human often pauses for long stretches.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `args.py` L242 help: *"Number of times to ping at 5min intervals to keep prompt cache warm"*
     - `args.py` L189-190 help: the weak model is used for *"commit messages and chat history summarization"*
     - [PR #1397](https://github.com/Aider-AI/aider/pull/1397): states that `cache_creation_input_token_cost` and `cache_read_input_token_cost` metadata are required for correct cost calculation
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Turning off warming on a Coder switch appears to prevent a leak where ping costs keep accruing on an unused prefix.
     - The `'{}'` fallback is a trade-off to avoid repeating network timeouts on every run in offline environments.
     - Defaulting keepalive to 0 is best read as handing the decision to the user: ping cost is a certain expense, while the benefit is probabilistic and depends on whether the user returns.
@@ -156,10 +156,10 @@ The four repos compared in this chapter attack the problem at different layers:
 - **Best fit:** Long Claude sessions where you must optimize compaction and cache hits at the same time.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:** There is no explicit mention in the collected PR/Issue data. The code comments provide the following evidence.
+  - **[Developer Evidence]** There is no explicit mention in the collected PR/Issue data. The code comments provide the following evidence.
     - `claude-context-caps.ts` L6-L10: *"a session left to grow to the usual 850k pays for about twice the context per step as one compacted near 367k. Anthropic's default for these models is to compact at 367k: a 400k working window, less 20k for the reply and a 13k buffer."*
     - `compaction.ts` L161-L164: *"Prompt caches expire this long after their last use unless the model sets cache.ttl. A background summary starts only while this much of the latest response's cache lifetime is left."*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - 432k appears to be back-calculated so that, with OpenCode's `RESERVE_SHARE` (15%), compaction starts at 367.2k (432k × 0.85).
     - The reason to start summarization while the cache is alive is that the summarization request itself uses the existing history prefix as input. Running the summary on a warm cache means the summarization cost is also billed at the cache-read rate.
     - It separates `measured` (the exact value reported by the provider) from `estimated` (the estimate for new messages) and multiplies only the latter by 1.15. This treats two numbers of different reliability differently.
@@ -196,11 +196,11 @@ The four repos compared in this chapter attack the problem at different layers:
 - **Best fit:** Services where documents are frequently added and deleted but identical queries repeat.
 
 - **Design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - [PR #4875](https://github.com/HKUDS/LightRAG/pull/4875): makes old answers unreachable instead of scanning and deleting them on the ingestion path
     - [PR #3916](https://github.com/HKUDS/LightRAG/pull/3916): the leftover state changes from "unreachable rows (harmful)" to "dangling reference (harmless)"
     - `query_routes.py` comment: non-blank values are returned as-is so REST and the SDK produce the same answer-cache key and existing entries keep hitting
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The version-token approach turns invalidation from a "deletion" problem into a "key-space switch" problem. Even on distributed backends (Mongo, PostgreSQL, etc.), a single key write gives you atomicity.
     - Excluding the keywords cache from versioning is the result of designing keys around "what does this cache entry actually depend on?" Caches with fewer dependencies are left out of the invalidation scope to protect the hit rate.
 
@@ -217,11 +217,11 @@ flowchart LR
 ```
 
 - **[PR #4875 — Invalidate query-answer cache with a per-workspace corpus version](https://github.com/HKUDS/LightRAG/pull/4875)**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Problem: The answer cache key had no corpus information, so cached answers stayed alive even after inserts or deletions.
     - Decision: Instead of scanning and deleting, include a version token in the key and replace it on change. Keywords rows are not versioned.
     - Limitation: A version-write failure doesn't change the operation's outcome; it only leaves an ERROR log and a manual-clear notice. A workspace drop doesn't touch those rows.
-  - 🧠 **AI Code Inference:** Not treating a version-write failure as an operation failure is a priority choice: "ingestion availability > cache freshness." In production, you should wire this ERROR to an alert.
+  - **[AI Code Inference]** Not treating a version-write failure as an operation failure is a priority choice: "ingestion availability > cache freshness." In production, you should wire this ERROR to an alert.
 
 ### 3-2. LightRAG: Extraction cache write order (PR #3916)
 
@@ -234,10 +234,10 @@ flowchart LR
 ```
 
 - **[PR #3916 — fix(extraction): attach a cache key to its chunk before writing the row](https://github.com/HKUDS/LightRAG/pull/3916)**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Problem: When a sibling chunk raised an exception, the process was force-killed, or the attach failed, orphan rows remained, so part of a document survived even after `delete_llm_cache`.
     - Decision: Changed the invariant to "always write the reference first and commit it first." It had been deferred earlier in #3833 over cost concerns, but was adopted because `MAX_GLEANING=1` makes the additional cost small.
-  - 🧠 **AI Code Inference:** This is a write-order design that turns the state left behind by a failed two-step write from "harmful" into "harmless." It is a classic technique for getting consistency without transactions, and the cost rationale is tied to a constant (`DEFAULT_MAX_GLEANING`). So if that constant is raised, the decision must be revisited.
+  - **[AI Code Inference]** This is a write-order design that turns the state left behind by a failed two-step write from "harmful" into "harmless." It is a classic technique for getting consistency without transactions, and the cost rationale is tied to a constant (`DEFAULT_MAX_GLEANING`). So if that constant is raised, the decision must be revisited.
 
 ### 3-3. Aider: Enabling OpenRouter caching (PR #1397)
 
@@ -250,8 +250,8 @@ flowchart LR
 ```
 
 - **[PR #1397 — Enable prompt caching for OpenRouter](https://github.com/Aider-AI/aider/pull/1397)**
-  - 📌 **Developer Evidence:** Enabled caching for OpenRouter Sonnet-3.5, and removed the 8k-output beta header (now GA) and the OpenRouter-specific header. It stated that accurate cost calculation requires `cache_creation_input_token_cost` and `cache_read_input_token_cost` in `.aider.model.metadata.json`.
-  - 🧠 **AI Code Inference:** "Turning on" caching and "measuring" its effect are separate problems. Without pricing metadata, you can't verify hit-rate improvements through cost metrics.
+  - **[Developer Evidence]** Enabled caching for OpenRouter Sonnet-3.5, and removed the 8k-output beta header (now GA) and the OpenRouter-specific header. It stated that accurate cost calculation requires `cache_creation_input_token_cost` and `cache_read_input_token_cost` in `.aider.model.metadata.json`.
+  - **[AI Code Inference]** "Turning on" caching and "measuring" its effect are separate problems. Without pricing metadata, you can't verify hit-rate improvements through cost metrics.
 
 ### 3-4. SWE-agent / OpenCode: Insufficient PR data
 
@@ -334,7 +334,7 @@ There is no explicit mention in the collected PR/Issue data. For these two repos
 
 - **Fixed identical input:** All four groups replay the same 300 incidents in the same order. Interactive mode replays the turn-gap distribution (3–10 minutes) extracted from real on-call logs to reproduce human think time.
 - **Prefix hash logging:** For every request, log a hash of the "serialized bytes up to the breakpoint." On a cache miss, you must be able to tell whether the hash changed (prefix drift) or stayed the same and still missed (TTL expiry or key fragmentation); that is how you interpret why H1 and H5 were rejected.
-- **Compute cost only from pricing metadata:** As 📌 Aider [PR #1397](https://github.com/Aider-AI/aider/pull/1397) points out, without `cache_creation_input_token_cost` and `cache_read_input_token_cost`, hit-rate improvements don't show up in cost metrics. Lock the pricing table before the experiment starts, and if prices change during the experiment, separate that period.
+- **Compute cost only from pricing metadata:** As  Aider [PR #1397](https://github.com/Aider-AI/aider/pull/1397) points out, without `cache_creation_input_token_cost` and `cache_read_input_token_cost`, hit-rate improvements don't show up in cost metrics. Lock the pricing table before the experiment starts, and if prices change during the experiment, separate that period.
 - **Quality guardrails first:** Any group whose RCA accuracy drops by more than 2pp versus Baseline is excluded from adoption candidates, regardless of cost savings.
 
 ## 6. Applicability Conditions and Remaining Limitations
@@ -343,39 +343,39 @@ There is no explicit mention in the collected PR/Issue data. For these two repos
 
 **① Breakpoints colliding in a hybrid setup**
 
-- 🧠 **AI Code Inference:** SWE-agent's [`_clear_cache_control`](https://github.com/SWE-agent/SWE-agent/blob/3ea751c087f32b16e039a2233dd6eefecef325d5/sweagent/agent/history_processors.py#L46-L67) removes markings from **every entry** in the history. Placing a separate breakpoint on a fixed prefix such as a runbook (as in candidates C/D) is risky: if that marking lives inside a history entry, the rolling processor erases it every turn. Even if the fixed-prefix marking disappears, the rolling breakpoint covers the prefix, so the hit rate holds for now. But once the history grows long enough that the prefix is pushed outside the range reusable in one pass, the safety net that keeps the fixed prefix alive on its own is gone.
+- **[AI Code Inference]** SWE-agent's [`_clear_cache_control`](https://github.com/SWE-agent/SWE-agent/blob/3ea751c087f32b16e039a2233dd6eefecef325d5/sweagent/agent/history_processors.py#L46-L67) removes markings from **every entry** in the history. Placing a separate breakpoint on a fixed prefix such as a runbook (as in candidates C/D) is risky: if that marking lives inside a history entry, the rolling processor erases it every turn. Even if the fixed-prefix marking disappears, the rolling breakpoint covers the prefix, so the hit rate holds for now. But once the history grows long enough that the prefix is pushed outside the range reusable in one pass, the safety net that keeps the fixed prefix alive on its own is gone.
 - Conversely, if you keep the fixed breakpoint, the two rolling ones, and the tool-definition marking all alive, you may exceed the provider's breakpoint limit. The "request rejection" case in the Chapter 1 table applies here.
 - **Mitigation:** Put the fixed marking in a layer the rolling processor doesn't touch (the system block or tools), and separate it from the rolling target roles (`tagged_roles`) so they don't overlap. Add an assert that counts the total breakpoints right before the request.
 
 **② "Invisible" prefix drift from serialization nondeterminism**
 
-- 🧠 **AI Code Inference:** Even if the content is identical as a string, differences such as JSON key order in tool definitions, tool-list order driven by plugin load order, or the sort criterion of file lists (mtime vs. name) change the bytes. If H1 is rejected even after you've removed dynamic values (time, session ID), this is the first place to suspect.
-- LightRAG's [`response_type_not_blank`](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/api/routers/query_routes.py#L211-L220) returning valid values **as-is** is the response-cache version of the same problem. 📌 The developer comment states that REST and the SDK must produce the same key for existing entries to keep hitting. The moment you change a single normalization step, the entire existing cache is effectively invalidated.
+- **[AI Code Inference]** Even if the content is identical as a string, differences such as JSON key order in tool definitions, tool-list order driven by plugin load order, or the sort criterion of file lists (mtime vs. name) change the bytes. If H1 is rejected even after you've removed dynamic values (time, session ID), this is the first place to suspect.
+- LightRAG's [`response_type_not_blank`](https://github.com/HKUDS/LightRAG/blob/554ba3ade3143d0971dd546fb0764a71a2d1be47/lightrag/api/routers/query_routes.py#L211-L220) returning valid values **as-is** is the response-cache version of the same problem.  The developer comment states that REST and the SDK must produce the same key for existing entries to keep hitting. The moment you change a single normalization step, the entire existing cache is effectively invalidated.
 
 **③ Cache contention on simultaneously started requests**
 
-- 🧠 **AI Code Inference:** It's dangerous when many requests sharing the same prefix launch at the same time in a batch. The first request's cache write hasn't landed yet, so all of them miss and all pay the cache-write cost. SWE-agent's recommendation of `last_n_messages=1` for concurrent runs (📌 docstring) also reduces breakpoints in a branching situation. But it doesn't solve the warming of the first request itself.
+- **[AI Code Inference]** It's dangerous when many requests sharing the same prefix launch at the same time in a batch. The first request's cache write hasn't landed yet, so all of them miss and all pay the cache-write cost. SWE-agent's recommendation of `last_n_messages=1` for concurrent runs ( docstring) also reduces breakpoints in a branching situation. But it doesn't solve the warming of the first request itself.
 - **Mitigation:** For tasks sharing a common prefix, add a "priming request" stage: send the first one alone to write the cache, then fan out the rest.
 
 **④ Stale TTL assumptions**
 
-- OpenCode's [`CACHE_LIFETIME`](https://github.com/anomalyco/opencode/blob/18fc8016096cb9ba352cfcc2f764d865a3049be1/packages/core/src/session/compaction.ts#L161-L164) assumes 5 minutes unless the model specifies `cache.ttl`. Aider's ping interval is also tied to 5 minutes (📌 `args.py` help).
-- 🧠 **AI Code Inference:** Consider the case where you use a longer-TTL option or the provider changes its default TTL. The 5-minute assumption then either sends unnecessary pings or judges the cache "warm" even though it has already expired, so the summary runs on a cold cache. TTL should be treated as model metadata, not a constant.
+- OpenCode's [`CACHE_LIFETIME`](https://github.com/anomalyco/opencode/blob/18fc8016096cb9ba352cfcc2f764d865a3049be1/packages/core/src/session/compaction.ts#L161-L164) assumes 5 minutes unless the model specifies `cache.ttl`. Aider's ping interval is also tied to 5 minutes ( `args.py` help).
+- **[AI Code Inference]** Consider the case where you use a longer-TTL option or the provider changes its default TTL. The 5-minute assumption then either sends unnecessary pings or judges the cache "warm" even though it has already expired, so the summary runs on a cold cache. TTL should be treated as model metadata, not a constant.
 
 **⑤ Re-warming cost after compaction, and coarse invalidation of the response cache**
 
 - Compaction builds a new prefix, so the first request after it necessarily pays for a cache write. OpenCode made the compaction *start* time cache-aware, but the rewrite cost *after* compaction is unavoidable.
-- With the LightRAG approach, per 📌 [PR #4875](https://github.com/HKUDS/LightRAG/pull/4875), a single workspace-level version invalidates all answers. In the RCA scenario, fixing one runbook page can wipe out the answer cache of unrelated services too. To make the granularity finer, you'd have to split versions by document collection or service, but then you take on the burden of tracking precisely "which collection does this answer depend on?"
+- With the LightRAG approach, per  [PR #4875](https://github.com/HKUDS/LightRAG/pull/4875), a single workspace-level version invalidates all answers. In the RCA scenario, fixing one runbook page can wipe out the answer cache of unrelated services too. To make the granularity finer, you'd have to split versions by document collection or service, but then you take on the burden of tracking precisely "which collection does this answer depend on?"
 
 ### 6-2. Production checklist
 
 | # | Check | Pass criterion | Basis |
 |---|---|---|---|
-| 1 | **Prefix stability regression test** | Serializing the request twice from the same session state yields an identical byte hash up to the breakpoint. Runs automatically in CI whenever the system prompt or tool definitions change | 🧠 6-1 ②, Chapter 1 "prefix drift" |
-| 2 | **Breakpoint count/position assert** | Total `cache_control` count right before the request ≤ provider limit, and no processor modifies content after marking (the marking processor is last in the chain) | 📌 SWE-agent [`CacheControlHistoryProcessor`](https://github.com/SWE-agent/SWE-agent/blob/3ea751c087f32b16e039a2233dd6eefecef325d5/sweagent/agent/history_processors.py#L261-L302) docstring, 🧠 6-1 ① |
-| 3 | **Cache metrics convertible to cost** | `cache_read`/`cache_creation` tokens are logged per request, and per-model cache pricing metadata is non-empty. Warn when a pricing fetch fails (`'{}'`) | 📌 Aider [PR #1397](https://github.com/Aider-AI/aider/pull/1397), [`ModelInfoManager`](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/models.py#L161-L247) |
-| 4 | **Multi-key locality** | In batches, the mapping between session (or thread) and API key stays fixed during the run. When the worker count changes, verify the remapping blast radius via logs | 📌 SWE-agent [`choose_api_key`](https://github.com/SWE-agent/SWE-agent/blob/3ea751c087f32b16e039a2233dd6eefecef325d5/sweagent/agent/models.py#L172-L190) |
-| 5 | **Alerting on response-cache invalidation failures** | A version-token write failure doesn't end at an ERROR log but is wired to an alert. A tested guarantee that the answer cache is bypassed when a version read fails | 📌 LightRAG [PR #4875](https://github.com/HKUDS/LightRAG/pull/4875) limitations, 🧠 H4 |
+| 1 | **Prefix stability regression test** | Serializing the request twice from the same session state yields an identical byte hash up to the breakpoint. Runs automatically in CI whenever the system prompt or tool definitions change |  6-1 ②, Chapter 1 "prefix drift" |
+| 2 | **Breakpoint count/position assert** | Total `cache_control` count right before the request ≤ provider limit, and no processor modifies content after marking (the marking processor is last in the chain) |  SWE-agent [`CacheControlHistoryProcessor`](https://github.com/SWE-agent/SWE-agent/blob/3ea751c087f32b16e039a2233dd6eefecef325d5/sweagent/agent/history_processors.py#L261-L302) docstring,  6-1 ① |
+| 3 | **Cache metrics convertible to cost** | `cache_read`/`cache_creation` tokens are logged per request, and per-model cache pricing metadata is non-empty. Warn when a pricing fetch fails (`'{}'`) |  Aider [PR #1397](https://github.com/Aider-AI/aider/pull/1397), [`ModelInfoManager`](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/models.py#L161-L247) |
+| 4 | **Multi-key locality** | In batches, the mapping between session (or thread) and API key stays fixed during the run. When the worker count changes, verify the remapping blast radius via logs |  SWE-agent [`choose_api_key`](https://github.com/SWE-agent/SWE-agent/blob/3ea751c087f32b16e039a2233dd6eefecef325d5/sweagent/agent/models.py#L172-L190) |
+| 5 | **Alerting on response-cache invalidation failures** | A version-token write failure doesn't end at an ERROR log but is wired to an alert. A tested guarantee that the answer cache is bypassed when a version read fails |  LightRAG [PR #4875](https://github.com/HKUDS/LightRAG/pull/4875) limitations,  H4 |
 
 ## 7. Anticipated Interview Follow-Up Questions (Deep-Dive Q&A)
 
@@ -385,7 +385,7 @@ There is no explicit mention in the collected PR/Issue data. For these two repos
 
 1. **Reframe the cost dimension:** Clearing and applying markings is a local CPU operation linear in history length, negligible compared with LLM call cost. What's actually expensive is **the cache miss or request rejection caused by a wrong marking**.
 2. **Failure modes of the stateful approach:** If an upstream processor (such as `LastNObservations`) truncates or modifies the history, the "previous marking position" no longer points to the same message. Markings then accumulate past the limit, or end up pointing at a deleted message.
-3. **Benefits of the idempotent design:** 🧠 By wiping everything and re-applying only `last_n_messages` markings in reverse each time, the output satisfies the same rule whatever the input history is. Tests only need to verify "the count and position of markings in the output."
+3. **Benefits of the idempotent design:**  By wiping everything and re-applying only `last_n_messages` markings in reverse each time, the output satisfies the same rule whatever the input history is. Tests only need to verify "the count and position of markings in the output."
 4. **Summarize the trade-offs:** The cost is an **ordering dependency**: this processor must be last in the chain. It also erases markings placed for other purposes (such as a fixed prefix) (6-1 ①). Answering that it gained "deterministic output + simple verification" and gave up "separate ownership of markings" makes for a senior-level answer.
 
 ### Q2. "When does a keepalive ping save money, and when does it waste it? Explain why it isn't on by default."
@@ -394,7 +394,7 @@ There is no explicit mention in the collected PR/Issue data. For these two repos
 
 1. **Formalize the break-even:** The savings are roughly `P(return | no return within TTL) × prefix tokens × (cache-write rate − cache-read rate)`, and the cost is `number of pings actually sent × cost per ping`. A ping also resends the prefix as a cache read, so it isn't free.
 2. **A random variable is involved:** If the user doesn't return, or returns and edits a file, or the repo map refreshes, the warmed prefix is useless. The ping cost is then a total loss.
-3. **Design rationale:** 📌 Aider defaults `--cache-keepalive-pings` to 0, and the help text says only "ping N times at 5-minute intervals." 🧠 This is best read as handing the judgment between a certain expense and a probabilistic benefit to the user, who knows their usage pattern. Turning off the previous warming via `ok_to_warm_cache = False` on a Coder switch is likewise a mechanism to cut losses on a "prefix that is definitely no longer used."
+3. **Design rationale:**  Aider defaults `--cache-keepalive-pings` to 0, and the help text says only "ping N times at 5-minute intervals."  This is best read as handing the judgment between a certain expense and a probabilistic benefit to the user, who knows their usage pattern. Turning off the previous warming via `ok_to_warm_cache = False` on a Coder switch is likewise a mechanism to cut losses on a "prefix that is definitely no longer used."
 4. **Follow-up handling:** To "what if we want to enable it automatically?", answer that you'd measure per-session return rate and average idle time, and set the ping count adaptively only for users who clear the break-even. H3 is exactly this validation.
 
 ### Q3. "History compaction and prompt caching inherently conflict. Would you choose SWE-agent's `polling` or OpenCode's cache-aware scheduling?"
@@ -403,10 +403,10 @@ There is no explicit mention in the collected PR/Issue data. For these two repos
 
 1. **The nature of the conflict:** Compaction changes the prefix, and everything after the changed point needs a cache rewrite. So the question boils down to "how often" and "when."
 2. **The two approaches work on different axes:**
-   - SWE-agent's `polling` controls **frequency**. By moving the boundary only every `polling` steps, it cuts invalidations to 1/polling, at the price of a longer average context (📌 docstring: *"every time we change the history, we need to cache everything again"*).
-   - OpenCode's `CACHE_MARGIN` controls **timing**. It ensures the compaction request itself runs on a warm cache and is billed at the cache-read rate (📌 `compaction.ts` comment).
+   - SWE-agent's `polling` controls **frequency**. By moving the boundary only every `polling` steps, it cuts invalidations to 1/polling, at the price of a longer average context ( docstring: *"every time we change the history, we need to cache everything again"*).
+   - OpenCode's `CACHE_MARGIN` controls **timing**. It ensures the compaction request itself runs on a warm cache and is billed at the cache-read rate ( `compaction.ts` comment).
 3. **Conclusion:** They aren't mutually exclusive, so use both. In fast automated loops, turn gaps are short and the timing constraint is almost always satisfied, so `polling` dominates. In human-in-the-loop flows, TTL expiry is frequent, so the timing constraint matters more.
-4. **Point out the pitfall:** 🧠 The logic that "lowering the compaction threshold reduces per-step cost," as in OpenCode's 432k cap (📌 `claude-context-caps.ts` comment: an 850k session costs about twice as much per step as one compacted near 367k), is only complete when you also account for post-compaction re-warming cost and summary quality loss. Set the threshold too low and compaction becomes frequent, so cache writes repeat, and information loss lowers accuracy. Say you'd need an experiment like H2 that guards cost and quality together.
+4. **Point out the pitfall:**  The logic that "lowering the compaction threshold reduces per-step cost," as in OpenCode's 432k cap ( `claude-context-caps.ts` comment: an 850k session costs about twice as much per step as one compacted near 367k), is only complete when you also account for post-compaction re-warming cost and summary quality loss. Set the threshold too low and compaction becomes frequent, so cache writes repeat, and information loss lowers accuracy. Say you'd need an experiment like H2 that guards cost and quality together.
 
 ### Q4. "Would you invalidate an application response cache with TTL, version tokens, or precise dependency tracking? And what if the version write fails?"
 
@@ -416,6 +416,6 @@ There is no explicit mention in the collected PR/Issue data. For these two repos
    - **TTL:** The easiest to implement, but it's probabilistic consistency that tolerates stale answers within the TTL.
    - **Version token:** Invalidation is an O(1) single-key write, so it is atomic even on distributed backends. The trade-off is coarse granularity, which wipes out unrelated answers too.
    - **Precise dependency tracking:** Records the documents each answer depends on and invalidates only that answer. It has the highest hit rate, but any missed dependency record becomes a correctness bug.
-2. **LightRAG's choice:** 📌 [PR #4875](https://github.com/HKUDS/LightRAG/pull/4875) made existing keys unreachable via a version token instead of scanning and deleting on the ingestion path. It excluded the dependency-free keywords cache from versioning. 🧠 It's a compromise: "guarantee correctness with versions, partially recover the hit rate with dependency analysis."
-3. **Failure-handling priorities:** 📌 A version-write failure doesn't fail the operation; it only leaves an ERROR and a manual-clear notice. 🧠 This prioritizes ingestion availability over cache freshness. For correctness-critical domains (RCA, healthcare, finance), say you'd change it to **bypass that workspace's answer cache** on failure, so that even if costs rise temporarily, wrong answers aren't served. Since a path that bypasses the answer cache on version *read* failure already exists, you can reuse the same path on write failure, for example with a flag that "forces the next read to fail."
-4. **Preparing for the follow-up:** For "what about write order?", cite 📌 [PR #3916](https://github.com/HKUDS/LightRAG/pull/3916). If the reference is committed first, the state left behind on failure is a harmless dangling reference rather than a harmful orphan row. Going on to note that the cost rationale for this decision is tied to the constant `DEFAULT_MAX_GLEANING = 1`, so raising it means revisiting the decision, shows you traced the trade-off all the way through.
+2. **LightRAG's choice:**  [PR #4875](https://github.com/HKUDS/LightRAG/pull/4875) made existing keys unreachable via a version token instead of scanning and deleting on the ingestion path. It excluded the dependency-free keywords cache from versioning.  It's a compromise: "guarantee correctness with versions, partially recover the hit rate with dependency analysis."
+3. **Failure-handling priorities:**  A version-write failure doesn't fail the operation; it only leaves an ERROR and a manual-clear notice.  This prioritizes ingestion availability over cache freshness. For correctness-critical domains (RCA, healthcare, finance), say you'd change it to **bypass that workspace's answer cache** on failure, so that even if costs rise temporarily, wrong answers aren't served. Since a path that bypasses the answer cache on version *read* failure already exists, you can reuse the same path on write failure, for example with a flag that "forces the next read to fail."
+4. **Preparing for the follow-up:** For "what about write order?", cite  [PR #3916](https://github.com/HKUDS/LightRAG/pull/3916). If the reference is committed first, the state left behind on failure is a harmless dangling reference rather than a harmful orphan row. Going on to note that the cost rationale for this decision is tied to the constant `DEFAULT_MAX_GLEANING = 1`, so raising it means revisiting the decision, shows you traced the trade-off all the way through.

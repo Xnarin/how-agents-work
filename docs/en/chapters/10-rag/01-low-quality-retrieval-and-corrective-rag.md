@@ -80,12 +80,12 @@ RAGFlow layers three mechanisms. The shared principle is: **correct, but never b
   - The stopword lists are hardcoded for Chinese and English, so other languages such as Korean depend on analyzer quality.
 - **Best suited for:** Knowledge bases such as internal policies, manuals, and runbooks, where the question's proper nouns and identifiers appear verbatim in the answer chunk.
 - **Separation of design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `retrieval.go` comment: *"evidenceBoost is applied only to the ordering score, never to the reported similarity or its threshold."*
     - `retrieval.go` comment: *"Candidates with no lexical support keep their original score instead of being discarded."*, *"never let the majority gate remove a semantically relevant vector hit."*
     - `retrieval_nlp.go` comment: *"fallback KNNTopK=TopN*4 so rerank has headroom"*
     - PR [#23663](https://github.com/infiniflow/ragflow/pull/23663): *"a visible passage now uses the highest similarity and corresponding vector across its own hit and eligible description hits while retaining its earliest valid evidence position."*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - This looks like a conservative design: it separates the rerank model score from the lexical evidence score and uses evidence verification **only as an ordering tie-breaker**. That avoids regressions where threshold semantics change.
     - The branch that preserves numeric questions as identifiers is presumably there to keep exact-match queries such as employee IDs or clause numbers from being corrupted by stemming.
 
@@ -120,13 +120,13 @@ RAGFlow layers three mechanisms. The shared principle is: **correct, but never b
   - The graph arm's entity matching is lexical and therefore noisy (the code comment acknowledges this).
 - **Best suited for:** Long-running multi-session conversational memory, where facts must be recalled by person, entity, or time period.
 - **Separation of design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Header comment: *"One hybrid query ... misses what a long conversation needs: a subject reached through the entity network, and a period reached through the time window."*
     - Cap comment: *"at 40 a single session's newest rows filled the whole arm ... (measured on BEAM: 49 of 60 retrieved rows came from the last session)"*. The rationale for raising the cap from 40 to 120 is a measured value.
     - Temporal comment: In the BEAM measurement, 42.9% of the rows contributed by the temporal arm carried the newest date. That is why the arm gets a vote only when a time window is present.
     - Comment: *"one unavailable arm costs its own recall only, while every arm failing means the query could not run."*
     - PR/Issue data: The collected PR/Issue data contains no explicit mention of this mechanism (the rationale lives in code comments).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Choosing Go-side RRF over in-engine fusion appears aimed at guaranteeing identical behavior across engines such as ES and Infinity, and at observing each arm's contribution.
     - Distinguishing explicit `arms` requests from default activation appears intended to keep production gating and ablation experiments on a single code path.
 
@@ -150,11 +150,11 @@ RAGFlow layers three mechanisms. The shared principle is: **correct, but never b
   - The send-whole-chunk rules can increase context token usage.
 - **Best suited for:** Two-stage exploratory RAG, where an agent skims candidates with locate tools and then selectively deep-reads.
 - **Separation of design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - Comment: *"a fixed byte window ends mid-sentence and hides the sentence right after the keyword — observed as the document surfaced as a snippet, but the paragraph carrying the answer was never read"*
     - Comment: *"A hard cap that cuts mid-sentence is worse than a few dozen extra runes: the cut sentence is exactly where the answer tends to sit."*
     - `previewForChunk` comment: *"Shipping an empty snippet left the model holding a chunk_id and no text, which is how a document ends up surfaced but never read"*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The distinguishing feature is that it extends retrieval quality from "which chunk was found" to "which part of the found chunk was shown". This is an easy layer to miss when defining the problem.
     - Counting in runes appears intended to avoid byte-truncation errors in CJK text.
 
@@ -186,12 +186,12 @@ RAGFlow layers three mechanisms. The shared principle is: **correct, but never b
   - Word-count-based trimming discards older items regardless of relevance, so key evidence gathered at early depths can disappear first.
 - **Best suited for:** Exploratory deep research over open corpora such as the web, where multi-step question chains are needed.
 - **Separation of design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `deep_research.py` L17 comment: the maximum context words is set to 25k to leave a safety margin.
     - L101-102 comment: values are normalized before validation so whitespace-only values can't pass and then be stripped to an empty string.
     - `prompts.py` L310: attach sources to every substantive claim, figure, and citation, and do not cite sources absent from the provided information.
     - The collected PR/Issue data contains no explicit mention.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - A lightweight approach that handles hallucination through "structured extraction + prompt citation rules" rather than a separate verifier.
     - The default concurrency of 2 looks like a conservative setting chosen with API rate limits and cost in mind.
     - Breadth and depth act multiplicatively, so even a simple upper-bound calculation shows call counts can grow exponentially with depth. This presumably explains why the default stops at depth 2.
@@ -224,11 +224,11 @@ RAGFlow layers three mechanisms. The shared principle is: **correct, but never b
   - Every report must have `full_content_embedding`, so a missing indexing setting translates directly into query failure.
 - **Best suited for:** Compound queries where a graph index is already built and a single retrieval gives insufficient evidence, so the query must be decomposed and explored through multiple sub-questions.
 - **Separation of design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - PR [#1285](https://github.com/microsoft/graphrag/pull/1285): *"This PR adds a dynamic, graph reasoning module for performing GraphRAG queries."*
     - PR #1285: *"The QueryState and DRIFTAction objects were built to accommodate experimenting with different forms of reasoning chains."*
     - `drift_context.py` comment: *"Vectorized cosine similarity computation"*
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Ranking follow-up queries by score and expanding only the top k is a beam-search-style exploration.
     - `text_unit_prop = 0.9` appears intended to reduce hallucination by grounding later steps in raw text, since community summaries were already consumed in the primer.
     - The same `drift_k_followups` is used both for the primer's top-k report selection (`nlargest`) and for the per-epoch expansion width, so the two axes can't be tuned independently.
@@ -262,13 +262,13 @@ RAGFlow layers three mechanisms. The shared principle is: **correct, but never b
   - Running with `enable_rerank` at its default of True but without a rerank model only logs a warning and has no actual correcting effect.
 - **Best suited for:** Knowledge-base QA that must ask about cross-document relations and global themes together, especially in the early stage when you need to instrument and tune the retrieval pipeline.
 - **Separation of design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `base.py` docstring: `local` is for context-dependent information, `global` for global knowledge, and `mix` integrates knowledge-graph and vector retrieval.
     - Docstring: if neither keyword list has usable keywords, the LLM extracts both from the query.
     - `constants.py` comment: the relation-candidate cap formula and "no relation record is shorter than 16 tokens".
     - Docstring: diagnostics come from the very query that is answering, with no extra retrieval or LLM calls.
     - The collected PR/Issue data contains no explicit mention.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Back-deriving the relation-candidate cap from the token budget looks like a cost optimization: "don't read candidates that would be discarded by the budget anyway".
     - Defaulting to `mix` is presumably meant to compensate with vector chunks for the original-text evidence a graph-only search would miss.
     - LightRAG itself has no re-search loop. Its practical value is that the diagnostic data makes a good signal source for triggering re-search from an external agent loop.
@@ -291,12 +291,12 @@ flowchart LR
 ```
 
 - Link: [infiniflow/ragflow#23663](https://github.com/infiniflow/ragflow/pull/23663)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - The PR raised the problem that figure descriptions compete with the passage for the same embedding budget and so cannot be retrieved on their own.
   - The solution: *"a visible passage now uses the highest similarity and corresponding vector across its own hit and eligible description hits while retaining its earliest valid evidence position."*
   - Description hits are filtered by owner visibility before remote rerank and pagination.
   - The parent query for the OpenGauss/Vastbase engines was not changed in this PR.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - This PR diagnoses the cause of the retrieval failure as the design of the indexing unit. Query-side correction (evidence rank) alone couldn't fix it, so they changed the indexing unit.
   - "Keep the earliest evidence position" appears to be a safeguard so that A-1's `64/(64+pos)` position weight isn't distorted by the introduction of child chunks. It shows that query-side and index-side corrections depend on each other.
 
@@ -311,12 +311,12 @@ flowchart LR
 ```
 
 - Link: [microsoft/graphrag#1285](https://github.com/microsoft/graphrag/pull/1285)
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - *"This PR adds a dynamic, graph reasoning module for performing GraphRAG queries."*
   - Alongside adding the DRIFT context builder, `BaseSearch` was changed to a generic context-builder type, and state-saving, serialization, and warm-start utilities were added.
   - *"The QueryState and DRIFTAction objects were built to accommodate experimenting with different forms of reasoning chains."* As this sentence says, the two objects are experimental structures not fixed to any specific reasoning chain.
   - Documentation and unit tests were left as follow-up work.
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - Making `BaseSearch` generic appears to be a preparatory refactor so that contexts different from Global/Local (a primer-report DataFrame and an action graph) can fit the same search interface.
   - The phrase "experimental structures" signals that the dual use of `drift_k_followups` and the `llm_call_offset` accounting ambiguity noted in Approach C may not be the intended final design. In production, you will likely need to separate and instrument these parameters yourself.
 
@@ -335,11 +335,11 @@ flowchart LR
   F --> G
 ```
 
-- 📌 **Developer Evidence:**
+- **[Developer Evidence]**
   - *"at 40 a single session's newest rows filled the whole arm ... (measured on BEAM: 49 of 60 retrieved rows came from the last session)"*
   - The BEAM measurement that 42.9% of rows contributed by the temporal arm carried the newest date is left in a comment as the rationale for gating.
   - *"one unavailable arm costs its own recall only, while every arm failing means the query could not run."*
-- 🧠 **AI Code Inference:**
+- **[AI Code Inference]**
   - Both decisions go in the direction of fixing **recency bias**. They read as a diagnosis that in long-term memory retrieval, the main cause of "inaccurate results" is the most recent session monopolizing the candidate pool, rather than semantic mismatch.
   - The fact that the numeric evidence lives in a code comment rather than a PR is itself a practical lesson. If you leave the measurement next to a tuning constant, whoever later wants to change that constant can judge whether it would regress.
 
@@ -356,7 +356,7 @@ flowchart LR
   G --> B
 ```
 
-- 🧠 **AI Code Inference:** "Re-search" is only one remedy, and the most expensive one. Looking at the four projects together, the sensible order is to first **diagnose the failure layer** and then apply the cheapest correction that fits that layer. This is also the cost order: diagnostics and ranking correction need no LLM calls, exposure correction adds a few tokens, and query-decomposition re-search multiplies LLM calls.
+- **[AI Code Inference]** "Re-search" is only one remedy, and the most expensive one. Looking at the four projects together, the sensible order is to first **diagnose the failure layer** and then apply the cheapest correction that fits that layer. This is also the cost order: diagnostics and ranking correction need no LLM calls, exposure correction adds a few tokens, and query-decomposition re-search multiplies LLM calls.
 
 ---
 

@@ -24,7 +24,7 @@ repos: [autogen, browser-use, cline, opencode, langgraph, openai-agents-python, 
 
 **하이브리드 기본형 (대부분의 프로덕션):**
 - 결정론적 지문(fingerprint) 탐지 → nudge 1회 → 차단 → LLM 재계획 1회 → 예약 delivery → 영속 크래시 카운터
-- ⚠️ 지문 기반 동일 실패 탐지는 **분석한 레포 어디에도 없습니다.** 실험으로 검증해야 하는 설계 제안입니다. browser-use는 0.x의 휴리스틱 루프 탐지를 오히려 `REMOVED` 처리했습니다.
+- ⚠ 지문 기반 동일 실패 탐지는 **분석한 레포 어디에도 없습니다.** 실험으로 검증해야 하는 설계 제안입니다. browser-use는 0.x의 휴리스틱 루프 탐지를 오히려 `REMOVED` 처리했습니다.
 
 ## 2. 오픈소스 검증 핵심 상수 & PR 교훈 (Quick Reference)
 
@@ -60,7 +60,7 @@ repos: [autogen, browser-use, cline, opencode, langgraph, openai-agents-python, 
   - 교훈: 한도를 사후 차단기가 아니라 **에이전트가 읽는 예산**으로 만듭니다.
   - [_run_context.py (L297-L320)](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/_run_context.py#L297-L320)
 
-**⚠️ 단위 불일치 주의:** 같은 숫자 10이라도 세는 대상이 다릅니다. 프레임워크를 옮기거나 조합할 때 숫자를 그대로 복사하지 마십시오.
+**⚠ 단위 불일치 주의:** 같은 숫자 10이라도 세는 대상이 다릅니다. 프레임워크를 옮기거나 조합할 때 숫자를 그대로 복사하지 마십시오.
 
 | 한도 | 세는 대상 |
 |---|---|

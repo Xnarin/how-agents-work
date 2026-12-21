@@ -64,7 +64,7 @@ repos: [langgraph, adk-python, autogen, cline, openhands]
   - hub sidecar 소유권 경쟁 조건은 별도 커밋으로 처리했습니다.
   - 상수: `IDLE_CONNECTION_TTL_MS = 5 * 60_000`, `CLOUD_SANDBOX_IDLE_HOURS = 24`. 대화는 복원돼도 **실행 환경은 만료**됩니다.
   - [SdkController.ts L9-L24](https://github.com/cline/cline/blob/9989d14323e87ca176c90916100e9437751b9129/apps/vscode/src/sdk/SdkController.ts#L9-L24)
-  - ⚠️ 위 링크는 임포트 구문이며, 복원 함수의 본문은 수집 범위 밖입니다.
+  - ⚠ 위 링크는 임포트 구문이며, 복원 함수의 본문은 수집 범위 밖입니다.
 
 ## 3. 최소 실행 참조 구현 패턴 (Minimal Reference Pattern)
 

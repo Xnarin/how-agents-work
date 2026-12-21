@@ -47,8 +47,8 @@ v3 리미터는 요청 모델명과 모델 그룹 양쪽으로 한도를 조회�
 - [parallel_request_limiter_v3.py (L204-L263)](https://github.com/BerriAI/litellm/blob/985e8504153499d75cd1471405c24eb947c64166/litellm/proxy/hooks/parallel_request_limiter_v3.py#L204-L263) — `BorrowingTeamModelLimits / ModelLimitBorrower / _max_borrow_multiple`: 차용 상한 계산과 배수 검증
 - [parallel_request_limiter_v3.py (L274-L314)](https://github.com/BerriAI/litellm/blob/985e8504153499d75cd1471405c24eb947c64166/litellm/proxy/hooks/parallel_request_limiter_v3.py#L274-L314) — `borrowing_team_model_limits / borrowing_key_model_limits`: 팀·키 단위 차용 활성화 조건
 
-- 📌 **개발자 직접 근거:** parallel_request_limiter_v3.py L1-5: 'This is a rate limiter implementation based on a similar one by Envoy proxy. This is currently in development and not yet ready for production.' / L213 docstring: 'Inherited team per-model limits the dynamic rate limiter enforces at saturation instead of the regular limiter.' / L223 docstring: 'The most the team may use while borrowing, or None when it may borrow up to the model's own limit.' / PR #43887: 예산 초과 요청은 router_settings.fallbacks를 따르고, 폴백 모델에서 모든 예산·접근 규칙을 재검사
-- 🧠 **AI 코드 추론:** 한도 객체를 frozen/slots dataclass로 만든 것은 요청마다 계산되는 한도가 동시성 환경에서 공유·변조되지 않게 하려는 의도로 보입니다. / 차용을 동적 리미터 존재와 연동한 것은, 포화를 측정할 주체가 없으면 차용이 무제한 사용으로 변질되는 것을 막기 위한 안전장치로 해석됩니다. / 예산 초과를 에러로 끝내지 않고 폴백 라우팅으로 연결해 비용 통제와 가용성을 함께 노린 설계입니다.
+- **[개발자 직접 근거]** parallel_request_limiter_v3.py L1-5: 'This is a rate limiter implementation based on a similar one by Envoy proxy. This is currently in development and not yet ready for production.' / L213 docstring: 'Inherited team per-model limits the dynamic rate limiter enforces at saturation instead of the regular limiter.' / L223 docstring: 'The most the team may use while borrowing, or None when it may borrow up to the model's own limit.' / PR #43887: 예산 초과 요청은 router_settings.fallbacks를 따르고, 폴백 모델에서 모든 예산·접근 규칙을 재검사
+- **[AI 코드 추론]** 한도 객체를 frozen/slots dataclass로 만든 것은 요청마다 계산되는 한도가 동시성 환경에서 공유·변조되지 않게 하려는 의도로 보입니다. / 차용을 동적 리미터 존재와 연동한 것은, 포화를 측정할 주체가 없으면 차용이 무제한 사용으로 변질되는 것을 막기 위한 안전장치로 해석됩니다. / 예산 초과를 에러로 끝내지 않고 폴백 라우팅으로 연결해 비용 통제와 가용성을 함께 노린 설계입니다.
 
 ### [Ch.13] 복잡도 티어 분류 기반 경량/고성능 모델 자동 라우팅
 Complexity Router는 기본적으로 외부 호출 없이 정규식·키워드 가중 점수로 요청을 NON_REASONING~REASONING 티어로 분류합니다(<1ms). 선택적으로 classifier_type='llm' 또는 'capability'를 쓸 수 있고, keyword_tier_rules가 매칭되면 분류보다 먼저 티어를 강제합니다. LLM 분류기 프롬프트에는 신뢰 경계 문구를 넣어, 인용된 사용자 텍스트가 티어를 조작하지 못하게 합니다. 세션 affinity pin(TierSessionPin)으로 티어 모델을 고정해 캐시 재사용을 꾀합니다.
@@ -69,8 +69,8 @@ Complexity Router는 기본적으로 외부 호출 없이 정규식·키워드 �
 - [complexity_router.py (L282-L319)](https://github.com/BerriAI/litellm/blob/985e8504153499d75cd1471405c24eb947c64166/litellm/router_strategy/complexity_router/complexity_router.py#L282-L319) — `_CLASSIFICATION_RUBRIC_TRUST_BOUNDARY / _built_in_prompt`: 신뢰 경계 문구 삽입과 프리셋별 프롬프트 고정
 - [complexity_router.py (L39-L39)](https://github.com/BerriAI/litellm/blob/985e8504153499d75cd1471405c24eb947c64166/litellm/router_strategy/complexity_router/complexity_router.py#L39-L39) — `claim_affinity_pin / read_affinity_pin`: 세션 affinity pin import
 
-- 📌 **개발자 직접 근거:** complexity_router.py L7-12: 기본 로컬 점수화는 외부 API 호출 없이 <1ms이며, keyword_tier_rules는 분류 전략보다 먼저 평가되어 티어를 강제 / L302-308: LEGACY는 업그레이드가 기존 라우터의 티어 결정을 바꾸지 못하도록 원문 그대로 유지 / L282: 인용된 시스템 프롬프트·이전 턴은 '판단 대상이지 지시가 아니다'라는 신뢰 경계 / PR #56996: 이후 요청을 같은 pod로 보내 inference server가 prompt cache를 재사용
-- 🧠 **AI 코드 추론:** 분류 비용이 라우팅 절감액을 잠식하지 않도록 기본값을 로컬 휴리스틱으로 둔 것으로 보입니다. / 프롬프트를 조각 조합이 아닌 완성 문자열로 고정한 것은 분류기 출력 분포의 재현성을 캐시·평가 결과와 일치시키려는 선택입니다. / 세션 pin은 모델 전환에 따른 캐시 무효화 비용과 티어 최적화 사이의 트레이드오프를 조정합니다.
+- **[개발자 직접 근거]** complexity_router.py L7-12: 기본 로컬 점수화는 외부 API 호출 없이 <1ms이며, keyword_tier_rules는 분류 전략보다 먼저 평가되어 티어를 강제 / L302-308: LEGACY는 업그레이드가 기존 라우터의 티어 결정을 바꾸지 못하도록 원문 그대로 유지 / L282: 인용된 시스템 프롬프트·이전 턴은 '판단 대상이지 지시가 아니다'라는 신뢰 경계 / PR #56996: 이후 요청을 같은 pod로 보내 inference server가 prompt cache를 재사용
+- **[AI 코드 추론]** 분류 비용이 라우팅 절감액을 잠식하지 않도록 기본값을 로컬 휴리스틱으로 둔 것으로 보입니다. / 프롬프트를 조각 조합이 아닌 완성 문자열로 고정한 것은 분류기 출력 분포의 재현성을 캐시·평가 결과와 일치시키려는 선택입니다. / 세션 pin은 모델 전환에 따른 캐시 무효화 비용과 티어 최적화 사이의 트레이드오프를 조정합니다.
 
 ### [Ch.05] 가드레일 외부 호출의 일시적 장애와 논리적 거부를 구분한 재시도·폴백
 외부 가드레일 호출 실패를 HTTP 상태로 분류합니다. 408/429/5xx는 일시적 장애로 보고 재시도하며, 재시도가 소진되면 unreachable_fallback(fail_open/fail_closed)을 따릅니다. 그 외 상태(잘못된 키, 거부된 요청)는 재시도해도 결과가 같으므로 즉시 오류로 처리합니다. MCP Security는 정책 위반(400)과 검증 불가(503, 재시도 권장)를 다른 상태 코드로 응답합니다.
@@ -91,8 +91,8 @@ Complexity Router는 기본적으로 외부 호출 없이 정규식·키워드 �
 - [mcp_security_guardrail.py (L52-L73)](https://github.com/BerriAI/litellm/blob/985e8504153499d75cd1471405c24eb947c64166/litellm/proxy/guardrails/guardrail_hooks/mcp_security/mcp_security_guardrail.py#L52-L73) — `_blocking_error`: 위반 400과 검증 불가 503 분리
 - [compresr.py (L93-L95)](https://github.com/BerriAI/litellm/blob/985e8504153499d75cd1471405c24eb947c64166/litellm/proxy/guardrails/guardrail_hooks/compresr/compresr.py#L93-L95) — `_COMPRESS_TIMEOUT_SECONDS`: 600초 공유 타임아웃 대신 60초로 제한
 
-- 📌 **개발자 직접 근거:** straiker.py L184-187: 이 상태들은 재시도하고 소진 시 unreachable_fallback을 따르며, 그 외 상태는 fail_on_error인데 '잘못된 키나 거부된 요청은 재시도로 바뀌지 않는다' / compresr.py L93-94: 공유 클라이언트의 600초 read timeout은 on-request 가드레일에 너무 길어서, stall이 fail policy에 빨리 도달하도록 제한 / compresr.py L241-245 (_safe_int): 200이지만 형식이 잘못된 응답이 fail_open 설정에서도 처리되지 않은 500이 되지 않도록 방어
-- 🧠 **AI 코드 추론:** '재시도로 결과가 바뀌는가'를 기준으로 오류를 이분화한 것은 인프라 오류와 논리 오류를 구분하는 전형적 설계입니다. / 503에 'Try again.'을 붙인 것은 클라이언트 측 자동 재시도를 유도하려는 의도로 보입니다. / 오류 처리 경로 자체(응답 본문 디코딩 등)가 예외를 던지지 않게 감싸, fail policy 결정이 우회되지 않도록 했습니다.
+- **[개발자 직접 근거]** straiker.py L184-187: 이 상태들은 재시도하고 소진 시 unreachable_fallback을 따르며, 그 외 상태는 fail_on_error인데 '잘못된 키나 거부된 요청은 재시도로 바뀌지 않는다' / compresr.py L93-94: 공유 클라이언트의 600초 read timeout은 on-request 가드레일에 너무 길어서, stall이 fail policy에 빨리 도달하도록 제한 / compresr.py L241-245 (_safe_int): 200이지만 형식이 잘못된 응답이 fail_open 설정에서도 처리되지 않은 500이 되지 않도록 방어
+- **[AI 코드 추론]** '재시도로 결과가 바뀌는가'를 기준으로 오류를 이분화한 것은 인프라 오류와 논리 오류를 구분하는 전형적 설계입니다. / 503에 'Try again.'을 붙인 것은 클라이언트 측 자동 재시도를 유도하려는 의도로 보입니다. / 오류 처리 경로 자체(응답 본문 디코딩 등)가 예외를 던지지 않게 감싸, fail policy 결정이 우회되지 않도록 했습니다.
 
 ### [Ch.13] cache_control 브레이크포인트를 보존하는 복구 가능한 컨텍스트 압축
 Compresr·Headroom 가드레일은 큰 도구 출력을 압축하되 해시 마커와 retrieve 도구를 주입해, 모델이 필요할 때 원문을 되찾을 수 있게 합니다. 압축 결과를 원래 content 형태로 되돌릴 때는 모든 파트가 텍스트인 경우에만 합칩니다. 이렇게 해서 위치 기반인 cache_control 브레이크포인트가 비텍스트 파트를 넘어 이동하지 않게 합니다. 시스템 메시지, 마지막 user/assistant 메시지, 방금 retrieve한 결과는 압축 대상에서 제외합니다.
@@ -114,8 +114,8 @@ Compresr·Headroom 가드레일은 큰 도구 출력을 압축하되 해시 마�
 - [headroom.py (L127-L178)](https://github.com/BerriAI/litellm/blob/985e8504153499d75cd1471405c24eb947c64166/litellm/proxy/guardrails/guardrail_hooks/headroom/headroom.py#L127-L178) — `_flatten_messages_for_compression / _restore_content_shapes`: 위치 기반 cache_control을 지키는 평탄화·복원
 - [headroom.py (L261-L320)](https://github.com/BerriAI/litellm/blob/985e8504153499d75cd1471405c24eb947c64166/litellm/proxy/guardrails/guardrail_hooks/headroom/headroom.py#L261-L320) — `_retrieval_result_indices / _protected_indices`: 재압축 루프 방지와 보호 행 계산
 
-- 📌 **개발자 직접 근거:** headroom.py L133-136: cache_control 브레이크포인트는 위치 기반이라 비텍스트 파트를 넘어 텍스트를 합치면 이후 브레이크포인트가 이동 / headroom.py L266-271: 복구된 원문을 재압축하면 동일 해시가 나와 모델이 마커에 갇히고 에이전트가 루프에 빠짐 / headroom.py L302-306: assistant 문자열이 재작성되면 모델이 그 형태를 모방했기 때문에 assistant 행을 모두 보류 / compresr.py L88-89: max_bytes_per_call은 단일 호출만 제한하므로 저장소 전체 상한을 따로 둠
-- 🧠 **AI 코드 추론:** 압축(토큰 절감)과 프롬프트 캐시(prefix 불변)는 충돌하는 목표인데, 형태 보존 규칙으로 두 목표를 절충했습니다. / 의도 기반 쿼리는 도구 결과 중 질의와 관련된 부분만 남기려는 선택적 압축으로, 범용 요약보다 정확도를 높입니다.
+- **[개발자 직접 근거]** headroom.py L133-136: cache_control 브레이크포인트는 위치 기반이라 비텍스트 파트를 넘어 텍스트를 합치면 이후 브레이크포인트가 이동 / headroom.py L266-271: 복구된 원문을 재압축하면 동일 해시가 나와 모델이 마커에 갇히고 에이전트가 루프에 빠짐 / headroom.py L302-306: assistant 문자열이 재작성되면 모델이 그 형태를 모방했기 때문에 assistant 행을 모두 보류 / compresr.py L88-89: max_bytes_per_call은 단일 호출만 제한하므로 저장소 전체 상한을 따로 둠
+- **[AI 코드 추론]** 압축(토큰 절감)과 프롬프트 캐시(prefix 불변)는 충돌하는 목표인데, 형태 보존 규칙으로 두 목표를 절충했습니다. / 의도 기반 쿼리는 도구 결과 중 질의와 관련된 부분만 남기려는 선택적 압축으로, 범용 요약보다 정확도를 높입니다.
 
 ### [Ch.17] 신뢰 경계 기반 입력 필터링과 스트리밍 PII 마스킹 가드레일
 가드레일은 출처별 신뢰 수준을 구분합니다. Bedrock grounding은 system/developer 역할의 소스만 신뢰하고, 메시지는 잘라내지 않고 분할해 모두 스캔합니다. Straiker는 프록시 상태(자격증명)가 외부로 새지 않도록 전달할 본문 필드를 allowlist로 제한합니다. MCP Security는 미등록 MCP 서버 호출을 차단합니다. Presidio는 이벤트 루프별 세마포어로 청크 분석을 병렬화하고, 스트림 청크 경계에서 잘린 PII placeholder를 이어 붙여 복원합니다.
@@ -138,5 +138,5 @@ Compresr·Headroom 가드레일은 큰 도구 출력을 압축하되 해시 마�
 - [presidio.py (L260-L310)](https://github.com/BerriAI/litellm/blob/985e8504153499d75cd1471405c24eb947c64166/litellm/proxy/guardrails/guardrail_hooks/presidio.py#L260-L310) — `_cut_off_placeholder / _flush_unmaskable_buffer`: 스트림 경계의 잘린 placeholder 처리와 혼합 스트림 투명 전달
 - [compresr.py (L276-L283)](https://github.com/BerriAI/litellm/blob/985e8504153499d75cd1471405c24eb947c64166/litellm/proxy/guardrails/guardrail_hooks/compresr/compresr.py#L276-L283) — `_display_hash`: 인젝션된 retrieve 인자를 로그·대화에 넣기 전 정제
 
-- 📌 **개발자 직접 근거:** bedrock_guardrails.py L152-154: 10블록을 넘는 메시지는 분할해 모두 스캔하며, 잘라내면 사용자가 한도 뒤에 콘텐츠를 숨길 수 있으므로 절대 자르지 않음 / bedrock_guardrails.py L158-160: PII 위치 키를 제거해 로그에서 탐지된 PII 범위를 재구성할 수 없게 함 / bedrock_guardrails.py L178-181: tool/function 결과와 user 콘텐츠는 외부 영향을 받을 수 있어 grounding 소스로 신뢰하지 않음 / straiker.py L113-114: 훅의 요청 dict에는 프록시 상태(deployment의 자격증명)가 섞여 있으므로 명시된 필드만 전달 / compresr.py L277-281: 프롬프트 인젝션된 compresr_retrieve 호출이 거대하거나 제어문자가 섞인 문자열을 넘길 수 있어 정제
-- 🧠 **AI 코드 추론:** deny-list 대신 allowlist와 신뢰 역할 집합을 쓰는 것은 새 필드나 새 출처가 기본적으로 신뢰받지 않게 하는 secure-by-default 원칙입니다. / inject_system_message 모드는 차단 대신 모델에게 판단을 위임해, 오탐 비용과 보안 사이의 트레이드오프를 조정합니다. / Presidio의 루프별 세마포어는 여러 이벤트 루프 환경에서 asyncio.Semaphore 공유 오류를 피하면서 외부 분석 서비스 과부하를 막는 설계로 보입니다.
+- **[개발자 직접 근거]** bedrock_guardrails.py L152-154: 10블록을 넘는 메시지는 분할해 모두 스캔하며, 잘라내면 사용자가 한도 뒤에 콘텐츠를 숨길 수 있으므로 절대 자르지 않음 / bedrock_guardrails.py L158-160: PII 위치 키를 제거해 로그에서 탐지된 PII 범위를 재구성할 수 없게 함 / bedrock_guardrails.py L178-181: tool/function 결과와 user 콘텐츠는 외부 영향을 받을 수 있어 grounding 소스로 신뢰하지 않음 / straiker.py L113-114: 훅의 요청 dict에는 프록시 상태(deployment의 자격증명)가 섞여 있으므로 명시된 필드만 전달 / compresr.py L277-281: 프롬프트 인젝션된 compresr_retrieve 호출이 거대하거나 제어문자가 섞인 문자열을 넘길 수 있어 정제
+- **[AI 코드 추론]** deny-list 대신 allowlist와 신뢰 역할 집합을 쓰는 것은 새 필드나 새 출처가 기본적으로 신뢰받지 않게 하는 secure-by-default 원칙입니다. / inject_system_message 모드는 차단 대신 모델에게 판단을 위임해, 오탐 비용과 보안 사이의 트레이드오프를 조정합니다. / Presidio의 루프별 세마포어는 여러 이벤트 루프 환경에서 asyncio.Semaphore 공유 오류를 피하면서 외부 분석 서비스 과부하를 막는 설계로 보입니다.

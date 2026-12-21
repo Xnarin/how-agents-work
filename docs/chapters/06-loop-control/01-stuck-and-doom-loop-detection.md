@@ -77,7 +77,7 @@ Doom Loop는 에이전트가 **스스로 진전이 없다는 사실을 인식하
   - "진전"의 정의가 문자열 비교로는 안 되는 의미적 작업
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - L156-158 주석: "Outer Loop for first time / Create the initial task ledger"
     - L163-164 주석: "1. GATHER FACTS - create a closed book task…"
     - L176-177 주석: "2. CREATE A PLAN - plan based on available information"
@@ -85,7 +85,7 @@ Doom Loop는 에이전트가 **스스로 진전이 없다는 사실을 인식하
     - `_base_group_chat.py` 주석: "Setting the cancellation token potentially put the team in an inconsistent state… To gracefully stop the team, use ExternalTermination instead."
     - `_assistant_agent.py` docstring: "The agent stops when either the model returns a text response (instead of tool calls) or the maximum number of iterations is reached."
     - PR #688: "A parameter allow_repeat_speaker is also added"
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `n_stalls`를 `_n_rounds`와 분리해 상태로 둔 점에서 "라운드 수는 많지만 진전이 있는 경우"와 "정체"를 구분하려는 의도가 보입니다. 정체가 `max_stalls`에 도달하면 facts update와 재계획으로 외부 루프에 재진입하는 2단 구조로 추정됩니다(해당 분기 코드는 미수집).
     - `max_tool_iterations` 기본값을 1로 둔 것은 에이전트 내부 도구 루프를 보수적으로 막고, 반복 제어를 팀 레벨 종료 조건에 맡기려는 선택으로 보입니다.
     - `allow_repeated_speaker=False`는 한 에이전트가 자기 자신을 계속 선택하는 독백형 루프를 **구조적으로 차단**하는 간접적 Doom Loop 완화책입니다.
@@ -126,14 +126,14 @@ Doom Loop는 에이전트가 **스스로 진전이 없다는 사실을 인식하
   - 자기 교정 능력이 강한 최신 모델을 쓰는 경우
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `loop.py` L170-171 docstring: "timeout=25 left it 2.5 s: the run ended empty". 짧은 예산에서 delivery를 앞당긴 이유입니다.
     - L200-201 주석: grace를 남은 시간에 더하면 "a short run(timeout=...) lost the delivery turn"
     - L99 주석: DELIVERY_REPAIR는 "bu-pi src/agent.ts:560, verbatim"
     - `worker.py` L136 주석: "hashes of URLs this worker saw (loop detection); never leave this process"
     - `service.py`에서 loop detection 옵션이 `REMOVED`로 표시됨
     - 제거 이유를 설명하는 PR/Issue는 수집된 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - "에이전트가 스스로 멈출 것"을 기대하지 않고 **하네스가 시간을 예약**해 제출을 보장하는 설계입니다.
     - `loop_detection_window` 같은 휴리스틱을 제거한 것은 오탐 비용과 유지보수 부담을 줄이고 강한 모델의 자기 교정에 의존하겠다는 단순화 트레이드오프로 보입니다.
     - URL 해시 집계를 남겨 둔 것은 향후 탐지를 재도입할 때를 대비한 관측 데이터 확보로 추정됩니다. "never leave this process"는 프라이버시 경계입니다.
@@ -163,10 +163,10 @@ Doom Loop는 에이전트가 **스스로 진전이 없다는 사실을 인식하
   - 대용량 파일 생성이나 긴 diff 출력처럼 출력 토큰 한계에 자주 걸리는 코딩 에이전트
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `agent-runtime.ts` L64-71 주석: "The counter resets on any turn that makes progress (produces a tool call), so this bounds only a run of consecutive cut-off turns — a single over-long response recovers, while a model that keeps overflowing still ends rather than looping forever."
     - 관련 PR/Issue는 수집된 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 실패 유형별로 **전용 카운터 + 전용 nudge**를 두는 패턴입니다. 범용 루프 탐지 대신 원인이 명확한 실패 모드 하나를 정밀 차단합니다.
     - nudge를 시스템 프롬프트가 아닌 대화 메시지로 넣는 것은 프롬프트 캐시 무효화를 피하려는 의도일 가능성이 있습니다.
     - 텔레메트리 이벤트는 모델별 절단 빈도를 보고 한도를 조정하기 위한 관측 장치로 보입니다.
@@ -200,12 +200,12 @@ Doom Loop는 에이전트가 **스스로 진전이 없다는 사실을 인식하
   - 서버형 및 관리형 배포 환경에서 장시간 백그라운드 세션을 운영하는 경우
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `restart.ts` L60-67 주석: "The counter is durable and only a terminal event resets it, so a turn that keeps dying cannot crash-loop across restarts. Turns that complete never accumulate: the budget is per-turn, not per-session."
     - L100-116 주석: "Recovery is at-least-once: local coordination prevents concurrent drains, not repeated external side effects after a crash."
     - 비관리형 환경 제한은 "unregistered servers sharing the database never sweep"로 명시되어 있습니다.
     - 관련 PR/Issue는 수집된 데이터에 명시적 언급이 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - `store.release()`와 `SessionDoorbell.silence()`를 commit 콜백으로 묶은 것은 "실패 이벤트는 발행됐는데 클레임이 남아 다음 부트에 또 재개되는" 경쟁 조건을 막기 위한 원자성 확보로 보입니다.
     - `"Continue after restart"` 합성 메시지는 LLM이 재시작 맥락을 인지해 완료된 단계를 반복하지 않도록 하는 **의미적 루프 완화**입니다.
 
@@ -223,12 +223,12 @@ flowchart LR
 ```
 
 - **[PR #688 — Update speaker selector in GroupChat and update some notebooks](https://github.com/microsoft/autogen/pull/688)**
-  - 📌 **개발자 직접 근거:** "There are a lot of ask for having more control on speaker selection... A parameter allow_repeat_speaker is also added." 선택 방식(auto/manual/random/round_robin)과 연속 발화 허용 여부 파라미터가 도입되었습니다.
-  - 🧠 **AI 코드 추론:** 이 결정이 현재 `SelectorGroupChatManager.select_speaker`에서 `previous_speaker`를 후보에서 빼는 분기로 이어졌습니다. 이는 루프를 *탐지*하는 것이 아니라 루프가 생길 수 있는 *구조를 제거*하는 접근입니다. 다만 A→B→A→B 진동은 막지 못합니다. 0.2 시대 PR이라 현재 팀 클래스 분리 구조와는 세부가 다릅니다.
+  - **[개발자 직접 근거]** "There are a lot of ask for having more control on speaker selection... A parameter allow_repeat_speaker is also added." 선택 방식(auto/manual/random/round_robin)과 연속 발화 허용 여부 파라미터가 도입되었습니다.
+  - **[AI 코드 추론]** 이 결정이 현재 `SelectorGroupChatManager.select_speaker`에서 `previous_speaker`를 후보에서 빼는 분기로 이어졌습니다. 이는 루프를 *탐지*하는 것이 아니라 루프가 생길 수 있는 *구조를 제거*하는 접근입니다. 다만 A→B→A→B 진동은 막지 못합니다. 0.2 시대 PR이라 현재 팀 클래스 분리 구조와는 세부가 다릅니다.
 
 - **[PR #4123 — Agent name termination](https://github.com/microsoft/autogen/pull/4123)**
-  - 📌 **개발자 직접 근거:** 마지막 발화 에이전트 이름으로 종료하는 조건이 없어서 `AgentNameTermination`을 추가했습니다. 외부 의존성이 없어 리뷰 요청에 따라 `autogen-agentchat` 패키지로 옮겼습니다.
-  - 🧠 **AI 코드 추론:** 종료 조건을 "델타를 받는 Callable" 플러그인으로 늘려 가는 확장 방향을 보여 줍니다. 같은 인터페이스로 "최근 N개 델타에서 동일 `FunctionCall`(name+arguments)이 k회 반복되면 종료" 같은 **사용자 정의 Doom Loop 조건**을 쉽게 끼워 넣을 수 있습니다. 해당 조건 구현 코드 자체는 수집 데이터에 없습니다.
+  - **[개발자 직접 근거]** 마지막 발화 에이전트 이름으로 종료하는 조건이 없어서 `AgentNameTermination`을 추가했습니다. 외부 의존성이 없어 리뷰 요청에 따라 `autogen-agentchat` 패키지로 옮겼습니다.
+  - **[AI 코드 추론]** 종료 조건을 "델타를 받는 Callable" 플러그인으로 늘려 가는 확장 방향을 보여 줍니다. 같은 인터페이스로 "최근 N개 델타에서 동일 `FunctionCall`(name+arguments)이 k회 반복되면 종료" 같은 **사용자 정의 Doom Loop 조건**을 쉽게 끼워 넣을 수 있습니다. 해당 조건 구현 코드 자체는 수집 데이터에 없습니다.
 
 - **PR 데이터가 없는 레포에 대한 추가 조사 키워드:**
   - **browser-use:** `loop_detection removed`, `loop_detection_window`, `1.0 rewrite planner removed`, `delivery turn timeout empty result`
@@ -310,15 +310,15 @@ flowchart LR
 
 **엣지 케이스:**
 - **정당한 동일 인자 재호출:** 폴링(`get_job_status(id)`), 레이트 리밋 백오프 후 재시도, 최종 일관성(eventual consistency) 조회는 "같은 도구 + 같은 인자" 반복이 *정상 동작*입니다. 지문 기반 탐지(D의 ①)를 그대로 쓰면 이런 경우를 오탐으로 차단합니다.
-  - 🧠 **AI 코드 추론:** browser-use가 0.x의 루프 탐지 옵션을 `REMOVED`로 표시한 배경에도 이런 오탐 비용이 있었을 가능성이 큽니다([service.py (L130-L142)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/service.py#L130-L142)). 다만 제거 이유를 밝힌 PR/Issue는 수집된 데이터에 없습니다.
+  - **[AI 코드 추론]** browser-use가 0.x의 루프 탐지 옵션을 `REMOVED`로 표시한 배경에도 이런 오탐 비용이 있었을 가능성이 큽니다([service.py (L130-L142)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/service.py#L130-L142)). 다만 제거 이유를 밝힌 PR/Issue는 수집된 데이터에 없습니다.
   - 대응: 도구 메타데이터에 `idempotent_poll: true` 같은 플래그를 두어 탐지 대상에서 빼십시오. 아니면 에러 해시가 **429·503 같은 일시적 오류일 때 카운트를 가중치 0.5로** 낮추십시오.
 - **에러 메시지 비결정성:** 에러에 타임스탬프, 요청 ID, 스택 주소가 섞이면 같은 실패라도 지문이 매번 달라져 탐지가 무력화됩니다. `normalize(error_msg)`에서 숫자, UUID, 경로 접미사를 마스킹해야 합니다. 반대로 정규화가 지나치면 서로 다른 실패를 같은 실패로 묶는 오탐이 생깁니다.
 - **의미적으로 같은 변형 시도:** `filter="error"` → `filter="ERROR"` → `filter="err*"`처럼 인자는 다르지만 실질적으로 같은 시도는 결정론적 지문으로 잡을 수 없습니다. 이 영역은 AutoGen식 의미적 정체 판정만 다룰 수 있고, 그 대가로 매 단계 LLM 비용이 붙습니다.
-  - 📌 **개발자 직접 근거:** AutoGen은 `_n_stalls`/`max_stalls`를 상태로 두고, Ledger 파싱 실패에 `_max_json_retries = 10`을 별도로 둡니다([_magentic_one_orchestrator.py (L91-L99)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_magentic_one/_magentic_one_orchestrator.py#L91-L99)).
-  - 🧠 **AI 코드 추론:** 정체 판정 자체가 LLM 출력에 의존하므로 "정체 판정기의 루프"를 막는 2차 상한이 필요했던 것으로 보입니다.
+  - **[개발자 직접 근거]** AutoGen은 `_n_stalls`/`max_stalls`를 상태로 두고, Ledger 파싱 실패에 `_max_json_retries = 10`을 별도로 둡니다([_magentic_one_orchestrator.py (L91-L99)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_magentic_one/_magentic_one_orchestrator.py#L91-L99)).
+  - **[AI 코드 추론]** 정체 판정 자체가 LLM 출력에 의존하므로 "정체 판정기의 루프"를 막는 2차 상한이 필요했던 것으로 보입니다.
 - **카운터 리셋의 허점:** Cline의 리셋 조건 "도구 호출 생성"은 절단 루프 하나를 막는 데는 충분하지만, 실패하는 도구 호출이 끼어들면 카운터가 계속 0으로 돌아갑니다([agent-runtime.ts (L61-L75)](https://github.com/cline/cline/blob/9989d14323e87ca176c90916100e9437751b9129/sdk/packages/agents/src/agent-runtime.ts#L61-L75)). 여러 카운터를 조합할 때는 **카운터 간 상호 리셋 관계**를 명시적으로 설계해야 합니다. 예를 들어 "A 카운터 리셋 이벤트가 B 카운터도 리셋하는가"를 정해 두어야 합니다.
 - **크래시 루프와 부작용 중복:** OpenCode의 영속 카운터는 크래시 루프를 10회로 묶지만, 그 10회 동안 외부 부작용이 반복될 수 있습니다.
-  - 📌 **개발자 직접 근거:** "Recovery is at-least-once: local coordination prevents concurrent drains, not repeated external side effects after a crash."([restart.ts (L100-L117)](https://github.com/anomalyco/opencode/blob/18fc8016096cb9ba352cfcc2f764d865a3049be1/packages/core/src/session/execution/restart.ts#L100-L117))
+  - **[개발자 직접 근거]** "Recovery is at-least-once: local coordination prevents concurrent drains, not repeated external side effects after a crash."([restart.ts (L100-L117)](https://github.com/anomalyco/opencode/blob/18fc8016096cb9ba352cfcc2f764d865a3049be1/packages/core/src/session/execution/restart.ts#L100-L117))
   - 대응: 쓰기 도구에는 반드시 멱등성 키를 붙이십시오. 루프 제어 계층만으로는 부작용 중복을 막을 수 없습니다.
 
 **프로덕션 체크리스트:**
@@ -343,21 +343,21 @@ flowchart LR
 
 **Q2. browser-use는 루프 탐지를 오히려 제거했습니다. 탐지가 없는 설계가 합리적일 수 있는 조건은 무엇이며, 그럼에도 당신이라면 무엇을 추가하겠습니까?**
 - **모범 사고 흐름:**
-  1. 📌 browser-use는 0.x의 loop detection 옵션을 `REMOVED`로 표시하고, 대신 `delivery_at` 예약과 delivery-only 턴으로 **결과 제출을 시간적으로 보장**합니다. 짧은 예산에서 "the run ended empty"를 겪고 하한을 보정한 기록이 주석에 있습니다([loop.py (L169-L184)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/loop.py#L169-L184)).
-  2. 🧠 이 설계가 합리적인 조건은 세 가지입니다. (a) 모델의 자기 교정 능력이 강하고, (b) 오탐으로 정상 작업을 끊는 비용이 루프 비용보다 크며, (c) 부분 결과에도 가치가 있어야 합니다.
+  1.  browser-use는 0.x의 loop detection 옵션을 `REMOVED`로 표시하고, 대신 `delivery_at` 예약과 delivery-only 턴으로 **결과 제출을 시간적으로 보장**합니다. 짧은 예산에서 "the run ended empty"를 겪고 하한을 보정한 기록이 주석에 있습니다([loop.py (L169-L184)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/loop.py#L169-L184)).
+  2.  이 설계가 합리적인 조건은 세 가지입니다. (a) 모델의 자기 교정 능력이 강하고, (b) 오탐으로 정상 작업을 끊는 비용이 루프 비용보다 크며, (c) 부분 결과에도 가치가 있어야 합니다.
   3. 약점은 루프가 생기면 **예산 끝까지 비용을 태운다**는 점입니다. 기본 1530초, 1000스텝은 비싼 상한입니다.
   4. **추가할 것:** 이미 집계 중인 `CellStats` URL 재방문 해시([worker.py (L208-L213)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/repl/worker.py#L208-L213))를 **차단이 아닌 "delivery 조기 전환" 트리거**로 쓰겠습니다. 오탐이 나도 손실은 "조금 일찍 제출"에 그치므로, 탐지의 오탐 비용을 낮추면서 루프 비용을 줄일 수 있습니다.
 
 **Q3. 카운터를 언제 리셋할지가 왜 탐지 알고리즘만큼 중요합니까? Cline과 OpenCode의 리셋 정책을 비교해 설명해 보십시오.**
 - **모범 사고 흐름:**
   1. 카운터의 의미는 리셋 조건이 결정합니다. 리셋이 너무 쉬우면 루프가 카운터를 계속 0으로 되돌려 **무력화**되고, 너무 어려우면 정상적인 긴 작업이 누적 실패로 **조기 종료**됩니다.
-  2. 📌 **Cline:** "progress = 도구 호출 생성"이면 리셋합니다. 연속 절단만 세므로 단발 실패는 관대하게 넘기고 절단 루프는 정확히 끊습니다. 그러나 실패하는 도구 호출도 리셋을 일으키므로, 절단과 실패 호출이 번갈아 나오면 막을 수 없습니다.
-  3. 📌 **OpenCode:** "터미널 이벤트"에서만 리셋합니다. 부분 진행 후 재크래시는 리셋되지 않으며, 예산은 per-turn입니다. 크래시 루프 탐지라는 목적에 맞게 **우회 불가능성**을 우선했습니다. 대가로 "부분적으로 진전이 있는데 가끔 죽는 긴 턴"도 10회 후에는 포기됩니다.
+  2.  **Cline:** "progress = 도구 호출 생성"이면 리셋합니다. 연속 절단만 세므로 단발 실패는 관대하게 넘기고 절단 루프는 정확히 끊습니다. 그러나 실패하는 도구 호출도 리셋을 일으키므로, 절단과 실패 호출이 번갈아 나오면 막을 수 없습니다.
+  3.  **OpenCode:** "터미널 이벤트"에서만 리셋합니다. 부분 진행 후 재크래시는 리셋되지 않으며, 예산은 per-turn입니다. 크래시 루프 탐지라는 목적에 맞게 **우회 불가능성**을 우선했습니다. 대가로 "부분적으로 진전이 있는데 가끔 죽는 긴 턴"도 10회 후에는 포기됩니다.
   4. **원칙:** 리셋 이벤트는 "카운터가 막으려는 실패 모드가 *해소되었다는 증거*"여야 합니다. 단순히 "무언가 일어났다"는 신호로는 부족합니다. 동일 실패 루프 카운터라면 "도구 호출 성공 + 새로운 관측 해시"가 적절한 리셋 조건입니다.
 
 **Q4. 멀티에이전트 팀에서 두 에이전트가 서로에게 일을 계속 넘기는 진동 루프를 어떻게 다루겠습니까? AutoGen의 `allow_repeated_speaker=False`로 충분합니까?**
 - **모범 사고 흐름:**
-  1. 📌 `allow_repeated_speaker=False`는 직전 발화자를 후보에서 제외할 뿐입니다([_selector_group_chat.py (L194-L217)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_selector_group_chat.py#L194-L217)). 독백형 루프(A→A→A)는 구조적으로 막지만 A→B→A→B 진동은 오히려 이 제약 아래에서 더 자연스럽게 생깁니다. 후보가 2명이면 강제 교대가 되기 때문입니다.
-  2. 🧠 **선택지 1: 결정론적 탐지.** 발화자 시퀀스 + 메시지 내용 해시에서 주기 2(또는 k) 패턴을 탐지합니다. 이것을 `TerminationCondition`처럼 델타를 받는 Callable로 구현해 끼워 넣을 수 있습니다. PR #4123이 보여 준 확장 방향과 같습니다. 종료 대신 "재계획 요청"을 반환하도록 설계하는 것이 더 유용합니다.
+  1.  `allow_repeated_speaker=False`는 직전 발화자를 후보에서 제외할 뿐입니다([_selector_group_chat.py (L194-L217)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_selector_group_chat.py#L194-L217)). 독백형 루프(A→A→A)는 구조적으로 막지만 A→B→A→B 진동은 오히려 이 제약 아래에서 더 자연스럽게 생깁니다. 후보가 2명이면 강제 교대가 되기 때문입니다.
+  2.  **선택지 1: 결정론적 탐지.** 발화자 시퀀스 + 메시지 내용 해시에서 주기 2(또는 k) 패턴을 탐지합니다. 이것을 `TerminationCondition`처럼 델타를 받는 Callable로 구현해 끼워 넣을 수 있습니다. PR #4123이 보여 준 확장 방향과 같습니다. 종료 대신 "재계획 요청"을 반환하도록 설계하는 것이 더 유용합니다.
   3. **선택지 2: 의미적 판정.** MagenticOne처럼 오케스트레이터가 Ledger로 정체를 판단하고 `max_stalls` 도달 시 facts와 plan을 갱신합니다. 진동의 근본 원인은 대개 "누가 담당인지에 대한 계획 부재"이므로, 재계획이 단순 종료보다 회복률이 높습니다.
   4. **트레이드오프와 최종 답:** 탐지는 저렴하지만 원인을 고치지 못하고, 재계획은 원인을 고치지만 비쌉니다. 그래서 "결정론적 주기 탐지 → 1회 재계획 → 그래도 지속 시 `ExternalTermination`으로 우아하게 종료하고 부분 결과 제출"의 단계적 에스컬레이션을 제시합니다. 마지막 단계는 반드시 하드 취소가 아닌 상태 정합성을 보장하는 종료여야 합니다.

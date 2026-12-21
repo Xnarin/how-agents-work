@@ -43,7 +43,7 @@ tags: [retry-after, exponential-backoff, model-fallback, multi-tenant-rate-limit
 | 가용성 저하 | 폴백 체인 부재, 프로세스 크래시로 진행 중이던 에이전트 런 유실 |
 | 보안 사고 | 재시도·폴백 이력을 기록하다 가상 키(Bearer 토큰)가 로그에 영속화 |
 
-> ⚠️ **데이터 범위 고지:** 이번 Pass 1 입력에는 "디플로이먼트 단위 쿨다운(일정 횟수 실패한 deployment를 N초간 라우팅에서 제외)"을 직접 구현한 코드 레퍼런스가 수집되지 않았습니다. 쿨다운과 가장 가까운 근거는 Vercel AI SDK의 `retry-after` 존중 로직, 그리고 Mastra의 `modelList.enabled` / `maxRetries` 기반 폴백입니다. 디플로이먼트 쿨다운은 6장에서 "추가 조사 대상"으로 다룹니다.
+> ⚠ **데이터 범위 고지:** 이번 Pass 1 입력에는 "디플로이먼트 단위 쿨다운(일정 횟수 실패한 deployment를 N초간 라우팅에서 제외)"을 직접 구현한 코드 레퍼런스가 수집되지 않았습니다. 쿨다운과 가장 가까운 근거는 Vercel AI SDK의 `retry-after` 존중 로직, 그리고 Mastra의 `modelList.enabled` / `maxRetries` 기반 폴백입니다. 디플로이먼트 쿨다운은 6장에서 "추가 조사 대상"으로 다룹니다.
 
 ## 2. 오픈소스별 해결 방식 해부
 
@@ -99,14 +99,14 @@ tags: [retry-after, exponential-backoff, model-fallback, multi-tenant-rate-limit
 - **적용하기 좋은 상황:** 앱 서버가 여러 프로바이더나 AI Gateway를 직접 호출하면서, 429·5xx 같은 **수 초 단위 일시 장애**를 별도 인프라 없이 흡수하고 싶을 때.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `retry-with-exponential-backoff.ts` L35 주석: *"retry-ms is more precise than retry-after and used by e.g. OpenAI"*. `retry-after-ms` 우선순위의 근거입니다.
     - L68-72 docstring: 모델 호출 **시작** 실패와 "**아직 출력을 내지 않은** 응답 스트림의 재시도 가능 오류"가 같은 정의를 공유하도록 설계했다고 명시합니다.
     - L82-84 docstring: rate limit 헤더는 제공되고 합리적 범위(0-60초)일 때만 존중합니다.
     - `normalize-stream-provider-error.ts` L5-8: 잘 형성된 프로바이더 오류만 정규화하고, 기존 Error나 깨진 값은 바꾸지 않습니다.
     - 같은 파일 L96 주석: 다른 JavaScript realm에서 만든 Error는 `instanceof`로 잡히지 않으므로 `toString` 검사를 병행합니다.
     - 수집된 PR/Issue 데이터에 명시적 언급 없음 (Issue/PR 근거는 비어 있음).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 재시도 범위를 "출력이 아직 없는 스트림"으로 제한한 것은, 부분 토큰이 클라이언트로 나간 뒤 재시도하면 **중복 출력**이 생기는 문제를 막기 위한 경계선으로 보입니다.
     - "명시 플래그 → 메시지 → 상태코드" 3단계 추론은 프로바이더가 직접 알려준 신호를 가장 신뢰하고, 추론은 최후 수단으로 쓰는 **보수적 오판 최소화** 설계입니다.
     - 60초 상한은 "SDK 호출 계층이 요청 스레드를 붙잡고 기다릴 수 있는 현실적 한계"를 반영한 것으로 보입니다. 그보다 긴 쿨다운은 상위 계층(게이트웨이·라우터)이 맡아야 한다는 암묵적 책임 분리입니다.
@@ -151,12 +151,12 @@ tags: [retry-after, exponential-backoff, model-fallback, multi-tenant-rate-limit
 - **적용하기 좋은 상황:** 하나의 프로바이더 계정 TPM을 여러 팀·가상 키·고객 조직이 공유하는 **멀티테넌트 엔터프라이즈 게이트웨이**.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - L1-5: *"This is a rate limiter implementation based on a similar one by Envoy proxy. This is currently in development and not yet ready for production."*
     - L213 docstring: *"Inherited team per-model limits the dynamic rate limiter enforces at saturation instead of the regular limiter."*
     - L223 docstring: *"The most the team may use while borrowing, or None when it may borrow up to the model's own limit."*
     - PR #43887: 예산을 초과한 요청은 `router_settings.fallbacks`를 따르고, **폴백 모델에서도 모든 예산·접근 규칙을 재검사**합니다 (3장 상세).
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 한도 객체를 frozen/slots dataclass로 만든 것은, 요청마다 계산하는 한도 값이 비동기 핸들러 사이에서 공유·변조되지 않도록 하려는 의도로 보입니다.
     - 차용을 "동적 리미터 존재"와 결합한 것은 안전장치로 해석됩니다. **포화를 측정할 주체가 없으면** 차용이 사실상 무제한 사용으로 변질되기 때문입니다.
     - 잘못된 배수를 예외 대신 경고로 처리한 것은 "게이트웨이 설정 실수 하나로 전체 트래픽이 500을 받는 상황"을 피하려는 가용성 우선 선택입니다.
@@ -201,13 +201,13 @@ tags: [retry-after, exponential-backoff, model-fallback, multi-tenant-rate-limit
 - **적용하기 좋은 상황:** 장시간 도구 호출, 사람 승인 대기, 멀티 워커 롤링 배포가 섞여 있어 "런 도중 프로세스가 사라지는 것"이 일상인 프로덕션 에이전트.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `durable-loop-builder.ts` 주석: 영속 스냅샷은 suspend 후 `resumeStream()`과 **프로세스 재시작 후 고아 RUNNING 런의 부팅 시 복구**를 모두 지원합니다. 후자를 위해 루프 실행 중 행이 실제로 `running`으로 기록되어야 한다고 적혀 있습니다 (issue #19056 참조 주석).
     - 같은 파일 주석: `persistStepUpdate`가 suspended/paused 스냅샷을 이후의 running 업데이트로 덮어쓰지 않으므로, running에 true를 반환해도 안전합니다.
     - `types.ts` 주석: headers는 의도적으로 제외하고 in-process `RunRegistryEntry`에 저장해 durable storage에 닿지 않게 합니다.
     - `llm-execution.ts` 주석: total 타임아웃은 clean abort가 아니라 **런 실패로 드러나야** 하고 재시도·폴백 대상이 아닙니다. step 예산은 다음 모델로 폴백합니다.
     - `agentVersionId`는 입력 데이터상 #22128로 도입된 것으로 표기되어 있습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 에이전트 루프를 별도 런타임이 아니라 워크플로우 엔진 위에 올렸습니다. 영속화·재개·분산 실행을 한 엔진에서 재사용하려는 설계로 보이며, 그 결과 **폴백 정책 자체가 상태의 일부**가 됩니다.
     - step / total 타임아웃의 분리는 "국소 실패는 대체 경로로 흡수하고, 전역 예산 초과는 빠르게 실패해 상위 시스템(큐, 사용자)에 알린다"는 원칙을 코드로 고정한 것입니다.
     - headers 제외는 가상 키나 프로바이더 키가 장기 저장소에 남아 **키 회전 이후에도 유출 표면으로 남는 것**을 막는 의도로 해석됩니다.
@@ -239,12 +239,12 @@ tags: [retry-after, exponential-backoff, model-fallback, multi-tenant-rate-limit
 - **적용하기 좋은 상황:** 게이트웨이 폴백·재시도가 사용자 화면이나 감사 로그에 노출되는 제품에서, 시도 단위 가시성과 키 유출 방지를 함께 챙겨야 할 때.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - `tool_activity.py` L111-112 docstring: id를 `<backend run_id>:<tool_call_id>`로 두어 병렬 동명 호출과 재시도 시도가 합쳐지지 않게 합니다.
     - 같은 파일 L3-4: 순수 인메모리이며 상태를 영속하지 않고 allowlist 필드만 읽습니다.
     - `think_tags.py` L3-6: 도구 호출이 `</think>` 전에 생성을 끊어 최종 답변이 thinking으로 렌더링되는 문제(issue #41558 링크 주석).
     - 게이트웨이 폴백·rate limit에 대해서는 수집된 PR/Issue 데이터에 명시적 언급 없음.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 투영 계층을 순수 함수형으로 둔 것은 실시간 이벤트와 이력 재구성에 같은 로직을 쓰려는 의도로 보입니다.
     - 게이트웨이 관점에서 보면, 폴백으로 **다른 계열 모델(추론 모델 ↔ 일반 모델)**이 섞일 때 생기는 출력 포맷 결함을 프로토콜 계층에서 흡수하는 방어적 정규화로도 읽을 수 있습니다.
 
@@ -263,21 +263,21 @@ flowchart LR
 ```
 
 **① LiteLLM — [PR #43887: feat(proxy): per-model team member budgets with router fallback](https://github.com/BerriAI/litellm/pull/43887)**
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - **문제:** 팀 멤버별·모델별 예산을 따로 줄 수 없었고, 고가 모델 한도를 소진한 멤버를 저렴한 모델로 돌릴 방법이 없었습니다.
   - **결정:** `team_member_model_max_budget`을 도입해 멤버를 팀 내 모델별로 계량합니다. 예산을 초과한 요청은 `router_settings.fallbacks`를 따라 이동하며, **폴백 모델에서도 모든 예산·접근 규칙을 다시 검사**합니다.
   - **남은 한계:** 폴백 체인이 `router_settings.fallbacks` 설정에 의존합니다.
-- 🧠 **AI 코드 추론:**
+- **[AI 코드 추론]**
   - 핵심 판단은 "예산 초과를 **오류가 아니라 라우팅 이벤트**로 취급한다"는 것입니다. 장애 폴백(가용성)과 예산 폴백(비용)이 같은 `fallbacks` 경로를 공유하게 됩니다.
   - 폴백 모델에서의 재검사는 우회 경로를 막기 위한 필수 장치로 보입니다. 재검사가 없으면 "예산 초과 → 폴백 → 접근 권한 없는 모델 사용"이나, 폴백 모델의 예산까지 무한정 소진되는 문제가 생깁니다.
   - v3 리미터의 "포화 시점 차용"과 결합하면 계층이 생깁니다. **한도는 유연하게(borrowing), 예산은 엄격하게(재검사 + 폴백)**입니다.
 
 **② Mastra — [PR #31481: fix(core,libsql,pg): keep signals of running evented agents in memory storage](https://github.com/mastra-ai/mastra/pull/31481)**
-- 📌 **개발자 직접 근거:**
+- **[개발자 직접 근거]**
   - **문제:** 실행 중인 evented 에이전트에 보낸 signal이 `stream()`을 호출한 프로세스 메모리에만 있어서, 다른 워커가 다음 step을 실행하면 signal을 보지 못했습니다.
   - **결정:** `MemoryStorage`에 `enqueuePendingSignal`, `claimPendingSignals` 등 pending-signals 계약을 추가했습니다. signal은 예약 thread id `'mastra-queue:pending:...'` 아래 메시지 행으로 저장되어, 다음 step이 어디서 실행되든 가져갈 수 있습니다.
   - **남은 한계:** experimental이며 in-memory, libsql, pg만 구현되어 있습니다.
-- 🧠 **AI 코드 추론:** 게이트웨이 폴백 관점에서 이 PR의 교훈은 하나입니다. **"런 상태(폴백 체인, 타임아웃 예산, 사용자 개입 signal)는 프로세스 메모리가 아니라 공유 저장소에 있어야 한다."** 크래시나 오토스케일링으로 step이 다른 워커로 넘어가면, 메모리에만 있던 정책과 신호는 조용히 사라집니다.
+- **[AI 코드 추론]** 게이트웨이 폴백 관점에서 이 PR의 교훈은 하나입니다. **"런 상태(폴백 체인, 타임아웃 예산, 사용자 개입 signal)는 프로세스 메모리가 아니라 공유 저장소에 있어야 한다."** 크래시나 오토스케일링으로 step이 다른 워커로 넘어가면, 메모리에만 있던 정책과 신호는 조용히 사라집니다.
 
 **③ PR 근거가 없는 레포 (Vercel AI SDK, Dify)**
 - Vercel AI SDK의 재시도 로직은 입력에 Issue/PR 근거가 없습니다. 코드 주석(L35, L68-72, L82-84)이 유일한 개발자 근거입니다.

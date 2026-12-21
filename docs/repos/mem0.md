@@ -45,8 +45,8 @@ LLM에게 'Personal Information Organizer' 역할을 주고, 선호·개인정�
 - [prompts.py (L124-L174)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/configs/prompts.py#L124-L174) — `AGENT_MEMORY_EXTRACTION_PROMPT`: 어시스턴트 자신의 성향·능력에 대한 사실만 추출합니다.
 - [enums.py (L4-L7)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/configs/enums.py#L4-L7) — `MemoryType`: semantic/episodic/procedural 메모리 유형을 구분합니다.
 
-- 📌 **개발자 직접 근거:** prompts.py L67-68 주석: 'GENERATE FACTS SOLELY BASED ON THE USER'S MESSAGES ... YOU WILL BE PENALIZED IF YOU INCLUDE INFORMATION FROM ASSISTANT OR SYSTEM MESSAGES' / prompts.py L62 주석: 'USER_MEMORY_EXTRACTION_PROMPT - Enhanced version based on platform implementation'
-- 🧠 **AI 코드 추론:** 화자별 프롬프트 분리는 멀티 에이전트·롤플레이 환경에서 '누구의 기억인가'를 명확히 하려는 설계로 보입니다. / few-shot에 'There are branches in trees → []' 같은 예시를 넣은 것은 일반 상식을 개인 기억에서 걸러내는 저장 필터 역할을 합니다.
+- **[개발자 직접 근거]** prompts.py L67-68 주석: 'GENERATE FACTS SOLELY BASED ON THE USER'S MESSAGES ... YOU WILL BE PENALIZED IF YOU INCLUDE INFORMATION FROM ASSISTANT OR SYSTEM MESSAGES' / prompts.py L62 주석: 'USER_MEMORY_EXTRACTION_PROMPT - Enhanced version based on platform implementation'
+- **[AI 코드 추론]** 화자별 프롬프트 분리는 멀티 에이전트·롤플레이 환경에서 '누구의 기억인가'를 명확히 하려는 설계로 보입니다. / few-shot에 'There are branches in trees → []' 같은 예시를 넣은 것은 일반 상식을 개인 기억에서 걸러내는 저장 필터 역할을 합니다.
 
 ### [Ch.02] LLM 판정 기반 ADD/UPDATE/DELETE/NONE 충돌 해결과 ADD-only 알고리즘으로의 전환
 `DEFAULT_UPDATE_MEMORY_PROMPT`는 새 사실과 기존 메모리(id, text)를 비교해 각 항목을 ADD/UPDATE/DELETE/NONE 중 하나로 판정하게 합니다. 의미가 같으면 정보량이 더 많은 쪽을 유지하고, UPDATE 시에는 기존 ID를 보존하며, 입력에 없는 새 ID를 만들지 못하게 합니다. 최신 코드는 `ADDITIVE_EXTRACTION_PROMPT`와 `generate_additive_extraction_prompt`를 import합니다. PR #4811 기준으로는 'ADD-only extraction'과 엔티티 링크 중심의 새 알고리즘으로 전환하고 있습니다.
@@ -65,8 +65,8 @@ LLM에게 'Personal Information Organizer' 역할을 주고, 선호·개인정�
 - [main.py (L17-L24)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L17-L24) — `ADDITIVE_EXTRACTION_PROMPT import`: 새 추가 전용 추출 프롬프트와 생성기를 import합니다.
 - [main.py (L61-L61)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L61-L61) — `extract_entities, extract_entities_batch`: 엔티티 추출 유틸리티를 import합니다.
 
-- 📌 **개발자 직접 근거:** prompts.py L217: 'If the retrieved fact contains information that conveys the same thing ... keep the fact which has the most information.' / prompts.py L221-222: 'while updating you have to keep the same ID ... do not generate any new ID.' / PR #4811: 'ADD-only extraction, entity linking, multi-signal retrieval' 및 OSS breaking change로 'ADD-only events'를 명시했습니다.
-- 🧠 **AI 코드 추론:** LLM에 실제 UUID 대신 정수 ID를 보여주는 방식은 ID 환각을 줄이려는 의도로 보입니다(프롬프트 예시의 id '0', '1'). / ADD-only 전환은 파괴적 쓰기를 쓰기 경로에서 제거하고 모순 해결을 읽기 시점의 랭킹과 비동기 consolidation(dream)으로 미루는 트레이드오프로 해석됩니다.
+- **[개발자 직접 근거]** prompts.py L217: 'If the retrieved fact contains information that conveys the same thing ... keep the fact which has the most information.' / prompts.py L221-222: 'while updating you have to keep the same ID ... do not generate any new ID.' / PR #4811: 'ADD-only extraction, entity linking, multi-signal retrieval' 및 OSS breaking change로 'ADD-only events'를 명시했습니다.
+- **[AI 코드 추론]** LLM에 실제 UUID 대신 정수 ID를 보여주는 방식은 ID 환각을 줄이려는 의도로 보입니다(프롬프트 예시의 id '0', '1'). / ADD-only 전환은 파괴적 쓰기를 쓰기 경로에서 제거하고 모순 해결을 읽기 시점의 랭킹과 비동기 consolidation(dream)으로 미루는 트레이드오프로 해석됩니다.
 
 ### [Ch.02] SQLite 감사 이력 테이블과 세션별 최근 10개 메시지 단기 버퍼
 모든 메모리 변경은 `history` 테이블에 memory_id, old_memory, new_memory, event, is_deleted, actor_id, role로 기록되어 시간순으로 조회할 수 있습니다. 단기 맥락은 `messages` 테이블에 session_scope별로 저장하되, 저장할 때마다 최신 10개를 제외한 메시지를 즉시 삭제해 크기를 제한합니다. 장기(벡터 메모리)와 단기(최근 메시지 윈도우)의 경계가 저장소 수준에서 분리되어 있습니다.
@@ -87,8 +87,8 @@ LLM에게 'Personal Information Organizer' 역할을 주고, 선호·개인정�
 - [storage.py (L298-L320)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/storage.py#L298-L320) — `get_last_messages`: 최신 N개를 시간순으로 재정렬해 반환합니다.
 - [main.py (L28-L50)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L28-L50) — `detect_decay_usage_from_delete 등 notices import`: decay(망각) 사용 패턴을 감지해 안내하는 notice 훅을 import합니다.
 
-- 📌 **개발자 직접 근거:** storage.py L279-281 주석: 'Evict old messages beyond the most recent 10 for this scope. Wrapped in a derived table to force SQLite to materialize the ORDER BY before the outer NOT IN evaluates it.' / PR #5494: 'decay usage notice for repeated deletes / bulk deletes'
-- 🧠 **AI 코드 추론:** 단기 버퍼를 쓰기 시점에 즉시 정리하는 방식은 별도 GC 잡 없이 상한을 보장하는 단순한 선택입니다. / history를 별도 SQLite에 두어 벡터 스토어 종류와 무관하게 감사 기능을 일관되게 제공하려는 의도로 보입니다.
+- **[개발자 직접 근거]** storage.py L279-281 주석: 'Evict old messages beyond the most recent 10 for this scope. Wrapped in a derived table to force SQLite to materialize the ORDER BY before the outer NOT IN evaluates it.' / PR #5494: 'decay usage notice for repeated deletes / bulk deletes'
+- **[AI 코드 추론]** 단기 버퍼를 쓰기 시점에 즉시 정리하는 방식은 별도 GC 잡 없이 상한을 보장하는 단순한 선택입니다. / history를 별도 SQLite에 두어 벡터 스토어 종류와 무관하게 감사 기능을 일관되게 제공하려는 의도로 보입니다.
 
 ### [Ch.10] dense 벡터 + BM25 sparse + 엔티티 부스트의 다중 신호 하이브리드 검색과 점진적 강등
 Qdrant 컬렉션을 dense 벡터와 IDF modifier가 붙은 'bm25' sparse 벡터 슬롯으로 함께 생성하고, 삽입 시 `text_lemmatized` payload에서 BM25 sparse 벡터를 배치로 계산합니다. main.py는 `lemmatize_for_bm25`, `normalize_bm25`, `get_bm25_params`, `ENTITY_BOOST_WEIGHT`, `score_and_rank`, `RerankerFactory`를 결합해 의미·키워드·엔티티 신호를 하나의 점수로 합칩니다. fastembed가 없거나 v3 이전 컬렉션이면 BM25를 끄고 시맨틱 검색만으로 동작합니다.
@@ -109,8 +109,8 @@ Qdrant 컬렉션을 dense 벡터와 IDF modifier가 붙은 'bm25' sparse 벡터 
 - [base.py (L4-L20)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/reranker/base.py#L4-L20) — `BaseReranker.rerank`: 문서에 'rerank_score'를 추가해 재정렬하는 추상 메서드입니다.
 - [vertex_ai_vector_search.py (L281-L284)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/vector_stores/vertex_ai_vector_search.py#L281-L284) — `GoogleMatchingEngine.keyword_search`: 하이브리드 미지원 스토어는 None을 반환해 키워드 신호를 생략합니다.
 
-- 📌 **개발자 직접 근거:** qdrant.py L96-98 주석: 'Pre-v3 collections lack it; writing a bm25 sparse vector into such a collection is rejected by Qdrant' / qdrant.py L164-166 경고: 'BM25 keyword scoring will be disabled for this collection; semantic search works normally. To enable hybrid search, use a fresh collection.' / vertex_ai_vector_search.py L282-283 주석: 'Vertex AI hybrid search requires sparse embeddings configuration. Not yet supported' / PR #4811: 'multi-signal retrieval', 'graceful degradation'
-- 🧠 **AI 코드 추론:** 별도 그래프 DB 대신 엔티티 추출과 점수 부스트로 관계 신호를 검색 랭킹에 녹인 것은, 운영 복잡도를 낮추려는 방향으로 추정됩니다. / 인코더 실패를 False sentinel로 캐시해 매 호출마다 import를 재시도하지 않게 한 점은 핫패스 비용을 고려한 설계입니다.
+- **[개발자 직접 근거]** qdrant.py L96-98 주석: 'Pre-v3 collections lack it; writing a bm25 sparse vector into such a collection is rejected by Qdrant' / qdrant.py L164-166 경고: 'BM25 keyword scoring will be disabled for this collection; semantic search works normally. To enable hybrid search, use a fresh collection.' / vertex_ai_vector_search.py L282-283 주석: 'Vertex AI hybrid search requires sparse embeddings configuration. Not yet supported' / PR #4811: 'multi-signal retrieval', 'graceful degradation'
+- **[AI 코드 추론]** 별도 그래프 DB 대신 엔티티 추출과 점수 부스트로 관계 신호를 검색 랭킹에 녹인 것은, 운영 복잡도를 낮추려는 방향으로 추정됩니다. / 인코더 실패를 False sentinel로 캐시해 매 호출마다 import를 재시도하지 않게 한 점은 핫패스 비용을 고려한 설계입니다.
 
 ### [Ch.02] user/agent/run 엔티티 스코프로 메모리 경계를 강제하고 메타데이터를 통한 스코프 탈출 차단
 메모리의 소유 범위는 user_id, agent_id, run_id(및 질의용 actor_id)로만 결정됩니다. `_strip_identity_keys`는 caller 메타데이터에 들어온 식별 키를 제거해 다른 테넌트 스코프로 기록되는 것을 막습니다. `_build_filters_and_metadata`는 저장용 메타데이터 템플릿과 질의용 필터를 분리해 만들고, 엔티티 ID는 문자열 정규화와 공백 검증을 거칩니다.
@@ -130,5 +130,5 @@ Qdrant 컬렉션을 dense 벡터와 IDF modifier가 붙은 'bm25' sparse 벡터 
 - [main.py (L314-L355)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/memory/main.py#L314-L355) — `_build_filters_and_metadata`: 저장 템플릿과 질의 필터를 분리해 생성합니다.
 - [qdrant.py (L183-L201)](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/mem0/vector_stores/qdrant.py#L183-L201) — `_create_filter_indexes`: 스코프 필드에 keyword 인덱스를 생성합니다.
 
-- 📌 **개발자 직접 근거:** main.py L138-139 주석: 'Tenant-scoping fields that caller-supplied metadata must never set, on either the creation or the update path (issues #4490, #6277, #6655).' / main.py L330-332 docstring: 'identity keys in input_metadata are dropped, so freeform metadata cannot place a memory into an unrequested scope.'
-- 🧠 **AI 코드 추론:** 여러 이슈에서 반복된 스코프 누출 문제를 단일 헬퍼로 모아 생성 경로와 갱신 경로에 동일하게 적용한 방어적 설계입니다. / run_id는 단기 작업 메모리, user_id는 장기 메모리의 경계로 쓰이도록 의도된 것으로 추정됩니다.
+- **[개발자 직접 근거]** main.py L138-139 주석: 'Tenant-scoping fields that caller-supplied metadata must never set, on either the creation or the update path (issues #4490, #6277, #6655).' / main.py L330-332 docstring: 'identity keys in input_metadata are dropped, so freeform metadata cannot place a memory into an unrequested scope.'
+- **[AI 코드 추론]** 여러 이슈에서 반복된 스코프 누출 문제를 단일 헬퍼로 모아 생성 경로와 갱신 경로에 동일하게 적용한 방어적 설계입니다. / run_id는 단기 작업 메모리, user_id는 장기 메모리의 경계로 쓰이도록 의도된 것으로 추정됩니다.

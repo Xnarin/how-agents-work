@@ -88,7 +88,7 @@ Vercel AI SDK는 두 계층에서 이 문제를 다룹니다. A-1은 **서버 �
 - **적용하기 좋은 상황:** HITL 승인이 섞인 채팅 UI에서 토큰, 승인 요청, 도구 결과를 하나의 스트림으로 보여줘야 할 때.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - execute-tools-from-stream.ts L136-139 주석: 승인이 필요 없는 도구는 approval id를 소비하지 않아야 결정적 id 시퀀스에 의존하는 호출자에게 id 생성이 안정적으로 유지된다.
     - L150-152 주석: 서명이 있으면 이후 요청이 클라이언트 이력의 승인을 재생해 도구를 실행할 수 있으므로, **거부된 호출에는 서명을 붙이면 안 된다**.
     - L239 주석: 다른 finish 이벤트가 같은 호출을 재실행하지 못하도록 큐를 소비한다.
@@ -96,7 +96,7 @@ Vercel AI SDK는 두 계층에서 이 문제를 다룹니다. A-1은 **서버 �
     - websocket-chat-transport.ts L42 주석: 이 전송은 lastSequence를 생략해 전체 UI 메시지 재생을 요청한다.
     - L151-153 주석: 브라우저 WebSocket API는 핸드셰이크 헤더를 설정할 수 없으므로 쿠키·쿼리·서브프로토콜로 인증한다.
     - PR #11110: OpenAI 내장 MCP 도구의 사람 승인을 기존 도구 정의에 통합했다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - L245-247 주석은 "실행을 await하지 않는다"고 하지만 실제 코드는 `await executeToolCall`을 씁니다. 실행 시점을 `model-call-end`로 옮기면서 주석만 남은 흔적으로 보입니다. 이 점에서 "스트리밍 중 병렬 실행"에서 "스트림 종료 후 일괄 실행"으로 정책을 바꿨을 가능성이 있습니다.
     - 재시도 경계를 스트림 파트 타입으로 승격한 것은 **스트림 재시도(멱등)와 도구 부수효과(비멱등)를 분리**하려는 설계입니다. 실행 시점을 `model-call-end`로 미룬 것도 같은 목적으로 보입니다. 재시도될 수 있는 스트림 도중에 부수효과를 일으키지 않으려는 것입니다.
     - `sequence`를 정의만 해두고 전체 재생을 쓰는 것은 증분 재개로 확장할 여지를 남긴 단계적 설계로 보입니다. requestId로 다중화해서 소켓 하나로 여러 요청을 처리할 수 있습니다.
@@ -136,12 +136,12 @@ Dify는 전송 프로토콜보다 **"에이전트 백엔드가 내보낸 원시 
 - **적용하기 좋은 상황:** 노코드/로우코드 플랫폼처럼 여러 추론 모델과 도구 백엔드를 붙이면서, 실행 기록을 감사 로그로 안전하게 남겨야 할 때.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - tool_activity.py L111-112 docstring: id를 `<backend run_id>:<tool_call_id>`로 둬서 병렬 동명 호출과 재시도 시도가 하나로 합쳐지지 않게 한다.
     - L3-4: 순수 인메모리이며 상태를 영속하지 않고 allowlist 도구 필드만 읽는다.
     - think_tags.py L3-6: 도구 호출이 `</think>` 전에 생성을 중단해 최종 답변이 thinking으로 렌더링되는 문제가 있었고, 주석에 issue #41558이 링크돼 있다.
     - 수집된 PR 데이터에는 이 메커니즘의 도입 논의가 명시적으로 없습니다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 투영 계층을 순수 함수형·불변 스냅샷으로 둔 것은 **실시간 이벤트 렌더링과 이력 재구성에 같은 로직을 재사용**하려는 의도로 보입니다.
     - allowlist 파싱(`_ToolStreamPart`)은 백엔드가 새 필드를 추가해도 UI와 저장소로 새어 나가지 않게 하는 방어선입니다.
     - think 보정은 프론트엔드가 아니라 서버에서 해야 SSE 소비자 모두(웹 UI, API 클라이언트)가 같은 결과를 얻는다는 판단으로 보입니다.
@@ -177,10 +177,10 @@ Mastra는 agentic loop 자체를 워크플로우(step/dowhile)로 구성하고, 
 - **적용하기 좋은 상황:** 모바일·불안정 네트워크 클라이언트, 수십 분짜리 장시간 에이전트 런, 여러 워커 노드에 분산 실행되는 환경.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #29520: 받은 업데이트 수로 재개하면 너무 이른 지점에 붙어 업데이트가 반복되고, 그 어긋남이 완료된 step마다 하나씩 커진다. 3-step 루프에서 28개 절단 지점 중 16개에서 재현됐다.
     - PR #32454: "서버가 죽었는지 아무도 알아챌 필요가 없게 만든다." 경로가 before `worker → run stream → starting server relay → thread stream`에서 after `worker → thread stream, then run stream`으로 바뀌었다. 배경은 beta에서 런이 35분, 73분 동안 방치된 사례다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 클라이언트 측 카운팅 대신 **서버가 정한 append-only 로그 위치를 커서로 쓰는 모델**이라, Kafka consumer offset과 같은 방식으로 exactly-once에 가까운 재개를 얻습니다.
     - relay를 없애면서도 call-time processor처럼 특정 서버 메모리에만 있는 상태가 있으면 예외 경로를 남겼습니다. **가용성(직접 발행)과 일관성(processor 적용 보장)** 사이에서 일관성 쪽을 보수적으로 지킨 선택으로 보입니다.
 
@@ -188,7 +188,7 @@ Mastra는 agentic loop 자체를 워크플로우(step/dowhile)로 구성하고, 
 
 ### 해결 방식 D. Google Gemini CLI — 취소/단절 상태 분리와 "복구 가능한 스트림 오류" 분류 (부분 적용)
 
-> ⚠️ Gemini CLI의 수집 데이터는 주로 Chapter 05(재시도)와 16(MCP)에 맞춰져 있습니다. 18-01과 직접 맞닿는 근거는 **PR #28316(취소 처리)**과 **`RECOVERABLE_STREAM_ERRORS`** 두 가지뿐입니다. 이 절은 그 범위 안에서만 분석합니다.
+> ⚠ Gemini CLI의 수집 데이터는 주로 Chapter 05(재시도)와 16(MCP)에 맞춰져 있습니다. 18-01과 직접 맞닿는 근거는 **PR #28316(취소 처리)**과 **`RECOVERABLE_STREAM_ERRORS`** 두 가지뿐입니다. 이 절은 그 범위 안에서만 분석합니다.
 
 - **동작 흐름:**
   `(취소) taskId별 Set<AbortController>로 동시 실행 루프 추적 → 취소 시 전부 abort → setup 단계 try...finally로 정리 보장 → 사용자 명시 취소는 canceled, 소켓 끊김 abort는 재개 가능한 input-required로 전이`
@@ -214,10 +214,10 @@ Mastra는 agentic loop 자체를 워크플로우(step/dowhile)로 구성하고, 
 - **적용하기 좋은 상황:** CLI·에이전트 서버처럼 한 task에 여러 실행 루프(서브에이전트 등)가 동시에 붙는 구조에서 취소 정리를 보장해야 할 때.
 
 - **설계 의도 분리:**
-  - 📌 **개발자 직접 근거:**
+  - **[개발자 직접 근거]**
     - PR #28316: 취소해도 실행 스트림이 끝나지 않는 'ghost execution', 경쟁 조건, 메모리 누수, 서버를 죽이는 unhandled rejection이 있었다. 해결책으로 taskId별 `Set<AbortController>`와 try...finally를 도입했고, canceled와 input-required를 구분하는 상태 전이를 명시했다.
     - retry.ts L219 주석: 400은 명시적으로 재시도하지 않는다.
-  - 🧠 **AI 코드 추론:**
+  - **[AI 코드 추론]**
     - 컨트롤러를 단일 값이 아니라 `Set`으로 둔 것은 하나의 task에 실행 루프가 동시에 여러 개 생길 수 있다는 사실(재시도, 재연결 중 중복 실행 등)을 인정한 설계입니다.
     - 모델 출력 이상을 별도 집합으로 다룬 것은, 이런 오류에는 동일 요청 재전송보다 교정 프롬프트가 효과적이기 때문으로 보입니다.
 
@@ -235,11 +235,11 @@ flowchart LR
 ```
 
 - [PR #29520](https://github.com/mastra-ai/mastra/pull/29520) — fix: index observe chunks for resume (COR-1506)
-  - 📌 **개발자 직접 근거:** 어긋남은 완료된 step마다 하나씩 커진다. 해결책은 offset의 의미를 바꾸지 않고 index를 실어 보내는 것이었다. 남은 한계로, index가 없는 abort는 재개 지점을 움직이지 않으므로 abort와 finish 사이에 재접속하면 abort가 중복 전달된다.
-  - 🧠 **AI 코드 추론:** offset 의미를 바꾸는 대신 index를 추가한 것은 **기존 클라이언트와의 하위 호환**을 지키는 선택입니다. 멀티스텝에서만 드러나는 버그라 단일 턴 테스트로는 잡히지 않았을 것입니다. "절단 지점 전수 테스트"가 이 문제를 찾아낸 검증 방법론이라는 점도 눈여겨볼 만합니다.
+  - **[개발자 직접 근거]** 어긋남은 완료된 step마다 하나씩 커진다. 해결책은 offset의 의미를 바꾸지 않고 index를 실어 보내는 것이었다. 남은 한계로, index가 없는 abort는 재개 지점을 움직이지 않으므로 abort와 finish 사이에 재접속하면 abort가 중복 전달된다.
+  - **[AI 코드 추론]** offset 의미를 바꾸는 대신 index를 추가한 것은 **기존 클라이언트와의 하위 호환**을 지키는 선택입니다. 멀티스텝에서만 드러나는 버그라 단일 턴 테스트로는 잡히지 않았을 것입니다. "절단 지점 전수 테스트"가 이 문제를 찾아낸 검증 방법론이라는 점도 눈여겨볼 만합니다.
 - [PR #32454](https://github.com/mastra-ai/mastra/pull/32454) — let every server that runs an evented agent step write its output to the thread stream
-  - 📌 **개발자 직접 근거:** 목표는 "서버가 죽었는지 아무도 알아챌 필요가 없게" 만드는 것이었다. default durable 엔진, process-local pubsub, 자체 pubsub 에이전트, call-time outputProcessors 런은 relay를 유지한다. PR 라벨은 `status:changes-requested`로, 아직 확정되지 않은 상태다.
-  - 🧠 **AI 코드 추론:** 장애 감지(heartbeat + failover) 대신 **장애 감지가 필요 없는 토폴로지**를 고른 것은, 분산 시스템에서 failure detector의 오탐과 미탐을 아예 피하려는 설계입니다.
+  - **[개발자 직접 근거]** 목표는 "서버가 죽었는지 아무도 알아챌 필요가 없게" 만드는 것이었다. default durable 엔진, process-local pubsub, 자체 pubsub 에이전트, call-time outputProcessors 런은 relay를 유지한다. PR 라벨은 `status:changes-requested`로, 아직 확정되지 않은 상태다.
+  - **[AI 코드 추론]** 장애 감지(heartbeat + failover) 대신 **장애 감지가 필요 없는 토폴로지**를 고른 것은, 분산 시스템에서 failure detector의 오탐과 미탐을 아예 피하려는 설계입니다.
 
 ### 3-2. Vercel AI SDK: 병렬 도구 호출에서 승인 프로토콜까지
 
@@ -252,11 +252,11 @@ flowchart LR
 ```
 
 - [PR #734](https://github.com/vercel/ai/pull/734) — Tool Calling and Parallel Function Calling
-  - 📌 **개발자 직접 근거:** 한 응답에 여러 함수 호출이 포함될 수 있게 되면서 Svelte 구현부터 병렬 지원을 추가했다. 다른 프레임워크로의 확장과 테스트는 리뷰에서 요청됐다.
-  - 🧠 **AI 코드 추론:** 오늘날 `toolCallsToExecute` 큐와 `mapWithConcurrency` 구조는 이 시점부터 생긴 "한 스텝 = N개 호출" 전제를 일반화한 결과로 보입니다.
+  - **[개발자 직접 근거]** 한 응답에 여러 함수 호출이 포함될 수 있게 되면서 Svelte 구현부터 병렬 지원을 추가했다. 다른 프레임워크로의 확장과 테스트는 리뷰에서 요청됐다.
+  - **[AI 코드 추론]** 오늘날 `toolCallsToExecute` 큐와 `mapWithConcurrency` 구조는 이 시점부터 생긴 "한 스텝 = N개 호출" 전제를 일반화한 결과로 보입니다.
 - [PR #11110](https://github.com/vercel/ai/pull/11110) — feat(openai): MCP tool approval
-  - 📌 **개발자 직접 근거:** provider-executed 도구의 응답을 전달할 수 있게 스펙과 흐름을 바꿨다. 리뷰어는 generate-text.ts와 stream-text.ts 테스트 추가를 요청했다.
-  - 🧠 **AI 코드 추론:** 승인 이벤트를 스트림 파트(`tool-approval-request/response`)로 표준화했기 때문에 provider-executed 도구와 로컬 도구가 같은 UI 컴포넌트로 렌더링됩니다. 이후 HMAC 서명(`experimental_toolApprovalSecret`)이 추가된 것은 "승인을 클라이언트 이력에 실어 다시 보내는" 구조가 낳은 위조 공격 면을 뒤늦게 막은 것으로 보입니다. 서명 도입 PR은 입력 데이터에 없습니다.
+  - **[개발자 직접 근거]** provider-executed 도구의 응답을 전달할 수 있게 스펙과 흐름을 바꿨다. 리뷰어는 generate-text.ts와 stream-text.ts 테스트 추가를 요청했다.
+  - **[AI 코드 추론]** 승인 이벤트를 스트림 파트(`tool-approval-request/response`)로 표준화했기 때문에 provider-executed 도구와 로컬 도구가 같은 UI 컴포넌트로 렌더링됩니다. 이후 HMAC 서명(`experimental_toolApprovalSecret`)이 추가된 것은 "승인을 클라이언트 이력에 실어 다시 보내는" 구조가 낳은 위조 공격 면을 뒤늦게 막은 것으로 보입니다. 서명 도입 PR은 입력 데이터에 없습니다.
 
 ### 3-3. Gemini CLI: 취소의 의미론
 
@@ -269,11 +269,11 @@ flowchart LR
 ```
 
 - [PR #28316](https://github.com/google-gemini/gemini-cli/pull/28316)
-  - 📌 **개발자 직접 근거:** 사용자 취소(canceled)와 소켓 끊김(input-required, 재개 가능)을 구분하는 상태 전이 설계를 명시했다. 라벨은 `status/need-issue`다.
-  - 🧠 **AI 코드 추론:** 이 구분은 Mastra·Vercel이 전송 계층에서 푼 "재개"를 **작업 상태 머신 계층**에서 푼 것입니다. 소켓 끊김을 canceled로 처리하면 재개 프로토콜이 아무리 정교해도 서버가 이미 작업을 버린 뒤입니다.
+  - **[개발자 직접 근거]** 사용자 취소(canceled)와 소켓 끊김(input-required, 재개 가능)을 구분하는 상태 전이 설계를 명시했다. 라벨은 `status/need-issue`다.
+  - **[AI 코드 추론]** 이 구분은 Mastra·Vercel이 전송 계층에서 푼 "재개"를 **작업 상태 머신 계층**에서 푼 것입니다. 소켓 끊김을 canceled로 처리하면 재개 프로토콜이 아무리 정교해도 서버가 이미 작업을 버린 뒤입니다.
 
 ### 3-4. Dify: 근거 상태
-- 📌 **개발자 직접 근거:** 수집된 PR/Issue 데이터에 명시적 언급이 없습니다. 다만 think_tags.py 주석이 issue #41558을 참조합니다.
+- **[개발자 직접 근거]** 수집된 PR/Issue 데이터에 명시적 언급이 없습니다. 다만 think_tags.py 주석이 issue #41558을 참조합니다.
 - **추가 조사 키워드 제안:** `think tag unclosed tool call`, `agent_v2 tool activity`, `ResponseStreamFilter pause resume`, `redact bearer token persistence`.
 
 ## 4. 기술 비교표 및 선택 기준

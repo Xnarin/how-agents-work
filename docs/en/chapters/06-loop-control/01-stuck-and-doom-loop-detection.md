@@ -77,7 +77,7 @@ Left unchecked, these cause the following failures:
   - Semantic tasks where "progress" cannot be defined by string comparison
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - L156-158 comment: "Outer Loop for first time / Create the initial task ledger"
     - L163-164 comment: "1. GATHER FACTS - create a closed book task…"
     - L176-177 comment: "2. CREATE A PLAN - plan based on available information"
@@ -85,7 +85,7 @@ Left unchecked, these cause the following failures:
     - `_base_group_chat.py` comment: "Setting the cancellation token potentially put the team in an inconsistent state… To gracefully stop the team, use ExternalTermination instead."
     - `_assistant_agent.py` docstring: "The agent stops when either the model returns a text response (instead of tool calls) or the maximum number of iterations is reached."
     - PR #688: "A parameter allow_repeat_speaker is also added"
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Keeping `n_stalls` as state separate from `_n_rounds` suggests an intent to distinguish "many rounds but making progress" from a genuine "stall." When stalls reach `max_stalls`, the design is presumably two-tiered: update facts, replan, and re-enter the outer loop (the code for that branch was not collected).
     - Defaulting `max_tool_iterations` to 1 appears to be a conservative choice: it limits the agent's internal tool loop and leaves repetition control to team-level termination conditions.
     - `allow_repeated_speaker=False` is an indirect Doom Loop mitigation that **structurally blocks** monologue-style loops in which one agent keeps selecting itself.
@@ -126,14 +126,14 @@ Left unchecked, these cause the following failures:
   - Setups using recent models with strong self-correction
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `loop.py` L170-171 docstring: "timeout=25 left it 2.5 s: the run ended empty". This is why delivery was moved earlier for short budgets.
     - L200-201 comment: adding grace to the remaining time means "a short run(timeout=...) lost the delivery turn"
     - L99 comment: DELIVERY_REPAIR is "bu-pi src/agent.ts:560, verbatim"
     - `worker.py` L136 comment: "hashes of URLs this worker saw (loop detection); never leave this process"
     - In `service.py`, the loop detection option is marked `REMOVED`
     - The collected data contains no explicit PR/Issue explaining why it was removed.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Rather than expecting "the agent to stop itself," the harness **reserves time** to guarantee submission.
     - Removing heuristics such as `loop_detection_window` looks like a simplification tradeoff: cut false-positive cost and maintenance burden, and rely on the stronger model's self-correction.
     - Keeping the URL-hash counting is presumably to retain observational data in case detection is reintroduced later. "never leave this process" is a privacy boundary.
@@ -163,10 +163,10 @@ Left unchecked, these cause the following failures:
   - Coding agents that frequently hit output-token limits, such as when generating large files or long diffs
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `agent-runtime.ts` L64-71 comment: "The counter resets on any turn that makes progress (produces a tool call), so this bounds only a run of consecutive cut-off turns — a single over-long response recovers, while a model that keeps overflowing still ends rather than looping forever."
     - The collected data contains no explicit related PR/Issue.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - This is a pattern of **a dedicated counter plus a dedicated nudge** per failure type. Instead of generic loop detection, it precisely blocks one failure mode whose cause is well understood.
     - Injecting the nudge as a conversation message rather than into the system prompt may be intended to avoid invalidating the prompt cache.
     - The telemetry event looks like an observability hook for tuning the limit based on per-model truncation frequency.
@@ -200,12 +200,12 @@ Left unchecked, these cause the following failures:
   - Server-style and managed deployments that run long-lived background sessions
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `restart.ts` L60-67 comment: "The counter is durable and only a terminal event resets it, so a turn that keeps dying cannot crash-loop across restarts. Turns that complete never accumulate: the budget is per-turn, not per-session."
     - L100-116 comment: "Recovery is at-least-once: local coordination prevents concurrent drains, not repeated external side effects after a crash."
     - The limitation for unmanaged environments is stated explicitly: "unregistered servers sharing the database never sweep".
     - The collected data contains no explicit related PR/Issue.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Bundling `store.release()` and `SessionDoorbell.silence()` into the commit callback appears to secure atomicity against a race condition in which "the failure event is emitted but the claim remains and gets resumed again on the next boot."
     - The `"Continue after restart"` synthetic message is a **semantic loop mitigation**: it lets the LLM recognize the restart context so it does not repeat already-completed steps.
 
@@ -223,12 +223,12 @@ flowchart LR
 ```
 
 - **[PR #688 — Update speaker selector in GroupChat and update some notebooks](https://github.com/microsoft/autogen/pull/688)**
-  - 📌 **Developer Evidence:** "There are a lot of ask for having more control on speaker selection... A parameter allow_repeat_speaker is also added." The PR introduced selection modes (auto/manual/random/round_robin) and a parameter controlling whether consecutive speaking is allowed.
-  - 🧠 **AI Code Inference:** This decision led to the branch in the current `SelectorGroupChatManager.select_speaker` that removes `previous_speaker` from the candidates. It does not *detect* loops; it *removes the structure* in which a loop can form. It does not stop A→B→A→B oscillation, however. This is a 0.2-era PR, so details differ from today's split team-class structure.
+  - **[Developer Evidence]** "There are a lot of ask for having more control on speaker selection... A parameter allow_repeat_speaker is also added." The PR introduced selection modes (auto/manual/random/round_robin) and a parameter controlling whether consecutive speaking is allowed.
+  - **[AI Code Inference]** This decision led to the branch in the current `SelectorGroupChatManager.select_speaker` that removes `previous_speaker` from the candidates. It does not *detect* loops; it *removes the structure* in which a loop can form. It does not stop A→B→A→B oscillation, however. This is a 0.2-era PR, so details differ from today's split team-class structure.
 
 - **[PR #4123 — Agent name termination](https://github.com/microsoft/autogen/pull/4123)**
-  - 📌 **Developer Evidence:** There was no condition for terminating based on the last speaking agent's name, so `AgentNameTermination` was added. Having no external dependencies, it was moved into the `autogen-agentchat` package at the reviewers' request.
-  - 🧠 **AI Code Inference:** It shows the direction of extension: growing termination conditions as "Callable plugins that receive deltas." Through the same interface you can easily plug in a **custom Doom Loop condition** such as "terminate if the same `FunctionCall` (name+arguments) repeats k times in the last N deltas." The code implementing such a condition is not in the collected data.
+  - **[Developer Evidence]** There was no condition for terminating based on the last speaking agent's name, so `AgentNameTermination` was added. Having no external dependencies, it was moved into the `autogen-agentchat` package at the reviewers' request.
+  - **[AI Code Inference]** It shows the direction of extension: growing termination conditions as "Callable plugins that receive deltas." Through the same interface you can easily plug in a **custom Doom Loop condition** such as "terminate if the same `FunctionCall` (name+arguments) repeats k times in the last N deltas." The code implementing such a condition is not in the collected data.
 
 - **Additional research keywords for repos without PR data:**
   - **browser-use:** `loop_detection removed`, `loop_detection_window`, `1.0 rewrite planner removed`, `delivery turn timeout empty result`
@@ -310,15 +310,15 @@ flowchart LR
 
 **Edge cases:**
 - **Legitimate identical-argument re-calls:** For polling (`get_job_status(id)`), retry after rate-limit backoff, and eventual-consistency reads, repeating "same tool + same arguments" is *correct behavior*. Fingerprint-based detection (D's ①) used as-is would block these as false positives.
-  - 🧠 **AI Code Inference:** This false-positive cost was quite possibly part of the background to browser-use marking its 0.x loop detection option `REMOVED` ([service.py (L130-L142)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/service.py#L130-L142)). However, the collected data contains no PR/Issue stating the reason for removal.
+  - **[AI Code Inference]** This false-positive cost was quite possibly part of the background to browser-use marking its 0.x loop detection option `REMOVED` ([service.py (L130-L142)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/service.py#L130-L142)). However, the collected data contains no PR/Issue stating the reason for removal.
   - Mitigation: add a flag such as `idempotent_poll: true` in tool metadata to exclude those tools from detection. Alternatively, **weight the count at 0.5 when the error hash corresponds to a transient error like 429 or 503**.
 - **Non-deterministic error messages:** If errors contain timestamps, request IDs, or stack addresses, the fingerprint differs every time even for the same failure, defeating detection. `normalize(error_msg)` must mask numbers, UUIDs, and path suffixes. Conversely, over-normalization lumps different failures together and causes false positives.
 - **Semantically identical variant attempts:** Attempts like `filter="error"` → `filter="ERROR"` → `filter="err*"`, which differ in arguments but are effectively the same, cannot be caught by a deterministic fingerprint. Only AutoGen-style semantic stall judgment handles this region, at the price of LLM cost on every step.
-  - 📌 **Developer Evidence:** AutoGen keeps `_n_stalls`/`max_stalls` as state and sets a separate `_max_json_retries = 10` for Ledger parse failures ([_magentic_one_orchestrator.py (L91-L99)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_magentic_one/_magentic_one_orchestrator.py#L91-L99)).
-  - 🧠 **AI Code Inference:** Since stall judgment itself depends on LLM output, a secondary cap seems to have been needed to prevent "a loop in the stall judge."
+  - **[Developer Evidence]** AutoGen keeps `_n_stalls`/`max_stalls` as state and sets a separate `_max_json_retries = 10` for Ledger parse failures ([_magentic_one_orchestrator.py (L91-L99)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_magentic_one/_magentic_one_orchestrator.py#L91-L99)).
+  - **[AI Code Inference]** Since stall judgment itself depends on LLM output, a secondary cap seems to have been needed to prevent "a loop in the stall judge."
 - **Loopholes in counter resets:** Cline's reset condition, "tool call produced," is sufficient to stop a truncation loop, but once failing tool calls intervene, the counter keeps returning to 0 ([agent-runtime.ts (L61-L75)](https://github.com/cline/cline/blob/9989d14323e87ca176c90916100e9437751b9129/sdk/packages/agents/src/agent-runtime.ts#L61-L75)). When combining multiple counters, you must explicitly design the **reset relationships between counters**. For example, decide whether "a reset event for counter A also resets counter B."
 - **Crash loops and duplicated side effects:** OpenCode's persistent counter bounds a crash loop to 10 attempts, but external side effects can repeat during those 10 attempts.
-  - 📌 **Developer Evidence:** "Recovery is at-least-once: local coordination prevents concurrent drains, not repeated external side effects after a crash." ([restart.ts (L100-L117)](https://github.com/anomalyco/opencode/blob/18fc8016096cb9ba352cfcc2f764d865a3049be1/packages/core/src/session/execution/restart.ts#L100-L117))
+  - **[Developer Evidence]** "Recovery is at-least-once: local coordination prevents concurrent drains, not repeated external side effects after a crash." ([restart.ts (L100-L117)](https://github.com/anomalyco/opencode/blob/18fc8016096cb9ba352cfcc2f764d865a3049be1/packages/core/src/session/execution/restart.ts#L100-L117))
   - Mitigation: always attach idempotency keys to write tools. The loop-control layer alone cannot prevent duplicated side effects.
 
 **Production checklist:**
@@ -343,21 +343,21 @@ flowchart LR
 
 **Q2. browser-use actually removed loop detection. Under what conditions can a design without detection be reasonable, and what would you still add?**
 - **Model reasoning:**
-  1. 📌 browser-use marks the 0.x loop detection option `REMOVED` and instead **guarantees result submission in time** through the `delivery_at` reservation and the delivery-only turn. The comments record the "the run ended empty" experience on short budgets and the floor correction that followed ([loop.py (L169-L184)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/loop.py#L169-L184)).
-  2. 🧠 This design is reasonable under three conditions: (a) the model's self-correction is strong, (b) the cost of cutting off legitimate work through a false positive exceeds the cost of loops, and (c) partial results have value.
+  1.  browser-use marks the 0.x loop detection option `REMOVED` and instead **guarantees result submission in time** through the `delivery_at` reservation and the delivery-only turn. The comments record the "the run ended empty" experience on short budgets and the floor correction that followed ([loop.py (L169-L184)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/loop.py#L169-L184)).
+  2.  This design is reasonable under three conditions: (a) the model's self-correction is strong, (b) the cost of cutting off legitimate work through a false positive exceeds the cost of loops, and (c) partial results have value.
   3. The weakness is that once a loop forms, it **burns cost until the end of the budget**. The default 1530 seconds and 1000 steps make for an expensive cap.
   4. **What I'd add:** I would use the `CellStats` URL revisit hash it already collects ([worker.py (L208-L213)](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/repl/worker.py#L208-L213)) as a trigger for **"early transition to delivery," not for blocking**. Even on a false positive, the loss is merely "submitting a bit early," so this lowers the false-positive cost of detection while still cutting loop cost.
 
 **Q3. Why does deciding when to reset a counter matter as much as the detection algorithm? Compare Cline's and OpenCode's reset policies.**
 - **Model reasoning:**
   1. The reset condition determines what a counter means. If resetting is too easy, a loop keeps returning the counter to 0 and **neutralizes** it; if too hard, legitimate long tasks are **terminated early** by accumulated failures.
-  2. 📌 **Cline:** It resets when "progress = a tool call produced." Because it counts only consecutive truncations, it forgives one-off failures and cuts truncation loops precisely. But failing tool calls also trigger resets, so it cannot stop truncations that alternate with failing calls.
-  3. 📌 **OpenCode:** It resets only on a "terminal event." A re-crash after partial progress is not reset, and the budget is per-turn. It prioritized **unbypassability**, matching the purpose of crash-loop detection. The price is that even "a long turn that makes partial progress but occasionally dies" is abandoned after 10 attempts.
+  2.  **Cline:** It resets when "progress = a tool call produced." Because it counts only consecutive truncations, it forgives one-off failures and cuts truncation loops precisely. But failing tool calls also trigger resets, so it cannot stop truncations that alternate with failing calls.
+  3.  **OpenCode:** It resets only on a "terminal event." A re-crash after partial progress is not reset, and the budget is per-turn. It prioritized **unbypassability**, matching the purpose of crash-loop detection. The price is that even "a long turn that makes partial progress but occasionally dies" is abandoned after 10 attempts.
   4. **Principle:** A reset event must be "*evidence that the failure mode the counter guards against has been resolved*." A mere signal that "something happened" is not enough. For an identical-failure loop counter, "tool call succeeded + new observation hash" is an appropriate reset condition.
 
 **Q4. In a multi-agent team, how would you handle an oscillation loop where two agents keep handing work back and forth? Is AutoGen's `allow_repeated_speaker=False` enough?**
 - **Model reasoning:**
-  1. 📌 `allow_repeated_speaker=False` merely excludes the previous speaker from the candidates ([_selector_group_chat.py (L194-L217)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_selector_group_chat.py#L194-L217)). It structurally blocks monologue loops (A→A→A), but A→B→A→B oscillation actually arises more naturally under this constraint, because with two candidates it forces alternation.
-  2. 🧠 **Option 1: deterministic detection.** Detect a period-2 (or k) pattern in the speaker sequence plus message-content hashes. You can implement it as a Callable that receives deltas, like a `TerminationCondition`, and plug it in. This matches the extension direction PR #4123 demonstrated. It is more useful to design it to return a "request replan" rather than terminate.
+  1.  `allow_repeated_speaker=False` merely excludes the previous speaker from the candidates ([_selector_group_chat.py (L194-L217)](https://github.com/microsoft/autogen/blob/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/_selector_group_chat.py#L194-L217)). It structurally blocks monologue loops (A→A→A), but A→B→A→B oscillation actually arises more naturally under this constraint, because with two candidates it forces alternation.
+  2.  **Option 1: deterministic detection.** Detect a period-2 (or k) pattern in the speaker sequence plus message-content hashes. You can implement it as a Callable that receives deltas, like a `TerminationCondition`, and plug it in. This matches the extension direction PR #4123 demonstrated. It is more useful to design it to return a "request replan" rather than terminate.
   3. **Option 2: semantic judgment.** As in MagenticOne, the orchestrator judges stalls from the Ledger and, on reaching `max_stalls`, updates facts and plan. The root cause of oscillation is usually "no plan for who owns the task," so replanning has a higher recovery rate than simply terminating.
   4. **Tradeoffs and final answer:** Detection is cheap but does not fix the cause; replanning fixes the cause but is expensive. So I propose staged escalation: "deterministic period detection → one replan → if it still persists, terminate gracefully with `ExternalTermination` and submit a partial result." The last step must be a termination that preserves state consistency, never a hard cancel.

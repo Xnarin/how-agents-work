@@ -103,13 +103,13 @@ Phoenix is an observability server that receives external spans over OTLP. It al
 - **Good fit:** When an observability server or platform calls LLMs itself (playground, experiments, judges) and must show those results in the same UI and schema as external agent traces.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - The `telemetry.py` docstring explains why upstream `BaseInstrumentor` is not used. `BaseInstrumentor` is a process-wide singleton, so `uninstrument()` removes listeners globally, which breaks embedded `launch_app` sessions and multi-engine setups.
     - The same docstring states that the two planes run on the same event loop, and that `detached_otel_context()` replaces the ambient Context while OpenInference runs.
     - The comment in the `Tracer` setup (the L133-L185 range above) explains that the default limit of 128 was raised so that attributes aren't evicted when the full message history of a long multi-step conversation is recorded on an LLM span.
     - The `Tracer` docstring warns not to split a trace across multiple `get_db_traces` calls, because cumulative counts are buffer-scoped.
     - The `_monkey_patch_span_init` comment states that the first caller installs the patch and the last caller restores the original.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Because the buffer-then-batch-save approach bypasses BulkInserter, it is easy to link the experiment run record and the trace **within the same DB session context**. With asynchronous ingestion, you would have to handle the race condition of "the run exists but its trace doesn't yet."
     - The `WeakKeyDictionary`-based ancestor registry in `_ProviderSpanRegistry` looks like a defensive choice to prevent memory leaks even if `end()` is never called.
     - A-2 hooks the constructor instead of replacing the global TracerProvider. This looks like a choice to coexist with providers users have already configured (Logfire, Datadog, etc.).
@@ -153,7 +153,7 @@ Phoenix is an observability server that receives external spans over OTLP. It al
 - **Good fit:** Production environments with nested agents and multiple providers, where PII control and durable execution must both be handled.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - `Instrumentation` docstring: *"Other capabilities can add attributes to these spans using the OpenTelemetry API"*
     - `_agent_run_baggage` docstring: *"so the model request and tool spans started inside the run can copy them as attributes"*
     - `_conversation_cache_marks` comment: *"Process-wide, because the Instrumentation capability can't carry the marks across runs"*
@@ -162,7 +162,7 @@ Phoenix is an observability server that receives external spans over OTLP. It al
     - Restoration comment: *"Restoring it is a plain set rather than a reset (an interrupted streamed run finalizes the context manager in a different Context, where reset raises)"*
     - `_replay_safe_tracer_provider.py`: *"installing Temporal's provider there directly would make logfire.force_flush() silently skip span export"*
     - PR [#4640](https://github.com/pydantic/pydantic-ai/pull/4640) introduced the Capability abstraction, and instrumentation is built on top of it. However, the collected PR text contains no detailed discussion of instrumentation.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - Because instrumentation is a **capability** rather than a separate layer, it gets `CapabilityOrdering`'s topological sort and the durable rule (`safe_at_runtime`) just like any other middleware. Users can replace or extend instrumentation.
     - Baggage appears to be used so that, even when parent-child links break (durable activity, separate process), spans can be **rejoined through attributes**. It is a double safeguard: tree links plus identifier attributes.
     - The tracer is carried inside `ContentPolicy` apparently to prevent child spans from leaking to a different provider and splitting the tree when a non-global TracerProvider is used.
@@ -199,11 +199,11 @@ Phoenix is an observability server that receives external spans over OTLP. It al
 - **Good fit:** Multi-agent organizations that must consolidate LLM calls from multiple teams and languages into a single trace store.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - The inline comment in `getObservationsForTrace` (L175) reads *"OTel projects use immutable spans - no need for deduplication"*.
     - The comment in the `checkHeaderBasedDirectWrite` range (L77-L84) explains: *"Legacy media processing follows legacy persistence, independently of whether the same batch also qualifies for a direct events-table write"*.
     - PR [#13033](https://github.com/langfuse/langfuse/pull/13033) consolidated trace download into a backend endpoint. When the observation count exceeds 350, large fields are omitted (`TRACE_DOWNLOAD_OMIT_LARGE_FIELDS_THRESHOLD=350`).
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - The combination of append-only storage and `LIMIT 1 BY id` lets you reconstruct the latest state even when distributed ingestion doesn't guarantee event ordering. It is a CRDT-like design. Since an OTel span is exported only once, at its end, the judgment that this merge is unnecessary appears to have led to `shouldSkipObservationsFinal`.
     - The dual-write and SDK-version/header gating look like a gradual rollout strategy for a zero-downtime schema migration.
 
@@ -238,11 +238,11 @@ Phoenix is an observability server that receives external spans over OTLP. It al
 - **Good fit:** When a multi-agent runtime that yields event streams must export to an OTel backend such as Cloud Trace. It is especially effective with Gemini-like setups where the SDK's own instrumentation already creates LLM call spans and the framework only needs to own the agent and tool routing layer above them.
 
 - **Separating design intent:**
-  - 📌 **Developer Evidence:**
+  - **[Developer Evidence]**
     - The comments in the scope implementation of `_instrumentation.py` (the L72-L111 and L117-L189 ranges) explain that keeping attach state across a yield makes detach fail in the consumer Context, and that this failure surfaces only as a log, not an exception. That is why they chose a structure that "holds the context as a value and attaches/detaches on every step."
     - A comment in the same range gives the reason for running `closing.__aexit__` inside the scope context: so that nested scope teardown and the `after_agent` callback span stay in the same trace.
     - The top of the `tracing.py` module (L15-L22) defines the scope of framework tracing: focus on recording higher-level components that the SDK cannot see.
-  - 🧠 **AI Code Inference:**
+  - **[AI Code Inference]**
     - If the context is carried as a "snapshot value" rather than left attached, then no matter which Task or Context the generator resumes in, every step is a self-contained attach/detach pair. This absorbs, at the framework boundary, the mismatch between the asyncio execution model and OTel's token-based Context management.
     - Consumer exceptions are put in `pending` and forwarded via `athrow` apparently so that the inner generator's `try/finally` runs **inside the scope Context**. That way, spans created during cleanup also get the correct parent.
     - Putting MCP HTTP body export behind a separate flag that is off by default implies that consent to record prompts and consent to record external-system payloads are viewed as legally and operationally distinct risks.
@@ -280,27 +280,27 @@ flowchart LR
 
 **(1) Phoenix — "Don't use a global instrumentor"**
 
-- 📌 **Developer Evidence:** The `telemetry.py` docstring ([L1-L20](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/server/telemetry.py#L1-L20)) explicitly gives the reason for rejecting upstream `BaseInstrumentor`: it is a process-wide singleton, so `uninstrument()` removes listeners globally, which breaks embedded `launch_app` sessions and multi-engine setups.
-- 📌 **Developer Evidence:** The comment in the `Tracer` setup ([L133-L185](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/tracers.py#L133-L185)) explains that the limit was raised from 128 to 100,000 to prevent attribute eviction in long conversation histories.
-- 🧠 **AI Code Inference:** The decision sequence appears to be "convenient standard instrumentor → discover global-state conflicts → build a registry-based implementation in-house." An observability server sits in an unusual position, **observing itself while also observing others**, so a global singleton that would be harmless in an ordinary application becomes a bug here.
+- **[Developer Evidence]** The `telemetry.py` docstring ([L1-L20](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/server/telemetry.py#L1-L20)) explicitly gives the reason for rejecting upstream `BaseInstrumentor`: it is a process-wide singleton, so `uninstrument()` removes listeners globally, which breaks embedded `launch_app` sessions and multi-engine setups.
+- **[Developer Evidence]** The comment in the `Tracer` setup ([L133-L185](https://github.com/Arize-ai/phoenix/blob/a268d093e8d42601825c3abb468b2bb0ea8096ac/src/phoenix/tracers.py#L133-L185)) explains that the limit was raised from 128 to 100,000 to prevent attribute eviction in long conversation histories.
+- **[AI Code Inference]** The decision sequence appears to be "convenient standard instrumentor → discover global-state conflicts → build a registry-based implementation in-house." An observability server sits in an unusual position, **observing itself while also observing others**, so a global singleton that would be harmless in an ordinary application becomes a bug here.
 
 **(2) PydanticAI — "Instrumentation is just another capability"**
 
-- 📌 **Developer Evidence:** PR [#4640](https://github.com/pydantic/pydantic-ai/pull/4640) introduced the Capability abstraction, and `Instrumentation` is built on top of it ([instrumentation.py L124-L132](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/capabilities/instrumentation.py#L124-L132)). Note, however, that the collected PR text has no detailed discussion of instrumentation design.
-- 📌 **Developer Evidence:** The restoration comment (within [\_instrumentation.py L171-L218](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/_instrumentation.py#L171-L218)) states that an interrupted streaming run **may be finalized in a different Context**, where `reset` would raise, so a plain set is used. In effect, this is the same root problem ADK tried to solve, met at a different layer.
-- 📌 **Developer Evidence:** The comment in `_replay_safe_tracer_provider.py` ([L10-L46](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/durable_exec/temporal/_replay_safe_tracer_provider.py#L10-L46)) warns that installing Temporal's provider directly makes `logfire.force_flush()` silently skip span export.
-- 🧠 **AI Code Inference:** As "silently failing" paths kept turning up, the design principle appears to have converged on **fail-closed**: if the policy doesn't exactly match the current span, no content is emitted; the provider is delegated to rather than replaced; and set is used instead of reset.
+- **[Developer Evidence]** PR [#4640](https://github.com/pydantic/pydantic-ai/pull/4640) introduced the Capability abstraction, and `Instrumentation` is built on top of it ([instrumentation.py L124-L132](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/capabilities/instrumentation.py#L124-L132)). Note, however, that the collected PR text has no detailed discussion of instrumentation design.
+- **[Developer Evidence]** The restoration comment (within [\_instrumentation.py L171-L218](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/_instrumentation.py#L171-L218)) states that an interrupted streaming run **may be finalized in a different Context**, where `reset` would raise, so a plain set is used. In effect, this is the same root problem ADK tried to solve, met at a different layer.
+- **[Developer Evidence]** The comment in `_replay_safe_tracer_provider.py` ([L10-L46](https://github.com/pydantic/pydantic-ai/blob/1aa830f3f517a4f94073db85ecaf8b6ff656dd9e/pydantic_ai_slim/pydantic_ai/durable_exec/temporal/_replay_safe_tracer_provider.py#L10-L46)) warns that installing Temporal's provider directly makes `logfire.force_flush()` silently skip span export.
+- **[AI Code Inference]** As "silently failing" paths kept turning up, the design principle appears to have converged on **fail-closed**: if the policy doesn't exactly match the current span, no content is emitted; the provider is delegated to rather than replaced; and set is used instead of reset.
 
 **(3) Langfuse — "The ingestion side is responsible for preservation and reprocessing, not correction"**
 
-- 📌 **Developer Evidence:** The `getObservationsForTrace` comment (L175 within [observations.ts L164-L216](https://github.com/langfuse/langfuse/blob/e0b416bccfdd68e3287a3d529816338a340502b1/packages/shared/src/server/repositories/observations.ts#L164-L216)) reads *"OTel projects use immutable spans - no need for deduplication"*.
-- 📌 **Developer Evidence:** PR [#13033](https://github.com/langfuse/langfuse/pull/13033) moved trace download to the backend and omits large fields when observations exceed 350. This is evidence that as trees grow, a trade-off is needed between the need to "view the whole tree at once" and payload size.
-- 🧠 **AI Code Inference:** Langfuse starts from the premise that it **cannot guarantee** the correctness of client-built trees. So it invests not in "fixing wrong trees" but in "never losing the raw data (S3)" and "never stopping writes during schema migration (dual-write)."
+- **[Developer Evidence]** The `getObservationsForTrace` comment (L175 within [observations.ts L164-L216](https://github.com/langfuse/langfuse/blob/e0b416bccfdd68e3287a3d529816338a340502b1/packages/shared/src/server/repositories/observations.ts#L164-L216)) reads *"OTel projects use immutable spans - no need for deduplication"*.
+- **[Developer Evidence]** PR [#13033](https://github.com/langfuse/langfuse/pull/13033) moved trace download to the backend and omits large fields when observations exceed 350. This is evidence that as trees grow, a trade-off is needed between the need to "view the whole tree at once" and payload size.
+- **[AI Code Inference]** Langfuse starts from the premise that it **cannot guarantee** the correctness of client-built trees. So it invests not in "fixing wrong trees" but in "never losing the raw data (S3)" and "never stopping writes during schema migration (dual-write)."
 
 **(4) ADK — "Problems that arise at the generator boundary are stopped at the generator boundary"**
 
-- 📌 **Developer Evidence:** The comments in the scope implementation ([\_instrumentation.py L72-L111](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/telemetry/_instrumentation.py#L72-L111), [L117-L189](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/telemetry/_instrumentation.py#L117-L189)) explain that detach failure is a silent failure that only logs, and that subsequent spans then become children of an already-ended span.
-- 🧠 **AI Code Inference:** This bug rarely shows up in unit tests, because it doesn't reproduce when the consumer iterates to the end within the same Task. It appears only under production conditions, such as a web server cutting a stream mid-way or handing it to a different Task, so the fix looks like one traced back from real incident reports.
+- **[Developer Evidence]** The comments in the scope implementation ([\_instrumentation.py L72-L111](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/telemetry/_instrumentation.py#L72-L111), [L117-L189](https://github.com/google/adk-python/blob/cabb13699c4c83bdced476b2dcc622174eab9f9b/src/google/adk/telemetry/_instrumentation.py#L117-L189)) explain that detach failure is a silent failure that only logs, and that subsequent spans then become children of an already-ended span.
+- **[AI Code Inference]** This bug rarely shows up in unit tests, because it doesn't reproduce when the consumer iterates to the end within the same Task. It appears only under production conditions, such as a web server cutting a stream mid-way or handing it to a different Task, so the fix looks like one traced back from real incident reports.
 
 ### 3-3. Common Lessons
 
