@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-21T16:33:35.356Z",
+  "measuredAt": "2026-12-21T16:52:26.346Z",
   "tokenizerModel": "claude-sonnet-4-6",
   "endpoint": "/v1/messages/count_tokens",
   "wrapperOverheadSubtracted": 7,
@@ -14,31 +14,39 @@
   },
   "playbooksSummary": {
     "count": 19,
-    "totalAll19Tokens": 108512,
+    "totalAll19Tokens": 108761,
     "minTokens": 5121,
     "medianTokens": 5595,
-    "meanTokens": 5711,
-    "maxTokens": 6470
+    "meanTokens": 5724,
+    "maxTokens": 6719
   },
   "typicalLoadScenarios": {
     "idleMetadataOnlyTokens": 251,
     "triggeredWith1PlaybookMedianTokens": 8111,
     "triggeredWith1PlaybookRangeTokens": [
       7637,
-      8986
+      9235
     ],
-    "triggeredWith2PlaybooksMedianTokens": 13706,
+    "triggeredWith2PlaybooksAll171PairsMedianTokens": 13935,
+    "triggeredWith2PlaybooksAll171PairsMeanTokens": 13965,
     "triggeredWith2PlaybooksRangeTokens": [
       12948,
-      15208
-    ]
+      15457
+    ],
+    "routed14PositiveCasesActual": {
+      "cases": 14,
+      "medianTokens": 13823,
+      "meanTokens": 14134,
+      "minTokens": 13420,
+      "maxTokens": 15457
+    }
   },
   "playbooks": [
     {
       "file": "01-context-engineering.md",
-      "bytes": 16870,
-      "chars": 13384,
-      "tokens": 6470
+      "bytes": 17720,
+      "chars": 14151,
+      "tokens": 6719
     },
     {
       "file": "02-memory.md",

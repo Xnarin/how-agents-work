@@ -87,23 +87,24 @@ class Ctx:
     messages: list = field(default_factory=list)   # 모델에 보낼 projection(view)
     store: pathlib.Path = pathlib.Path("artifacts")
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
-    _artifact_seq: int = 0                  # 세션별 UUID + 단조 카운터로 재시작·압축 후에도 충돌 방지
+    _artifact_seq: int = 0                  # 세션별 디렉터리 + 단조 카운터로 재시작·압축 후에도 충돌 방지
 
     def __post_init__(self):
-        self.store.mkdir(parents=True, exist_ok=True)
+        self.session_dir = self.store / self.session_id
+        self.session_dir.mkdir(parents=True, exist_ok=True)
         # Letta floor check: 고정 영역만으로 넘치면 압축으로 못 고침 → 명시적 실패(조용한 절단 금지)
         if est_tokens(self.floor_text) >= self.input_limit:
             raise ValueError("prompt floor exceeds input limit")
 
     def _next_artifact_path(self, prefix: str, call_id: str = "") -> pathlib.Path:
         self._artifact_seq += 1
-        tag = f"{call_id}_{self.session_id}_{self._artifact_seq}" if call_id else f"{prefix}_{self.session_id}_{self._artifact_seq}"
-        return self.store / f"{tag}.log"
+        tag = f"{call_id}_{self._artifact_seq}" if call_id else f"{prefix}_{self._artifact_seq}"
+        return self.session_dir / f"{tag}.log"
 
     def append(self, role: str, content: str, call_id: str = "", offload_at: int = 4000, max_preview_chars: int = 3000):
-        # 원본은 항상 append-only 파일로 보존(Cline canonical transcript)
-        with open(self.store / "transcript.jsonl", "a", encoding="utf-8") as f:
-            f.write(json.dumps({"role": role, "content": content}, ensure_ascii=False) + "\n")
+        # 원본은 세션별 불변 append-only 파일로 보존(Cline canonical transcript)
+        with open(self.session_dir / "transcript.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"session_id": self.session_id, "role": role, "content": content}, ensure_ascii=False) + "\n")
         if role == "tool" and est_tokens(content) > offload_at:   # offload_at은 실측으로 튜닝
             p = self._next_artifact_path("tool", call_id)
             p.write_text(content, encoding="utf-8")
@@ -117,7 +118,7 @@ class Ctx:
         return max(40, int(max_tokens * CHARS_PER_TOKEN / (1 + ESTIMATE_ERROR)) - 4)
 
     def _shrink_single_message(self, msg: dict, max_tokens: int, force_shrink: bool = False) -> dict:
-        """단일 메시지가 예산을 넘거나 강제 overflow 시 결정론적으로 축소해 진척과 한도 준수를 보장."""
+        """메시지가 예산을 넘거나 강제 overflow 시 결정론적으로 축소해 진척과 한도 준수를 보장."""
         raw = msg["content"]
         target_chars = self._tokens_to_max_chars(max_tokens)
         if force_shrink and len(raw) <= target_chars:
@@ -148,11 +149,11 @@ class Ctx:
             if sum(est_tokens(k["content"]) for k in kept) + est_tokens(m["content"]) > keep_budget:
                 break
             kept.insert(0, m)
-        if (not kept or (overflow and len(self.messages) == 1)) and self.messages:
+        if not kept and self.messages:
             latest = self.messages[-1]
             latest_budget = max(16, available - (40 if len(self.messages) > 1 else 0))
-            if est_tokens(latest["content"]) > latest_budget or overflow:
-                latest = self._shrink_single_message(latest, latest_budget, force_shrink=(overflow and len(self.messages) == 1))
+            if est_tokens(latest["content"]) > latest_budget:
+                latest = self._shrink_single_message(latest, latest_budget)
             kept = [latest]
         old = self.messages[: len(self.messages) - len(kept)]
         head = None
@@ -170,6 +171,17 @@ class Ctx:
                     return self.prepare_turn(summarize, overflow=True, attempt=attempt + 1)
                 head = {"role": "system", "content": summary}
         self.messages = ([head] + kept) if head else kept
+        # 강제 overflow 불변식: 단일·다중 메시지 모두 전체 토큰이 반드시 감소하거나 축소 불가 사유를 명시
+        if overflow and self.total() >= before and self.messages:
+            longest_idx = max(range(len(self.messages)), key=lambda i: len(self.messages[i]["content"]))
+            target_tok = min(available, max(16, est_tokens(self.messages[longest_idx]["content"]) // 2))
+            shrunk = self._shrink_single_message(self.messages[longest_idx], target_tok, force_shrink=True)
+            if len(shrunk["content"]) < len(self.messages[longest_idx]["content"]):
+                self.messages[longest_idx] = shrunk
+            elif len(self.messages) > 1:
+                self.messages = self.messages[-1:]
+            else:
+                raise RuntimeError("irreducible context: remaining message already at minimum stub size")
         # 진척 검증 + 실제 input_limit 준수 이중 확인
         if self.total() >= before or self.total() > self.input_limit:
             return self.prepare_turn(summarize, overflow=True, attempt=attempt + 1)

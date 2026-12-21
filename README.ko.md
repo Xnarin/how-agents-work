@@ -41,7 +41,7 @@
 > **자동 검증 범위와 한계 (투명 공개):**
 > 1. **경로·라인·완결성 자동 검사 ([`harness/04_verify.mjs`](./harness/04_verify.mjs)):** 전체 143개 한/영 문서의 **2,629개 퍼머링크**(스킬 번들 19개 플레이북 내 **115개 링크** 포함)에 대해 파일 존재·라인 범위·코드 블록 짝수 닫힘·면접 100문항 완결 여부를 자동 검사했습니다. *단, 본문 설명과 코드 의미의 일치 여부까지 자동 검증하는 것은 아니므로 중요한 도입 전 원문을 함께 확인하세요.*
 > 2. **근거와 추론 구분:** 모든 문서에서 `[개발자 직접 근거]`(PR·Issue·주석)와 `[AI 코드 추론]`을 구분해 기록했습니다.
-> 3. **실행 가능한 회귀 테스트 (총 17건 통과):** Playbook 01 경계 조건 9건([`tests/test_playbook_01.py`](./tests/test_playbook_01.py))과 Dogfooding 리뷰로 수정한 하네스 스트림·JSON·재시도 테스트 8건([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`)을 제공합니다.
+> 3. **실행 가능한 회귀 테스트 (총 19건 통과):** Playbook 01 경계 조건 11건([`tests/test_playbook_01.py`](./tests/test_playbook_01.py))과 Dogfooding 리뷰로 수정한 하네스 스트림·JSON·재시도 테스트 8건([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`)을 제공합니다.
 
 ---
 
@@ -62,12 +62,12 @@ npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 
 | 스킬 | 역할 | 컨텍스트 부담 ([Claude 토크나이저 실측](./evals/token_budget.json)) |
 |---|---|---|
-| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5개 의도별 모드(`Explain` · `Design` · **`Review`** · `Debug` · `Implement`) 지원 AI Agent 어드바이저 & 코드 리뷰어 | **평소 251토큰**(frontmatter) · **발동 시 ~8.1K**(1개) / **~13.7K**(2개) (`claude-sonnet-4-6`, 200K의 4.1–6.9%) |
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5개 의도별 모드(`Explain` · `Design` · **`Review`** · `Debug` · `Implement`) 지원 AI Agent 어드바이저 & 코드 리뷰어 | **평소 251토큰**(frontmatter) · **발동 시 ~8.1K**(1개) / **~14K**(2개; 171조합 중앙값 `13,935`, 실측 라우팅 14건 중앙값 `13,823`·평균 `14,134`, 200K의 ~7%) |
 | [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | 100문 100답 번들(`references/`) 기반 단독 설치 가능한 AI Agent 기술 면접 코치 | 선택 트랙 1개만 로드 |
 
 > [!TIP]
 > **Progressive Disclosure & 언어 안내:**
-> - 19개 플레이북 전체를 한 번에 넣으면 **108.5K 토큰**이지만, `SKILL.md`(2,516 tok) + 관련 플레이북 1~2개(중앙값 5,595 tok/개)만 선택 로드해 컨텍스트 부담을 **87–93% 절감**합니다. 설계 세션에서 스펙(`PLAN.md`)을 확정하고 구현은 새 세션에서 진행하면 구현 오버헤드는 **0**입니다.
+> - 19개 플레이북 전체를 한 번에 넣으면 **108.8K 토큰**이지만, 라우팅 시뮬레이션 발동 14건 모두 플레이북 2개를 선택해 실사용 부담은 **약 14K 토큰**(`SKILL.md` 2,516 tok + 플레이북 2개)으로 전체 대비 **약 87% 절감**됩니다. 설계 세션에서 스펙(`PLAN.md`)을 확정하고 구현은 새 세션에서 진행하면 구현 오버헤드는 **0**입니다.
 > - **플레이북 언어:** 41개 웹 교과서 챕터는 한/영 모두 제공되지만, 스킬 번들의 19개 플레이북(`references/*.md`)은 현재 **한국어**로 작성되어 있어 영어 대비 토큰을 더 사용합니다(프런티어 모델은 교차 언어로 읽고 질문 언어로 답변합니다).
 
 ### 3. 로컬 실행
@@ -87,7 +87,7 @@ npm run docs:dev
 | 스킬이 찾아낸 실제 버그 | 기존 코드 (Before) | 실제 적용 수정 (After, `harness/lib/llm.mjs`) | 참조 오픈소스 선례 |
 |---|---|---|---|
 | **Finding 4 — 중첩 코드 블록 JSON 파싱 실패** | JSON 문자열 안의 ```` ``` ````에서 정규식이 잘려 파싱 실패 | 문자열 내부 펜스를 무시하는 균형 중괄호 `extractJsonObject` 적용 → **중첩/래핑 JSON 통과** | `tests/test_llm_harness.mjs` 회귀 검증 |
-| **Finding 1 — 스트림 조용한 절단 & 비용 누락** | `message_stop` 없이 스트림이 끊겨도 부분 응답을 성공 반환, 비용 장부 누락 | `message_stop` 검증, 중단 시 부분 토큰 비용 기록, `overloaded_error` 재시도, idle/total 타임아웃 적용 | `browser-use` (\$1.84 청구 vs \$0.0074 기록 사고), OpenCode, Gemini CLI |
+| **Finding 1 — 스트림 조용한 절단 & 스트림 중 오류 비용 누락** | `message_stop` 누락 시 잘린 텍스트를 성공 반환; 스트림 중 `overloaded_error` 발생 시 예외 전파로 비용 기록 누락 | `message_stop` 검증(`STREAM_TRUNCATED`), 스트림 중 오류 시 부분 사용량 비용 기록, `overloaded_error` 재시도, idle/total 타임아웃 적용 | `browser-use` (\$1.84 청구 vs \$0.0074 기록 사고), OpenCode, Gemini CLI |
 | **Finding 5 — `retry-after` 무제한 대기 & 501 재시도** | 긴 `retry-after` 그대로 대기, 비재시도 501/505 재시도 | `retry-after` 60초 상한 + 지터, 501/505 제외 (`isRetryableStatus`, `computeRetryDelayMs`) | Vercel AI SDK, OpenCode |
 
 ---

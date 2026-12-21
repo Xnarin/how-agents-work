@@ -41,7 +41,7 @@ Instead of vague advice, **How Agents Work** extracts how **34 real open-source 
 > **Verification Scope (What Is & Isn't Automatically Checked):**
 > 1. **Path & line-range checks (`harness/04_verify.mjs`):** All **2,629 GitHub permalinks** across the 143 EN/KO docs (**115 links** bundled inside the 19 skill playbooks) are pinned to local commit SHAs and checked for file existence, valid `#Lstart-Lend` bounds, balanced code fences, and 100/100 interview Q&A completeness. *Note: automated checks validate file paths and line bounds, not semantic equivalence between prose claims and code behavior.*
 > 2. **Evidence vs. Inference separated:** Every section distinguishes `[Developer Evidence]` (quoted from PRs, issues, or source comments) from `[AI Code Inference]`.
-> 3. **Executable regression tests:** 9 Playbook-01 context edge cases in [`tests/test_playbook_01.py`](./tests/test_playbook_01.py) and 8 harness stream/JSON/retry tests (`npm run test:harness`) in [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs) verifying the Dogfooding fixes applied to [`harness/lib/llm.mjs`](./harness/lib/llm.mjs).
+> 3. **Executable regression tests:** 11 Playbook-01 context edge cases in [`tests/test_playbook_01.py`](./tests/test_playbook_01.py) and 8 harness stream/JSON/retry tests (`npm run test:harness`) in [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs) verifying the Dogfooding fixes applied to [`harness/lib/llm.mjs`](./harness/lib/llm.mjs).
 
 ---
 
@@ -64,12 +64,12 @@ npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 
 | Skill | What It Does | Context Footprint ([Measured via Claude Tokenizer](./evals/token_budget.json)) |
 |---|---|---|
-| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5-mode AI agent advisor & **code reviewer** (`Explain` · `Design` · `Review` · `Debug` · `Implement`) backed by 19 bundled playbooks | **251 tok idle** (frontmatter) · **~8.1K tok** (1 playbook) / **~13.7K tok** (2 playbooks) when triggered (`claude-sonnet-4-6`, 4.1–6.9% of 200K window) |
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5-mode AI agent advisor & **code reviewer** (`Explain` · `Design` · `Review` · `Debug` · `Implement`) backed by 19 bundled playbooks | **251 tok idle** (frontmatter) · **~8.1K** (1 playbook) / **~14K tok** (2 playbooks; `13,935` median across all 171 pairs, `13,823` median / `14,134` mean across 14 routed cases on `claude-sonnet-4-6`, ~7% of 200K window) |
 | [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | Standalone interactive AI Agent system-design mock interviewer with **100 bundled Q&As** (`references/`) | Loads 1 track on demand |
 
 > [!TIP]
 > **Progressive Disclosure & Language Note:**
-> - Loading all 19 playbooks at once costs **108.5K tokens**; reading only `SKILL.md` (2,516 tok) + 1–2 matched playbooks (median 5,595 tok each) reduces context load by **87–93%** (~\$0.02–\$0.04 uncached, ~\$0.002–\$0.004 cached).
+> - Loading all 19 playbooks at once costs **108.8K tokens**; in our 14 positive routing cases all 14 selected 2 playbooks, averaging **~14K tokens** (`SKILL.md` 2,516 tok + 2 playbooks) — still reducing context load by **~87%** (~\$0.04 uncached, ~\$0.004 cached).
 > - **Playbook language:** While the 41 textbook chapters are bilingual (EN/KO) and `SKILL.md` is in English, the **19 bundled `references/*.md` playbooks are currently written in Korean** (which uses more tokens than equivalent English text; frontier models read them cross-lingually and reply in your prompt's language).
 
 ### Option C — Run the Searchable Site Locally
@@ -89,7 +89,7 @@ Before asking anyone to install the skill, we ran `how-agents-work` (`Review` mo
 | Real Bug Found by the Skill | Before (Original Code) | After (Applied in `harness/lib/llm.mjs`) | Open-Source Precedent |
 |---|---|---|---|
 | **Finding 4 — Nested code-fence JSON crash** | Regex matched the first closing ```` ``` ```` inside a JSON string value → parse crash on nested code blocks | String-aware balanced-brace `extractJsonObject` ignoring fences inside string literals → **passes nested & wrapped JSON** | Verified via `tests/test_llm_harness.mjs` |
-| **Finding 1 — Silent stream truncation & missed billing** | Stream ending without `message_stop` returned partial text as success & skipped ledger cost logging | Verify `message_stop`, log partial usage on mid-stream failure, classify `overloaded_error` as retryable, enforce idle + total timeouts | `browser-use` (\$1.84 billed vs. \$0.0074 logged incident), OpenCode, Gemini CLI |
+| **Finding 1 — Silent stream truncation & mid-stream error billing gap** | Missing `message_stop` returned truncated text as success; mid-stream SSE `error` (`overloaded_error`) threw and skipped cost logging | Verify `message_stop` (throw `STREAM_TRUNCATED`), record partial usage on mid-stream SSE errors, retry `overloaded_error`, enforce idle + total timeouts | `browser-use` (\$1.84 billed vs. \$0.0074 logged incident), OpenCode, Gemini CLI |
 | **Finding 5 — Unbounded `retry-after` & 501 retries** | Followed arbitrary `retry-after` delays and retried non-retryable `501/505` | Cap `retry-after` hints at 60s with jitter and exclude `501/505` (`isRetryableStatus`, `computeRetryDelayMs`) | Vercel AI SDK, OpenCode |
 
 ---

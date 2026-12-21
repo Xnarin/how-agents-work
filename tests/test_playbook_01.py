@@ -36,7 +36,7 @@ def test_single_line_giant_log_shrinks():
         ctx.append("tool", huge_one_liner, call_id="log1", offload_at=1000, max_preview_chars=3000)
         stub = ctx.messages[-1]["content"]
         assert len(stub) <= 3000, f"Stub should stay bounded (<=3000), got {len(stub)}"
-        saved_files = list(pathlib.Path(td).glob("log1_*.log"))
+        saved_files = list(pathlib.Path(td).rglob("log1_*.log"))
         assert len(saved_files) == 1
         assert saved_files[0].read_text(encoding="utf-8") == huge_one_liner
 
@@ -122,7 +122,7 @@ def test_no_artifact_overwrite_without_call_id_after_compaction():
         ctx.prepare_turn(summarize=lambda _old: "compact summary", overflow=False)
         ctx.append("tool", second_payload, offload_at=500, max_preview_chars=400)
 
-        log_files = sorted(pathlib.Path(td).glob("tool_*.log"))
+        log_files = sorted(pathlib.Path(td).rglob("tool_*.log"))
         assert len(log_files) == 2, f"Expected 2 distinct artifact files, got {log_files}"
         contents = {p.read_text(encoding="utf-8") for p in log_files}
         assert first_payload in contents and second_payload in contents, "Previous offloaded artifact was overwritten!"
@@ -150,11 +150,41 @@ def test_new_ctx_instance_in_same_dir_does_not_overwrite_artifacts():
         ctx1.append("tool", "SESSION1_" + ("x" * 10000), offload_at=500, max_preview_chars=400)
         ctx2 = Ctx(input_limit=4000, floor_text="sys", store=store)
         ctx2.append("tool", "SESSION2_" + ("y" * 10000), offload_at=500, max_preview_chars=400)
-        log_files = sorted(store.glob("tool_*.log"))
+        log_files = sorted(store.rglob("tool_*.log"))
         assert len(log_files) == 2, f"Expected 2 distinct session artifacts, got {log_files}"
         contents = {p.read_text(encoding="utf-8") for p in log_files}
         assert any(c.startswith("SESSION1_") for c in contents)
         assert any(c.startswith("SESSION2_") for c in contents)
+        # Both sessions must also have isolated transcript.jsonl files
+        transcripts = sorted(store.rglob("transcript.jsonl"))
+        assert len(transcripts) == 2, f"Expected 2 isolated transcripts, got {transcripts}"
+        assert transcripts[0].parent != transcripts[1].parent
+
+
+def test_forced_overflow_on_multi_message_16k_window():
+    ns = load_playbook_namespace()
+    Ctx = ns["Ctx"]
+    with tempfile.TemporaryDirectory() as td:
+        ctx = Ctx(input_limit=16000, floor_text="prompt", store=pathlib.Path(td))
+        ctx.append("user", "Please analyze this log.")
+        ctx.append("tool", "x" * 20000, "test")
+        before = ctx.total()
+        ctx.prepare_turn(summarize=lambda _old: "summary", overflow=True)
+        after = ctx.total()
+        assert after < before and after <= ctx.input_limit, f"Multi-msg 16k overflow must shrink: {before} -> {after}"
+
+
+def test_irreducible_minimal_stub_raises_clear_reason():
+    ns = load_playbook_namespace()
+    Ctx = ns["Ctx"]
+    with tempfile.TemporaryDirectory() as td:
+        ctx = Ctx(input_limit=16000, floor_text="prompt", store=pathlib.Path(td))
+        ctx.append("user", "hi")
+        try:
+            ctx.prepare_turn(summarize=lambda _old: "summary", overflow=True)
+            assert False, "Expected RuntimeError for irreducible tiny single message"
+        except RuntimeError as exc:
+            assert "irreducible" in str(exc).lower()
 
 
 if __name__ == "__main__":
@@ -167,4 +197,6 @@ if __name__ == "__main__":
     test_no_artifact_overwrite_without_call_id_after_compaction()
     test_forced_overflow_on_16k_window_single_offloaded_message()
     test_new_ctx_instance_in_same_dir_does_not_overwrite_artifacts()
-    print("ALL 9 PLAYBOOK-01 BOUNDARY REGRESSION TESTS PASSED")
+    test_forced_overflow_on_multi_message_16k_window()
+    test_irreducible_minimal_stub_raises_clear_reason()
+    print("ALL 11 PLAYBOOK-01 BOUNDARY REGRESSION TESTS PASSED")

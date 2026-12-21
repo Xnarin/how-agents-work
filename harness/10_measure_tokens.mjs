@@ -80,6 +80,42 @@ async function main() {
   const min = sortedTok[0];
   const max = sortedTok[sortedTok.length - 1];
 
+  const pairTotals = [];
+  for (let i = 0; i < playbooks.length; i++) {
+    for (let j = i + 1; j < playbooks.length; j++) {
+      pairTotals.push(skillMdTokens + playbooks[i].tokens + playbooks[j].tokens);
+    }
+  }
+  pairTotals.sort((a, b) => a - b);
+  const all171PairsMedian = pairTotals[Math.floor(pairTotals.length / 2)];
+  const all171PairsMean = Math.round(pairTotals.reduce((a, b) => a + b, 0) / pairTotals.length);
+
+  // Also compute actual routed load across the 14 positive cases in results_v4_ablation.json (if present)
+  let routed14Stats = null;
+  const v4Path = path.join(EVALS_DIR, 'results_v4_ablation.json');
+  if (fs.existsSync(v4Path)) {
+    const v4 = JSON.parse(fs.readFileSync(v4Path, 'utf8'));
+    const tokByFile = Object.fromEntries(playbooks.map((p) => [p.file, p.tokens]));
+    const routedTotals = (v4.routingResults || [])
+      .filter((r) => r.shouldTrigger)
+      .map((r) => skillMdTokens + (r.selectedRefs || []).reduce((s, f) => s + (tokByFile[f] || 0), 0))
+      .sort((a, b) => a - b);
+    if (routedTotals.length) {
+      const mid = Math.floor(routedTotals.length / 2);
+      const med =
+        routedTotals.length % 2 === 0
+          ? Math.round((routedTotals[mid - 1] + routedTotals[mid]) / 2)
+          : routedTotals[mid];
+      routed14Stats = {
+        cases: routedTotals.length,
+        medianTokens: med,
+        meanTokens: Math.round(routedTotals.reduce((a, b) => a + b, 0) / routedTotals.length),
+        minTokens: routedTotals[0],
+        maxTokens: routedTotals[routedTotals.length - 1],
+      };
+    }
+  }
+
   const report = {
     measuredAt: new Date().toISOString(),
     tokenizerModel: MODEL,
@@ -106,11 +142,13 @@ async function main() {
       idleMetadataOnlyTokens: frontmatterTokens,
       triggeredWith1PlaybookMedianTokens: skillMdTokens + median,
       triggeredWith1PlaybookRangeTokens: [skillMdTokens + min, skillMdTokens + max],
-      triggeredWith2PlaybooksMedianTokens: skillMdTokens + median * 2,
+      triggeredWith2PlaybooksAll171PairsMedianTokens: all171PairsMedian,
+      triggeredWith2PlaybooksAll171PairsMeanTokens: all171PairsMean,
       triggeredWith2PlaybooksRangeTokens: [
         skillMdTokens + sortedTok[0] + sortedTok[1],
         skillMdTokens + sortedTok[sortedTok.length - 1] + sortedTok[sortedTok.length - 2],
       ],
+      routed14PositiveCasesActual: routed14Stats,
     },
     playbooks,
   };
