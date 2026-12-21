@@ -1,0 +1,469 @@
+{
+  "repoId": "graphiti",
+  "repoName": "Zep Graphiti",
+  "github": "getzep/graphiti",
+  "commitSha": "2019b9229f3a7a32ffe1d760da53235dc66ad4f4",
+  "architectureSummary": "Graphiti는 대화나 문서를 Episode(EpisodicNode) 단위로 받아 지식 그래프에 넣는 메모리 엔진입니다. 수집 흐름은 `extract_nodes` → `resolve_extracted_nodes`(엔티티 병합) → `extract_edges` → 엣지 중복 제거 및 모순 판정(`apply_temporal_invalidation`) → 벌크 저장 순서입니다. 각 사실(EntityEdge)은 두 시간축을 함께 가집니다. 하나는 사건 시점인 `valid_at`/`invalid_at`, 다른 하나는 기록 시점인 `created_at`/`expired_at`입니다. 옛 사실은 삭제하지 않고 종료 날짜만 찍어 무효화합니다. 동시 수집은 ChangeSet/ResolutionTrace 기반의 낙관적 커밋으로 처리합니다. 검색은 BM25, 코사인 유사도, BFS를 병렬로 실행한 뒤 RRF, MMR, node_distance, cross_encoder 같은 리랭커로 결과를 합칩니다. 그래프 저장소는 Neo4j, FalkorDB, Neptune, Relate 드라이버로 추상화되어 있습니다.",
+  "keyComponents": [
+    {
+      "name": "Graphiti",
+      "role": "공개 API 진입점. 에피소드 추가와 삭제, 검색, saga 요약을 오케스트레이션",
+      "filePath": "graphiti_core/graphiti.py"
+    },
+    {
+      "name": "edge_operations",
+      "role": "엣지(사실) 추출, MENTIONS 에피소드 엣지 생성, 중복 및 모순 판정",
+      "filePath": "graphiti_core/utils/maintenance/edge_operations.py"
+    },
+    {
+      "name": "node_operations",
+      "role": "엔티티 추출, 중복 엔티티 해소, 배치 요약",
+      "filePath": "graphiti_core/utils/maintenance/node_operations.py"
+    },
+    {
+      "name": "temporal_edge_utils",
+      "role": "LLM이 추출한 valid_at/invalid_at 파싱과 미래형 사실의 시간 경계 정규화",
+      "filePath": "graphiti_core/utils/maintenance/temporal_edge_utils.py"
+    },
+    {
+      "name": "ChangeSet / ResolutionTrace",
+      "role": "동시 수집에서 저장 레코드에 대한 연산(EndEdge, AddEpisodesToEdge, PatchNode)과 분석 시점에 본 후보를 기록",
+      "filePath": "graphiti_core/ingestion/change_set.py"
+    },
+    {
+      "name": "ingestion phases",
+      "role": "유닛 리스, 커밋 턴, 리포트 카운터를 갖춘 동시 수집 파이프라인",
+      "filePath": "graphiti_core/ingestion/phases.py"
+    },
+    {
+      "name": "bulk_utils",
+      "role": "벌크 수집, 방향성 union-find 기반 UUID 병합, 엣지/노드 레코드 직렬화",
+      "filePath": "graphiti_core/utils/bulk_utils.py"
+    },
+    {
+      "name": "search / search_config",
+      "role": "범위별 하이브리드 검색(BM25, cosine, BFS)과 리랭커 조합 설정 및 실행",
+      "filePath": "graphiti_core/search/search.py"
+    },
+    {
+      "name": "SearchOperations",
+      "role": "드라이버별 fulltext, 벡터, BFS Cypher 쿼리 구현",
+      "filePath": "graphiti_core/driver/operations/search_ops.py"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "19",
+      "problemIds": [
+        "19-02"
+      ],
+      "title": "사건 시점과 기록 시점을 분리한 Bi-temporal 엣지와 미래형 사실 정규화",
+      "summary": "모든 EntityEdge는 사실이 참이었던 구간(`valid_at`/`invalid_at`)과 시스템이 기록하거나 폐기한 시점(`created_at`/`expired_at`)을 따로 저장합니다. LLM이 추출한 ISO 타임스탬프는 `apply_extracted_timestamps`로 UTC 변환을 거칩니다. 이어서 `normalize_future_temporal_bounds`가 'will', 'plans to' 같은 미래형 진술의 `valid_at`을 진술 시점(reference_time)으로 고정합니다. 'by Friday' 같은 마감 표현은 무효화 시점에서 제외합니다.",
+      "workflowSteps": [
+        "LLM 엣지 추출 결과(EdgeTimestamps) → `apply_extracted_timestamps`가 문자열을 `datetime.fromisoformat` 후 `ensure_utc`로 변환",
+        "`normalize_future_temporal_bounds` 호출 → `_FUTURE_ASSERTION_RE`가 매치되면 `valid_at`을 reference_time 이하로 클램프",
+        "`invalid_at`이 미래이고 `_DEADLINE_RE`가 매치되며 `_ONGOING_STATE_END_RE`가 없으면 `invalid_at=None`",
+        "`_entity_edge_record`가 created_at, expired_at, valid_at, invalid_at, reference_time을 명시 필드로 직렬화하여 attributes에 덮어쓰이지 않게 보호",
+        "조회 시 `get_entity_edge_return_query`가 네 시간 필드를 모두 반환"
+      ],
+      "keyParameters": [
+        "_FUTURE_ASSERTION_RE (will, going to, plans to, scheduled to, ... , 'll)",
+        "_DEADLINE_RE (by, before, no later than, deadline, due by, due on)",
+        "_ONGOING_STATE_END_RE (until, through, expires, ends, no longer ...)",
+        "EntityEdge 필드: valid_at, invalid_at, created_at, expired_at, reference_time"
+      ],
+      "pros": [
+        "과거 시점 질의(당시 무엇이 참이었나)와 감사 추적(언제 알게 되었나)을 모두 지원",
+        "약속이나 계획 같은 미래형 사실이 마감일 때문에 조기 무효화되는 오류를 규칙 기반으로 교정"
+      ],
+      "cons": [
+        "정규식은 영어 표현에만 맞춰져 있어 다국어 진술에는 적용되지 않음",
+        "시간 추출 정확도가 LLM 출력에 의존하며, 파싱 실패 시 debug 로그만 남기고 값이 누락됨"
+      ],
+      "bestFor": "사용자 상태, 직책, 계약처럼 시간에 따라 바뀌는 사실을 장기 기억으로 유지해야 하는 에이전트",
+      "risks": "reference_time이 잘못 주어지면 미래형 정규화와 무효화 판단이 모두 틀어지며, 영어 외 언어에서는 미래형 오검출이 발생할 수 있음",
+      "codeRefs": [
+        {
+          "filePath": "graphiti_core/utils/maintenance/temporal_edge_utils.py",
+          "startLine": 14,
+          "endLine": 36,
+          "symbol": "_FUTURE_ASSERTION_RE/_DEADLINE_RE/_ONGOING_STATE_END_RE",
+          "note": "미래형, 마감, 상태 종료 표현을 판별하는 정규식"
+        },
+        {
+          "filePath": "graphiti_core/utils/maintenance/temporal_edge_utils.py",
+          "startLine": 39,
+          "endLine": 71,
+          "symbol": "normalize_future_temporal_bounds",
+          "note": "미래형 사실의 valid_at 클램프와 마감일 invalid_at 제거"
+        },
+        {
+          "filePath": "graphiti_core/utils/maintenance/temporal_edge_utils.py",
+          "startLine": 74,
+          "endLine": 96,
+          "symbol": "apply_extracted_timestamps",
+          "note": "LLM 타임스탬프를 UTC로 파싱한 뒤 정규화 적용"
+        },
+        {
+          "filePath": "graphiti_core/utils/bulk_utils.py",
+          "startLine": 172,
+          "endLine": 200,
+          "symbol": "_entity_edge_record",
+          "note": "bi-temporal 필드를 명시적으로 저장하고, attributes의 오래된 문자열 값이 덮어쓰지 못하게 함"
+        },
+        {
+          "filePath": "graphiti_core/models/edges/edge_db_queries.py",
+          "startLine": 173,
+          "endLine": 187,
+          "symbol": "get_entity_edge_return_query",
+          "note": "expired_at, valid_at, invalid_at, reference_time 반환"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "temporal_edge_utils.py docstring(L47-51): 계획, 약속, 예정된 미래 사실의 valid_at은 미래 발생일이 아니라 진술의 reference time이며, 'will complete by Friday' 같은 soft deadline은 invalidation 시점이 아니라고 명시",
+        "bulk_utils.py 주석(L192-195): attributes에 reference_time 등 typed 필드의 stale 문자열 버전이 있을 수 있어 명시 필드를 덮어쓰지 않도록 병합한다고 설명"
+      ],
+      "aiInference": [
+        "사건 시간축과 기록 시간축을 분리했기 때문에, 사실을 삭제하지 않고 expired_at만 찍는 소프트 무효화가 가능함",
+        "LLM이 자주 저지르는 '마감일을 종료일로 해석하는' 오류를 결정적 규칙으로 후처리한 실용적 하이브리드 설계로 보임"
+      ]
+    },
+    {
+      "chapterId": "02",
+      "problemIds": [
+        "02-01",
+        "19-02"
+      ],
+      "title": "후보 엣지 대비 중복과 모순 판정 후 EndEdge로 옛 사실 소프트 무효화",
+      "summary": "새로 추출된 엣지는 같은 노드 쌍의 기존 엣지(duplicate 후보)와 모순 가능 엣지(invalidation 후보)를 함께 LLM에 제시받습니다. 판정 결과 중복이면 `AddEpisodesToEdge`로 출처 에피소드만 추가합니다. 모순이면 `EndEdge`로 기존 엣지에 `invalid_at`/`expired_at`을 설정합니다. 동시 수집에서는 ResolutionTrace가 분석 시점에 본 후보와 연산을 기록하고, 커밋 시 ChangeSet으로 적용합니다.",
+      "workflowSteps": [
+        "`gather_edge_candidates`/`same_pair_edges` → 중복 및 무효화 후보 수집",
+        "`find_exact_duplicate_edge`로 정확 일치를 먼저 처리 → 나머지는 `decide_edge_against_candidates`(LLM resolve_edge)",
+        "`ResolutionTrace.record_edge_candidates`가 seen_duplicate_candidates와 seen_invalidation_candidates를 기록",
+        "`watch_stored_edges`가 변경 전 episodes, attributes, invalid_at, expired_at 스냅샷 보관",
+        "`apply_temporal_invalidation` → `EndEdge(invalid_at, expired_at, only_if_open)` 연산 생성",
+        "커밋 시 `get_entity_edge_update_bulk_query`(MERGE를 MATCH로 바꾼 쿼리)로 기존 엣지만 갱신하고 리포트 'edge.ended', 'edge.deduplicated' 집계"
+      ],
+      "keyParameters": [
+        "EndEdge.only_if_open: bool = False",
+        "ChangeSet.edges_ended_by_candidate",
+        "REPORT_KEYS: 'edge.deduplicated', 'edge.ended', 'repair.c6.edge_ended'",
+        "DEFAULT_EDGE_NAME = 'RELATES_TO'"
+      ],
+      "pros": [
+        "모순된 옛 사실을 삭제하지 않고 종료 처리하므로 이력이 보존됨",
+        "중복 후보도 동시에 모순으로 판정될 수 있어(PR #1224) 사실의 갱신과 병합을 한 번의 호출로 처리"
+      ],
+      "cons": [
+        "엣지마다 LLM 판정 호출 비용이 발생",
+        "후보 검색 범위에 들지 못한 모순 사실은 무효화되지 않음"
+      ],
+      "bestFor": "사용자 선호나 상태가 자주 바뀌는 대화형 장기 메모리에서 '최신 사실 + 이력' 유지가 필요할 때",
+      "risks": "LLM 오판으로 유효한 사실이 종료 처리될 수 있음. 동시 커밋 시 다른 writer가 엣지를 삭제하면 갱신 연산이 drop됨",
+      "codeRefs": [
+        {
+          "filePath": "graphiti_core/ingestion/change_set.py",
+          "startLine": 30,
+          "endLine": 74,
+          "symbol": "AddEpisodesToEdge/EndEdge/SetEdgeAttributes/PatchNode",
+          "note": "저장된 레코드에 대한 연산 타입 정의"
+        },
+        {
+          "filePath": "graphiti_core/ingestion/change_set.py",
+          "startLine": 88,
+          "endLine": 142,
+          "symbol": "ChangeSet",
+          "note": "유닛별 생성 레코드, 연산, 분석 시 본 무효화 후보 기록"
+        },
+        {
+          "filePath": "graphiti_core/ingestion/change_set.py",
+          "startLine": 155,
+          "endLine": 217,
+          "symbol": "ResolutionTrace",
+          "note": "후보 기록과 저장 엣지 상태 스냅샷"
+        },
+        {
+          "filePath": "graphiti_core/ingestion/phases.py",
+          "startLine": 81,
+          "endLine": 87,
+          "symbol": "apply_temporal_invalidation import",
+          "note": "동시 수집 단계에서 시간 무효화와 후보 판정 함수 사용"
+        },
+        {
+          "filePath": "graphiti_core/ingestion/phases.py",
+          "startLine": 105,
+          "endLine": 127,
+          "symbol": "REPORT_KEYS",
+          "note": "병합, 중복 제거, 종료 처리 카운터"
+        },
+        {
+          "filePath": "graphiti_core/models/edges/edge_db_queries.py",
+          "startLine": 138,
+          "endLine": 148,
+          "symbol": "get_entity_edge_update_bulk_query",
+          "note": "삭제된 엣지를 재생성하지 않는 MATCH 기반 갱신"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 1224,
+          "type": "pr",
+          "title": "feat: simplify extraction pipeline and add batch entity summarization",
+          "url": "https://github.com/getzep/graphiti/pull/1224",
+          "problemRaised": "엣지 중복 후보와 무효화 후보가 별도 인덱싱되어 있었고, 중복 후보는 모순 판정 대상이 되지 못함",
+          "discussionAndDecision": "무효화 후보를 중복 후보와 대조해 중복을 제거하고, 두 목록에 연속 인덱싱을 적용함. resolve_edge 프롬프트를 `contradicted_facts` 필드로 통합하고 중복 후보도 contradicted로 판정 가능하게 함",
+          "remainingLimitations": "판정 정확도는 단일 LLM 호출 품질에 의존"
+        }
+      ],
+      "developerEvidence": [
+        "change_set.py 주석(L112-113): edges_ended_by_candidate는 분석이 본 모순의 시작을 end date로 갖는 생성 엣지이며, 에피소드가 직접 준 end date는 포함하지 않는다고 명시",
+        "edge_db_queries.py docstring(L139-143): 동시 수집이 저장된 엣지를 갱신할 때 다른 writer가 삭제한 엣지가 다시 생성되지 않도록 MATCH 쿼리를 사용한다고 설명",
+        "PR #1224: 'allow duplicate candidates to also be contradicted', 'continuous indexing'"
+      ],
+      "aiInference": [
+        "판정(분석)과 적용(커밋)을 분리하고 본 후보 목록을 기록해 두는 방식은 낙관적 동시성 제어의 일종으로 보임. 커밋 시 스냅샷과 비교해 충돌을 탐지하려는 의도로 추정",
+        "EndEdge의 only_if_open은 이미 종료된 사실의 종료 시점을 덮어쓰지 않기 위한 멱등성 장치로 보임"
+      ]
+    },
+    {
+      "chapterId": "02",
+      "problemIds": [
+        "02-01"
+      ],
+      "title": "다단계 엔티티 병합: 정확 일치 축약 → 임베딩 후보 → LLM 해소 → union-find 정규화",
+      "summary": "추출 직후 `_collapse_exact_duplicate_extracted_nodes`로 같은 에피소드 안의 정확 중복을 합칩니다. 이어서 이름 임베딩 유사도(`NODE_DEDUP_COSINE_MIN_SCORE = 0.6`)로 기존 노드 후보를 찾고, identity 속성, 유사도, LLM 순서로 해소합니다. 벌크 수집에서는 alias→canonical 매핑이 체인을 이룰 수 있습니다. 이를 경로 압축이 있는 방향성 union-find로 최종 canonical UUID까지 접습니다.",
+      "workflowSteps": [
+        "`extract_nodes` → `_create_entity_nodes` → `_collapse_exact_duplicate_extracted_nodes`",
+        "`node_similarity_search`로 후보 수집(최소 점수 0.6, 후보 상한 NODE_DEDUP_CANDIDATE_LIMIT)",
+        "`build_candidate_indexes` → `_resolve_with_identity_properties` → `_resolve_with_similarity` → 남은 것은 LLM(NodeResolutions)",
+        "`promote_resolved_node`로 라벨 승격, 동시 수집에서는 `ResolutionTrace.record_node_resolution`이 PatchNode 연산 생성",
+        "벌크: `_build_directed_uuid_map`이 (source, target) 쌍을 union-find로 압축해 모든 alias를 최종 canonical로 매핑 → `resolve_edge_pointers`로 엣지 끝점 재지정"
+      ],
+      "keyParameters": [
+        "NODE_DEDUP_COSINE_MIN_SCORE = 0.6",
+        "MAX_NODES = 30 (단일 LLM 요약 호출당 노드 수)",
+        "NODE_DEDUP_CANDIDATE_LIMIT"
+      ],
+      "pros": [
+        "저렴한 결정적 단계로 먼저 걸러 LLM 호출을 최소화",
+        "방향성 union-find로 다중 alias 체인도 일관된 canonical로 수렴"
+      ],
+      "cons": [
+        "0.6 임계값 아래의 동의어나 별칭은 후보에서 누락될 수 있음",
+        "잘못된 병합은 되돌리기 어렵고 엣지까지 전파됨"
+      ],
+      "bestFor": "같은 인물이나 조직이 여러 표기로 반복 언급되는 대화 및 문서 스트림",
+      "risks": "동명이인의 오병합, 또는 임계값 과대로 인한 엔티티 파편화",
+      "codeRefs": [
+        {
+          "filePath": "graphiti_core/utils/maintenance/node_operations.py",
+          "startLine": 73,
+          "endLine": 75,
+          "symbol": "MAX_NODES/NODE_DEDUP_COSINE_MIN_SCORE",
+          "note": "요약 배치 크기와 dedup 유사도 임계값"
+        },
+        {
+          "filePath": "graphiti_core/utils/maintenance/node_operations.py",
+          "startLine": 78,
+          "endLine": 165,
+          "symbol": "extract_nodes",
+          "note": "엔티티 추출, 에피소드 귀속, 정확 중복 축약"
+        },
+        {
+          "filePath": "graphiti_core/utils/bulk_utils.py",
+          "startLine": 62,
+          "endLine": 91,
+          "symbol": "_build_directed_uuid_map",
+          "note": "경로 압축 방향성 union-find로 alias 체인 정규화"
+        },
+        {
+          "filePath": "graphiti_core/ingestion/change_set.py",
+          "startLine": 175,
+          "endLine": 194,
+          "symbol": "record_node_candidates/record_node_resolution",
+          "note": "후보와 라벨 스냅샷 기록, 병합 시 PatchNode 생성"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 1129,
+          "type": "pr",
+          "title": "Fix entity extraction for large episode inputs with adaptive chunking",
+          "url": "https://github.com/getzep/graphiti/pull/1129",
+          "problemRaised": "엔티티가 밀집된 대형 입력에서 LLM 타임아웃과 잘못된 JSON 응답이 발생",
+          "discussionAndDecision": "1000토큰 이상이면서 고밀도(P95+)인 입력에만 청킹을 적용함. 청크 간 병합은 대소문자 무시의 단순 병합으로 두고, 의미적 dedup은 하류의 `resolve_extracted_nodes`(LLM)에 맡긴다는 의도적 설계",
+          "remainingLimitations": "이후 PR #1224에서 청킹 코드는 제거되고 단일 호출로 회귀함"
+        }
+      ],
+      "developerEvidence": [
+        "bulk_utils.py docstring(L63-67): alias가 사전순으로 더 작은 경우에도 모든 source UUID가 최종 canonical target으로 해소되도록 반복적 경로 압축 union-find를 쓴다고 명시",
+        "PR #1129 코멘트: 청크 수준 병합은 명백한 중복만 막고, 전체 의미적 dedup은 resolve_extracted_nodes의 LLM이 담당"
+      ],
+      "aiInference": [
+        "비용 순으로 계층화된 해소 파이프라인(exact → identity → similarity → LLM)은 정확도와 비용 사이의 트레이드오프를 반영한 설계로 보임",
+        "seen_node_labels를 첫 읽기 시점에 고정하는 것은 메모리 내 라벨 승격이 동시성 충돌 검출을 오염시키지 않게 하려는 의도로 추정"
+      ]
+    },
+    {
+      "chapterId": "10",
+      "problemIds": [
+        "10-02",
+        "10-01"
+      ],
+      "title": "범위별 BM25·벡터·그래프 BFS 병렬 검색과 플러그형 리랭커 조합",
+      "summary": "검색은 edges, nodes, episodes, communities 네 범위를 `semaphore_gather`로 병렬 실행합니다. 각 범위는 bm25, cosine_similarity, breadth_first_search 중 지원되는 방법만 허용하며, 이는 `_SCOPE_SEARCH_SUPPORT`로 검증됩니다. 결과는 rrf, mmr, node_distance, episode_mentions, cross_encoder 리랭커로 재정렬합니다. BFS는 중심 노드에서 RELATES_TO와 MENTIONS 관계를 따라 이웃을 확장해 그래프 맥락을 보강합니다.",
+      "workflowSteps": [
+        "`search()` → `require_group_ids`로 그룹 격리 강제, 빈 쿼리는 즉시 빈 결과 반환",
+        "cosine 또는 mmr이 필요한 경우에만 `embedder.create`로 쿼리 임베딩 생성(그 외에는 0 벡터)",
+        "`edge_search`/`node_search`/episode/community 검색을 병렬 실행",
+        "`node_bfs_search`: `MATCH (origin)-[:RELATES_TO|MENTIONS*1..bfs_max_depth]->(n:Entity)`로 그래프 확장",
+        "Reranker(rrf/mmr/node_distance/episode_mentions/cross_encoder)로 융합하고, `reranker_min_score`로 하한 필터"
+      ],
+      "keyParameters": [
+        "DEFAULT_SEARCH_LIMIT = 10",
+        "sim_min_score = DEFAULT_MIN_SCORE, mmr_lambda = DEFAULT_MMR_LAMBDA, bfs_max_depth = MAX_SEARCH_DEPTH",
+        "reranker_min_score = 0",
+        "episodes 범위는 bm25만, 리랭커는 rrf/cross_encoder만 허용"
+      ],
+      "pros": [
+        "키워드, 의미, 그래프 근접성을 결합해 단일 벡터 검색의 누락을 보완",
+        "pydantic validator로 범위와 방법의 무효 조합을 설정 시점에 차단"
+      ],
+      "cons": [
+        "질의 결과를 평가한 뒤 자동으로 재검색하는 루프는 없음(보정은 리랭킹 수준에 그침)",
+        "Neptune은 벡터 유사도를 클라이언트 측에서 계산해 대규모 그래프에서 비효율적"
+      ],
+      "bestFor": "엔티티 중심 질의와 관계 추론이 필요한 에이전트 메모리 검색",
+      "risks": "BFS 깊이를 크게 잡으면 쿼리 폭증, cross_encoder 사용 시 지연과 비용 증가",
+      "codeRefs": [
+        {
+          "filePath": "graphiti_core/search/search.py",
+          "startLine": 94,
+          "endLine": 203,
+          "symbol": "search",
+          "note": "그룹 검증, 조건부 임베딩, 범위별 병렬 검색"
+        },
+        {
+          "filePath": "graphiti_core/search/search_config.py",
+          "startLine": 42,
+          "endLine": 91,
+          "symbol": "SearchMethod/Reranker/_SCOPE_SEARCH_SUPPORT",
+          "note": "검색 방법, 리랭커 종류, 범위별 허용 조합"
+        },
+        {
+          "filePath": "graphiti_core/search/search_config.py",
+          "startLine": 139,
+          "endLine": 171,
+          "symbol": "EdgeSearchConfig/SearchConfig",
+          "note": "sim_min_score, mmr_lambda, bfs_max_depth, limit 설정"
+        },
+        {
+          "filePath": "graphiti_core/driver/operations/search_ops.py",
+          "startLine": 252,
+          "endLine": 310,
+          "symbol": "node_bfs_search",
+          "note": "RELATES_TO|MENTIONS 가변 길이 경로로 그래프 이웃 확장"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "search.py docstring(L106-111): 각 group ID는 비어 있으면 안 되며, 1.0 이전에 빈 group ID로 저장된 레코드는 이름 있는 그룹으로 옮겨야 검색된다고 명시"
+      ],
+      "aiInference": [
+        "임베딩이 필요할 때만 생성하는 조건 분기는 BM25나 BFS 전용 질의의 지연과 비용을 줄이려는 최적화로 보임",
+        "MENTIONS를 BFS 경로에 포함해, 같은 에피소드에서 함께 언급된 엔티티로 맥락을 확장하는 그래프 RAG 효과를 노린 것으로 추정"
+      ]
+    },
+    {
+      "chapterId": "02",
+      "problemIds": [
+        "02-02"
+      ],
+      "title": "에피소드 출처(provenance) 기반 망각: 근거가 모두 사라질 때만 사실 삭제",
+      "summary": "각 엔티티는 MENTIONS 에피소드 엣지로, 각 사실은 `edge.episodes` 목록으로 출처 에피소드를 추적합니다. 에피소드를 삭제하면 해당 UUID만 `edge.episodes`에서 빼고, 목록이 비었을 때만 엣지를 지웁니다. 남은 엔티티의 요약은 남은 에피소드로 `SUMMARY_REBUILD_BATCH_SIZE = 10` 단위 점진 재구축합니다.",
+      "workflowSteps": [
+        "수집 시 `build_episodic_edges`가 node_episode_index_map을 이용해 엔티티를 귀속 에피소드에만 연결",
+        "중복 사실 재진술 시 `AddEpisodesToEdge`로 edge.episodes에 에피소드 추가",
+        "`remove_episode` → 각 지지 엣지에서 에피소드 UUID 제거 → 다른 에피소드가 남으면 저장, 비면 삭제",
+        "남은 엔티티별로 남은 에피소드를 오래된 순으로 10개씩 배치해 `extract_entity_summaries_from_episodes`로 요약 재구축",
+        "group_id가 주어지면 다른 그룹의 UUID는 NodeNotFoundError 또는 EdgeNotFoundError로 거부(PR #2178)"
+      ],
+      "keyParameters": [
+        "SUMMARY_REBUILD_BATCH_SIZE = 10",
+        "MAX_SAGA_EPISODES_FOR_SUMMARY = 20",
+        "SAGA_SUMMARY_MAX_EPISODE_CHARS = 100_000",
+        "SAGA_SUMMARY_MAX_PROMPT_BYTES = 128 * 1024"
+      ],
+      "pros": [
+        "다른 에피소드가 지지하는 사실을 잘못 삭제하지 않음",
+        "삭제된 내용이 엔티티 요약에 잔존하는 문제를 재구축으로 해소"
+      ],
+      "cons": [
+        "엔티티 속성(attributes)은 재구축되지 않음",
+        "에피소드가 많은 엔티티는 순차 LLM 호출이 필요함(100개면 10회)"
+      ],
+      "bestFor": "사용자 데이터 삭제 요청이나 잘못 입력된 에피소드 철회가 필요한 멀티테넌트 메모리",
+      "risks": "요약 재구축 실패는 예외 없이 로그만 남고 옛 요약이 유지되므로 모니터링이 필요함. group_id 미지정 시 테넌트 경계 검사가 생략됨",
+      "codeRefs": [
+        {
+          "filePath": "graphiti_core/utils/maintenance/edge_operations.py",
+          "startLine": 74,
+          "endLine": 118,
+          "symbol": "build_episodic_edges",
+          "note": "엔티티를 귀속된 에피소드에만 연결하는 MENTIONS 엣지 생성"
+        },
+        {
+          "filePath": "graphiti_core/ingestion/change_set.py",
+          "startLine": 30,
+          "endLine": 35,
+          "symbol": "AddEpisodesToEdge",
+          "note": "저장된 사실에 출처 에피소드 추가"
+        },
+        {
+          "filePath": "graphiti_core/graphiti.py",
+          "startLine": 143,
+          "endLine": 151,
+          "symbol": "SUMMARY_REBUILD_BATCH_SIZE 등",
+          "note": "요약 재구축 배치 크기와 saga 요약 프롬프트 한도"
+        },
+        {
+          "filePath": "graphiti_core/models/edges/edge_db_queries.py",
+          "startLine": 19,
+          "endLine": 39,
+          "symbol": "EPISODIC_EDGE_SAVE/_BULK",
+          "note": "Episodic→Entity MENTIONS 관계 저장"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 2025,
+          "type": "pr",
+          "title": "fix(core): keep restated facts and rebuild summaries in remove_episode",
+          "url": "https://github.com/getzep/graphiti/pull/2025",
+          "problemRaised": "삭제 에피소드가 edge.episodes의 첫 항목이면, 다른 에피소드가 재진술해 지지하는 사실까지 삭제됨. 또한 생존 엔티티 요약에 삭제된 내용이 남음(#1837)",
+          "discussionAndDecision": "edge.episodes에서 UUID만 제거하고, 비었을 때만 삭제. 생존 엔티티 요약은 남은 에피소드로 10개 배치 점진 재구축. 실패 시 로그를 남기고 옛 요약을 유지",
+          "remainingLimitations": "엔티티 속성은 재구축되지 않으며, 재구축 실패 모니터링은 구현자 책임"
+        },
+        {
+          "number": 2178,
+          "type": "pr",
+          "title": "[Codex Security] Episode UUID lookups bypass the selected group boundary",
+          "url": "https://github.com/getzep/graphiti/pull/2178",
+          "problemRaised": "에피소드와 사실 UUID 조회가 group 경계를 우회해 다른 테넌트 데이터를 읽거나 삭제할 수 있음",
+          "discussionAndDecision": "EntityEdge.get_by_uuid(s)와 remove_episode에 group_id를 추가하고, 다른 그룹 UUID는 Node/EdgeNotFoundError로 거부. summarize_saga는 같은 그룹 에피소드만 LLM에 전달",
+          "remainingLimitations": "group_id 미지정 시 검사하지 않으므로, Neo4j 멀티테넌트 호출자는 group_id를 반드시 전달해야 함"
+        }
+      ],
+      "developerEvidence": [
+        "PR #2025: 'deletes the edge only when edge.episodes is empty', 100개 에피소드는 10번의 순차 모델 호출이 필요하다고 명시",
+        "graphiti.py 주석(L143-146): 에피소드 텍스트를 100k자 이하로 묶고, 전체 프롬프트가 128 KiB 이하가 될 때까지 축소하며, 8192 출력 토큰을 요청한다고 설명"
+      ],
+      "aiInference": [
+        "망각을 시간 기반 TTL이 아닌 출처 참조 카운팅으로 설계해, 근거 없는 기억만 제거하는 추적 가능한 삭제를 구현함",
+        "요약을 점진적 배치로 재구축하는 것은 프롬프트 크기 상한과 정보 보존 사이의 트레이드오프로 보임"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T13:11:03.370Z"
+}

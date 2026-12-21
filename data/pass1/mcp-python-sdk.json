@@ -1,0 +1,461 @@
+{
+  "repoId": "mcp-python-sdk",
+  "repoName": "MCP Python SDK",
+  "github": "modelcontextprotocol/python-sdk",
+  "commitSha": "8472c8a24364fe3015cae5948de5f58904edd708",
+  "architectureSummary": "MCP Python SDK는 고수준 `Client`가 저수준 `ClientSession`을 감싸고, URL·`StdioServerParameters`·임의 `Transport`·in-process `Server` 중 무엇이 주어졌는지에 따라 Dispatcher를 고르는 구조입니다. 프로토콜 버전은 두 시대로 나뉩니다. 2026-07-28 이전(handshake) 버전은 `initialize`와 `Mcp-Session-Id`로 세션을 유지합니다. 2026-07-28(modern)부터는 모든 요청 `_meta`에 버전·clientInfo·capabilities를 찍어 보내는 무상태 단일 POST 방식입니다. 서버 측 `MCPServer`는 데코레이터로 Python 함수를 tool/resource/prompt로 등록합니다. `Resolve`/`Elicit`/`Sample` 리졸버 DI를 쓰면 사람 입력이나 LLM 샘플링이 필요한 지점을 선언적으로 표현할 수 있고, 협상된 버전에 따라 `InputRequiredResult` 재시도 라운드 또는 호출 중 server-to-client 요청으로 자동 변환됩니다. 다중 서버 환경에서는 `ClientSessionGroup`이 여러 세션의 도구를 하나로 모으고, 이름 충돌은 훅으로 해결합니다.",
+  "keyComponents": [
+    {
+      "name": "ClientSession",
+      "role": "JSON-RPC 요청/응답을 처리하는 저수준 클라이언트 세션. 버전별 stamp(handshake/modern) 적용, sampling·elicitation·roots 콜백 라우팅, tool 결과 검증을 담당",
+      "filePath": "src/mcp/client/session.py"
+    },
+    {
+      "name": "Client",
+      "role": "Transport 관리, 연결 모드(legacy/auto/modern) 협상, 확장(Extension) 병합, 응답 캐시를 묶은 고수준 클라이언트",
+      "filePath": "src/mcp/client/client.py"
+    },
+    {
+      "name": "ClientSessionGroup",
+      "role": "여러 MCP 서버 세션을 동시에 관리하고 tools/resources/prompts를 하나의 네임스페이스로 집계",
+      "filePath": "src/mcp/client/session_group.py"
+    },
+    {
+      "name": "ServerSession",
+      "role": "요청 단위 프록시. request-scoped 채널과 connection standalone 채널을 구분해 elicit, sampling, 로그, 알림을 클라이언트로 보냄",
+      "filePath": "src/mcp/server/session.py"
+    },
+    {
+      "name": "MCPServer",
+      "role": "Python 함수를 tool/resource/prompt로 등록하는 고수준 서버. OAuth, transport security, Streamable HTTP 앱 생성을 포함",
+      "filePath": "src/mcp/server/mcpserver/server.py"
+    },
+    {
+      "name": "resolve (Resolve/Elicit/Sample/ListRoots)",
+      "role": "LLM 인자가 아닌 서버 측 리졸버 DAG로 tool 파라미터를 채우는 의존성 주입. 사람 입력과 LLM 샘플링을 선언적으로 요청",
+      "filePath": "src/mcp/server/mcpserver/resolve.py"
+    },
+    {
+      "name": "StreamableHTTPTransport",
+      "role": "클라이언트 측 Streamable HTTP. POST/SSE 처리, GET 스트림 재연결, Last-Event-ID 기반 재개, modern 취소(POST 중단)를 담당",
+      "filePath": "src/mcp/client/streamable_http.py"
+    },
+    {
+      "name": "_streamable_http_modern",
+      "role": "2026-07-28용 서버 측 단일 교환 HTTP 처리. handshake와 세션 ID 없이 요청 하나에 응답 하나를 돌려줌",
+      "filePath": "src/mcp/server/_streamable_http_modern.py"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "16",
+      "problemIds": [
+        "16-01"
+      ],
+      "title": "handshake 세션과 per-request `_meta` stamp를 병행하는 이중 시대 프로토콜 협상",
+      "summary": "클라이언트는 협상된 버전에 따라 서로 다른 stamp 함수를 요청마다 적용합니다. handshake 버전은 `MCP-Protocol-Version` 헤더만 붙입니다. modern 버전은 `_meta`에 protocolVersion, clientInfo, capabilities를 매번 넣고 `Mcp-Method` 헤더도 함께 보냅니다. 응답 모델은 버전과 무관하게 모든 revision의 필드를 담고 있으므로, 협상 버전보다 나중 revision에만 있는 키는 `_later_revision_fields`로 계산해 계약 밖 필드로 분리합니다.",
+      "workflowSteps": [
+        "`Client(mode=...)` 지정 → `ConnectMode`가 'legacy'(initialize), 'auto'(discover 시도 후 initialize로 fallback), modern 버전 문자열(즉시 채택) 중 하나로 결정",
+        "`_connect_inproc`: legacy면 `InMemoryTransport`와 `JSONRPCDispatcher`, 그 외에는 `create_direct_dispatcher_pair`로 스트림과 handshake 없이 연결",
+        "handshake 버전 → `_make_handshake_stamp`가 헤더에 `MCP_PROTOCOL_VERSION_HEADER`만 추가",
+        "modern 버전 → `_make_modern_stamp`가 `_meta`에 `PROTOCOL_VERSION_META_KEY`, `CLIENT_INFO_META_KEY`, `CLIENT_CAPABILITIES_META_KEY`를 넣고 `LOG_LEVEL_META_KEY`는 setdefault로 설정",
+        "`initialize`와 `server/discover` 요청에는 `cancel_on_abandon=False`를 설정해 취소를 금지",
+        "응답 수신 → `_later_revision_fields(method, version)`로 더 새로운 revision 전용 키를 식별하고, `_clamp_inbound_ttl`로 음수 `ttlMs`를 0으로 보정"
+      ],
+      "keyParameters": [
+        "DISCOVER_TIMEOUT_SECONDS = 10.0",
+        "_NOTIFICATION_QUEUE_SIZE = 256",
+        "DEFAULT_CLIENT_INFO = Implementation(name='mcp', version='0.1.0')",
+        "ConnectMode = Literal['legacy','auto'] | str"
+      ],
+      "pros": [
+        "구버전 서버와 무상태 modern 서버를 하나의 Client API로 함께 지원",
+        "per-request `_meta`에 필요한 정보가 다 있어 서버가 세션 상태 없이 확장(scale-out) 가능",
+        "새 revision 필드가 구버전 세션에서 해당 revision의 제약을 잘못 발동시키는 문제를 방지"
+      ],
+      "cons": [
+        "요청마다 clientInfo와 capabilities를 반복 전송해 페이로드가 커짐",
+        "두 시대의 분기 로직이 session, transport, server 전반에 퍼져 있어 유지보수 복잡도가 높음"
+      ],
+      "bestFor": "서로 다른 spec 버전을 쓰는 다수의 MCP 서버와 공존하면서 서버리스나 로드밸런서 뒤 무상태 배포로 옮겨가려는 경우",
+      "risks": "auto 모드의 discover 실패나 timeout이 fallback 경로를 타면서 연결 지연이 생길 수 있음. 버전 표(`SERVER_RESULTS`)가 실제 서버 구현과 어긋나면 필드가 조용히 걸러질 수 있음",
+      "codeRefs": [
+        {
+          "filePath": "src/mcp/client/session.py",
+          "startLine": 99,
+          "endLine": 117,
+          "symbol": "_later_revision_fields",
+          "note": "협상 버전 이후 revision에만 선언된 결과 키 집합을 계산"
+        },
+        {
+          "filePath": "src/mcp/client/session.py",
+          "startLine": 131,
+          "endLine": 192,
+          "symbol": "_preconnect_stamp / _make_handshake_stamp / _make_modern_stamp",
+          "note": "버전 시대별 요청 stamp와 협상 메서드의 취소 금지 처리"
+        },
+        {
+          "filePath": "src/mcp/client/client.py",
+          "startLine": 89,
+          "endLine": 92,
+          "symbol": "ConnectMode",
+          "note": "legacy, auto, modern 연결 모드 정의"
+        },
+        {
+          "filePath": "src/mcp/client/client.py",
+          "startLine": 151,
+          "endLine": 168,
+          "symbol": "_connect_inproc",
+          "note": "in-process 서버에 대해 legacy는 스트림 루프, modern은 DirectDispatcher로 연결"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "session.py L0101-0106 docstring: 버전 독립 결과 타입은 모든 revision 필드를 담기 때문에, 구버전 세션에서 2026-07-28의 `ttlMs`/`cacheScope` 같은 키가 협상된 계약 밖인데도 파싱되어 나중 revision의 제약을 발동시킬 수 있다고 설명",
+        "session.py L0173-0187 주석: 2026 logging은 요청 단위 opt-in이며, streamable-HTTP에서는 `notifications/cancelled` 대신 해당 POST 중단이 취소 신호이고, spec이 협상 메서드의 취소를 금지한다고 명시",
+        "client.py L0152-0154 docstring: 'legacy mode drives the stream loop ... any other mode drives the modern per-request path through a DirectDispatcher peer pair (no streams, no JSON-RPC framing, no initialize handshake)'"
+      ],
+      "aiInference": [
+        "stamp를 클로저로 만들어 세션 생성 시 한 번만 바인딩하므로, 요청 경로에서는 버전 분기 없이 동일 인터페이스로 호출됨",
+        "`@cache`로 revision 필드 차이를 메모이즈해, 버전 비교 비용이 요청 수가 아니라 (method, version) 조합 수에 비례하도록 함"
+      ]
+    },
+    {
+      "chapterId": "09",
+      "problemIds": [
+        "09-02",
+        "16-02",
+        "09-01"
+      ],
+      "title": "Resolve/Elicit 리졸버 DI로 사람 입력과 LLM 샘플링을 선언적으로 요청하고 라운드 단위로 재개",
+      "summary": "tool 파라미터를 `Annotated[T, Resolve(fn)]`로 선언하면 LLM 인자 대신 서버 측 리졸버가 값을 채웁니다. 리졸버는 `Elicit[T]`(사용자 질문), `Sample`(클라이언트 LLM 호출), `ListRoots` 중 하나의 마커를 반환할 수 있습니다. 2026-07-28 이상에서는 이 요청들이 `InputRequiredResult`로 묶여 반환되고, 클라이언트가 `input_responses`/`request_state`를 담아 재시도하면 이어서 실행됩니다. 이전 버전에서는 호출 중에 server-to-client 요청을 직접 보냅니다.",
+      "workflowSteps": [
+        "`find_resolved_parameters`: 등록 시점에 `Annotated` 최상위의 `Resolve`를 찾고, union 안에 숨은 `Resolve`는 `InvalidSignature`로 거부",
+        "`_check_elicit_return`: 리졸버 하나가 Elicit/Sample/ListRoots 중 2개 이상을 반환하도록 선언하면 거부('a resolver asks one question')",
+        "`returns_input_required`: `Resolve` 파라미터와 수동 `InputRequiredResult` 흐름을 함께 쓰면 거부(같은 state 채널 충돌 방지)",
+        "실행 시 버전이 `_INPUT_REQUIRED_VERSION` 이상이면 질문을 `InputRequiredResult`로 묶어 반환 → 클라이언트가 재시도 → 답한 결과만 `request_state`에 기록해 같은 질문을 다시 묻지 않음",
+        "소비자 annotation이 `T`이면 decline/cancel 시 호출을 중단하고, `ElicitationResult[T]`이면 accept/decline/cancel 분기를 소비자에게 맡김"
+      ],
+      "keyParameters": [
+        "_INPUT_REQUIRED_VERSION = '2026-07-28'",
+        "_STATE_VERSION = 3",
+        "_ELICITATION_RESULT_MEMBERS = (AcceptedElicitation, DeclinedElicitation, CancelledElicitation)",
+        "DEFAULT_INPUT_REQUIRED_MAX_ROUNDS (client.py import)"
+      ],
+      "pros": [
+        "확인이나 로그인처럼 사람이 개입하는 게이트를 tool 본문 밖 리졸버로 분리해 재사용 가능",
+        "리졸버 파라미터는 JSON input schema에서 빠지므로 LLM이 승인 값을 위조할 수 없음",
+        "무상태 서버에서도 `request_state`로 대화형 흐름을 재개할 수 있음"
+      ],
+      "cons": [
+        "재시도 라운드마다 리졸버 본문이 다시 실행되므로 리졸버에 부작용이 있으면 안 됨",
+        "`request_state`는 클라이언트가 되돌려 보내는 값이라 무결성 보장(봉인)이 별도로 필요"
+      ],
+      "bestFor": "위험한 동작 전 사용자 확인, 누락된 자격정보 요청, 서버 측 LLM 보조 판단이 필요한 도구",
+      "risks": "Sample 요청이 라운드마다 동일하게 렌더링되지 않으면 수렴하지 않을 수 있음. 클라이언트가 elicitation이나 sampling capability를 선언하지 않으면 `MISSING_REQUIRED_CLIENT_CAPABILITY`로 실패",
+      "codeRefs": [
+        {
+          "filePath": "src/mcp/server/mcpserver/resolve.py",
+          "startLine": 1,
+          "endLine": 26,
+          "symbol": "module docstring",
+          "note": "리졸버 DAG, 마커, 버전별 transport 전략 설명"
+        },
+        {
+          "filePath": "src/mcp/server/mcpserver/resolve.py",
+          "startLine": 93,
+          "endLine": 165,
+          "symbol": "_INPUT_REQUIRED_VERSION / Resolve / Elicit / Sample / ListRoots",
+          "note": "요청 마커 정의와 상태 버전 상수"
+        },
+        {
+          "filePath": "src/mcp/server/mcpserver/resolve.py",
+          "startLine": 220,
+          "endLine": 304,
+          "symbol": "find_resolved_parameters / returns_input_required / _check_elicit_return",
+          "note": "등록 시점 시그니처 검증 규칙"
+        },
+        {
+          "filePath": "src/mcp/server/session.py",
+          "startLine": 275,
+          "endLine": 320,
+          "symbol": "ServerSession.create_message",
+          "note": "sampling 요청 전 `validate_sampling_tools`로 capability를 확인하고 tool_use/result 메시지 구조를 검증"
+        },
+        {
+          "filePath": "src/mcp/client/session.py",
+          "startLine": 251,
+          "endLine": 277,
+          "symbol": "_default_sampling_callback / _default_elicitation_callback",
+          "note": "콜백 미등록 시 기본값은 INVALID_REQUEST로 거부(opt-in)"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 2969,
+          "type": "pr",
+          "title": "Add resolver dependency injection for MCPServer tools",
+          "url": "https://github.com/modelcontextprotocol/python-sdk/pull/2969",
+          "problemRaised": "tool 파라미터 중 일부(로그인, 확인 등)는 LLM이 아니라 서버나 사용자로부터 받아야 하는데, 이를 선언적으로 표현할 방법이 없었음",
+          "discussionAndDecision": "기존 `Context` 주입 경로를 재사용해 `skip_names`로 리졸버 파라미터를 JSON schema에서 빼고 `arguments_to_pass_directly`로 주입. 리뷰 과정에서 non-BaseModel 반환값은 `model_construct`로 감싸고, `Context | None` union을 언랩하고, 바운드 메서드는 (`__func__`, `__self__`) 키로 메모이즈하도록 수정. #2986에서 2026-07-28 input_required transport 지원을 스택으로 추가",
+          "remainingLimitations": "각 리졸버는 tools/call당 최대 1회 실행. 2026 transport에서는 라운드마다 본문이 다시 실행될 수 있음"
+        }
+      ],
+      "developerEvidence": [
+        "resolve.py L0013-0016: 'Only asked outcomes ride request_state, so each question is asked once ... a resolver's own computation always wins over anything the client echoes back in request_state.'",
+        "resolve.py L0250-0253: Resolve와 수동 InputRequiredResult를 섞으면 'the two flows would overwrite each other's state and the call could never converge'",
+        "PR #2969: 리졸버는 skip_names로 JSON input schema에서 제외되어 Context처럼 인자 검증을 우회한다고 설명"
+      ],
+      "aiInference": [
+        "클라이언트가 되돌려 보낸 state보다 리졸버의 재계산 결과를 우선하는 설계는, 신뢰할 수 없는 클라이언트 echo로 인한 상태 위조를 줄이기 위한 방어로 보임",
+        "sampling과 elicitation 기본 콜백을 거부로 둔 것은 사람 승인이나 LLM 비용이 발생하는 기능을 명시적 opt-in으로만 열기 위한 것"
+      ]
+    },
+    {
+      "chapterId": "16",
+      "problemIds": [
+        "16-01",
+        "04-01"
+      ],
+      "title": "ClientSessionGroup으로 다중 서버 도구를 집계하고 이름 충돌을 훅으로 해결",
+      "summary": "여러 MCP 서버 세션을 서버별 `AsyncExitStack`으로 독립 관리하면서 tools, resources, prompts를 단일 dict로 집계합니다. `component_name_hook(name, server_info)`으로 서버 접두어 같은 네임스페이스를 붙여 이름 충돌을 피할 수 있습니다. `_tool_to_session` 역인덱스로 집계된 이름에서 원래 세션과 원래 도구 이름을 찾아 호출합니다.",
+      "workflowSteps": [
+        "`ClientSessionGroup(component_name_hook=...)` 생성",
+        "`connect_to_server` / `connect_with_session` → 서버 컴포넌트를 집계하고 `_ComponentNames`에 서버별 이름을 역인덱스로 저장",
+        "`call_tool(name)` → `_tool_to_session[name]`으로 세션을 찾고, `self.tools[name].name`(원본 이름)으로 `session.call_tool` 위임",
+        "`disconnect_from_server` → 해당 세션의 prompts, resources, tools, `_tool_to_session` 항목을 제거한 뒤 세션 전용 exit stack을 닫음"
+      ],
+      "keyParameters": [
+        "StreamableHttpParameters.timeout = 30.0",
+        "sse_read_timeout = 300.0",
+        "SseServerParameters.timeout = 5.0",
+        "terminate_on_close = True"
+      ],
+      "pros": [
+        "서버를 런타임에 동적으로 붙이고 뗄 수 있음",
+        "서버 간 동명 도구 충돌을 사용자 정의 규칙으로 해결"
+      ],
+      "cons": [
+        "집계된 전체 도구를 그대로 노출하므로 도구 수가 많을 때의 선택 정확도나 토큰 효율 문제는 해결하지 않음",
+        "훅이 없으면 동명 도구가 덮어써질 수 있음"
+      ],
+      "bestFor": "여러 MCP 서버를 하나의 에이전트 도구 카탈로그로 묶는 호스트 애플리케이션",
+      "risks": "서버가 많아지면 컨텍스트에 들어가는 도구 정의가 급증함. 세션 하나가 비정상 종료되면 집계 상태와 실제 연결이 어긋날 수 있음",
+      "codeRefs": [
+        {
+          "filePath": "src/mcp/client/session_group.py",
+          "startLine": 92,
+          "endLine": 155,
+          "symbol": "ClientSessionGroup.__init__ / _ComponentNameHook",
+          "note": "집계 dict, 역인덱스, 이름 충돌 훅 정의"
+        },
+        {
+          "filePath": "src/mcp/client/session_group.py",
+          "startLine": 228,
+          "endLine": 257,
+          "symbol": "call_tool",
+          "note": "집계 이름에서 원본 세션과 도구 이름으로 라우팅하고 input_required 옵션을 전달"
+        },
+        {
+          "filePath": "src/mcp/client/session_group.py",
+          "startLine": 259,
+          "endLine": 292,
+          "symbol": "disconnect_from_server",
+          "note": "세션별 컴포넌트 정리와 exit stack 종료"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "session_group.py L0006: 'This abstraction can handle naming collisions using a custom user-provided hook.'",
+        "session_group.py L0129-0131 주석: 서버 간 이름 충돌을 완화하기 위한 (component_name, server_info) 훅"
+      ],
+      "aiInference": [
+        "세션마다 별도 exit stack을 두어 서버 하나를 떼어낼 때 다른 세션에 영향을 주지 않도록 수명주기를 격리함",
+        "도구 필터링이나 검색 없이 단순 집계만 하므로, 도구 폭증 대응은 상위 호스트 계층의 책임으로 남겨둔 설계로 보임"
+      ]
+    },
+    {
+      "chapterId": "16",
+      "problemIds": [
+        "16-01",
+        "17-01"
+      ],
+      "title": "Streamable HTTP: SSE 재개, 제한된 재연결, modern 단일 교환 서버",
+      "summary": "클라이언트 transport는 SSE 이벤트 id를 `Last-Event-ID`로 기억하고 서버가 준 `retry` 값을 존중하며, 재연결은 최대 2회로 제한합니다. 인증 실패로 보이는 오류(`PerRequestError`)가 나면 POST 성공으로 인가가 확인될 때까지 기다렸다가 한 번 재시작합니다. 서버 측 modern 경로는 요청 하나에 응답 하나를 돌려주며, 서버가 클라이언트로 요청을 보내는 back-channel이 구조적으로 막혀 있습니다. 응답 커밋은 handler가 알림을 보내거나 15초가 지날 때까지 미뤄 HTTP 상태 코드 규칙을 지킵니다.",
+      "workflowSteps": [
+        "`handle_get_stream`: `MAX_RECONNECTION_ATTEMPTS`까지 반복 → `sse_within_origin`으로 연결 → 405면 GET 스트림을 지원하지 않는 것으로 보고 종료, 리다이렉트면 재시도하지 않음",
+        "이벤트마다 `last_event_id`와 `retry_interval_ms`를 갱신 → `_handle_sse_event`가 빈 data의 priming 이벤트는 resumption 토큰으로만 처리",
+        "`PerRequestError`로 시도 한도에 도달하면 `_post_succeeded.wait()` 후 1회 재시작",
+        "서버 측 `_SingleExchangeDispatchContext.send_raw_request` → `NoBackChannelError`. 알림은 SSE sink로만 전송",
+        "id 없는 POST → `_acknowledge_notification`이 202로 응답. `Mcp-Method` 헤더와 실제 메서드가 다르면 dispatch하지 않음"
+      ],
+      "keyParameters": [
+        "DEFAULT_RECONNECTION_DELAY_MS = 1000",
+        "MAX_RECONNECTION_ATTEMPTS = 2",
+        "DEFAULT_MAX_SSE_EVENT_SIZE = 1024 * 1024",
+        "_TERMINATION_GRACE_SECONDS = 5",
+        "_SSE_PING_INTERVAL = 15.0"
+      ],
+      "pros": [
+        "네트워크 단절 후 이벤트 단위로 스트림을 재개할 수 있음",
+        "SSE 이벤트 크기 상한과 origin 제한, HTTPS→HTTP 다운그레이드 리다이렉트 거부로 transport 공격면을 줄임",
+        "modern 서버는 세션 상태가 없어 수평 확장이 쉬움"
+      ],
+      "cons": [
+        "재연결 2회 한도가 불안정한 네트워크에서는 짧을 수 있음",
+        "modern 경로에서는 서버 주도 요청이 불가능해 elicitation과 sampling을 input_required 라운드로 바꿔야 함"
+      ],
+      "bestFor": "프록시나 로드밸런서 뒤에 배포하는 원격 MCP 서버와 장시간 실행되는 도구 호출",
+      "risks": "프록시 idle timeout이 ping 간격보다 짧으면 연결이 끊김. 깊게 중첩된 JSON 페이로드로 인한 파서 DoS 가능성이 있음(PR #4170에서 대응)",
+      "codeRefs": [
+        {
+          "filePath": "src/mcp/client/streamable_http.py",
+          "startLine": 62,
+          "endLine": 93,
+          "symbol": "reconnection constants / _unfollowed_redirect",
+          "note": "재연결 상수와 HTTPS 다운그레이드 리다이렉트 거부"
+        },
+        {
+          "filePath": "src/mcp/client/streamable_http.py",
+          "startLine": 192,
+          "endLine": 304,
+          "symbol": "_handle_sse_event / handle_get_stream",
+          "note": "priming 이벤트 처리, Last-Event-ID 추적, 제한된 재연결과 인증 대기 후 재시작"
+        },
+        {
+          "filePath": "src/mcp/server/_streamable_http_modern.py",
+          "startLine": 1,
+          "endLine": 20,
+          "symbol": "module docstring",
+          "note": "2026-07-28 단일 교환 HTTP 설계와 SSE 커밋 지연 전략"
+        },
+        {
+          "filePath": "src/mcp/server/_streamable_http_modern.py",
+          "startLine": 89,
+          "endLine": 127,
+          "symbol": "_SingleExchangeDispatchContext",
+          "note": "back-channel이 구조적으로 닫힌 dispatch 컨텍스트"
+        },
+        {
+          "filePath": "src/mcp/server/_streamable_http_modern.py",
+          "startLine": 238,
+          "endLine": 287,
+          "symbol": "_acknowledge_notification",
+          "note": "클라이언트 알림을 202로 수락하되, 다른 호출자의 요청 id로 취소하는 경로를 차단"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 4170,
+          "type": "pr",
+          "title": "Decode modern Streamable HTTP bodies with pydantic_core.from_json()",
+          "url": "https://github.com/modelcontextprotocol/python-sdk/pull/4170",
+          "problemRaised": "`json.loads()`는 pydantic_core의 재귀 한도(255)를 넘는 중첩을 허용해, `clientCapabilities.extensions` 같은 재귀 필드에서 수만 개의 검증 오류가 연쇄적으로 발생",
+          "discussionAndDecision": "legacy transport와 마찬가지로 `pydantic_core.from_json()`을 사용해 과도한 중첩을 Rust 단계에서 거부하고, PARSE_ERROR 시 `recover_request_id(body)`로 요청 id를 복구",
+          "remainingLimitations": "modern 서버 경로에 한정된 수정"
+        }
+      ],
+      "developerEvidence": [
+        "_streamable_http_modern.py L0253-0255: 클라이언트가 정한 request id로 `notifications/cancelled`를 처리하면 'would let one anonymous caller cancel another's work'",
+        "_streamable_http_modern.py L0278 주석: 'A gateway may have allowed this POST because of the method in the header.'",
+        "streamable_http.py L0287 주석: 'A traceback could contain tokens.'",
+        "PR #4170: json.loads 대신 from_json을 써서 과도한 중첩을 모델 검증 전에 거부"
+      ],
+      "aiInference": [
+        "back-channel을 타입 수준이 아니라 런타임 예외(`NoBackChannelError`)로 닫아, 같은 handler 코드가 두 시대 transport에서 그대로 동작하면서 기능만 제한되도록 함",
+        "인증 실패 뒤 POST 성공을 기다리는 설계는 토큰 갱신 경쟁 상황에서 GET 스트림이 영구 포기되는 것을 막기 위한 것으로 보임"
+      ]
+    },
+    {
+      "chapterId": "04",
+      "problemIds": [
+        "04-02",
+        "04-03"
+      ],
+      "title": "광고된 inputSchema로 인자를 검증하고 outputSchema를 버전별로 정규화",
+      "summary": "modern HTTP 서버는 tool 호출 인자를 검증할 때 서버 자신의 `tools/list` handler를 다시 실행해, 이 호출자에게 실제로 광고된 inputSchema를 사용합니다. 출력 쪽에서는 2026-07-28 이전 연결에 객체가 아닌 outputSchema를 보내야 할 때 `{result: ...}` 객체로 감쌉니다. 클라이언트는 outputSchema 변경을 JSON 정규 직렬화로 비교해, 오래된 validator가 남지 않도록 합니다.",
+      "workflowSteps": [
+        "`_tool_input_schema` → `_meta`를 구성하고 `serve_one`으로 tools/list 실행(페이지는 최대 `_MCP_PARAM_LIST_PAGE_CAP`) → 해당 도구가 광고되지 않았으면 None을 반환하고 검증 생략",
+        "`_is_handler_error`: 봉투(envelope)가 정상인데 handler가 INVALID_PARAMS 등을 반환하면 400 대신 200으로 응답",
+        "서버 출력: `_needs_result_wrapper` 판정 → `_wrap_output_schema`가 `$schema`, `$id`, `$defs`는 루트에 남기고 나머지를 `properties.result`로 감쌈",
+        "클라이언트: `_same_schema`로 `json.dumps(sort_keys=True)` 비교 → 다르면 validator 재컴파일. jsonschema는 실제 검증할 때만 lazy import",
+        "HEADER_MISMATCH 발생 시 `_RELIST_PAGE_CAP`까지만 tools/list를 다시 순회"
+      ],
+      "keyParameters": [
+        "_MCP_PARAM_LIST_PAGE_CAP = 100",
+        "_RELIST_PAGE_CAP = 100",
+        "_MAX_COMPLETION_VALUES = 100"
+      ],
+      "pros": [
+        "가시성이 제한된 카탈로그에서도 호출자 기준으로 정확한 스키마로 검증",
+        "잘못된 인자를 HTTP 상태가 아닌 JSON-RPC 오류로 돌려줘 LLM이 오류를 읽고 다시 시도할 수 있음",
+        "`True`와 `1`을 같게 취급하는 Python `==` 대신 JSON 의미로 비교해 오래된 validator를 막음"
+      ],
+      "cons": [
+        "인자 검증을 위해 tools/list를 다시 실행하는 추가 비용",
+        "페이지 상한에 걸리거나 listing이 실패하면 검증을 조용히 건너뜀"
+      ],
+      "bestFor": "사용자나 권한별로 서로 다른 도구 카탈로그를 노출하는 멀티테넌트 MCP 서버",
+      "risks": "페이지네이터에 버그가 있으면 검증이 생략된 채 잘못된 인자가 handler까지 도달할 수 있음. RootModel 출력은 버전에 따라 감싸진 형태가 달라 클라이언트 파싱이 일관되지 않을 수 있음",
+      "codeRefs": [
+        {
+          "filePath": "src/mcp/server/_streamable_http_modern.py",
+          "startLine": 177,
+          "endLine": 192,
+          "symbol": "_is_handler_error",
+          "note": "봉투 오류와 handler 오류를 구분해 HTTP 상태 결정"
+        },
+        {
+          "filePath": "src/mcp/server/_streamable_http_modern.py",
+          "startLine": 290,
+          "endLine": 320,
+          "symbol": "_MCP_PARAM_LIST_PAGE_CAP / _tool_input_schema",
+          "note": "호출자에게 광고된 tools/list에서 inputSchema를 찾음"
+        },
+        {
+          "filePath": "src/mcp/server/mcpserver/server.py",
+          "startLine": 159,
+          "endLine": 186,
+          "symbol": "_needs_result_wrapper / _wrap_output_schema / _truncate_completion",
+          "note": "구버전용 outputSchema 래핑과 completion 값 개수 제한"
+        },
+        {
+          "filePath": "src/mcp/client/session.py",
+          "startLine": 120,
+          "endLine": 128,
+          "symbol": "_same_schema",
+          "note": "outputSchema 변경 여부를 JSON 정규 직렬화로 판정"
+        },
+        {
+          "filePath": "src/mcp/client/client.py",
+          "startLine": 94,
+          "endLine": 95,
+          "symbol": "_RELIST_PAGE_CAP",
+          "note": "HEADER_MISMATCH 이후 tools/list 재순회 페이지 상한"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 1286,
+          "type": "pr",
+          "title": "feat: add paginated list decorators for prompts, resources, and tools",
+          "url": "https://github.com/modelcontextprotocol/python-sdk/pull/1286",
+          "problemRaised": "list_tools, list_resources, list_prompts가 cursor 기반 페이지네이션을 지원하지 않음",
+          "discussionAndDecision": "데코레이터가 handler 시그니처를 감지해, 페이지네이션 없는 기존 형태와 `ListXResult`와 `nextCursor`를 반환하는 새 형태를 모두 지원하도록 해서 하위 호환을 유지. tool 캐시는 두 모드 모두에서 유지",
+          "remainingLimitations": "리뷰어가 고수준 인터페이스에서의 적용 방식은 후속 과제로 남김"
+        }
+      ],
+      "developerEvidence": [
+        "_streamable_http_modern.py L0306-0308: 'a visibility-scoped catalog yields exactly what this caller was advertised. Returns None (caller skips validation) when the listing fails...'",
+        "_streamable_http_modern.py L0293: 'a buggy paginator degrades to a logged skip, not a hang.'",
+        "server.py L0162: 'Before 2026-07-28 structured output has to be an object, and a RootModel can be any JSON value.'",
+        "session.py L0123-0126: Python == 비교는 JSON equality가 아니며, 판정이 'changed' 쪽으로 틀려도 'only costs a recompile, never a stale validator'"
+      ],
+      "aiInference": [
+        "오류 판정을 항상 '안전한 쪽'(재컴파일, 검증 생략 후 handler 검증)으로 기울여, 가용성과 정확성 사이에서 hang이나 stale 상태를 피하는 쪽을 우선함",
+        "jsonschema lazy import(session.py L0068-0069 주석)는 검증을 쓰지 않는 다수 클라이언트의 시작 비용을 줄이기 위한 선택"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T13:14:10.675Z"
+}

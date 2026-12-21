@@ -1,0 +1,501 @@
+{
+  "repoId": "nemo-guardrails",
+  "repoName": "NVIDIA NeMo Guardrails",
+  "github": "NVIDIA-NeMo/Guardrails",
+  "commitSha": "7b101d48becbc26fcd3c43a886200bc418e8a09c",
+  "architectureSummary": "NeMo Guardrails는 LLM 호출 앞뒤와 도구 호출 경계에 '레일(Rail)'을 끼워 넣는 프로그래머블 가드레일 엔진입니다. 실행 엔진은 두 가지입니다. 하나는 Colang 이벤트 루프 기반의 범용 엔진 `LLMRails`/`RuntimeV1_0`이고, 다른 하나는 manifest 기반으로 레일을 미리 컴파일해 요청마다 액션 하나만 await하는 최적화 엔진 `IORails`입니다. 각 레일 액션(content safety, YARA injection detection, tool safety check 등)은 엔진 중립적인 `RailOutcome`(allow/block/transform)을 반환합니다. 액션이 실패하면 fail-closed로 차단 결과로 변환됩니다. 지연을 줄이기 위해 flow 병렬 실행, 입력 레일 판정 전 투기적(speculative) 생성, 안전성 판정 캐시, 동시성 admission 한도를 함께 사용합니다.",
+  "keyComponents": [
+    {
+      "name": "LLMRails",
+      "role": "Colang 런타임 기반 범용 레일 엔진의 진입점입니다. 병렬 출력 레일 스트리밍 액션 등을 등록합니다.",
+      "filePath": "nemoguardrails/rails/llm/llmrails.py"
+    },
+    {
+      "name": "IORails",
+      "role": "입출력 content safety 같은 지원 flow에 특화된 최적화 엔진입니다. admission 한도, 투기적 생성, 스트리밍 거부 처리를 담당합니다.",
+      "filePath": "nemoguardrails/guardrails/iorails.py"
+    },
+    {
+      "name": "CompiledRail",
+      "role": "manifest의 `RailSurface`를 엔진 생성 시점에 실행 계획으로 고정합니다. 요청마다 액션을 호출하고, 예외는 fail-closed outcome으로 변환합니다.",
+      "filePath": "nemoguardrails/guardrails/compiled_rail.py"
+    },
+    {
+      "name": "RuntimeV1_0",
+      "role": "Colang 1.0 이벤트 루프입니다. `_run_flows_in_parallel`로 여러 레일 flow를 동시에 실행합니다.",
+      "filePath": "nemoguardrails/colang/v1_0/runtime/runtime.py"
+    },
+    {
+      "name": "injection_detection actions",
+      "role": "YARA 규칙으로 SQL/코드/템플릿/XSS 인젝션을 탐지하고 reject/omit 정책을 적용합니다.",
+      "filePath": "nemoguardrails/library/injection_detection/actions.py"
+    },
+    {
+      "name": "content_safety actions/manifest",
+      "role": "LLM 판정(llama_guard 등)으로 입력과 출력의 정책 위반을 분류하고, 결과를 캐시합니다.",
+      "filePath": "nemoguardrails/library/content_safety/actions.py"
+    },
+    {
+      "name": "tool_safety_check manifest",
+      "role": "도구 호출 인자(TOOL_CALL)와 도구 결과(TOOL_RESULT)를 LLM으로 검사하는 per-tool 레일 선언입니다.",
+      "filePath": "nemoguardrails/library/tool_safety_check/rail.py"
+    },
+    {
+      "name": "GuardrailsMiddleware",
+      "role": "LangChain agent의 before_model/after_model 훅에서 입출력 레일을 실행합니다. 차단 시 `jump_to: end`로 루프를 종료합니다.",
+      "filePath": "nemoguardrails/integrations/langchain/middleware.py"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "17",
+      "problemIds": [
+        "17-02"
+      ],
+      "title": "레일 flow를 별도 이벤트 루프 태스크로 병렬 실행하고 stop 신호로 결과 병합",
+      "summary": "`_run_flows_in_parallel`은 레일 flow마다 이벤트 리스트를 복사합니다. 복사본에 `start_flow` 이벤트를 붙여 독립 태스크로 실행하므로, 여러 입출력 레일의 지연이 직렬로 누적되지 않습니다. 각 태스크 결과에 'BotIntent stop' 또는 '*Exception' 이벤트가 있으면 post_event를 붙이지 않아 차단 신호를 보존합니다. LLMRails는 출력 레일 병렬 스트리밍을 전용 액션 이름으로 따로 다룹니다.",
+      "workflowSteps": [
+        "pre_events/post_events 길이가 flows 수와 일치하는지 검증",
+        "flow별로 `events.copy()` → `_get_flow_params`/`_normalize_flow_id`로 `start_flow` 이벤트 추가",
+        "`flow_uid = f'{flow_id}:{uuid4}'`로 고유 ID 부여 → `task_call_helper`로 태스크 생성",
+        "결과에 stop/Exception 이벤트가 없을 때만 post_event를 append하고 processing log에 기록",
+        "액션 실패 시 `_internal_error_action_result`가 'inform internal error occurred' 후 'stop' intent를 내보내 이후 LLM 생성을 중단"
+      ],
+      "keyParameters": [
+        "_PARALLEL_OUTPUT_RAILS_ACTION = 'run_output_rails_in_parallel_streaming'",
+        "_PARALLEL_OUTPUT_RAILS_PARAM = 'output rails'",
+        "이벤트 폭주 안전장치: len(new_events) > 300 이면 Exception('Too many events.')"
+      ],
+      "pros": [
+        "독립적인 레일 검사(LLM 판정 여러 개)의 지연이 합이 아닌 최댓값에 가까워짐",
+        "이벤트 복사로 flow 간 상태 오염 방지",
+        "stop/Exception 감지로 차단 의미를 병합 단계에서도 보존"
+      ],
+      "cons": [
+        "모든 레일을 끝까지 실행하므로 하나가 먼저 차단해도 비용이 남을 수 있음(제공 발췌 범위 내 조기 취소 로직 확인 불가)",
+        "flow 간 의존성(순차 변환)이 있는 레일에는 부적합"
+      ],
+      "bestFor": "서로 독립적인 여러 LLM 기반 입출력 검사(content safety, jailbreak, topic 등)를 동시에 걸어야 하는 대화형 서비스",
+      "risks": "병렬 LLM 호출로 순간 요청량이 늘어나 판정 모델의 rate limit에 걸릴 수 있습니다. 변환(rewrite) 레일이 섞이면 결과 병합 순서에 따른 비결정성이 생길 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "nemoguardrails/colang/v1_0/runtime/runtime.py",
+          "startLine": 263,
+          "endLine": 320,
+          "symbol": "RuntimeV1_0._run_flows_in_parallel",
+          "note": "flow별 이벤트 복사, start_flow 주입, stop 감지 후 post_event 부착"
+        },
+        {
+          "filePath": "nemoguardrails/colang/v1_0/runtime/runtime.py",
+          "startLine": 233,
+          "endLine": 261,
+          "symbol": "_internal_error_action_result",
+          "note": "실패 시 내부 오류 발화와 stop intent로 추가 생성을 차단"
+        },
+        {
+          "filePath": "nemoguardrails/colang/v1_0/runtime/runtime.py",
+          "startLine": 183,
+          "endLine": 189,
+          "symbol": "generate_events",
+          "note": "Listen 도달 시 종료, 300 이벤트 초과 시 안전 중단"
+        },
+        {
+          "filePath": "nemoguardrails/rails/llm/llmrails.py",
+          "startLine": 122,
+          "endLine": 122,
+          "symbol": "_PARALLEL_OUTPUT_RAILS_ACTION",
+          "note": "출력 레일 병렬 스트리밍 전용 액션 이름"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 1295,
+          "type": "pr",
+          "title": "docs: add parallel rail section + split config page",
+          "url": "https://github.com/NVIDIA-NeMo/Guardrails/pull/1295",
+          "problemRaised": "설정 문서가 거대한 단일 페이지였고, 입출력 레일 병렬 실행에 대한 안내가 없었음",
+          "discussionAndDecision": "설정 페이지를 여러 섹션으로 분리하고 'parallel execution of input and output rails' 섹션을 추가함. 리뷰어 요청에 따라 별도 튜토리얼 대신 같은 섹션에 예제 설정과 주의 노트를 포함함",
+          "remainingLimitations": "문서 PR이므로 병렬 실행의 런타임 의미(조기 취소 등)는 코드로만 확인 가능"
+        }
+      ],
+      "developerEvidence": [
+        "runtime.py L273 docstring: 'Running flows in parallel is done by triggering a separate event loop with a start_flow event for each flow, in the context of the current event loop.'",
+        "runtime.py L308 주석: 'Copy the events to avoid modifying the original list'",
+        "runtime.py L255 주석: 'Stop execution to prevent further LLM generation after internal error'",
+        "PR #1295: 입출력 레일 병렬 실행 섹션과 예제 설정을 문서에 추가"
+      ],
+      "aiInference": [
+        "레일을 하위 이벤트 루프로 격리해 기존 Colang 의미론을 그대로 재사용하면서 병렬성을 얻는 설계로 보입니다.",
+        "stop/Exception이 있으면 post_event를 붙이지 않는 것은 'rail 통과' 이벤트가 차단 결과를 덮어쓰지 못하게 하는 안전 장치로 해석됩니다."
+      ]
+    },
+    {
+      "chapterId": "17",
+      "problemIds": [
+        "17-01",
+        "15-02"
+      ],
+      "title": "YARA 규칙 기반 코드/SQL/XSS 인젝션 탐지와 reject·omit 정책",
+      "summary": "LLM 출력이나 실행 직전 텍스트를 YARA 규칙으로 스캔해 SQL, 코드, 템플릿, XSS 인젝션을 탐지합니다. 정책은 `reject`(차단), `omit`(매칭 바이트 구간 삭제), `sanitize`(미구현)로 나뉩니다. omit은 매칭 구간의 합집합을 UTF-8 바이트 단위로 잘라냅니다. 텍스트가 바뀌지 않았거나 reject 정책이면 `RailOutcome.block`을 반환합니다.",
+      "workflowSteps": [
+        "`_validate_injection_config`: action이 ActionOptions(reject/omit/sanitize)에 속하는지, yara_path가 디렉터리인지 검증",
+        "`_extract_injection_config` → `_load_rules`: 인라인 yara_rules 또는 `YARA_DIR/{rule}.yara`를 `yara.compile`, SyntaxError는 ValueError로 변환",
+        "reject 경로는 `_reject_injection(text, rules)`로 매칭된 규칙명 반환",
+        "omit 경로는 `_omit_injection`: 매칭 instance의 (offset, offset+matched_length)를 정렬·병합 후 삭제",
+        "`_injection_detection_outcome`: reject이거나 omit 후 텍스트 불변이면 block, 텍스트가 바뀌면 `TransformTarget.BOT_MESSAGE`로 transform, 그 외 allow"
+      ],
+      "keyParameters": [
+        "YARA_DIR = Path(__file__).parent/'yara_rules'",
+        "ActionOptions: 'reject' | 'omit' | 'sanitize'",
+        "metadata 필드: is_injection, detections, action (원문 텍스트 제외)"
+      ],
+      "pros": [
+        "LLM 호출 없이 결정론적이고 빠른 패턴 탐지",
+        "사용자 정의 YARA 규칙을 인라인 또는 디렉터리로 확장 가능",
+        "omit이 아무것도 제거하지 못하면 자동으로 block되는 fail-closed 설계"
+      ],
+      "cons": [
+        "시그니처 기반이라 변형·난독화된 공격은 탐지 누락 가능",
+        "sanitize는 NotImplementedError로 미지원",
+        "yara-python 선택 의존성 필요"
+      ],
+      "bestFor": "LLM이 생성한 SQL, 셸, 코드, HTML을 실행하거나 렌더링하기 직전의 출력·실행 가드레일",
+      "risks": "omit으로 잘라낸 결과가 새로운 인젝션 패턴을 만들 수 있으므로 재스캔이 필요합니다. 규칙이 지나치게 넓으면 정상 코드 응답이 오탐으로 차단될 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "nemoguardrails/library/injection_detection/actions.py",
+          "startLine": 57,
+          "endLine": 76,
+          "symbol": "_injection_detection_outcome",
+          "note": "reject/omit 결과를 block·transform·allow RailOutcome으로 매핑"
+        },
+        {
+          "filePath": "nemoguardrails/library/injection_detection/actions.py",
+          "startLine": 170,
+          "endLine": 205,
+          "symbol": "_load_rules",
+          "note": "인라인 소스 또는 파일 경로로 YARA 규칙 컴파일"
+        },
+        {
+          "filePath": "nemoguardrails/library/injection_detection/actions.py",
+          "startLine": 208,
+          "endLine": 259,
+          "symbol": "_omit_injection",
+          "note": "매칭 바이트 범위의 합집합 삭제와 범위 유효성 검증"
+        },
+        {
+          "filePath": "nemoguardrails/library/injection_detection/actions.py",
+          "startLine": 262,
+          "endLine": 287,
+          "symbol": "_sanitize_injection",
+          "note": "sanitize는 위험해 미구현 상태로 명시"
+        },
+        {
+          "filePath": "nemoguardrails/library/injection_detection/actions.py",
+          "startLine": 296,
+          "endLine": 320,
+          "symbol": "_reject_injection",
+          "note": "출력·실행 가드레일 용도의 탐지 함수"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 1091,
+          "type": "pr",
+          "title": "feat: add code injection detection to guardrails library",
+          "url": "https://github.com/NVIDIA-NeMo/Guardrails/pull/1091",
+          "problemRaised": "SQL, 코드, 템플릿, XSS 인젝션 탐지 기능이 라이브러리에 없었음",
+          "discussionAndDecision": "yara를 extra와 dev 의존성으로 추가함. Python 3.9가 structural pattern matching을 지원하지 않아 해당 구문 사용을 보류함",
+          "remainingLimitations": "yara 선택 의존성이 필요하고, 시그니처 기반 탐지라는 한계가 남음"
+        }
+      ],
+      "developerEvidence": [
+        "actions.py L213-216: 'The caller must re-scan the result because deletion can assemble new injection patterns.'",
+        "actions.py L269-271: 'Sanitizing malicious input instead of rejecting or omitting it is inherently risky and generally not recommended.'",
+        "actions.py L300: 'This function is recommended as an output or execution guardrail.'",
+        "actions.py L63-64: 원문 텍스트는 outcome metadata에서 의도적으로 제외(로그·트레이싱 유출 방지)",
+        "PR #1091: '(sql, code, template, xss) injection detection support'"
+      ],
+      "aiInference": [
+        "omit 후 텍스트가 원문과 같으면 block하는 것은 '탐지했지만 제거하지 못함'을 통과로 오판하지 않기 위한 fail-closed 처리로 보입니다.",
+        "바이트 오프셋 기반 삭제는 YARA가 match 데이터를 잘라내거나 XOR 디코딩하는 경우에도 정확한 범위를 쓰기 위한 선택입니다."
+      ]
+    },
+    {
+      "chapterId": "17",
+      "problemIds": [
+        "17-02",
+        "15-02"
+      ],
+      "title": "Manifest 선언으로 레일을 사전 컴파일하고 예외는 fail-closed 차단으로 변환",
+      "summary": "각 레일 패키지는 `RailManifest`/`RailSurface`로 방향(INPUT/OUTPUT/TOOL_CALL/TOOL_RESULT), 액션 참조, 파라미터 바인딩, 프라이버시 속성을 선언합니다. `CompiledRail`은 엔진 생성 시 이 선언을 실행 계획으로 고정합니다. 요청마다 `action(**kwargs)`를 한 번 호출하고, 예외는 `rail_error_outcome`으로 차단 결과로 바꿉니다. 설정 오류는 서빙 중이 아니라 컴파일 시점의 `RailCompilationError`로 드러납니다.",
+      "workflowSteps": [
+        "레일 패키지가 `RailManifest(spec=RailSpec(surfaces=(RailSurface(direction, action=ActionRef, bindings))))` 선언",
+        "`compile_rail`이 surface를 해석해 `_BoundParameter`(고정값)와 `_ContextParameter`(요청별 값)로 분리",
+        "요청 시 `execute` → 레일 전용 `processing_log_var` sink 설치 → `action_span` 트레이싱",
+        "`_invoke`: 동기 액션이면 그대로, awaitable이면 await → `require_rail_outcome`로 타입 강제",
+        "예외 발생 시 `rail_error_outcome(span, surface_name, exc)`로 차단 → `RailExecution(outcome, llm_calls)` 반환"
+      ],
+      "keyParameters": [
+        "_CONTEXT_KEYS = ('user_message', 'bot_message', 'tool_call', 'tool_result', 'tool_definition')",
+        "RailPrivacy(sends_user_text=True, sends_bot_text=True) (content_safety)",
+        "ModelRequirement(type='content_safety', required=True)"
+      ],
+      "pros": [
+        "요청 경로에서 해석 비용이 없어 지연이 낮음",
+        "설정 오류를 서빙 전에 발견",
+        "레일 오류가 '통과'로 새지 않는 fail-closed",
+        "레일별 LLM 호출 기록이 격리되어 관측성이 좋음"
+      ],
+      "cons": [
+        "manifest에 선언된 surface만 IORails에서 실행 가능해 임의 Colang 로직은 LLMRails로 우회해야 함",
+        "fail-closed라 판정 모델 장애가 곧 서비스 거부(가용성 저하)로 이어짐"
+      ],
+      "bestFor": "입출력 content safety처럼 정형화된 레일을 대량 트래픽에서 낮은 지연으로 서빙하는 경우",
+      "risks": "판정 모델 장애 시 모든 요청이 차단될 수 있습니다. manifest 바인딩과 액션 시그니처가 어긋나면 컴파일 단계에서 서비스가 기동되지 않습니다.",
+      "codeRefs": [
+        {
+          "filePath": "nemoguardrails/guardrails/compiled_rail.py",
+          "startLine": 62,
+          "endLine": 68,
+          "symbol": "RailCompilationError",
+          "note": "컴파일 시점 전용 오류, 요청 중 실패는 차단 outcome"
+        },
+        {
+          "filePath": "nemoguardrails/guardrails/compiled_rail.py",
+          "startLine": 150,
+          "endLine": 163,
+          "symbol": "_ContextParameter / _CONTEXT_KEYS",
+          "note": "요청별 대화 변수는 고정하지 않음"
+        },
+        {
+          "filePath": "nemoguardrails/guardrails/compiled_rail.py",
+          "startLine": 236,
+          "endLine": 284,
+          "symbol": "CompiledRail.execute / _invoke",
+          "note": "로그 sink 격리, 예외를 rail_error_outcome으로 변환, sync/async 액션 겸용"
+        },
+        {
+          "filePath": "nemoguardrails/guardrails/compiled_rail.py",
+          "startLine": 286,
+          "endLine": 314,
+          "symbol": "_call_kwargs / _request_dependencies",
+          "note": "시그니처가 받는 이름만 주입"
+        },
+        {
+          "filePath": "nemoguardrails/library/content_safety/rail.py",
+          "startLine": 45,
+          "endLine": 97,
+          "symbol": "RAIL (content_safety)",
+          "note": "입출력 surface, 바인딩, 모델 요구사항, 프라이버시 선언"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 2157,
+          "type": "pr",
+          "title": "feat(rails): add rail manifest contract",
+          "url": "https://github.com/NVIDIA-NeMo/Guardrails/pull/2157",
+          "problemRaised": "설정, 런타임, 카탈로그 코드가 구체 라이브러리 구현에 의존하고 있었음",
+          "discussionAndDecision": "중립적인 `nemoguardrails.manifests` 패키지를 도입함. 액션과 설정 팩토리는 lazy `module:attribute` 참조(`ActionRef`, `ConfigSpecRef`)로 두어 discovery 시 import하지 않게 함. 실행 선언은 엄격하게 검증해 잘못된 바인딩이 카탈로그 구성 시점에 실패하도록 함",
+          "remainingLimitations": "설정 구문 중 manifest 계층이 지원하는 형식만 surface 참조로 인정"
+        },
+        {
+          "number": 2223,
+          "type": "pr",
+          "title": "docs(skills): add rail contribution, review, and recorded-test skills",
+          "url": "https://github.com/NVIDIA-NeMo/Guardrails/pull/2223",
+          "problemRaised": "새 레일 기여 시 manifest, RailOutcome, fail-closed 등 검토 기준이 일관되지 않았음",
+          "discussionAndDecision": "add-library-rail과 review-library-rail 스킬을 추가함. 리뷰 기준에 privacy honesty, retry semantics, fail-closed behavior 등을 명시하고, 기계적으로 검사 가능한 항목은 테스트로 둠",
+          "remainingLimitations": "문서 전용 PR로 런타임 변경 없음"
+        }
+      ],
+      "developerEvidence": [
+        "compiled_rail.py L18-22: 엔진 생성 시 한 번 빌드되고, 이후 각 요청은 'one await action(**kwargs)'",
+        "compiled_rail.py L65-66: 'a rail that fails mid-request produces a blocking outcome through rail_guard instead'",
+        "compiled_rail.py L278-281: 동기 액션을 무조건 await하면 'the fail-closed envelope would report a working rail as a block'",
+        "compiled_rail.py L154-155: 요청 텍스트를 고정하면 이후 요청이 첫 요청에 묶이므로 컨텍스트 파라미터는 요청마다 채움",
+        "PR #2157: lazy 참조로 discovery 비용을 낮추고 잘못된 바인딩은 카탈로그 구성 시 실패"
+      ],
+      "aiInference": [
+        "Colang 이벤트 루프를 우회하고 선언적 계약으로 레일을 직접 호출해, 고처리량 경로와 범용 경로를 분리하는 이원화 전략입니다.",
+        "보안 제품 특성상 가용성보다 안전성을 우선해 오류를 차단으로 처리했습니다. 대신 차단 원인을 span에 기록해 운영자가 오류 차단과 정책 차단을 구분하도록 했습니다."
+      ]
+    },
+    {
+      "chapterId": "17",
+      "problemIds": [
+        "17-01",
+        "09-01",
+        "15-02"
+      ],
+      "title": "도구 호출 인자와 도구 결과를 per-tool LLM 판정 레일로 검사",
+      "summary": "`tool_safety_check`는 TOOL_CALL 방향(나가는 도구 인자)과 TOOL_RESULT 방향(돌아오는 도구 결과)의 surface를 따로 선언합니다. 덕분에 도구 오남용과 도구 출력에 숨은 간접 인젝션을 각각 검사할 수 있습니다. `$model=`, `$variant=`, `$argument=` surface 파라미터로 판정 모델, 프롬프트, 검사할 인자를 도구별로 고를 수 있습니다. 이 레일은 IORails 전용이며 Colang flow 파일은 없습니다.",
+      "workflowSteps": [
+        "설정 `rails.tool_output.per_tool` / `rails.tool_input.per_tool`에 도구명별 flow 지정 (PR #2377)",
+        "IORails가 해당 도구 호출·결과마다 `CompiledRail.execute(..., tool_call, tool_result, tool_definition)` 호출",
+        "`_request_context`가 tool_call/tool_result/tool_definition을 컨텍스트로 제공 → Binding.context로 액션에 주입",
+        "TOOL_CALL 경로는 `@tool_output_validation`이 JSON schema 검증과 미선언 도구 차단을 먼저 수행 (PR #2377, #2386)",
+        "LLM 판정 후 `parse_tool_safety_verdict`로 'safe'/'unsafe: <reason>' 파싱, 모호하면 raise → fail-closed 차단"
+      ],
+      "keyParameters": [
+        "RailDirection.TOOL_CALL / RailDirection.TOOL_RESULT",
+        "Binding.surface_param('variant', 'variant')",
+        "Binding.surface_param('argument_name', 'argument', required=False)",
+        "RailPrivacy(sends_tool_call_text=True, sends_tool_result_text=True)"
+      ],
+      "pros": [
+        "도구 실행 전 인자 검사로 위험한 도구 호출을 자동 게이트 처리",
+        "도구 결과 검사로 간접 프롬프트 인젝션이 모델 컨텍스트에 들어가기 전에 차단",
+        "설정만으로 도구별 다른 정책과 프롬프트 적용 가능"
+      ],
+      "cons": [
+        "도구 호출마다 LLM 판정이 추가되어 지연과 비용이 증가",
+        "LLMRails는 per-tool 설정을 읽지 않아 IORails에서만 동작",
+        "사람 승인 단계는 없고 자동 판정만 제공"
+      ],
+      "bestFor": "외부 API나 웹을 호출하는 도구 사용 에이전트에서 도구 인자 오남용과 도구 결과 기반 간접 인젝션을 막아야 하는 경우",
+      "risks": "판정 LLM 자체가 도구 결과 속 인젝션에 오염될 수 있습니다. 대용량 도구 결과를 그대로 판정 모델에 보내면 비용이 커지고 민감정보가 외부로 전송될 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "nemoguardrails/library/tool_safety_check/rail.py",
+          "startLine": 37,
+          "endLine": 86,
+          "symbol": "RAIL (tool_safety_check)",
+          "note": "TOOL_CALL/TOOL_RESULT surface, 바인딩, 프라이버시 선언, Colang 파일 없음"
+        },
+        {
+          "filePath": "nemoguardrails/guardrails/compiled_rail.py",
+          "startLine": 163,
+          "endLine": 180,
+          "symbol": "_CONTEXT_KEYS / _request_context",
+          "note": "tool_call, tool_result, tool_definition을 요청 컨텍스트로 구성"
+        },
+        {
+          "filePath": "nemoguardrails/guardrails/compiled_rail.py",
+          "startLine": 236,
+          "endLine": 252,
+          "symbol": "CompiledRail.execute",
+          "note": "per-tool dispatch에서만 tool 인자를 설정"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 2377,
+          "type": "pr",
+          "title": "feat: add per-tool rail scoping for tool calls and results",
+          "url": "https://github.com/NVIDIA-NeMo/Guardrails/pull/2377",
+          "problemRaised": "가드레일 검사를 특정 도구의 인자나 결과로 한정할 수 없었음",
+          "discussionAndDecision": "ToolCall/ToolResult 데이터클래스로 문맥을 전달하고, 인자 스코핑은 액션이 `$argument`로 수행함. `@tool_output_validation`으로 JSON schema 검증과 미선언 도구 차단을 추가함. per-tool flow는 `unsupported_reason`에서 검증하고, IORails가 처리할 수 없으면 LLMRails로 조용히 폴백하지 않고 raise함",
+          "remainingLimitations": "Phase 1은 regex 레일만 연결. LLMRails는 per-tool 설정을 읽지 않음"
+        },
+        {
+          "number": 2386,
+          "type": "pr",
+          "title": "feat: add tool_safety_check LLM-judged per-tool rail",
+          "url": "https://github.com/NVIDIA-NeMo/Guardrails/pull/2386",
+          "problemRaised": "정규식만으로는 도구 인자·결과의 의미적 안전성을 판정하기 어려움",
+          "discussionAndDecision": "LLM 판정 per-tool 레일을 추가함. `$model=`, `$variant=` 관례를 재사용하고 공용 헬퍼 `llm_judge.py`를 추출함. 리뷰 후 is_content_safe 폴백을 제거하고 output_parser를 필수로 바꿈. 모호한 판정은 조용히 차단하지 않고 raise함",
+          "remainingLimitations": "판정 모델 비용과 지연, 프롬프트 품질에 의존"
+        }
+      ],
+      "developerEvidence": [
+        "tool_safety_check/rail.py L49-50 주석: 'Every surface here is TOOL_CALL/TOOL_RESULT (IORails-only), so this rail ships no Colang flow definitions at all.'",
+        "PR #2377: LLMRails는 per-tool 설정을 읽지 않으므로 조용히 폴백하지 않고 raise",
+        "PR #2386: 모호한 판정에는 '(not a silent block)' raise를 선택"
+      ],
+      "aiInference": [
+        "도구 결과를 TOOL_RESULT라는 독립 방향으로 다룬 것은 도구 출력을 사용자 입력과 같은 신뢰도 낮은 입력으로 취급하는 설계입니다.",
+        "조용한 폴백 대신 raise를 택한 것은 보안 정책이 적용되지 않은 채 서빙되는 상황을 막으려는 의도로 보입니다.",
+        "제공 코드에는 사람 승인 게이트가 없어, 09-01은 자동 판정 게이트로만 부분 충족됩니다."
+      ]
+    },
+    {
+      "chapterId": "17",
+      "problemIds": [
+        "17-02"
+      ],
+      "title": "투기적 생성, 판정 캐시, admission 한도로 가드레일 지연 통제",
+      "summary": "IORails는 입력 레일 판정 전에 메인 생성을 투기적으로 시작합니다. 레일이 결론을 내기 전에 버퍼가 차면 `SpeculationBufferOverflowError`를 던집니다. 차단 시에는 `_cancel_and_drain`으로 진행 중인 태스크를 정리합니다. content safety 판정은 거의 결정론적인 `temperature 1e-20`으로 호출하고, 정규화된 프롬프트 키로 결과와 LLM 통계를 캐시합니다. 동시성은 `IORAILS_MAX_*` 환경변수로 큐, 워커, 스트림 수를 제한해 과부하 시 빠르게 거부합니다.",
+      "workflowSteps": [
+        "`AdmissionLimits.from_env`가 IORAILS_MAX_QUEUE/WORKERS/STREAMS를 읽고 `_limit_from_env`로 최솟값을 검증",
+        "입력 레일과 메인 생성을 동시에 시작해 생성 청크를 투기적 버퍼에 보관, 버퍼 초과 시 SpeculationBufferOverflowError",
+        "레일이 차단하면 `_cancel_and_drain`으로 남은 태스크를 cancel 후 `asyncio.wait`로 회수",
+        "레일 판정 시 `create_normalized_cache_key(prompt)` → `get_from_cache_and_restore_stats` 캐시 조회, 없으면 `llm_call(temperature=1e-20, max_tokens=1024)`",
+        "스트림 오류·거부는 `_StreamErrorPayload` 타입으로 구분해, 모델 텍스트가 오류처럼 보여도 스트림이 조기 종료되지 않게 함"
+      ],
+      "keyParameters": [
+        "DEFAULT_MAX_QUEUE = 256",
+        "DEFAULT_MAX_WORKERS = 256",
+        "DEFAULT_MAX_STREAMS = 256",
+        "_MAX_TOKENS = 1024, temperature = 1e-20 (content safety)",
+        "ModelCacheConfig.maxsize = 50000",
+        "REFUSAL_MESSAGE / INTERNAL_ERROR_MESSAGE 분리"
+      ],
+      "pros": [
+        "입력 레일 지연과 생성 지연이 겹쳐 체감 TTFT 감소",
+        "동일 프롬프트 반복 시 판정 LLM 호출 생략",
+        "admission 한도로 과부하 시 연쇄 지연 대신 빠른 실패",
+        "차단과 내부 오류 메시지를 구분해 관측성 확보"
+      ],
+      "cons": [
+        "입력이 차단되면 투기적으로 생성한 토큰 비용이 낭비됨",
+        "캐시는 기본 비활성(enabled=False)이고 프롬프트가 완전히 같아야 히트",
+        "스트림에는 큐가 없어 한도에서 즉시 거부"
+      ],
+      "bestFor": "판정 모델 호출 지연이 큰 상황에서 스트리밍 응답 지연을 줄여야 하는 대규모 서빙",
+      "risks": "투기적 버퍼가 작으면 오버플로가 잦아집니다. 캐시된 판정이 정책 변경 후에도 재사용될 수 있습니다. 환경변수를 잘못 설정하면 ConfigurationError로 기동에 실패합니다.",
+      "codeRefs": [
+        {
+          "filePath": "nemoguardrails/guardrails/iorails.py",
+          "startLine": 117,
+          "endLine": 164,
+          "symbol": "AdmissionLimits / _limit_from_env",
+          "note": "거부 메시지 상수와 큐·워커·스트림 한도의 환경변수 기반 설정"
+        },
+        {
+          "filePath": "nemoguardrails/guardrails/iorails.py",
+          "startLine": 167,
+          "endLine": 180,
+          "symbol": "_StreamErrorPayload / _is_stream_error_chunk",
+          "note": "엔진이 쓴 오류 페이로드를 타입으로 식별"
+        },
+        {
+          "filePath": "nemoguardrails/guardrails/iorails.py",
+          "startLine": 194,
+          "endLine": 207,
+          "symbol": "SpeculationBufferOverflowError / _cancel_and_drain",
+          "note": "투기적 생성 버퍼 초과와 태스크 정리"
+        },
+        {
+          "filePath": "nemoguardrails/library/content_safety/actions.py",
+          "startLine": 52,
+          "endLine": 140,
+          "symbol": "content_safety_check_input",
+          "note": "결정론적 판정 호출, 캐시 조회·저장, 정책 위반 metadata 포함 RailOutcome"
+        },
+        {
+          "filePath": "nemoguardrails/rails/llm/config.py",
+          "startLine": 98,
+          "endLine": 109,
+          "symbol": "ModelCacheConfig",
+          "note": "모델별 캐시 활성화와 maxsize 설정"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "iorails.py L119-122 주석: 레일이 '고장난' 경우와 '차단을 결정한' 경우를 구분하고, LLMRails와 같은 문구를 써서 두 엔진의 장애 표시를 일치시킴",
+        "iorails.py L179 주석: 'The type, not the shape: model text shaped like a payload must not end the stream ahead of the rails.'",
+        "iorails.py L203 주석: 'asyncio.wait, unlike awaiting each task, lets a cancellation of the caller propagate.'",
+        "iorails.py L134-136 주석: max_queue는 0이면 워커가 모두 바쁠 때 거부, 스트림은 큐 없이 한도에서 fail fast",
+        "iorails.py L161 주석: 서버가 오류를 클라이언트에 그대로 돌려줄 수 있으므로 원본 값은 로그에만 기록"
+      ],
+      "aiInference": [
+        "투기적 생성은 대부분의 요청이 안전하다는 가정 아래 지연을 줄이고, 드문 차단 시의 낭비를 감수하는 트레이드오프입니다.",
+        "temperature 1e-20은 판정의 재현성을 높여 캐시 적중의 의미를 보장하려는 선택으로 보입니다.",
+        "오류 페이로드를 str 서브클래스 타입으로 표시한 것은 모델이 생성한 텍스트로 스트림 제어를 위조하는 공격을 막는 방어입니다."
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T13:17:15.830Z"
+}

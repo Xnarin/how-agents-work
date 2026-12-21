@@ -1,0 +1,488 @@
+{
+  "repoId": "openmanus",
+  "repoName": "OpenManus",
+  "github": "FoundationAgents/OpenManus",
+  "commitSha": "3309bf4e416fb1c74b008f3e86494439a31bad53",
+  "architectureSummary": "OpenManus는 `BaseAgent.run`의 스텝 루프 위에 `ReActAgent` → `ToolCallAgent`(think/act) → `MCPAgent`/`BrowserAgent` 순서의 상속 계층을 쌓은 범용 에이전트 프레임워크입니다. `ToolCallAgent.think`는 `LLM.ask_tool`로 도구 호출을 받습니다. `act`는 여러 tool_call을 순차 실행하고, 그 결과를 tool 메시지 형태로 메모리에 누적합니다. 상위 계층인 `PlanningFlow`는 별도의 LLM과 `PlanningTool`로 계획(steps/step_statuses)을 만듭니다. 이후 완료되지 않은 첫 스텝을 찾아 `[agent_name]` 표기에 맞는 실행 에이전트에게 위임합니다. 루프는 `max_steps`, 중복 응답 기반 `is_stuck`, `Terminate` 특수 도구, 토큰 한도 초과 감지라는 네 가지 장치로 제어합니다.",
+  "keyComponents": [
+    {
+      "name": "BaseAgent",
+      "role": "상태 전이(state_context), 메모리 관리, max_steps 기반 스텝 루프, 중복 응답 stuck 감지를 제공하는 추상 기반 클래스",
+      "filePath": "app/agent/base.py"
+    },
+    {
+      "name": "ToolCallAgent",
+      "role": "LLM 도구 호출(think)과 다중 도구 실행(act/execute_tool), 특수 도구 종료, 도구 리소스 cleanup을 담당하는 ReAct 구현체",
+      "filePath": "app/agent/toolcall.py"
+    },
+    {
+      "name": "PlanningFlow",
+      "role": "초기 계획을 생성하고 스텝별로 적절한 실행 에이전트를 선택해 순차 실행하는 플로우 오케스트레이터",
+      "filePath": "app/flow/planning.py"
+    },
+    {
+      "name": "PlanningTool",
+      "role": "계획 생성/수정/조회/스텝 상태 표시(create, update, mark_step 등)를 제공하는 인메모리 계획 저장소 겸 도구",
+      "filePath": "app/tool/planning.py"
+    },
+    {
+      "name": "MCPAgent",
+      "role": "MCP 서버(stdio/sse)에 연결하고, 도구 스키마 변경을 주기적으로 감지해 에이전트에게 알리는 에이전트",
+      "filePath": "app/agent/mcp.py"
+    },
+    {
+      "name": "WebSearch",
+      "role": "여러 검색 엔진을 순서대로 시도하고, 전체 실패 시 대기 후 재시도하는 웹 검색 도구",
+      "filePath": "app/tool/web_search.py"
+    },
+    {
+      "name": "LLM",
+      "role": "설정별 싱글톤 LLM 클라이언트로, 토큰 카운팅과 누적 입력 토큰 한도 검사를 수행",
+      "filePath": "app/llm.py"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "03",
+      "problemIds": [
+        "03-02",
+        "03-01"
+      ],
+      "title": "PlanningTool 상태 배열 기반 계획 분해·추적과 기본 계획 폴백",
+      "summary": "`PlanningFlow`는 전용 LLM에 `PlanningTool` 스키마를 주어 계획을 생성합니다. 각 스텝은 `step_statuses` 배열(not_started/in_progress/completed/blocked)로 추적합니다. 매 루프마다 완료되지 않은 첫 스텝을 찾아 실행 에이전트에 위임하므로, 계획 상태가 곧 실행 커서 역할을 합니다. LLM이 계획 도구를 호출하지 않거나 인자가 깨진 경우에는 3단계 기본 계획으로 폴백합니다.",
+      "workflowSteps": [
+        "`execute` → `_create_initial_plan`: 다중 에이전트면 에이전트 설명을 시스템 프롬프트에 넣고 `[agent_name]` 표기를 요청함",
+        "`llm.ask_tool(tools=[planning_tool.to_param()], tool_choice=ToolChoice.AUTO)` → `planning` 호출 인자를 `json.loads`로 파싱하고 `plan_id`를 `active_plan_id`로 강제 덮어씀",
+        "파싱 실패 또는 tool_call 없음 → 기본 계획 생성: `['Analyze request','Execute task','Verify results']`",
+        "`while True` 루프 → `_get_current_step_info`로 활성 스텝 탐색 → `get_executor(step_type)` → `_execute_step`",
+        "활성 스텝이 없으면 `_finalize_plan`, 실행 에이전트가 `AgentState.FINISHED`이면 중단",
+        "계획 수정은 `PlanningTool._update_plan`에서 처리하며, 변경되지 않은 스텝의 상태와 메모를 보존함"
+      ],
+      "keyParameters": [
+        "PlanStepStatus = NOT_STARTED / IN_PROGRESS / COMPLETED / BLOCKED",
+        "get_active_statuses() = [not_started, in_progress]",
+        "status marks: [✓] [→] [!] [ ]",
+        "active_plan_id = plan_{int(time.time())}",
+        "기본 계획 title은 request[:50]으로 자름"
+      ],
+      "pros": [
+        "계획 상태가 구조화된 배열이라 진행 상황을 결정론적으로 추적할 수 있음",
+        "LLM 계획 생성이 실패해도 기본 계획으로 실행을 이어감",
+        "스텝 텍스트의 에이전트 태그로 다중 에이전트 라우팅이 가능함"
+      ],
+      "cons": [
+        "실행 중 전제가 틀렸을 때 자동으로 재계획하는 트리거가 제공 코드에는 보이지 않음 (update 명령은 존재)",
+        "plans가 클래스 수준 dict라 인메모리 공유 상태이며 영속성이 없음",
+        "스텝 실패 시 blocked 전이나 재시도 정책이 명시적으로 드러나지 않음"
+      ],
+      "bestFor": "마일스톤 단위로 분해 가능한 중간 복잡도 작업을 여러 전문 에이전트에 순차 위임하는 경우",
+      "risks": "초기 계획이 잘못되면 그대로 끝까지 실행될 수 있습니다. 기본 계획은 지나치게 일반적이어서 품질이 떨어질 수 있습니다. 또한 `plans`를 클래스 변수로 공유하므로 동시에 실행되는 플로우끼리 상태가 섞일 위험이 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "app/flow/planning.py",
+          "startLine": 16,
+          "endLine": 42,
+          "symbol": "PlanStepStatus",
+          "note": "스텝 상태 enum, 활성 상태 목록, 상태 표시 마크 정의"
+        },
+        {
+          "filePath": "app/flow/planning.py",
+          "startLine": 77,
+          "endLine": 134,
+          "symbol": "PlanningFlow.get_executor / execute",
+          "note": "스텝 타입 기반 실행 에이전트 선택과 계획 실행 메인 루프"
+        },
+        {
+          "filePath": "app/flow/planning.py",
+          "startLine": 136,
+          "endLine": 211,
+          "symbol": "PlanningFlow._create_initial_plan",
+          "note": "LLM 계획 생성, 인자 JSON 파싱 실패 처리, 기본 계획 폴백"
+        },
+        {
+          "filePath": "app/flow/planning.py",
+          "startLine": 213,
+          "endLine": 229,
+          "symbol": "PlanningFlow._get_current_step_info",
+          "note": "완료되지 않은 첫 스텝 탐색 (plan_data의 steps/step_statuses 직접 접근)"
+        },
+        {
+          "filePath": "app/tool/planning.py",
+          "startLine": 120,
+          "endLine": 186,
+          "symbol": "PlanningTool._create_plan / _update_plan",
+          "note": "step_statuses/step_notes 초기화, 계획 수정 시 기존 상태 보존"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "app/flow/planning.py `_get_current_step_info` docstring: 'Parse the current plan to identify the first non-completed step's index and info.'",
+        "app/flow/planning.py `get_executor` docstring: 'Can be extended to select agents based on step type/requirements.'",
+        "app/tool/planning.py `_update_plan` 주석: 'Preserve existing step statuses for unchanged steps'",
+        "app/flow/planning.py 계획 프롬프트: 'Focus on key milestones rather than detailed sub-steps.'"
+      ],
+      "aiInference": [
+        "계획을 LLM 컨텍스트가 아닌 도구 내부 저장소에 두어 진행 상태의 단일 진실 공급원으로 삼으려는 설계로 보입니다.",
+        "`plan_id`를 LLM 인자 대신 플로우 값으로 강제 덮어쓰는 것은 LLM이 임의 ID를 만들어 추적이 끊기는 문제를 막기 위한 방어로 추정됩니다.",
+        "재계획은 `update` 명령에 위임하고, 상태 보존 로직으로 부분 수정 시 진행 정보가 손실되지 않게 한 구조입니다. 다만 재계획 시점을 판단하는 정책은 LLM/에이전트 쪽에 맡겨져 있습니다."
+      ]
+    },
+    {
+      "chapterId": "06",
+      "problemIds": [
+        "06-01",
+        "06-02"
+      ],
+      "title": "중복 assistant 응답 카운팅 기반 stuck 감지와 전략 전환 프롬프트 주입",
+      "summary": "`BaseAgent.run`은 매 스텝 후 `is_stuck`을 호출합니다. 마지막 메시지와 내용이 같은 assistant 메시지가 `duplicate_threshold`(2)개 이상이면 stuck으로 판단합니다. stuck이면 루프를 끊지 않고 `next_step_prompt` 앞에 '새 전략을 고려하라'는 문구를 덧붙여 행동 전환을 유도합니다. 최종 종료는 `max_steps`, `Terminate` 특수 도구, 토큰 한도 초과(`TokenLimitExceeded`)라는 세 겹의 장치가 보장합니다.",
+      "workflowSteps": [
+        "`run` → `state_context(RUNNING)` 진입 → `current_step < max_steps and state != FINISHED` 동안 `step()` 반복",
+        "각 스텝 후 `is_stuck()`: 메시지 2개 미만이거나 마지막 content가 비어 있으면 False → 아니면 동일 content의 assistant 메시지 수를 셈",
+        "`duplicate_count >= duplicate_threshold` → `handle_stuck_state()`가 stuck_prompt를 `next_step_prompt` 앞에 덧붙임",
+        "`max_steps` 도달 시 `current_step=0`, `state=IDLE`로 리셋하고 'Terminated: Reached max steps' 기록",
+        "`ToolCallAgent.think`에서 RetryError의 `__cause__`가 `TokenLimitExceeded`이면 메모리에 사유를 남기고 `state=FINISHED`",
+        "`_handle_special_tool`: `special_tool_names`(Terminate)가 실행되면 `state=FINISHED`"
+      ],
+      "keyParameters": [
+        "BaseAgent.max_steps = 10 (기본)",
+        "ToolCallAgent.max_steps = 30",
+        "MCPAgent.max_steps = 20",
+        "duplicate_threshold = 2",
+        "LLM.max_input_tokens (설정 시 누적 입력 토큰 한도)"
+      ],
+      "pros": [
+        "구현이 단순하고 비용이 거의 들지 않는 반복 감지",
+        "stuck 시 즉시 종료하지 않고 프롬프트로 자기 교정 기회를 줌",
+        "스텝·토큰·명시적 종료 도구를 조합한 다층 종료 조건"
+      ],
+      "cons": [
+        "텍스트 content가 완전히 같을 때만 감지하므로, 인자만 바뀐 동일 도구 반복이나 tool_calls만 있고 content가 빈 반복은 놓침",
+        "stuck 프롬프트가 매번 `next_step_prompt` 앞에 누적되어 프롬프트가 계속 길어질 수 있음",
+        "비용 한도 기반 종료는 제공 코드에 없음"
+      ],
+      "bestFor": "LLM이 같은 사고 텍스트를 되풀이하는 단순 루프를 저비용으로 끊고 싶은 범용 ReAct 에이전트",
+      "risks": "content가 비어 있는 tool-call 중심 루프는 감지되지 않아 `max_steps`까지 토큰을 소모할 수 있습니다. 또한 stuck 프롬프트가 반복 누적되면 컨텍스트가 오염될 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "app/agent/base.py",
+          "startLine": 39,
+          "endLine": 43,
+          "symbol": "BaseAgent.max_steps / duplicate_threshold",
+          "note": "실행 한도와 중복 임계값 정의"
+        },
+        {
+          "filePath": "app/agent/base.py",
+          "startLine": 116,
+          "endLine": 154,
+          "symbol": "BaseAgent.run",
+          "note": "스텝 루프, stuck 검사 호출, max_steps 종료 처리"
+        },
+        {
+          "filePath": "app/agent/base.py",
+          "startLine": 163,
+          "endLine": 186,
+          "symbol": "handle_stuck_state / is_stuck",
+          "note": "중복 assistant content 카운팅과 전략 전환 프롬프트 주입"
+        },
+        {
+          "filePath": "app/agent/toolcall.py",
+          "startLine": 57,
+          "endLine": 73,
+          "symbol": "ToolCallAgent.think (TokenLimitExceeded 처리)",
+          "note": "재시도 래핑된 토큰 한도 초과를 감지해 FINISHED 전환"
+        },
+        {
+          "filePath": "app/agent/toolcall.py",
+          "startLine": 218,
+          "endLine": 235,
+          "symbol": "_handle_special_tool / _is_special_tool",
+          "note": "Terminate 같은 특수 도구 실행 시 에이전트 종료"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "app/agent/base.py `is_stuck` docstring: 'Check if the agent is stuck in a loop by detecting duplicate content'",
+        "app/agent/base.py stuck_prompt: 'Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.'",
+        "app/agent/toolcall.py 주석: 'Check if this is a RetryError containing TokenLimitExceeded'"
+      ],
+      "aiInference": [
+        "탐지 후 강제 종료 대신 프롬프트로 개입하는 것은 정상 작업이 우연히 같은 텍스트를 낸 경우의 오탐 비용을 줄이려는 선택으로 보입니다.",
+        "토큰 한도 오류만 재시도 래퍼에서 꺼내 종료시키는 것은, 재시도로 해결할 수 없는 영구 오류를 일시 오류와 구분하려는 의도로 해석됩니다."
+      ]
+    },
+    {
+      "chapterId": "04",
+      "problemIds": [
+        "04-02",
+        "04-03"
+      ],
+      "title": "도구 호출 오류를 예외 대신 관찰(Observation) 문자열로 되돌려 LLM 자기 교정 유도",
+      "summary": "`ToolCallAgent.execute_tool`은 잘못된 명령 형식, 알 수 없는 도구 이름, 깨진 JSON 인자, 도구 내부 예외를 모두 잡아 `Error: ...` 문자열로 바꿉니다. 이 문자열은 tool 메시지로 메모리에 들어가므로, 다음 think 단계에서 LLM이 오류를 보고 인자를 고칠 수 있습니다. 결과는 `max_observe`로 자를 수 있고, 이미지 결과는 별도 user 메시지로 분리해 멀티모달 컨텍스트로 주입합니다.",
+      "workflowSteps": [
+        "`act` → `self.tool_calls`를 순회하며 `execute_tool(command)` 순차 호출",
+        "`execute_tool`: 이름 누락 시 'Error: Invalid command format', `tool_map`에 없으면 `Error: Unknown tool`",
+        "`json.loads(arguments or '{}')` 실패 → `JSONDecodeError` → 'Invalid JSON format' 오류 문자열 반환",
+        "성공 시 'Observed output of cmd `name` executed:' 형식으로 포맷하고, `base64_image`는 `_current_base64_image`에 저장",
+        "`max_observe`가 있으면 결과 절단 → `Message.tool_message(tool_call_id=...)`로 메모리 추가 → 이미지는 user 메시지로 일괄 추가",
+        "`tool_choices == REQUIRED`인데 호출이 없으면 `ValueError(TOOL_CALL_REQUIRED)`"
+      ],
+      "keyParameters": [
+        "TOOL_CALL_REQUIRED = 'Tool calls required but none provided'",
+        "max_observe: Optional[Union[int, bool]] = None",
+        "tool_choices = ToolChoice.AUTO (기본)",
+        "special_tool_names = [Terminate().name]"
+      ],
+      "pros": [
+        "도구 실패가 에이전트 루프를 중단시키지 않고 LLM 피드백으로 전환됨",
+        "tool_call_id를 정확히 매칭해 OpenAI 형식의 메시지 무결성을 유지함",
+        "관찰 크기 상한으로 컨텍스트 폭주를 방지할 수 있음"
+      ],
+      "cons": [
+        "JSON 오류 메시지에 스키마 힌트나 기대 형식이 포함되지 않아 교정 정보가 부족함",
+        "일시적 인프라 오류와 논리 오류를 같은 'Error:' 문자열로 처리해 구분하지 않음",
+        "다중 도구 호출을 병렬이 아닌 순차로 실행함"
+      ],
+      "bestFor": "모델이 때때로 잘못된 인자를 내더라도 다음 턴에서 스스로 고칠 수 있는 강한 tool-calling 모델 환경",
+      "risks": "같은 잘못된 호출이 반복되면 오류 관찰만 쌓이며 Doom Loop가 될 수 있습니다. 이 경우 content가 비어 있으면 `is_stuck`으로도 잡히지 않습니다. 또한 `max_observe`로 자르면 중요한 오류 꼬리가 잘릴 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "app/agent/toolcall.py",
+          "startLine": 131,
+          "endLine": 172,
+          "symbol": "ToolCallAgent.act",
+          "note": "다중 tool_call 순차 실행, max_observe 절단, tool/image 메시지 추가"
+        },
+        {
+          "filePath": "app/agent/toolcall.py",
+          "startLine": 174,
+          "endLine": 216,
+          "symbol": "ToolCallAgent.execute_tool",
+          "note": "형식·미지 도구·JSON 파싱·실행 예외를 오류 관찰 문자열로 변환"
+        },
+        {
+          "filePath": "app/tool/sandbox/sb_browser_tool.py",
+          "startLine": 41,
+          "endLine": 127,
+          "symbol": "SandboxBrowserTool.parameters",
+          "note": "action enum과 action별 필수 인자를 `dependencies`로 명시한 ACI 스키마"
+        },
+        {
+          "filePath": "app/tool/sandbox/sb_browser_tool.py",
+          "startLine": 313,
+          "endLine": 320,
+          "symbol": "SandboxBrowserTool.execute",
+          "note": "action별 필수 인자 누락 시 fail_response로 명확한 오류 반환"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 864,
+          "type": "pr",
+          "title": "fix: simple browser use tool desc for gpt4o max len close #787",
+          "url": "https://github.com/FoundationAgents/OpenManus/pull/864",
+          "problemRaised": "브라우저 도구 설명이 gpt4o/claude3의 도구 설명 최대 길이를 초과할 수 있었음",
+          "discussionAndDecision": "도구 설명 프롬프트를 단순화하는 방향으로 수정되어 승인(LGTM)됨",
+          "remainingLimitations": "설명 길이와 정보량 사이의 트레이드오프가 남음"
+        }
+      ],
+      "developerEvidence": [
+        "app/agent/toolcall.py `execute_tool` docstring: 'Execute a single tool call with robust error handling'",
+        "app/tool/sandbox/sb_browser_tool.py 설명: 'Each action requires specific parameters as defined in the tool's dependencies'",
+        "PR #864: 'the gpt4o and claude3 maybe max token desc this patch simple the prompt'"
+      ],
+      "aiInference": [
+        "오류를 예외로 올리지 않고 관찰로 내리는 것은 ReAct 루프의 연속성을 최우선으로 둔 설계입니다. 복구 판단을 LLM에 위임한 셈입니다.",
+        "단일 도구에 action enum과 dependencies를 묶는 방식은 도구 수를 줄여 선택 공간을 좁히는 대신, 인자 조합 검증을 도구 내부로 옮긴 트레이드오프입니다."
+      ]
+    },
+    {
+      "chapterId": "05",
+      "problemIds": [
+        "05-01"
+      ],
+      "title": "검색 엔진 다중 폴백 + 전체 실패 시 쿨다운 재시도",
+      "summary": "`WebSearch.execute`는 설정된 엔진 순서대로 `_try_all_engines`를 시도하고, 처음 결과를 낸 엔진의 응답을 사용합니다. 모든 엔진이 실패하면 `retry_delay`초 대기 후 전체 시퀀스를 다시 돌리며, 이를 최대 `max_retries`회 반복합니다. 끝까지 실패하면 예외 대신 `error`가 채워진 `SearchResponse`를 반환해 에이전트가 대안을 판단하도록 합니다.",
+      "workflowSteps": [
+        "`config.search_config`에서 `retry_delay`(기본 60), `max_retries`(기본 3), lang/country 로드",
+        "`for retry_count in range(max_retries + 1)` → `_try_all_engines` → `_get_engine_order` 순서로 엔진 시도",
+        "엔진 결과가 비면 continue, 성공하면 failed_engines 로그와 함께 `SearchResult` 목록 반환",
+        "`fetch_content=True`면 `WebContentFetcher.fetch_content`(timeout=10, 텍스트 10000자 제한)로 본문 보강",
+        "전체 실패 시 `asyncio.sleep(retry_delay)` 후 재시도 → 최종 실패 시 error가 있는 `SearchResponse` 반환",
+        "`SearchResponse.populate_output` validator가 결과를 LLM 친화적 텍스트(번호·URL·Description·Content 1000자 미리보기)로 변환"
+      ],
+      "keyParameters": [
+        "retry_delay = 60 (기본)",
+        "max_retries = 3 (기본)",
+        "num_results = 5 (기본)",
+        "fetch_content timeout = 10",
+        "raw_content 미리보기 1000자, 본문 text[:10000]",
+        "엔진: google, baidu, duckduckgo, bing"
+      ],
+      "pros": [
+        "개별 엔진의 레이트리밋/장애를 다른 엔진으로 흡수함",
+        "장기 실행 작업에서 일시적 장애를 쿨다운 후 회복할 수 있음",
+        "실패도 구조화된 응답으로 반환해 루프를 깨지 않음"
+      ],
+      "cons": [
+        "최악의 경우 60s x 3회 대기로 에이전트가 수 분간 블로킹됨",
+        "엔진 실패 원인(429, 네트워크, 빈 결과)을 구분하지 않고 모두 '결과 없음'으로 처리함",
+        "`requests.get`을 executor에서 돌리는 동기 I/O 방식"
+      ],
+      "bestFor": "레이트리밋이 잦은 무료 검색 API를 쓰며 많은 스텝을 수행하는 장기 실행 에이전트",
+      "risks": "실제로 결과가 없는 쿼리도 인프라 실패로 간주해 긴 대기 재시도에 들어갈 수 있습니다. 이 때문에 지연이 크게 늘어날 위험이 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "app/tool/web_search.py",
+          "startLine": 156,
+          "endLine": 199,
+          "symbol": "WebSearch (description/parameters/_search_engine)",
+          "note": "단일 WebSearch 도구 아래 4개 엔진을 등록하고, 폴백 동작을 설명에 명시"
+        },
+        {
+          "filePath": "app/tool/web_search.py",
+          "startLine": 201,
+          "endLine": 288,
+          "symbol": "WebSearch.execute",
+          "note": "설정 기반 재시도 루프, 쿨다운 대기, 최종 오류 응답"
+        },
+        {
+          "filePath": "app/tool/web_search.py",
+          "startLine": 290,
+          "endLine": 320,
+          "symbol": "WebSearch._try_all_engines",
+          "note": "엔진 순서대로 시도하고 실패 엔진을 추적"
+        },
+        {
+          "filePath": "app/tool/web_search.py",
+          "startLine": 64,
+          "endLine": 103,
+          "symbol": "SearchResponse.populate_output",
+          "note": "검색 결과를 LLM이 읽기 쉬운 출력 텍스트로 정규화"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 772,
+          "type": "pr",
+          "title": "feat(search): Add configurable fallback engines and retry logic for robust web search",
+          "url": "https://github.com/FoundationAgents/OpenManus/pull/772",
+          "problemRaised": "장기 실행 프로젝트에서 웹 검색이 자주 실패하고 429 Too Many Requests 오류가 빈번함",
+          "discussionAndDecision": "fallback_engines 순서 설정, retry_delay(60), max_retries(3)를 도입한 다중 엔진 페일오버와 전체 재시도가 채택됨. 메인테이너는 충돌 해결을 요청하며 승인함",
+          "remainingLimitations": "제공된 코드상 실패 유형을 구분하지 않으며, 대기 시간이 길어질 수 있음"
+        },
+        {
+          "number": 549,
+          "type": "pr",
+          "title": "feat: add Baidu, DuckDuckGo search tool and optional config",
+          "url": "https://github.com/FoundationAgents/OpenManus/pull/549",
+          "problemRaised": "Google 외 검색 엔진 지원 필요, 엔진별로 도구를 따로 두면 LLM에 여러 검색 도구가 노출됨",
+          "discussionAndDecision": "메인테이너가 'GoogleSearch와 BaiduSearch 두 도구가 아니라 하나의 WebSearch'로 추상화하도록 요청했고, 엔진 전략을 키로 매핑하는 방식이 제안됨",
+          "remainingLimitations": "엔진 선택 책임이 설정과 도구 내부로 이동해 LLM은 엔진을 제어할 수 없음"
+        }
+      ],
+      "developerEvidence": [
+        "PR #772: 'I have some long-running projects ... I need robust web search because they keep failing.'",
+        "PR #772: 'Critical for addressing API rate limits and unstable network conditions'",
+        "PR #549 코멘트(@mannaandpoem): 'No need for GoogleSearch and BaiduSearch two WebSearch tools. Just one WebSearch'",
+        "app/tool/web_search.py 설명: 'If the primary search engine fails, it automatically falls back to alternative engines.'"
+      ],
+      "aiInference": [
+        "인프라 수준 복구(엔진 전환, 대기)를 도구 내부에 캡슐화해 LLM이 재시도 판단에 토큰을 쓰지 않게 한 설계입니다.",
+        "도구 수를 하나로 유지한 결정은 도구 선택 공간 축소(04-01)와도 연결됩니다."
+      ]
+    },
+    {
+      "chapterId": "04",
+      "problemIds": [
+        "04-01"
+      ],
+      "title": "MCP 도구 스키마 주기적 리프레시와 변경 사항의 시스템 메시지 통지",
+      "summary": "`MCPAgent`는 연결 시 MCP 서버의 도구 목록과 서버 instructions를 시스템 메시지에 넣습니다. 이후 `_refresh_tools_interval`(5) 스텝마다 `list_tools`로 스키마를 다시 받아 추가·제거·변경된 도구를 diff합니다. 추가와 제거는 system 메시지로 LLM에 알리고, 모든 도구가 사라지면 서버 종료로 간주해 에이전트를 종료합니다.",
+      "workflowSteps": [
+        "`initialize` → `connect_sse` 또는 `connect_stdio(tool_name_prefix=...)` → `available_tools = mcp_clients`",
+        "`_refresh_tools` 초기 실행 → 시스템 메시지에 'Available MCP tools'와 서버 instructions 추가",
+        "`think`: 세션이나 tool_map이 없으면 FINISHED",
+        "`current_step % _refresh_tools_interval == 0`이면 `_refresh_tools` → added/removed/changed 계산",
+        "added/removed는 `Message.system_message`로 메모리에 추가, changed는 로그만 남김 → `tool_map`이 비면 종료",
+        "`super().think()`로 ToolCallAgent 흐름 위임, `_should_finish_execution`은 이름이 'terminate'일 때만 True"
+      ],
+      "keyParameters": [
+        "_refresh_tools_interval = 5",
+        "MCPAgent.max_steps = 20",
+        "connection_type = 'stdio' (기본)",
+        "special_tool_names = ['terminate']",
+        "BrowserAgent: command='uvx', args=['browser-use','--cli-mcp'], tool_name_prefix=False"
+      ],
+      "pros": [
+        "런타임에 바뀌는 MCP 도구 집합을 재시작 없이 반영함",
+        "도구 변경을 LLM에 명시적으로 알려 존재하지 않는 도구 호출을 줄임",
+        "서버 종료를 감지해 우아하게 종료함"
+      ],
+      "cons": [
+        "모든 도구 스키마를 매 호출에 그대로 노출하며, 도구 수가 많아질 때의 필터링이나 검색 메커니즘이 없음",
+        "스키마 변경(changed)은 LLM에 통지하지 않음",
+        "리프레시 사이 최대 4스텝 동안 낡은 도구 정보가 유지됨"
+      ],
+      "bestFor": "도구가 동적으로 추가·제거되는 소수의 MCP 서버에 연결하는 에이전트",
+      "risks": "다중 MCP 서버를 연결하면 도구 수가 늘어나 선택 정확도와 토큰 효율이 떨어질 수 있습니다. 또한 변경 통지 system 메시지가 누적되어 컨텍스트를 차지합니다.",
+      "codeRefs": [
+        {
+          "filePath": "app/agent/mcp.py",
+          "startLine": 29,
+          "endLine": 37,
+          "symbol": "MCPAgent 설정 필드",
+          "note": "max_steps, tool_schemas, _refresh_tools_interval, special_tool_names"
+        },
+        {
+          "filePath": "app/agent/mcp.py",
+          "startLine": 39,
+          "endLine": 100,
+          "symbol": "MCPAgent.initialize",
+          "note": "연결 방식별 접속, 도구 목록과 서버 instructions를 시스템 메시지로 주입"
+        },
+        {
+          "filePath": "app/agent/mcp.py",
+          "startLine": 102,
+          "endLine": 147,
+          "symbol": "MCPAgent._refresh_tools",
+          "note": "스키마 diff 및 추가·제거 도구 통지"
+        },
+        {
+          "filePath": "app/agent/mcp.py",
+          "startLine": 149,
+          "endLine": 172,
+          "symbol": "MCPAgent.think / _should_finish_execution",
+          "note": "주기적 리프레시, 서버 종료 감지, terminate 종료 판정"
+        },
+        {
+          "filePath": "app/agent/browser.py",
+          "startLine": 83,
+          "endLine": 114,
+          "symbol": "BrowserAgent",
+          "note": "Browser Use CLI MCP 서버를 접두사 없이 연결하고 Terminate 도구를 추가"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 1061,
+          "type": "pr",
+          "title": "Manus Agent to include MCP tools",
+          "url": "https://github.com/FoundationAgents/OpenManus/pull/1061",
+          "problemRaised": "MCP 클라이언트가 단일 서버만 지원했고, Manus 에이전트는 로컬 도구와 MCP 도구를 함께 쓸 수 없었음",
+          "discussionAndDecision": "여러 MCP 서버 지원, 로컬 도구 유지와 MCP 연결 병행, MCP 설정 자동 로딩을 도입했고 승인(LGTM)됨",
+          "remainingLimitations": "도구 수 증가에 따른 선택 정확도 문제를 다루는 메커니즘은 제공 코드에 없음"
+        }
+      ],
+      "developerEvidence": [
+        "app/agent/mcp.py 주석: 'Track tool schemas to detect changes', 'Refresh tools every N steps'",
+        "app/agent/mcp.py 주석: 'All tools removed indicates shutdown'",
+        "PR #1061: 'mcp clients to support multiple mcp servers instead of one', 'allow manus agent to connect to mcp servers whilst keeping the local tool set'"
+      ],
+      "aiInference": [
+        "매 스텝이 아니라 N스텝마다 리프레시하는 것은 `list_tools` 왕복 비용과 도구 정보 신선도 사이의 절충입니다.",
+        "`tool_name_prefix` 옵션은 다중 서버 간 도구 이름 충돌을 피하기 위한 장치로 보입니다. BrowserAgent에서 False로 둔 것은 프롬프트에 적힌 `browser_exec` 같은 원래 이름을 유지하기 위해서로 추정됩니다."
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T12:27:14.727Z"
+}

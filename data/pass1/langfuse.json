@@ -1,0 +1,390 @@
+{
+  "repoId": "langfuse",
+  "repoName": "Langfuse",
+  "github": "langfuse/langfuse",
+  "commitSha": "e0b416bccfdd68e3287a3d529816338a340502b1",
+  "architectureSummary": "Langfuse는 LLM 애플리케이션의 관측성·평가·비용 추적을 위한 오픈소스 플랫폼으로, OpenTelemetry 기반 스팬 수집 → Redis 큐 → ClickHouse 영속화의 비동기 파이프라인을 핵심 실행 루프로 사용한다. 트레이스/스팬/스코어는 ClickHouse에 append-only로 저장되며, 최신 이벤트를 LIMIT 1 BY id 패턴으로 병합해 불변 스팬 모델을 구현한다. LLM-as-a-Judge 평가는 TraceQueue → EvalExecutionQueue → LLM 호출 → Score 저장의 독립 파이프라인으로 처리되며, 내부 평가 트레이스는 'langfuse-' 환경 접두사로 격리해 무한 평가 루프를 방지한다. 토큰·비용 집계는 Anthropic/OpenAI 각각의 캐시 TTL별 세분화 스키마를 통해 프롬프트 캐시 적중률까지 추적한다.",
+  "keyComponents": [
+    {
+      "name": "OtelIngestionProcessor",
+      "role": "OTLP 스팬 배치를 Langfuse 내부 이벤트 타입으로 변환하고 S3 + Redis 큐에 발행하는 OTel 어댑터",
+      "filePath": "packages/shared/src/server/otel/OtelIngestionProcessor.ts"
+    },
+    {
+      "name": "IngestionService",
+      "role": "Redis 큐에서 소비한 이벤트를 ClickHouse에 병합·기록하는 워커 서비스 (트레이스/스팬/스코어 upsert)",
+      "filePath": "worker/src/services/IngestionService/index.ts"
+    },
+    {
+      "name": "evalService",
+      "role": "트레이스/데이터셋 이벤트를 수신해 LLM-as-a-Judge 및 코드 기반 평가 잡을 생성·실행하는 평가 오케스트레이터",
+      "filePath": "worker/src/features/evaluation/evalService.ts"
+    },
+    {
+      "name": "events.ts (repository)",
+      "role": "ClickHouse 이벤트 테이블에 대한 복합 쿼리 빌더 — 트레이스 집계, 스코어 필터 푸시다운, 비용 합산 등 담당",
+      "filePath": "packages/shared/src/server/repositories/events.ts"
+    },
+    {
+      "name": "ingestion/types.ts",
+      "role": "Usage/CostDetails Zod 스키마 정의 — OpenAI·Anthropic 캐시 TTL별 토큰 세분화 변환 로직 포함",
+      "filePath": "packages/shared/src/server/ingestion/types.ts"
+    },
+    {
+      "name": "internalTraceOtelWriter",
+      "role": "내부 평가·실험 실행 결과를 OTel 스팬으로 직렬화해 공개 ingestion 파이프라인에 주입하는 내부 트레이스 발행자",
+      "filePath": "packages/shared/src/server/otel/internalTraceOtelWriter.ts"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "12",
+      "problemIds": [
+        "12-01"
+      ],
+      "title": "OTel 스팬을 Langfuse 트레이스 트리로 변환하는 계층적 ingestion 파이프라인",
+      "summary": "OTLP 스팬 배치는 OtelIngestionProcessor가 수신해 S3에 원본을 저장하고 Redis OtelIngestionQueue에 발행한다. 워커는 큐를 소비해 IngestionService.mergeAndWrite()로 트레이스/스팬/스코어를 ClickHouse에 append-only로 기록하며, parent_observation_id 필드로 중첩 트리를 구성한다. OTel 프로젝트는 immutable 스팬 모델을 사용해 'LIMIT 1 BY id' 중복 제거를 건너뛰어 쿼리 성능을 높인다.",
+      "workflowSteps": [
+        "OTLP POST → OtelIngestionProcessor.publishToOtelIngestionQueue() → S3 원본 저장 + Redis OtelIngestionQueue 발행",
+        "otelIngestionQueue 워커 → prepareOtelBatch() → OtelIngestionProcessor 변환 (ResourceSpan → IngestionEventType[])",
+        "IngestionService.mergeAndWrite() → eventType 분기 (trace/observation/score) → ClickhouseWriter.addToQueue()",
+        "getObservationsForTrace() 쿼리 시 shouldSkipObservationsFinal(projectId) 확인 → OTel 프로젝트는 dedup ORDER BY/LIMIT 1 BY 생략"
+      ],
+      "keyParameters": [
+        "SKIP_TRACE_SIZE_CHECK_BELOW_BYTES = 16_000_000 (소형 배치 크기 검사 생략 임계값)",
+        "LANGFUSE_API_TRACE_OBSERVATIONS_SIZE_LIMIT_BYTES (트레이스 관측 페이로드 크기 제한)",
+        "TRACE_TO_OBSERVATIONS_INTERVAL (타임스탬프 기반 관측 조회 범위)",
+        "immutableEntityKeys: Traces=['id','project_id','timestamp','created_at','environment'] (불변 필드 목록)"
+      ],
+      "pros": [
+        "OTel 표준 준수로 기존 계측 라이브러리와 즉시 호환",
+        "S3 원본 보존으로 변환 실패 시 재처리(replay) 가능",
+        "OTel 프로젝트의 immutable 스팬 모델로 dedup 쿼리 오버헤드 제거"
+      ],
+      "cons": [
+        "S3 + Redis 큐 경유로 실시간 가시성까지 수 초~수십 초 지연 발생",
+        "dual-write 경로(레거시 테이블 + events 테이블) 운영 중 복잡도 증가"
+      ],
+      "bestFor": "다양한 언어/프레임워크의 LLM 호출을 단일 트레이스 트리로 통합 관측해야 하는 멀티-에이전트 환경",
+      "risks": "Redis 큐 백프레셔 발생 시 ingestion 지연이 평가 파이프라인 지연으로 연쇄될 수 있음",
+      "codeRefs": [
+        {
+          "filePath": "worker/src/queues/otelIngestionQueue.ts",
+          "startLine": 62,
+          "endLine": 126,
+          "symbol": "checkHeaderBasedDirectWrite",
+          "note": "SDK 버전(python>=4.0.0, javascript>=5.0.0) 또는 ingestion-version>=4 헤더로 direct events-table 쓰기 경로 결정"
+        },
+        {
+          "filePath": "packages/shared/src/server/repositories/observations.ts",
+          "startLine": 164,
+          "endLine": 216,
+          "symbol": "getObservationsForTrace",
+          "note": "OTel 프로젝트는 shouldSkipObservationsFinal()로 dedup ORDER BY/LIMIT 1 BY 생략해 쿼리 최적화"
+        },
+        {
+          "filePath": "worker/src/services/IngestionService/index.ts",
+          "startLine": 127,
+          "endLine": 176,
+          "symbol": "immutableEntityKeys",
+          "note": "트레이스/스팬/스코어의 불변 필드 목록 — 후속 이벤트가 이 필드를 덮어쓰지 못하도록 병합 시 보호"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 13033,
+          "type": "pr",
+          "title": "feat(traces): Add new trace download endpoint",
+          "url": "https://github.com/langfuse/langfuse/pull/13033",
+          "problemRaised": "트레이스 뷰에 다운로드 버튼이 두 개 존재해 혼란 유발, 프론트엔드에서 페이로드 생성으로 input/output/metadata 누락",
+          "discussionAndDecision": "백엔드 엔드포인트로 통합, 350개 초과 관측 시 대용량 필드 제외(TRACE_DOWNLOAD_OMIT_LARGE_FIELDS_THRESHOLD=350), v4 토글 게이팅",
+          "remainingLimitations": "v4/Fast 토글 비활성 시 기존 두 버튼 동작 유지"
+        }
+      ],
+      "developerEvidence": [
+        "observations.ts L175: 'OTel projects use immutable spans - no need for deduplication' 주석",
+        "otelIngestionQueue.ts L77-L84: 'Legacy media processing follows legacy persistence, independently of whether the same batch also qualifies for a direct events-table write' 주석"
+      ],
+      "aiInference": [
+        "append-only ClickHouse 모델 + LIMIT 1 BY 패턴은 분산 환경에서 순서 보장 없이 이벤트를 수신해도 최신 상태를 재구성할 수 있게 하는 CRDT 유사 설계",
+        "dual-write 경로(레거시+events 테이블)는 무중단 마이그레이션을 위한 점진적 롤아웃 전략으로, 조직 생성일 기반 cutoff로 코호트를 분리"
+      ]
+    },
+    {
+      "chapterId": "11",
+      "problemIds": [
+        "11-01",
+        "11-02"
+      ],
+      "title": "LLM-as-a-Judge와 코드 기반 평가를 격리된 내부 환경에서 실행하는 이중 평가 파이프라인",
+      "summary": "evalService.createEvalJobs()는 TraceQueue/DatasetRunItemUpsert/CreateEvalQueue 세 가지 이벤트 소스를 통합 처리하며, 템플릿 타입(LLM vs CODE)에 따라 별도 실행 큐로 라우팅한다. 내부 평가 트레이스는 반드시 'langfuse-' 접두사 환경을 사용해야 하며, 이를 통해 평가 결과가 다시 평가를 트리거하는 무한 루프를 차단한다. 평가 완료 후 스코어는 completeEvalExecution()을 통해 공유 경로로 ClickHouse에 저장된다.",
+      "workflowSteps": [
+        "트레이스 ingestion 완료 → TraceUpsertQueue 발행 → createEvalJobs() 호출",
+        "isInternalEvalEnvironment() 검사 → 'langfuse-' 환경이면 평가 잡 생성 차단 (무한 루프 방지)",
+        "EvalTemplateType 분기: LLM → executeLlmEvaluator(), CODE → 코드 eval 디스패처(Local/Lambda)",
+        "평가 결과 → completeEvalExecution() → scoreRecordInsertSchema 검증 → ClickHouse scores 테이블 기록",
+        "내부 평가 실행 트레이스 → createAiSdkTelemetryCapture() → publishInternalOtelSpans() → 동일 ingestion 파이프라인"
+      ],
+      "keyParameters": [
+        "LangfuseInternalTraceEnvironment.LLMJudge / .CodeEval (내부 환경 enum 값)",
+        "isLangfuseInternal: true (내부 ingestion 플래그 — 'langfuse-' 환경 접두사 보존)",
+        "JobTimeScope: 'NEW' | 'EXISTING' (라이브 vs 히스토리컬 배치 평가 구분)"
+      ],
+      "pros": [
+        "LLM Judge 실행 트레이스가 동일 ingestion 파이프라인을 통해 관측 가능 — 평가 비용·지연도 추적됨",
+        "코드 기반 평가와 LLM 평가가 스코어 저장·재시도 로직을 공유해 일관성 유지",
+        "환경 접두사 격리로 평가 루프 방지가 스키마 수준에서 강제됨"
+      ],
+      "cons": [
+        "평가 잡이 TraceQueue 처리 후 비동기로 실행되어 실시간 평가 결과 확인에 지연 발생",
+        "Lambda 디스패처 사용 시 콜드 스타트 지연이 평가 처리량에 영향"
+      ],
+      "bestFor": "프롬프트/모델 변경 시 자동 회귀 감지가 필요한 프로덕션 LLM 파이프라인 및 데이터셋 기반 실험",
+      "risks": "isLangfuseInternal 플래그 누락 시 평가 트레이스가 사용자 뷰에 노출되거나 재평가 루프 발생 가능",
+      "codeRefs": [
+        {
+          "filePath": "worker/src/features/evaluation/evalService.ts",
+          "startLine": 105,
+          "endLine": 156,
+          "symbol": "createEvalJobs",
+          "note": "세 가지 이벤트 소스 통합, 평가 잡 생성 플로우 다이어그램 포함 — TraceQueue/DatasetRunItemUpsert/CreateEvalQueue 분기"
+        },
+        {
+          "filePath": "packages/shared/src/server/llm/ai-sdk/telemetry.ts",
+          "startLine": 90,
+          "endLine": 128,
+          "symbol": "createAiSdkTelemetryCapture",
+          "note": "'langfuse-' 환경 접두사 검사로 무한 평가 루프 방지 — AI 피처 트레이스는 예외 처리"
+        },
+        {
+          "filePath": "web/src/features/traces/components/ObservationDetailView/components/ObservationDetailViewHeader/ObservationDetailViewHeader.tsx",
+          "startLine": 115,
+          "endLine": 127,
+          "symbol": "isEvaluatorExecution",
+          "note": "LLMJudge/CodeEval 환경 관측에 evaluator 링크 표시 — 평가 실행 트레이스를 UI에서 식별"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 13685,
+          "type": "pr",
+          "title": "feat(evals): add code-based eval",
+          "url": "https://github.com/langfuse/langfuse/pull/13685",
+          "problemRaised": "LLM-as-a-Judge만으로는 결정론적 로직(정규식, JSON 스키마 검증 등) 평가 불가",
+          "discussionAndDecision": "CODE 템플릿 타입 추가, 별도 코드 eval 실행 큐 도입, Local/Lambda 디스패처 구현, 스코어 저장·재시도는 기존 LLM eval 경로와 공유",
+          "remainingLimitations": "CODE 템플릿은 공개 API 계약 준비 전까지 내부 전용으로 필터링됨"
+        }
+      ],
+      "developerEvidence": [
+        "telemetry.ts L102-L104: 'Safeguard: All internal traces must use LangfuseInternalTraceEnvironment enum values / This prevents infinite eval loops (user trace → eval → eval trace → another eval)' 주석",
+        "OtelIngestionProcessorConfig L136-L142: 'Marks Langfuse-internal telemetry (e.g. LLM-as-a-judge / prompt-experiment executions). Propagated through the ingestion queue so the consumer parses these events with the internal ingestion schema, preserving the reserved langfuse- environment prefix' 주석"
+      ],
+      "aiInference": [
+        "내부 평가 트레이스를 동일 OTel ingestion 파이프라인으로 처리하는 설계는 평가 인프라 자체의 비용·지연·오류를 동일한 관측성 도구로 모니터링할 수 있게 하는 자기 참조적 관측성 패턴",
+        "isLangfuseInternal 플래그가 큐 메시지에 전파되는 방식은 분산 컨텍스트 전파(W3C TraceContext)와 유사한 메타데이터 전파 패턴"
+      ]
+    },
+    {
+      "chapterId": "13",
+      "problemIds": [
+        "13-01",
+        "13-02"
+      ],
+      "title": "Anthropic/OpenAI 캐시 TTL별 토큰을 세분화 집계해 프롬프트 캐시 비용을 정밀 추적",
+      "summary": "ingestion/types.ts의 Usage 스키마는 Anthropic의 cache_creation(5분/1시간 TTL)과 OpenAI의 cache_write_tokens_details(30분/12시간 TTL)를 각각 별도 키로 분리 저장한다. 분리된 토큰은 중복 집계를 방지하기 위해 원본 aggregate 키에서 차감되며, 각 TTL 구간별로 다른 단가를 적용해 정확한 캐시 쓰기 비용을 계산한다. ClickHouse의 provided_usage_details/cost_details 맵 컬럼에 저장되어 sumMapValuesWhereKeyContains() 함수로 집계된다.",
+      "workflowSteps": [
+        "LLM 응답 usage 수신 → OpenAICompletionUsageSchema 또는 RawUsageDetails Zod 파싱",
+        "splitAnthropicCacheCreation(): cache_creation.ephemeral_5m_input_tokens → 'input_cache_creation_5m', ephemeral_1h_input_tokens → 'input_cache_creation_1h'로 분리",
+        "splitOpenAICacheWriteDetails(): cache_write_tokens_details.ttl_30m_tokens → 'input_cache_write_30m_tokens', ttl_12h_tokens → 'input_cache_write_12h_tokens'로 분리",
+        "분리된 토큰 수를 원본 aggregate 키(cache_creation_input_tokens/input_cache_write_tokens)에서 차감해 중복 방지",
+        "calculateModelUsageCosts() → matchPricingTier() → TTL별 단가 적용 → ClickHouse cost_details 맵에 저장"
+      ],
+      "keyParameters": [
+        "'input_cache_creation_5m' / 'input_cache_creation_1h' (Anthropic 캐시 쓰기 TTL별 키)",
+        "'input_cache_write_30m_tokens' / 'input_cache_write_12h_tokens' (OpenAI 캐시 쓰기 TTL별 키)",
+        "AI_GATEWAY_COST_SOURCE_METADATA_KEY = 'langfuse.gateway.cost.source' (게이트웨이 계산 비용 출처 마커)",
+        "AI_GATEWAY_COST_SOURCE_CALCULATED = 'calculated' (게이트웨이가 모델 가격으로 계산한 비용 표시)"
+      ],
+      "pros": [
+        "TTL별 캐시 쓰기 비용을 정확히 분리해 프롬프트 캐시 ROI 분석 가능",
+        "OpenAI/Anthropic 양쪽 캐시 스키마를 통합 처리해 멀티 프로바이더 환경에서 일관된 비용 뷰 제공",
+        "aggregate 키 차감으로 중복 집계 없이 세분화와 합산 모두 정확"
+      ],
+      "cons": [
+        "프로바이더별 캐시 스키마 변경 시 splitAnthropicCacheCreation/splitOpenAICacheWriteDetails 함수 업데이트 필요",
+        "OpenAITokenDetailsSchema가 unknown 값을 허용해 미래 필드 추가는 자동 처리되나 새 TTL 구간은 수동 추가 필요"
+      ],
+      "bestFor": "Anthropic Claude나 OpenAI GPT-4o를 대규모로 사용하며 프롬프트 캐시 비용 최적화를 추적해야 하는 프로덕션 환경",
+      "risks": "프로바이더가 캐시 TTL 구조를 변경하면 기존 집계 키와 불일치 발생, 히스토리컬 비용 데이터 비교 어려움",
+      "codeRefs": [
+        {
+          "filePath": "packages/shared/src/server/ingestion/types.ts",
+          "startLine": 118,
+          "endLine": 152,
+          "symbol": "splitAnthropicCacheCreation",
+          "note": "Anthropic cache_creation을 5분/1시간 TTL별로 분리, aggregate 키에서 차감해 중복 방지"
+        },
+        {
+          "filePath": "packages/shared/src/server/ingestion/types.ts",
+          "startLine": 154,
+          "endLine": 192,
+          "symbol": "splitOpenAICacheWriteDetails",
+          "note": "OpenAI cache_write_tokens_details를 30분/12시간 TTL별로 분리, input 토큰 수에서도 차감"
+        },
+        {
+          "filePath": "packages/shared/src/server/otel/OtelIngestionProcessor.ts",
+          "startLine": 72,
+          "endLine": 88,
+          "symbol": "AI_GATEWAY_COST_SOURCE_METADATA_KEY",
+          "note": "AI 게이트웨이가 모델 가격으로 계산한 비용임을 메타데이터로 마킹 — ingestion 시 신뢰 여부 결정에 사용"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "types.ts L118-L123: 'Native Anthropic usage nests cache writes by TTL under cache_creation. The 5-minute and 1-hour writes are priced differently, so they are stored as input_cache_creation_5m / input_cache_creation_1h; the aggregate cache_creation_input_tokens keeps only the unattributed remainder so no write is priced twice' 주석",
+        "types.ts L154-L158: 'OpenAI nests cache writes by TTL under cache_write_tokens_details. Store the 30-minute and 12-hour writes as input_cache_write_30m_tokens / input_cache_write_12h_tokens; the aggregate input_cache_write_tokens keeps only the unattributed remainder so no write is counted or priced twice' 주석"
+      ],
+      "aiInference": [
+        "TTL별 캐시 비용 분리는 단순 비용 추적을 넘어 캐시 전략 최적화(짧은 TTL vs 긴 TTL 선택)를 데이터 기반으로 결정할 수 있게 하는 설계",
+        "OpenAITokenDetailsSchema가 z.record(z.string(), z.unknown())로 느슨하게 정의된 것은 프로바이더 API 변경에 대한 방어적 파싱 전략"
+      ]
+    },
+    {
+      "chapterId": "12",
+      "problemIds": [
+        "12-02"
+      ],
+      "title": "조직 생성일 기반 OTel direct-write 라우팅으로 신규 사용자의 지연 없는 첫 경험 보장",
+      "summary": "otelIngestionQueue 워커는 OTLP 배치를 수신할 때 SDK 버전 헤더, 계측 스코프 이름, 조직 생성일 세 가지 신호를 조합해 dual-write(레거시+events 테이블) 또는 direct-write(events 테이블만) 경로를 결정한다. 특히 LANGFUSE_MIGRATION_V4_OTEL_DIRECT_WRITE_ORG_CREATED_CUTOFF 날짜 이후 가입한 조직은 SDK 헤더 없이도 direct-write로 라우팅되어 ~10분 지연 없이 즉시 데이터를 확인할 수 있다. 조직 생성일은 TTL 1시간, 최대 10,000개의 로컬 캐시로 Postgres 조회를 최소화한다.",
+      "workflowSteps": [
+        "OTLP 배치 수신 → checkHeaderBasedDirectWrite() 검사 (ingestion-version>=4 또는 python>=4.0.0/javascript>=5.0.0)",
+        "헤더 미충족 시 → isOtelDirectWriteOrgCutoffConfigured() 확인 (Cloud 전용, cutoff 날짜 설정 필요)",
+        "batchContainsLangfuseScope() → Langfuse SDK 스코프 포함 여부 스캔 (SDK 트래픽이면 기존 경로 유지)",
+        "isProjectOrgPastOtelDirectWriteCutoff() → orgCreatedAtCache 조회 (miss 시 Postgres 인덱스 읽기)",
+        "isOrgPastOtelDirectWriteCutoff() → orgCreatedAt >= cutoff이면 direct_org_cutoff 경로 선택"
+      ],
+      "keyParameters": [
+        "ORG_CREATED_AT_CACHE_TTL_MS = 60 * 60 * 1000 (조직 생성일 캐시 TTL: 1시간)",
+        "orgCreatedAtCache max = 10_000 (최대 캐시 항목 수)",
+        "LANGFUSE_MIGRATION_V4_OTEL_DIRECT_WRITE_ORG_CREATED_CUTOFF (ISO 날짜, Cloud 전용)",
+        "OtelWritePath: 'dual' | 'direct_header' | 'direct_env' | 'direct_scope' | 'direct_org_cutoff'"
+      ],
+      "pros": [
+        "신규 사용자가 SDK 설정 없이 표준 OTel 파이프라인만으로 즉시 데이터 확인 가능",
+        "기존 사용자는 기존 경로 유지로 무중단 마이그레이션",
+        "로컬 캐시로 라우팅 결정 오버헤드 최소화"
+      ],
+      "cons": [
+        "날짜 기반 코호트 분리는 per-organization 컬럼 없이 signup date만 사용해 정밀도 한계",
+        "캐시 stale 시 최대 1시간 동안 잘못된 경로로 라우팅될 수 있으나 양쪽 모두 데이터 도달하므로 허용 가능"
+      ],
+      "bestFor": "표준 OTel 계측 라이브러리(OpenTelemetry SDK)를 사용하는 신규 Langfuse Cloud 사용자",
+      "risks": "self-hosted 배포는 LANGFUSE_MIGRATION_V4_NATIVE_OTEL_BEHAVIOUR 환경변수로 전체 배포 단위 전환만 가능 — 조직별 점진적 롤아웃 불가",
+      "codeRefs": [
+        {
+          "filePath": "worker/src/queues/otelIngestionQueue.ts",
+          "startLine": 213,
+          "endLine": 263,
+          "symbol": "isOrgPastOtelDirectWriteCutoff",
+          "note": "조직 생성일과 cutoff 날짜 비교 — NaN 비교는 false로 처리해 파싱 실패 시 기존 경로 유지"
+        },
+        {
+          "filePath": "worker/src/queues/otelIngestionQueue.ts",
+          "startLine": 230,
+          "endLine": 242,
+          "symbol": "orgCreatedAtCache",
+          "note": "TTL 1시간, max 10,000 로컬 캐시 — 조직 생성일 Postgres 조회 최소화"
+        },
+        {
+          "filePath": "worker/src/queues/otelIngestionQueue.ts",
+          "startLine": 172,
+          "endLine": 190,
+          "symbol": "batchContainsLangfuseScope",
+          "note": "배치 내 모든 resourceSpan의 scopeSpans를 스캔해 Langfuse SDK 스코프 존재 여부 확인 — 컬렉터 포워딩 혼합 배치 처리"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "otelIngestionQueue.ts L192-L211: 'Organizations created on or after the cutoff are past the point where the v4 preview is force-enabled and cannot be switched off, so the events table is the only surface they read. Without x-langfuse-ingestion-version: 4 their OTLP traffic would take the dual-write path and appear with up to ~10 minutes of delay — a broken first experience' 주석",
+        "otelIngestionQueue.ts L230-L235: 'An organization's signup date never changes, and the project → organization mapping changes only through the rare projects.transfer mutation — a stale entry then self-corrects within the TTL, which is acceptable for a routing hint whose destinations both land the data' 주석"
+      ],
+      "aiInference": [
+        "세 가지 라우팅 신호(헤더, 스코프, 조직 날짜)의 우선순위 체계는 SDK 채택률이 낮은 초기 단계에서도 사용자 경험을 보장하는 점진적 마이그레이션 전략",
+        "양쪽 경로 모두 데이터가 도달한다는 전제 하에 캐시 stale을 허용하는 설계는 라우팅 정확도보다 가용성을 우선시하는 트레이드오프"
+      ]
+    },
+    {
+      "chapterId": "11",
+      "problemIds": [
+        "11-02"
+      ],
+      "title": "실험 테이블에서 스코어 컬럼별 회귀 필터와 통계 요약으로 프롬프트 변경 품질 저하 감지",
+      "summary": "ExperimentItemsTable은 각 실험 런의 스코어를 개별 컬럼으로 분리 표시하며, ScoreColumnHeaderSummary로 컬럼별 평균/분포를 헤더에 요약한다. scoreComparisonFilter를 통해 베이스라인 대비 회귀(점수 하락) 행만 필터링할 수 있으며, computeScoreDiffs()와 calculateNumericDiff()로 런 간 수치 차이를 계산한다. 스코어 컬럼은 collectPresentScoreKeys()로 실제 데이터에 존재하는 키만 동적으로 생성되어 빈 컬럼이 표시되지 않는다.",
+      "workflowSteps": [
+        "실험 런 데이터 로드 → collectPresentScoreKeys() → 실제 존재하는 스코어 키 수집",
+        "createScoreColumns() → 각 스코어 키별 LangfuseColumnDef 생성 (ScoreColumnHeaderSummary 포함)",
+        "summariseScoreColumn() → 컬럼별 평균/분포 계산 → ScoreColumnHeaderSummary 헤더 렌더링",
+        "useScoreComparisonFilters() → rowPassesScoreComparisonFilters() → 회귀 행 필터링",
+        "computeScoreDiffs() + calculateNumericDiff() → DiffLabel 렌더링 (베이스라인 대비 증감)"
+      ],
+      "keyParameters": [
+        "EXPERIMENT_IO_TRUNCATE_LENGTH (실험 입출력 표시 최대 길이)",
+        "formatScoreValue: value.toFixed(2) (스코어 소수점 2자리 표시)",
+        "COMPARISON_OPERATOR_PROPERTY (회귀 필터 비교 연산자 속성)"
+      ],
+      "pros": [
+        "스코어 컬럼이 동적으로 생성되어 평가자 추가/제거 시 UI 자동 반영",
+        "베이스라인 대비 회귀 필터로 수백 개 실험 항목 중 문제 케이스만 즉시 식별 가능",
+        "컬럼 헤더 통계 요약으로 전체 품질 추세를 한눈에 파악"
+      ],
+      "cons": [
+        "스코어 컬럼 수가 많아지면 테이블 가로 스크롤이 길어져 UX 저하",
+        "회귀 필터는 수치형 스코어에만 적용 가능 — 카테고리형 스코어는 별도 처리 필요"
+      ],
+      "bestFor": "여러 프롬프트 버전이나 모델을 동시에 비교하며 특정 평가 기준에서 회귀가 발생한 케이스를 추적해야 하는 A/B 실험 워크플로우",
+      "risks": "베이스라인 런이 삭제되거나 변경되면 diff 계산 기준이 달라져 회귀 필터 결과가 오해를 유발할 수 있음",
+      "codeRefs": [
+        {
+          "filePath": "web/src/features/experiments/components/table/ExperimentItemsTable.tsx",
+          "startLine": 86,
+          "endLine": 131,
+          "symbol": "collectPresentScoreKeys / useScoreComparisonFilters",
+          "note": "실제 존재하는 스코어 키 수집 및 회귀 필터 훅 임포트 — 동적 스코어 컬럼 생성의 진입점"
+        },
+        {
+          "filePath": "web/src/features/experiments/fns/formatScoreValue.ts",
+          "startLine": 1,
+          "endLine": 2,
+          "symbol": "formatScoreValue",
+          "note": "스코어 값을 소수점 2자리로 포맷 — 실험 테이블 전체에서 일관된 스코어 표시"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 2743,
+          "type": "pr",
+          "title": "feat(data-table): break out scores to individual columns in tables",
+          "url": "https://github.com/langfuse/langfuse/pull/2743",
+          "problemRaised": "스코어가 단일 컬럼에 집계되어 평가자별 비교 불가",
+          "discussionAndDecision": "각 스코어를 개별 컬럼으로 분리 표시",
+          "remainingLimitations": "컬럼 수 증가에 따른 테이블 가로 길이 문제"
+        },
+        {
+          "number": 2772,
+          "type": "pr",
+          "title": "feat(data-table): virtual detail column interface to add individual score columns",
+          "url": "https://github.com/langfuse/langfuse/pull/2772",
+          "problemRaised": "스코어 컬럼을 동적으로 추가하는 인터페이스 부재",
+          "discussionAndDecision": "가상 detail 컬럼 인터페이스로 개별 스코어 컬럼 동적 추가 지원",
+          "remainingLimitations": "빈 값 처리 및 컬럼 순서 관리 필요"
+        }
+      ],
+      "developerEvidence": [],
+      "aiInference": [
+        "collectPresentScoreKeys()로 실제 데이터 기반 동적 컬럼 생성은 평가자 스키마를 사전 정의하지 않아도 되는 schema-on-read 패턴으로, 새 평가자 추가 시 마이그레이션 없이 즉시 반영됨",
+        "회귀 필터와 DiffLabel의 조합은 단순 점수 표시를 넘어 '어떤 케이스에서 어떤 평가자가 얼마나 나빠졌는가'를 직접 드릴다운할 수 있는 근본 원인 분석 워크플로우를 지원"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T12:02:28.010Z"
+}

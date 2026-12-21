@@ -1,0 +1,30 @@
+{
+  "name": "how-agents-work",
+  "version": "1.0.0",
+  "private": false,
+  "license": "MIT",
+  "type": "module",
+  "description": "How Agents Work — AI Agent Engineering Textbook & Verified Agent Skill built from 34 real open-source codebases & PRs",
+  "scripts": {
+    "status": "node harness/status.mjs",
+    "collect:wave1": "node harness/01_collect.mjs --wave 1",
+    "collect:wave2": "node harness/01_collect.mjs --wave 2",
+    "collect:wave3": "node harness/01_collect.mjs --wave 3",
+    "collect:all": "node harness/01_collect.mjs --all",
+    "pass1:wave1": "node harness/02_pass1.mjs --wave 1",
+    "pass1:all": "node harness/02_pass1.mjs --all",
+    "pass2:pilot": "node harness/03_pass2.mjs --chapter 01",
+    "pass2:all": "node harness/03_pass2.mjs --all",
+    "verify": "node harness/04_verify.mjs",
+    "eval:skill": "node harness/08_eval_skill.mjs",
+    "usage": "node harness/usage_report.mjs",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  },
+  "devDependencies": {
+    "mermaid": "^11.17.2",
+    "vitepress": "^1.6.4",
+    "vitepress-plugin-mermaid": "^2.0.17"
+  }
+}

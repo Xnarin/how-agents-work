@@ -1,0 +1,494 @@
+{
+  "evaluatedAt": "2026-12-21T13:49:41.060Z",
+  "subjectModel": "claude-sonnet-5-5",
+  "judgeModel": "claude-opus-5-5",
+  "summary": {
+    "totalScenarios": 12,
+    "skillWins": 11,
+    "baselineWins": 1,
+    "ties": 0,
+    "avgBaselineTotal": 31.625,
+    "avgSkillTotal": 34.125,
+    "avgBaselineAxes": {
+      "concrete_mechanisms": 8.958333333333334,
+      "edge_case_defense": 8.791666666666666,
+      "evidence_grounding": 5.708333333333333,
+      "actionability": 8.166666666666666
+    },
+    "avgSkillAxes": {
+      "concrete_mechanisms": 8.375,
+      "edge_case_defense": 8.291666666666666,
+      "evidence_grounding": 8.916666666666666,
+      "actionability": 8.541666666666666
+    },
+    "totalBaselineLinks": 0,
+    "totalSkillLinks": 80,
+    "totalBaselinePrs": 1,
+    "totalSkillPrs": 72
+  },
+  "scenarios": [
+    {
+      "id": "eval-01",
+      "domain": "Context Engineering",
+      "refsLoaded": [
+        "01-context-engineering.md"
+      ],
+      "skillIsA": true,
+      "baselineAxes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 8.5,
+        "evidence_grounding": 4,
+        "actionability": 7,
+        "total": 28.5
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8.5,
+        "edge_case_defense": 8,
+        "evidence_grounding": 8.5,
+        "actionability": 8.5,
+        "total": 33.5
+      },
+      "baselineScore": 28.5,
+      "skillScore": 33.5,
+      "winner": "SKILL",
+      "rationale": "B has the richer set of mechanisms: a Green-to-Black usage-zone ladder, Drain3-style log clustering, atomic ctx_version swaps, tool_use/tool_result pair integrity, a two-generation limit on recursive summaries, and failure handling broken out by error type. However, it cites no open-source references, has no code or verification plan, and cuts off mid-table. A ties each threshold to specific repos and PRs (Deep Agents, Cline, Letta, OpenCode) and gives an explicit trade-off table. It also provides a runnable Python sketch that writes the transcript before summarizing and makes the overflow path use zero LLM calls. A further includes a fault-injection replay benchmark with adoption criteria, which makes it more grounded and more immediately usable.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 0,
+        "evidenceTags": 0,
+        "codeBlocks": 3
+      },
+      "skillSignals": {
+        "githubLinks": 6,
+        "prMentions": 7,
+        "evidenceTags": 0,
+        "codeBlocks": 3
+      }
+    },
+    {
+      "id": "eval-02",
+      "domain": "Next-Gen Memory",
+      "refsLoaded": [
+        "02-memory.md",
+        "19-next-gen-agent-memory.md"
+      ],
+      "skillIsA": false,
+      "baselineAxes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 8.5,
+        "evidence_grounding": 6.5,
+        "actionability": 8,
+        "total": 32
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8.5,
+        "edge_case_defense": 8.5,
+        "evidence_grounding": 9,
+        "actionability": 8.5,
+        "total": 34.5
+      },
+      "baselineScore": 32,
+      "skillScore": 34.5,
+      "winner": "SKILL",
+      "rationale": "A has the stronger production design. It specifies a bitemporal Postgres schema, a predicate registry with cardinality and authority rules, 0.92/0.80 dedup thresholds, advisory locks, and broad edge-case coverage including GDPR, PII, entity resolution and scope precedence. However, it cites MemGPT, Mem0 and Graphiti only generically, and its verification section is cut off. B grounds its choices in specific commits and PRs, such as Graphiti's MERGE→MATCH change that prevents edge resurrection, EndEdge only_if_open idempotency, CrewAI's 0.85 threshold missing antonym pairs, and Mem0's in-memory history default. It also adds subtle Korean deadline-versus-end-date normalization, runnable code and an A/B verification plan, though it defers prompt-injection defense to a separate review.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 0,
+        "evidenceTags": 0,
+        "codeBlocks": 4
+      },
+      "skillSignals": {
+        "githubLinks": 9,
+        "prMentions": 7,
+        "evidenceTags": 0,
+        "codeBlocks": 1
+      }
+    },
+    {
+      "id": "eval-03",
+      "domain": "Tool Calling & ACI",
+      "refsLoaded": [
+        "04-tool-calling.md",
+        "16-mcp-and-tool-ecosystem.md"
+      ],
+      "skillIsA": true,
+      "baselineAxes": {
+        "concrete_mechanisms": 8.5,
+        "edge_case_defense": 9,
+        "evidence_grounding": 5.5,
+        "actionability": 8,
+        "total": 31
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8.5,
+        "edge_case_defense": 8,
+        "evidence_grounding": 9,
+        "actionability": 8.5,
+        "total": 34
+      },
+      "baselineScore": 31,
+      "skillScore": 34,
+      "winner": "SKILL",
+      "rationale": "A grounds nearly every decision in specific open-source code with file and line links. Examples include ADK MAX_ACTIVE_SKILLS=5 and the 16KB schema cap, PydanticAI ModelRetry vs ToolFailed and PR #5143's cache regression, the Gemini CLI refresh coalescing, the Claude SDK string-iteration allowlist bug, and SWE-agent #682. It pairs these with a runnable catalog/validation/elicitation sketch and per-metric A/B checks. B has broader edge-case and Elicitation coverage, such as pausable AWAITING_INPUT state, bindTo direct merge that bypasses the LLM, tool poisoning, compaction re-injection and partial failures in parallel calls. However, B's design is mostly reasoned from first principles with few verifiable references, and it is cut off in the verification section.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 0,
+        "evidenceTags": 0,
+        "codeBlocks": 8
+      },
+      "skillSignals": {
+        "githubLinks": 10,
+        "prMentions": 4,
+        "evidenceTags": 0,
+        "codeBlocks": 2
+      }
+    },
+    {
+      "id": "eval-04",
+      "domain": "Loop Control & Error Recovery",
+      "refsLoaded": [
+        "05-error-recovery.md",
+        "06-loop-control.md"
+      ],
+      "skillIsA": false,
+      "baselineAxes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 8.5,
+        "evidence_grounding": 5,
+        "actionability": 8,
+        "total": 30.5
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8.5,
+        "edge_case_defense": 8.5,
+        "evidence_grounding": 9.5,
+        "actionability": 9,
+        "total": 35.5
+      },
+      "baselineScore": 30.5,
+      "skillScore": 35.5,
+      "winner": "SKILL",
+      "rationale": "A has the more detailed mechanisms: a differential probe that separates infra failures from logic failures, a lexicographic progress score, state-hash cycle detection, a tool-layer ban list, shadow-GIT_DIR checkpoints, and detector-state persistence across restarts. However, it is truncated at section 6.3, cites no real open-source sources, and offers no measurable verification plan. B grounds its design in commit-pinned code from Aider, Cline, browser-use, AutoGen and PydanticAI, and labels which parts are unverified proposals. It also names concrete production traps from those projects: Cline's counter-reset semantics, 3×11 retry amplification, streaming-timeout billing, and AutoGen's inability to block A↔B oscillation. B adds an A/B ablation with fault injection and target metrics, which makes it more actionable and better evidenced, despite minor sketch weaknesses such as accepting a flaky pass as success.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 0,
+        "evidenceTags": 0,
+        "codeBlocks": 10
+      },
+      "skillSignals": {
+        "githubLinks": 6,
+        "prMentions": 2,
+        "evidenceTags": 1,
+        "codeBlocks": 2
+      }
+    },
+    {
+      "id": "eval-05",
+      "domain": "Durable State & HITL",
+      "refsLoaded": [
+        "07-state-management.md",
+        "09-human-in-the-loop.md"
+      ],
+      "skillIsA": true,
+      "baselineAxes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 9,
+        "evidence_grounding": 6,
+        "actionability": 8,
+        "total": 32
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8,
+        "edge_case_defense": 7.5,
+        "evidence_grounding": 8.5,
+        "actionability": 8.5,
+        "total": 32.5
+      },
+      "baselineScore": 32,
+      "skillScore": 32.5,
+      "winner": "SKILL",
+      "rationale": "B has the deeper production mechanisms: a write-ahead intent log, fencing tokens against zombie workers, outbox-atomic Slack delivery, per-tool reconcile verifiers (including CREATE INDEX CONCURRENTLY), a Slack field allowlist with payload distrust, Vault-referenced secrets, and graph_version pinning. However, B cites no concrete open-source PRs or source links, and it is truncated mid-section with no measurable verification plan. A grounds nearly every guardrail in specific PRs and source links (LangGraph #8548, OpenCode #24482, Codex #13692, CrewAI #8142) and ends with a chaos-test metric suite plus an A/B plan, which narrowly gives it the edge.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 0,
+        "evidenceTags": 0,
+        "codeBlocks": 8
+      },
+      "skillSignals": {
+        "githubLinks": 8,
+        "prMentions": 10,
+        "evidenceTags": 1,
+        "codeBlocks": 2
+      }
+    },
+    {
+      "id": "eval-06",
+      "domain": "Multi-Agent Isolation",
+      "refsLoaded": [
+        "08-multi-agent.md"
+      ],
+      "skillIsA": false,
+      "baselineAxes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 9,
+        "evidence_grounding": 5.5,
+        "actionability": 8.5,
+        "total": 32
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8.5,
+        "edge_case_defense": 8.5,
+        "evidence_grounding": 9,
+        "actionability": 8.5,
+        "total": 34.5
+      },
+      "baselineScore": 32,
+      "skillScore": 34.5,
+      "winner": "SKILL",
+      "rationale": "A is the deeper engineering design. It has byte-identical fork prefixes, staggered cache warming to avoid 3× cache writes, an AST-based shell gateway, L1–L4 read-only layers with post-hoc tree-hash checks, and blob_sha evidence validation. However, it cites no open-source implementations or PRs, and its verification section is truncated. B grounds each choice in specific code and PRs: Deep Agents' _FORK_INSTRUCTIONS_KEY and recursion refusal, ODR's overflow slicing, CrewAI fencing, and Agents SDK PR #5954. It also turns these into subtle invariants (one Result per call_id, no_output ≠ success, an allowlist instead of a blacklist for fork state keys) plus a runnable sketch and A/B hypotheses, so it scores higher on evidence grounding and wins overall despite A's stronger sandbox and cache-contention depth.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 0,
+        "evidenceTags": 0,
+        "codeBlocks": 7
+      },
+      "skillSignals": {
+        "githubLinks": 4,
+        "prMentions": 3,
+        "evidenceTags": 1,
+        "codeBlocks": 3
+      }
+    },
+    {
+      "id": "eval-07",
+      "domain": "RAG & Citation Integrity",
+      "refsLoaded": [
+        "10-rag.md"
+      ],
+      "skillIsA": true,
+      "baselineAxes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 9,
+        "evidence_grounding": 5.5,
+        "actionability": 8.5,
+        "total": 32
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8.5,
+        "edge_case_defense": 8,
+        "evidence_grounding": 9,
+        "actionability": 8.5,
+        "total": 34
+      },
+      "baselineScore": 32,
+      "skillScore": 34,
+      "winner": "SKILL",
+      "rationale": "A grounds its design in pinned open-source code with commit-level links: RAGFlow Evidence Rank and its ordering-vs-similarity split, the arm cap raised from 40 to 120, LightRAG's doc_ids filter leaking through graph descriptions, GraphRAG DRIFT's RuntimeError loop break, and DeepEval's idk pass-through. It also gives a runnable pipeline with per-stage registry joins, citation-status classification and a phased A/B plan. B has broader operational coverage (source_rev ordering, manifest-based orphan detection, nightly reconciliation, cache depends_on invalidation, fail-closed registry, a Jaccard no-progress guard and quote-substring citation checks), but it cites no real implementations, orders rerank before validation despite saying filtering should come first, and is cut off mid edge-case table.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 0,
+        "evidenceTags": 0,
+        "codeBlocks": 6
+      },
+      "skillSignals": {
+        "githubLinks": 5,
+        "prMentions": 1,
+        "evidenceTags": 1,
+        "codeBlocks": 2
+      }
+    },
+    {
+      "id": "eval-08",
+      "domain": "Evaluation & Observability",
+      "refsLoaded": [
+        "11-evaluation.md",
+        "12-observability.md"
+      ],
+      "skillIsA": false,
+      "baselineAxes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 8,
+        "evidence_grounding": 6,
+        "actionability": 8.5,
+        "total": 31.5
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8,
+        "edge_case_defense": 9,
+        "evidence_grounding": 9,
+        "actionability": 9,
+        "total": 35
+      },
+      "baselineScore": 31.5,
+      "skillScore": 35,
+      "winner": "SKILL",
+      "rationale": "A's mechanisms are more rigorous: a span schema based on GenAI semconv, signatures over canonicalized args that separate retries from duplicates, a paired bootstrap CI gate, a cassette-miss policy, and re-running baseline and candidate in the same job. However, it cites no open-source code or PRs, and its report section is cut off. B pins commit-level references from DeepEval, Phoenix, ADK, Langfuse, and PydanticAI, and grounds subtle failure modes in them: async context detach orphaning tool spans, missing traces scored as 0, judge recursion loops, and the 128-attribute eviction limit. It also adds the NOT_EVALUATED/fingerprint gate, H1–H4 verification hypotheses, and a shadow-mode rollout. B's median-ratio gate is statistically weaker than A's, but its evidence grounding and actionability are clearly ahead.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 1,
+        "evidenceTags": 0,
+        "codeBlocks": 6
+      },
+      "skillSignals": {
+        "githubLinks": 8,
+        "prMentions": 8,
+        "evidenceTags": 0,
+        "codeBlocks": 3
+      }
+    },
+    {
+      "id": "eval-09",
+      "domain": "Cost Optimization & Gateway",
+      "refsLoaded": [
+        "13-cost-optimization.md",
+        "18-streaming-and-production-gateway.md"
+      ],
+      "skillIsA": true,
+      "baselineAxes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 9,
+        "evidence_grounding": 6,
+        "actionability": 7,
+        "total": 31
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8,
+        "edge_case_defense": 8,
+        "evidence_grounding": 9,
+        "actionability": 8.5,
+        "total": 33.5
+      },
+      "baselineScore": 31,
+      "skillScore": 33.5,
+      "winner": "SKILL",
+      "rationale": "B has the deeper mechanism design: a three-level breaker state machine, retry budgets, mid-stream SSE error handling, normalized Anthropic/OpenAI usage semantics, cache lookback limits and Lua-based atomic reservation. However, B cites no concrete open-source code or PRs and is truncated mid-Lua script, with no verification plan. A grounds every pattern in specific commit-pinned code (Vercel, Mastra, LiteLLM, SWE-agent, OpenCode, Langfuse) and separates evidence from inference. A also delivers runnable gateway code, an A/B and fault-injection experiment matrix with pass criteria, and a phased rollout, which makes it more immediately actionable.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 0,
+        "evidenceTags": 0,
+        "codeBlocks": 9
+      },
+      "skillSignals": {
+        "githubLinks": 8,
+        "prMentions": 4,
+        "evidenceTags": 1,
+        "codeBlocks": 2
+      }
+    },
+    {
+      "id": "eval-10",
+      "domain": "Concurrency & Reliability",
+      "refsLoaded": [
+        "14-concurrency.md",
+        "15-reliability.md"
+      ],
+      "skillIsA": false,
+      "baselineAxes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 9,
+        "evidence_grounding": 6,
+        "actionability": 9,
+        "total": 33
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8.5,
+        "edge_case_defense": 8.5,
+        "evidence_grounding": 8.5,
+        "actionability": 8.5,
+        "total": 34
+      },
+      "baselineScore": 33,
+      "skillScore": 34,
+      "winner": "SKILL",
+      "rationale": "Response A is the more complete design. It covers an Effect Journal WAL with PLANNED/DISPATCHED/UNKNOWN states, fencing-token leases, an index-ordered conflict DAG, outbox dispatch, retry-amplification control, idempotency-key TTL expiry, and kill -9 crash-injection CI. However, it cites no real open-source implementations. Response B grounds each guardrail in specific repo code and PRs (Codex PR #25147 retrying reads only, LightRAG asyncio.shield lock release, LangGraph PR #4486 cache-misuse caveat, OpenHands re-read-then-CAS). It also catches subtle issues: tool_call_id instability as an idempotency key, cancelled-call placeholders, and approval TOCTOU. B adds runnable asyncio code and quantified hypotheses, which narrowly outweighs A's broader edge-case coverage, though some of B's references are opaque or admittedly unconfirmed.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 0,
+        "evidenceTags": 0,
+        "codeBlocks": 8
+      },
+      "skillSignals": {
+        "githubLinks": 6,
+        "prMentions": 5,
+        "evidenceTags": 1,
+        "codeBlocks": 3
+      }
+    },
+    {
+      "id": "eval-11",
+      "domain": "Security & Prompt Injection",
+      "refsLoaded": [
+        "17-security-and-guardrails.md"
+      ],
+      "skillIsA": true,
+      "baselineAxes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 9.5,
+        "evidence_grounding": 7,
+        "actionability": 9,
+        "total": 34.5
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8.5,
+        "edge_case_defense": 8,
+        "evidence_grounding": 9,
+        "actionability": 8,
+        "total": 33.5
+      },
+      "baselineScore": 34.5,
+      "skillScore": 33.5,
+      "winner": "BASELINE",
+      "rationale": "Response A has the stronger evidence grounding. It cites specific commit-pinned code locations and PR numbers from the Claude SDK, NeMo, Gemini CLI and LiteLLM, along with constants such as the sandbox deny-union merge, omit-then-rescan, and the speculation buffer. However, its code has flaws: `decide()` returns 'ask' regardless of taint state, and its streaming path admits that rail latency adds directly to TTFT. Response B removes the secret from the agent's reach altogether (Secret Broker, honeytokens, mount-level deny) and moves gating off the read path (a quarantined summarizer LLM with no tools, a tree-sitter AST capability × taint table, hash-bound confirmation). It also covers more exfiltration-specific edge cases: markdown-image and DNS channels, abuse of allowlisted domains via gist or issue comments, two-stage tainted scripts, and hop propagation. Its explicit latency budget, SLOs and ablation test make it more directly actionable despite weaker source citations.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 0,
+        "evidenceTags": 0,
+        "codeBlocks": 2
+      },
+      "skillSignals": {
+        "githubLinks": 5,
+        "prMentions": 15,
+        "evidenceTags": 2,
+        "codeBlocks": 3
+      }
+    },
+    {
+      "id": "eval-12",
+      "domain": "Streaming UX",
+      "refsLoaded": [
+        "18-streaming-and-production-gateway.md"
+      ],
+      "skillIsA": false,
+      "baselineAxes": {
+        "concrete_mechanisms": 9,
+        "edge_case_defense": 8.5,
+        "evidence_grounding": 5.5,
+        "actionability": 8.5,
+        "total": 31.5
+      },
+      "skillAxes": {
+        "concrete_mechanisms": 8.5,
+        "edge_case_defense": 9,
+        "evidence_grounding": 9,
+        "actionability": 8.5,
+        "total": 35
+      },
+      "baselineScore": 31.5,
+      "skillScore": 35,
+      "winner": "SKILL",
+      "rationale": "A has the stronger core mechanisms. It serializes the abort/commit race with a fencing-token CAS on a single row, classifies effects (none/workspace/external), and rolls back by write-set with post_write_hash conflict detection, but none of this is tied to real open-source implementations. B grounds each decision in cited code and PRs: Vercel's deferred tool execution with queue clearing at retry boundaries, Mastra's server-assigned index cursor (PR #29520), Gemini CLI's AbortController Set with finally cleanup (PR #28316), and Dify's unclosed think-tag issue. B also covers subtle cases A misses, such as cancel vs. disconnect (INPUT_REQUIRED), indexed synthesized-abort events, and approval replay. B's workspace rollback is weaker than A's because it only offers the user a restore choice, but its evidence and failure-mode coverage give it the edge.",
+      "baselineSignals": {
+        "githubLinks": 0,
+        "prMentions": 0,
+        "evidenceTags": 0,
+        "codeBlocks": 11
+      },
+      "skillSignals": {
+        "githubLinks": 5,
+        "prMentions": 6,
+        "evidenceTags": 1,
+        "codeBlocks": 3
+      }
+    }
+  ]
+}

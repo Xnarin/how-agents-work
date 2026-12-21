@@ -1,0 +1,415 @@
+{
+  "repoId": "openai-agents-python",
+  "repoName": "OpenAI Agents SDK",
+  "github": "openai/openai-agents-python",
+  "commitSha": "94ccefd60d0ee215bee038a73184260cd43b6fdc",
+  "architectureSummary": "`Runner`(src/agents/run.py)가 진입점입니다. `run_internal/run_loop.py`의 `run_single_turn`이 한 턴씩 모델을 호출하고, 응답을 `ProcessedResponse`로 해석합니다. 해석 결과는 `NextStepFinalOutput`, `NextStepHandoff`, `NextStepRunAgain`, `NextStepInterruption` 중 하나의 다음 단계로 분기됩니다. 도구 실행은 `tool_execution.py`가 `gather_with_cancel`로 병렬 처리하고, 승인 대기 중인 실행은 `RunState`로 직렬화했다가 재개할 수 있습니다. 입력·출력 Guardrail과 Tool Guardrail은 tripwire 예외(`InputGuardrailTripwireTriggered` 등)로 실행을 중단시킵니다. 전체 루프는 `agent_span`, `task_span`, `turn_span`, `function_span`, `handoff_span`으로 이루어진 트레이스 트리 안에서 실행되며, `DEFAULT_MAX_TURNS = 10`이 기본 종료 한도입니다.",
+  "keyComponents": [
+    {
+      "name": "Runner / AgentRunner",
+      "role": "공개 실행 진입점입니다. 트레이스 생성, 세션 연동, max_turns 제어, Guardrail 결과 집계를 담당합니다.",
+      "filePath": "src/agents/run.py"
+    },
+    {
+      "name": "run_loop",
+      "role": "내부 턴 오케스트레이션을 맡습니다. 도구 실행, 승인 처리, 턴별 span 생성, Guardrail 병렬 실행을 조율합니다.",
+      "filePath": "src/agents/run_internal/run_loop.py"
+    },
+    {
+      "name": "turn_resolution",
+      "role": "모델 응답을 해석해 도구 호출, Handoff, 최종 출력으로 분기합니다. Handoff 시 히스토리 중첩(`nest_handoff_history`)과 입력 필터를 적용합니다.",
+      "filePath": "src/agents/run_internal/turn_resolution.py"
+    },
+    {
+      "name": "tool_execution",
+      "role": "함수, 셸, 컴퓨터, apply_patch 도구를 실행합니다. 승인 흐름, Tool Guardrail, 오류를 모델용 출력으로 바꾸는 변환을 담당합니다.",
+      "filePath": "src/agents/run_internal/tool_execution.py"
+    },
+    {
+      "name": "RunConfig / ToolExecutionConfig",
+      "role": "max_turns 기본값, 도구 동시성 한도, 도구 미존재 시 동작, 오류 포매터, 샌드박스 한도 등 실행 정책을 정의합니다.",
+      "filePath": "src/agents/run_config.py"
+    },
+    {
+      "name": "RunState",
+      "role": "Human-in-the-loop 승인을 위해 실행 상태를 직렬화하고 재개합니다.",
+      "filePath": "src/agents/run_state.py"
+    },
+    {
+      "name": "TracingConfig",
+      "role": "task/turn span 자동 생성 여부와 트레이스 내보내기 키를 설정합니다.",
+      "filePath": "src/agents/tracing/config.py"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "06",
+      "problemIds": [
+        "06-02"
+      ],
+      "title": "max_turns 한도와 MaxTurnsExceeded 핸들러로 루프 종료 보장",
+      "summary": "`RunConfig`가 `DEFAULT_MAX_TURNS = 10`을 기본 턴 한도로 제공합니다. 턴 수가 이 한도를 넘으면 `MaxTurnsExceeded` 예외로 루프가 종료됩니다. 다만 `RunErrorHandlers`와 `finalize_max_turns_handler_output`을 통해 예외 대신 애플리케이션이 정의한 최종 출력으로 마무리할 수도 있습니다.",
+      "workflowSteps": [
+        "`Runner.run`이 `max_turns`를 결정합니다(지정하지 않으면 `DEFAULT_MAX_TURNS`).",
+        "`run_single_turn`이 실행되며 결과가 `NextStepRunAgain`이면 턴 카운터가 증가합니다.",
+        "카운터가 한도를 넘으면 `MaxTurnsExceeded`가 발생합니다.",
+        "`RunErrorHandlers`가 등록돼 있으면 `resolve_run_error_handler_result`가 결과를 해석하고, `finalize_max_turns_handler_output`이 최종 출력을 검증·확정합니다."
+      ],
+      "keyParameters": [
+        "DEFAULT_MAX_TURNS = 10",
+        "MaxTurnsExceeded",
+        "RunErrorHandlers"
+      ],
+      "pros": [
+        "단순한 턴 상한만으로 무한 루프를 확실하게 차단합니다.",
+        "에러 핸들러를 두면 예외 대신 우아한 종료 출력을 만들 수 있습니다."
+      ],
+      "cons": [
+        "같은 도구를 반복 호출하는 Doom Loop 패턴 자체를 탐지하지는 않습니다.",
+        "제공 코드 범위에서는 토큰·비용 기반 한도가 기본 루프에 통합된 근거가 보이지 않습니다."
+      ],
+      "bestFor": "멀티 턴 도구 사용 에이전트에서 최악의 경우 실행 길이를 보장하고 싶을 때",
+      "risks": "기본값 10이 복잡한 작업에는 부족해 정상 작업이 조기 종료될 수 있습니다. 반대로 값을 크게 잡으면 비용이 폭증할 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/agents/run_config.py",
+          "startLine": 45,
+          "endLine": 45,
+          "symbol": "DEFAULT_MAX_TURNS",
+          "note": "기본 턴 한도 상수 10을 정의합니다."
+        },
+        {
+          "filePath": "src/agents/run.py",
+          "startLine": 145,
+          "endLine": 159,
+          "symbol": "finalize_max_turns_handler_output",
+          "note": "max_turns 초과 시 핸들러 출력을 확정하는 내부 헬퍼를 import합니다."
+        },
+        {
+          "filePath": "src/agents/run_internal/run_loop.py",
+          "startLine": 31,
+          "endLine": 50,
+          "symbol": "MaxTurnsExceeded",
+          "note": "루프 내부에서 사용하는 종료·오류 예외를 import합니다."
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [],
+      "aiInference": [
+        "턴 단위 상한은 구현이 단순하면서도 모든 도구·Handoff 경로에 공통으로 적용됩니다. 그래서 일차 안전장치로 선택된 것으로 보입니다.",
+        "예외와 핸들러를 분리한 구조는 라이브러리 기본 동작은 엄격하게 두고, 정책은 애플리케이션에 위임하려는 트레이드오프로 보입니다."
+      ]
+    },
+    {
+      "chapterId": "14",
+      "problemIds": [
+        "14-01",
+        "04-02"
+      ],
+      "title": "턴 내 함수 도구 병렬 실행과 선택적 동시성 상한, 형제 실패 시 완료 결과 보존",
+      "summary": "한 턴에 나온 함수 도구 호출은 기본적으로 모두 동시에 시작되며, `gather_with_cancel`로 묶어 실행합니다. `ToolExecutionConfig.max_function_tool_concurrency`로 로컬 동시 실행 수를 제한할 수 있습니다. PR #5332 이후에는 형제 도구 하나가 실패해도 이미 완료된 call/output 쌍이 세션 히스토리와 `RunState`에 보존됩니다.",
+      "workflowSteps": [
+        "모델 응답의 함수 호출들이 `ToolRunFunction` 목록으로 수집됩니다.",
+        "`max_function_tool_concurrency`가 `None`이면 전부 동시에 시작하고, 값이 있으면 그 수만큼만 동시에 실행합니다.",
+        "`gather_with_cancel`로 실행하며, 실패가 발생하면 형제 작업을 취소하거나 드레인합니다.",
+        "Tool output guardrail과 provider 변환을 통과한 출력은 accepted로 기록되고, 실패한 실행에서도 히스토리에 남습니다.",
+        "도구 예외나 미존재 도구는 `ToolNotFoundBehavior`와 `tool_error_formatter`를 거쳐 모델에 오류 메시지로 반환될 수 있습니다."
+      ],
+      "keyParameters": [
+        "ToolExecutionConfig.max_function_tool_concurrency (None = 무제한, 1 미만이면 ValueError)",
+        "ToolNotFoundBehavior = 'raise_error' | 'return_error_to_model'",
+        "ToolErrorFormatterArgs.kind = 'approval_rejected' | 'tool_not_found' | 'tool_exception'"
+      ],
+      "pros": [
+        "독립적인 도구 호출의 지연을 병렬화로 줄입니다.",
+        "동시성 상한을 두면 외부 API rate limit이나 로컬 자원 고갈을 제어할 수 있습니다.",
+        "부분 실패 시에도 이미 수행된 부작용의 결과가 보존되어 재개할 때 중복 실행을 줄입니다."
+      ],
+      "cons": [
+        "provider 측 `parallel_tool_calls`와는 별개라서 모델이 생성하는 호출 수 자체는 제어하지 못합니다.",
+        "PR #5332에 따르면 accepted 출력의 선택적 메타데이터가 불완전한 채로 남을 수 있습니다."
+      ],
+      "bestFor": "한 턴에 여러 개의 독립 조회 도구를 호출하는 에이전트",
+      "risks": "같은 외부 상태를 수정하는 도구들이 병렬로 실행되면 순서 경쟁이 생길 수 있습니다. 상태 충돌 해결은 SDK가 아니라 도구 구현자의 책임입니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/agents/run_config.py",
+          "startLine": 142,
+          "endLine": 165,
+          "symbol": "ToolExecutionConfig",
+          "note": "함수 도구 동시성 상한과 승인 전 input guardrail 옵션을 정의하고 검증합니다."
+        },
+        {
+          "filePath": "src/agents/run_config.py",
+          "startLine": 78,
+          "endLine": 112,
+          "symbol": "ToolNotFoundBehavior / ToolErrorFormatterArgs",
+          "note": "도구 미존재·예외·승인 거부를 모델용 메시지로 변환하는 정책 타입을 정의합니다."
+        },
+        {
+          "filePath": "src/agents/run_internal/tool_execution.py",
+          "startLine": 113,
+          "endLine": 119,
+          "symbol": "gather_with_cancel",
+          "note": "병렬 실행 유틸과 함수 도구 작업 진행 데드라인 헬퍼를 import합니다."
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 5332,
+          "type": "pr",
+          "title": "fix: preserve completed tool outputs when a sibling fails",
+          "url": "https://github.com/openai/openai-agents-python/pull/5332",
+          "problemRaised": "같은 턴의 다른 도구가 실패하면 이미 완료된 도구 출력이 사라지는 문제가 있었습니다.",
+          "discussionAndDecision": "accepted call/output 쌍, 필요한 reasoning, replay ancestry를 Session 히스토리, 에러 상세, 스트림 결과, RunState 복구에 보존하도록 했습니다. accepted 기록 시점은 tool output guardrail과 provider 변환 이후, custom-data 추출과 end hook 이전으로 정했습니다. 늦게 실행되는 콜백이 게시된 히스토리를 바꾸지 못하도록 분리된(detached) 복구 스냅샷을 사용합니다.",
+          "remainingLimitations": "`on_llm_end`가 도구 실행 전에 예외를 던지는 경우의 복구는 별도 작업으로 남았습니다. 서버 관리 대화의 복구와 취소에 강한 콜백 처리도 의도적으로 보류했습니다."
+        }
+      ],
+      "developerEvidence": [
+        "run_config.py L147-150 docstring: 'Set to None to preserve the default behavior, which starts all function tool calls emitted in a turn. This does not change provider-side parallel_tool_calls behavior.'",
+        "PR #5332: 'The run still reports the failure, and rejected input or tool output is not published.'",
+        "run_config.py L105-108: 원본 예외에는 민감 데이터가 포함될 수 있으므로 애플리케이션이 승인한 정보만 반환하라고 명시합니다."
+      ],
+      "aiInference": [
+        "기본값을 무제한 병렬로 두어 지연을 최소화하고, 상한은 선택 사항으로 남겨 하위 호환성을 지킨 것으로 보입니다.",
+        "오류를 예외가 아닌 모델 입력으로 되돌리는 경로를 두어, LLM이 잘못된 도구명이나 인자를 스스로 교정할 기회를 주려는 의도로 보입니다."
+      ]
+    },
+    {
+      "chapterId": "12",
+      "problemIds": [
+        "12-01",
+        "12-02"
+      ],
+      "title": "agent/task/turn/function/handoff span으로 구성된 내장 트레이스 트리",
+      "summary": "Runner는 `create_trace_for_run`으로 실행 단위 트레이스를 만들고, 그 아래에 `agent_span`, `task_span`, `turn_span`을 중첩합니다. 도구 실행은 `function_span`, Guardrail은 `guardrail_span`, Handoff는 `handoff_span`으로 기록됩니다. 민감 데이터 포함 여부는 환경변수로, task/turn span 생성 여부는 `TracingConfig`로 조절합니다.",
+      "workflowSteps": [
+        "`TraceCtxManager`와 `create_trace_for_run`으로 실행 트레이스를 시작합니다.",
+        "`include_task_and_turn_spans(config)`가 True이면 `task_span`과 `turn_span`을 생성합니다.",
+        "턴 안에서 모델 호출은 `response_span`, 도구 호출은 `function_span`, Handoff는 `handoff_span`으로 기록됩니다.",
+        "오류는 `SpanError`와 `_error_tracing`으로 span에 부착하고, 사용량은 `attach_usage_to_span`으로 연결합니다.",
+        "디버그 로그에서는 `_tools_for_logging`이 MCP의 authorization과 headers를 '[REDACTED]'로 가립니다."
+      ],
+      "keyParameters": [
+        "OPENAI_AGENTS_TRACE_INCLUDE_SENSITIVE_DATA (기본 'true')",
+        "TracingConfig.include_task_and_turn_spans (생략 시 True)",
+        "CodexToolOptions.span_data_max_chars = 8192",
+        "SPAN_TRIM_KEYS = ('arguments','command','output','result','error','text','changes','items')"
+      ],
+      "pros": [
+        "중첩된 LLM·도구·Handoff 호출을 하나의 트리로 추적할 수 있습니다.",
+        "span별 usage 부착으로 비용과 지연을 턴 단위로 진단할 수 있습니다.",
+        "로그와 트레이스에서 자격증명 및 민감 데이터를 가리는 장치가 있습니다."
+      ],
+      "cons": [
+        "민감 데이터 포함이 기본값 true여서 프로덕션에서 명시적으로 꺼야 합니다.",
+        "PR #5513에 따르면 애플리케이션 OTel 컨텍스트로의 자동 부모 연결은 보류(Deferred) 상태입니다."
+      ],
+      "bestFor": "멀티 에이전트, Handoff, 도구 체인의 실패 지점을 시각적으로 추적해야 하는 운영 환경",
+      "risks": "프롬프트와 도구 인자에 포함된 PII가 트레이스로 외부에 내보내질 수 있습니다. 대용량 span 데이터가 저장 비용을 키울 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/agents/tracing/config.py",
+          "startLine": 6,
+          "endLine": 18,
+          "symbol": "TracingConfig / include_task_and_turn_spans",
+          "note": "task/turn span의 자동 생성 여부를 결정합니다."
+        },
+        {
+          "filePath": "src/agents/run_config.py",
+          "startLine": 53,
+          "endLine": 56,
+          "symbol": "_default_trace_include_sensitive_data",
+          "note": "환경변수로 트레이스에 민감 데이터를 포함할지의 기본값을 정합니다."
+        },
+        {
+          "filePath": "src/agents/run.py",
+          "startLine": 199,
+          "endLine": 211,
+          "symbol": "agent_span / task_span / turn_span / create_trace_for_run",
+          "note": "Runner가 사용하는 트레이스·span 생성기를 import합니다."
+        },
+        {
+          "filePath": "src/agents/models/openai_responses.py",
+          "startLine": 190,
+          "endLine": 200,
+          "symbol": "_tools_for_logging",
+          "note": "디버그 로그에서 hosted MCP 자격증명을 마스킹합니다."
+        },
+        {
+          "filePath": "src/agents/extensions/experimental/codex/codex_tool.py",
+          "startLine": 63,
+          "endLine": 72,
+          "symbol": "SPAN_TRIM_KEYS",
+          "note": "span에 기록할 때 잘라낼 대용량 필드 키 목록입니다."
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 5513,
+          "type": "pr",
+          "title": "feat: add native workflow tracing controls",
+          "url": "https://github.com/openai/openai-agents-python/pull/5513",
+          "problemRaised": "Native 세션은 OpenTelemetry 데이터를 내보내지만, workflow/custom span과 트레이스별 제어 수단이 없었습니다.",
+          "discussionAndDecision": "`ContextVar`로 큐잉된 작업의 컨텍스트를 미리 캡처했다가 콜백에서 복원하도록 했습니다. 프로세서 실패는 전달 손실로만 보고하고 에이전트 결과는 보존합니다. 자격증명은 lifecycle 레코드와 저장되는 Session 상태에서 제외합니다.",
+          "remainingLimitations": "애플리케이션 OTel 컨텍스트로의 자동 부모 연결과 worker/process 간 자동 전파는 보류(Deferred)되었습니다."
+        }
+      ],
+      "developerEvidence": [
+        "openai_responses.py L191 docstring: 'Leave wire payloads intact when redacting hosted MCP credentials for debug logs.'",
+        "PR #5513: 'Processor failures report delivery loss while preserving agent results. Credentials stay out of lifecycle records and saved Session state.'"
+      ],
+      "aiInference": [
+        "turn span을 옵션으로 둔 것은 span 수가 늘어날 때의 오버헤드와 세밀한 진단 사이의 트레이드오프로 보입니다.",
+        "트레이싱 실패가 에이전트 결과를 깨지 않도록 관측성 경로를 실행 경로와 격리한 설계로 보입니다."
+      ]
+    },
+    {
+      "chapterId": "15",
+      "problemIds": [
+        "15-02",
+        "15-01"
+      ],
+      "title": "입력/출력/도구 Guardrail tripwire와 샌드박스 리소스 한도",
+      "summary": "에이전트 수준의 Input/Output Guardrail과 도구 수준의 Tool Input/Output Guardrail이 tripwire 예외로 실행을 중단합니다. Input guardrail이 발동하면 `cancel_tools_on_input_guardrail_rejection`으로 진행 중인 도구를 취소합니다. Output guardrail이 차단한 출력은 데이터 없는 placeholder로 교체됩니다. 셸·파일 작업은 `SandboxRunConfig`의 동시성·아카이브 한도 아래에서 실행됩니다.",
+      "workflowSteps": [
+        "`run_input_guardrails_with_queue`가 모델 호출과 병렬로 input guardrail을 실행합니다.",
+        "tripwire가 발동하면 `InputGuardrailTripwireTriggered`를 던지고 `cancel_tools_on_input_guardrail_rejection`으로 도구를 취소합니다.",
+        "최종 출력은 `run_output_guardrails`를 거치며, 차단되면 `OUTPUT_GUARDRAIL_BLOCKED_TOOL_OUTPUT` 또는 `_resolve_output_guardrail_blocked_message`로 교체됩니다.",
+        "`pre_approval_tool_input_guardrails=True`이면 승인 인터럽트 전에 tool input guardrail을 먼저 실행하고, 승인 후 실행 직전에 다시 실행합니다.",
+        "샌드박스 추출 작업은 `SandboxArchiveLimits`로 크기와 멤버 수를 제한합니다."
+      ],
+      "keyParameters": [
+        "DEFAULT_MAX_ARCHIVE_INPUT_BYTES = 1024*1024*1024",
+        "DEFAULT_MAX_ARCHIVE_EXTRACTED_BYTES = 4*1024*1024*1024",
+        "DEFAULT_MAX_ARCHIVE_MEMBERS = 100_000",
+        "DEFAULT_MAX_MANIFEST_ENTRY_CONCURRENCY = 4",
+        "ToolExecutionConfig.pre_approval_tool_input_guardrails = False"
+      ],
+      "pros": [
+        "에이전트 단위와 도구 단위로 이원화된 방어 계층을 제공합니다.",
+        "차단된 출력이 히스토리, 재생 경로, 영속화 경로에 남지 않도록 sanitize합니다.",
+        "아카이브 폭탄 같은 리소스 공격에 대한 한도를 설정할 수 있습니다."
+      ],
+      "cons": [
+        "`SandboxArchiveLimits`는 기본적으로 None이라 명시적으로 켜야 합니다.",
+        "`SandboxRunConfig.cwd`는 경로 해석 기준만 바꿀 뿐 실제 접근을 제한하지 않습니다."
+      ],
+      "bestFor": "외부 입력을 받는 고객 대면 에이전트, 또는 셸·파일 조작 도구를 가진 코딩 에이전트",
+      "risks": "Guardrail 자체가 LLM 기반이면 지연과 비용이 늘어납니다. 샌드박스 정책을 잘못 이해하면 cwd를 격리 경계로 오인하는 보안 사고가 날 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/agents/run_internal/run_loop.py",
+          "startLine": 141,
+          "endLine": 151,
+          "symbol": "run_input_guardrails_with_queue / cancel_tools_on_input_guardrail_rejection",
+          "note": "Guardrail 병렬 실행과 거부 시 도구 취소 헬퍼를 import합니다."
+        },
+        {
+          "filePath": "src/agents/run_config.py",
+          "startLine": 132,
+          "endLine": 139,
+          "symbol": "OutputGuardrailBlockedMessageFormatter",
+          "note": "차단 메시지 포매터를 동기 함수로 강제하는 이유를 설명하는 주석입니다."
+        },
+        {
+          "filePath": "src/agents/run_config.py",
+          "startLine": 191,
+          "endLine": 222,
+          "symbol": "SandboxArchiveLimits",
+          "note": "아카이브 입력·추출 바이트와 멤버 수 한도를 검증합니다."
+        },
+        {
+          "filePath": "src/agents/run_config.py",
+          "startLine": 261,
+          "endLine": 272,
+          "symbol": "SandboxRunConfig.cwd",
+          "note": "cwd가 격리 경계가 아님을 명시하는 docstring입니다."
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "run_config.py L132-136: 'Awaiting application code at that boundary can leave the rejected output reachable through cancellation traceback locals or partially sanitized state.'",
+        "run_config.py L269-271: 'This setting changes relative-path resolution only. It does not confine the run to cwd...'",
+        "run_config.py L155-156: 'The same guardrails still run again immediately before tool execution after approval.'"
+      ],
+      "aiInference": [
+        "Input guardrail을 모델 호출과 병렬로 돌려 지연을 숨기는 대신, 발동하면 이미 시작된 작업을 취소해야 하는 복잡성을 감수한 설계로 보입니다.",
+        "승인 전후로 guardrail을 두 번 실행하는 것은 승인 대기 중 상태가 바뀌는 TOCTOU 문제를 피하기 위한 것으로 추론됩니다."
+      ]
+    },
+    {
+      "chapterId": "08",
+      "problemIds": [
+        "08-01",
+        "08-03"
+      ],
+      "title": "Handoff 입력 필터와 히스토리 중첩으로 이양 컨텍스트 제어",
+      "summary": "Handoff는 도구 호출 형태로 표현됩니다. 이양 시 `HandoffInputFilter`와 `HandoffHistoryMapper`로 다음 에이전트가 받을 입력을 가공합니다. `nest_handoff_history`는 이전 대화를 중첩·요약된 형태로 감싸 전달하며, 이양 과정은 `handoff_span`으로 추적됩니다.",
+      "workflowSteps": [
+        "모델이 Handoff 도구를 호출하면 `ToolRunHandoff`가 생성됩니다.",
+        "`turn_resolution`이 `HandoffInputData`를 구성합니다.",
+        "`RunConfig`의 `HandoffInputFilter` 또는 `nest_handoff_history`와 `_nest_handoff_history_with_provenance`를 적용합니다.",
+        "결과는 `NextStepHandoff`가 되어 다음 턴의 활성 에이전트가 교체되고, `AgentUpdatedStreamEvent`가 발행됩니다."
+      ],
+      "keyParameters": [
+        "HandoffInputFilter",
+        "HandoffHistoryMapper",
+        "nest_handoff_history"
+      ],
+      "pros": [
+        "별도 오케스트레이터 없이 도구 호출만으로 가벼운 제어권 이양이 가능합니다.",
+        "필터로 다음 에이전트가 보는 컨텍스트를 축소해 오염을 줄일 수 있습니다."
+      ],
+      "cons": [
+        "기본 동작에서는 전체 히스토리가 전달될 수 있어 토큰 비용이 늘어날 수 있습니다.",
+        "히스토리 중첩과 provenance 추적이 세션 영속화 로직을 복잡하게 만듭니다(`reconcile_nested_history_owned_input_after_rewrite`)."
+      ],
+      "bestFor": "트리아지 에이전트가 전문 에이전트로 대화를 넘기는 고객 지원형 워크플로",
+      "risks": "필터를 잘못 구성하면 필요한 맥락이 누락되거나, 민감한 이전 대화가 권한이 낮은 에이전트에 노출될 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/agents/run_internal/turn_resolution.py",
+          "startLine": 85,
+          "endLine": 89,
+          "symbol": "nest_handoff_history / _nest_handoff_history_with_provenance",
+          "note": "Handoff 입력 필터와 히스토리 중첩 유틸을 import합니다."
+        },
+        {
+          "filePath": "src/agents/run_config.py",
+          "startLine": 19,
+          "endLine": 19,
+          "symbol": "HandoffHistoryMapper / HandoffInputFilter",
+          "note": "RunConfig 수준에서 Handoff 입력 정책을 주입하는 지점입니다."
+        },
+        {
+          "filePath": "src/agents/run_internal/turn_resolution.py",
+          "startLine": 140,
+          "endLine": 140,
+          "symbol": "handoff_span",
+          "note": "Handoff를 트레이스 span으로 기록합니다."
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 5954,
+          "type": "pr",
+          "title": "Carry native Python history across checkpoints and handoffs",
+          "url": "https://github.com/openai/openai-agents-python/pull/5954",
+          "problemRaised": "Native 세션에서 Handoff와 체크포인트 사이에 히스토리와 승인 상태를 안전하게 이어가는 방법이 필요했습니다.",
+          "discussionAndDecision": "Handoff가 다음 에이전트에 줄 입력을 선택할 수 있게 하되, 세션은 원본 히스토리를 유지하도록 했습니다. 과거 hosted MCP 승인은 데이터로만 전달하고, 복원된 세션은 도구를 사용하기 전에 현재 승인을 다시 받아야 합니다.",
+          "remainingLimitations": "작업이 진행 중인(in-flight) 세션의 체크포인트는 거부됩니다."
+        }
+      ],
+      "developerEvidence": [
+        "PR #5954: 'A handoff can select the input the next agent receives while the session keeps the original history.'",
+        "PR #5954: 'A restored session still needs current approval before it can use a tool.'"
+      ],
+      "aiInference": [
+        "모델이 보는 입력과 영속 히스토리를 분리해, 컨텍스트 축소와 감사 가능성을 동시에 확보하려는 설계로 보입니다.",
+        "승인을 데이터로만 이월하고 권한은 재검증하게 한 것은 권한 확산(08-03)을 막기 위한 의도로 추론됩니다."
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T12:29:01.949Z"
+}

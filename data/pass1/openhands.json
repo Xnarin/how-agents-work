@@ -1,0 +1,311 @@
+{
+  "repoId": "openhands",
+  "repoName": "OpenHands",
+  "github": "OpenHands/OpenHands",
+  "commitSha": "e0e833d08c8694f62eed11fe80cf8715852c5023",
+  "architectureSummary": "OpenHands는 이벤트 스트림 기반의 범용 AI 에이전트 플랫폼으로, WebSocket을 통해 서버에서 클라이언트로 세션 프레임(durable/transient/delta)을 스트리밍하고 프론트엔드 Zustand 스토어에 누적한다. 컨텍스트 폭증 문제는 서버 측 condense API와 클라이언트 측 useAwaitContextCompaction 훅으로 해결하며, 샌드박스 생명주기(PAUSED/STARTING/MISSING)를 추적해 메시지 큐잉과 재개를 지원한다. 루프 제어는 DEFAULT_MAX_ITERATIONS(500)와 max_budget_per_run 예산 한도로 구현되며, 세션 재개 시 seq 커서 기반 히스토리 리플레이로 정확한 상태 복원을 보장한다. 샌드박스 격리는 Docker 컨테이너 기반 런타임으로 구현되고, MARS 터널 브리지를 통해 DigitalOcean 관리형 에이전트 세션에 안전하게 연결한다.",
+  "keyComponents": [
+    {
+      "name": "ConversationWebSocketContext",
+      "role": "WebSocket 연결 관리, 세션 프레임 라우팅, 히스토리 리플레이, 메시지 큐잉 및 재연결 복구를 담당하는 핵심 컨텍스트",
+      "filePath": "src/contexts/conversation-websocket-context.tsx"
+    },
+    {
+      "name": "useAwaitContextCompaction",
+      "role": "condense 요청 후 Condensation 이벤트와 per_turn_token 감소를 감지해 컨텍스트 압축 결과를 보고하는 훅",
+      "filePath": "src/hooks/use-await-context-compaction.ts"
+    },
+    {
+      "name": "useCompactContextAction",
+      "role": "사용자가 수동으로 컨텍스트 압축을 트리거하는 액션 훅; 압축 전 토큰 스냅샷과 이벤트 ID 베이스라인을 캡처",
+      "filePath": "src/hooks/use-compact-context-action.ts"
+    },
+    {
+      "name": "AgentServerAdapter",
+      "role": "에이전트 서버 API 어댑터; 대화 생성, 예산 설정, 샌드박스 상태 조회, 런타임 서비스 정보 시스템 프롬프트 주입을 담당",
+      "filePath": "src/api/agent-server-adapter.ts"
+    },
+    {
+      "name": "MarsTunnelBridge",
+      "role": "DigitalOcean 관리형 에이전트 샌드박스에 대한 포트포워드 터널 관리, OAuth 토큰 갱신, 세션 생명주기 제어",
+      "filePath": "scripts/mars-tunnel-bridge.mjs"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "01",
+      "problemIds": [
+        "01-01",
+        "01-02"
+      ],
+      "title": "condense API + Condensation 이벤트 감지로 컨텍스트 압축",
+      "summary": "에이전트가 장기 실행되어 per_turn_token이 증가하면 사용자 또는 시스템이 /condense 엔드포인트를 호출한다. useCompactContextAction은 요청 직전에 per_turn_token 스냅샷과 이벤트 ID 베이스라인을 캡처하고, useAwaitContextCompaction이 이후 스트림에서 Condensation 이벤트를 감지해 토큰 절감량을 계산한다. 압축 확인은 METRICS_SETTLE_MS(2500ms) 안정화 대기 후 완료되며, DEFAULT_TIMEOUT_MS(90000ms) 내에 Condensation 이벤트가 없으면 'timeout' 실패로 처리한다.",
+      "workflowSteps": [
+        "handleCompact() 호출 → useMetricsStore에서 per_turn_token 스냅샷 캡처 → useEventStore에서 현재 eventIds 베이스라인 저장",
+        "condense() 뮤테이션으로 POST /condense 요청 → onSuccess 시 setBeforeToken(snapshot) 호출",
+        "useAwaitContextCompaction이 useEventStore 구독 → 새 이벤트 중 isCondensationEvent() 탐지",
+        "Condensation 이벤트 발견 → finishFromMetricsIfReady()로 afterToken < beforeToken 확인 → 즉시 'compacted' 완료",
+        "토큰 미감소 시 scheduleSettleFinish()로 METRICS_SETTLE_MS 후 'no_change' 완료 → DEFAULT_TIMEOUT_MS 초과 시 'timeout' 완료"
+      ],
+      "keyParameters": [
+        "METRICS_SETTLE_MS = 2_500",
+        "DEFAULT_TIMEOUT_MS = 90_000",
+        "per_turn_token (MetricsStore에서 실시간 추적)"
+      ],
+      "pros": [
+        "HTTP ack와 실제 압축 완료를 분리해 경쟁 조건 없이 정확한 토큰 절감량 측정 가능",
+        "baselineEventIds를 요청 전에 캡처해 빠른 서버 응답에도 Condensation 이벤트를 놓치지 않음"
+      ],
+      "cons": [
+        "90초 타임아웃 내에 서버가 응답하지 않으면 실패로 처리되어 사용자에게 오해를 줄 수 있음",
+        "에이전트가 실행 중(RUNNING/LOADING)일 때는 압축 비활성화로 장기 실행 중 자동 압축 불가"
+      ],
+      "bestFor": "장기 코딩 세션에서 컨텍스트 창이 포화 상태에 가까워졌을 때 사용자가 수동으로 압축을 트리거하는 시나리오",
+      "risks": "서버 측 condense 처리가 지연되거나 Condensation 이벤트가 유실되면 90초 후 timeout으로 처리되어 실제 압축이 완료됐음에도 실패 메시지 표시 가능",
+      "codeRefs": [
+        {
+          "filePath": "src/hooks/use-compact-context-action.ts",
+          "startLine": 80,
+          "endLine": 111,
+          "symbol": "handleCompact",
+          "note": "압축 요청 전 per_turn_token 스냅샷과 eventIds 베이스라인을 캡처하는 핵심 로직"
+        },
+        {
+          "filePath": "src/hooks/use-await-context-compaction.ts",
+          "startLine": 62,
+          "endLine": 164,
+          "symbol": "useAwaitContextCompaction",
+          "note": "Condensation 이벤트 감지 및 토큰 감소 확인 로직; METRICS_SETTLE_MS와 DEFAULT_TIMEOUT_MS 상수 사용"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "use-compact-context-action.ts L85-88 주석: 'The condense POST can return only after the server already emitted its Condensation event, so the await baseline must be captured *before* the request fires, not when the post-ack effect starts.'",
+        "use-await-context-compaction.ts L6-9 주석: 'How long to wait after a Condensation event for a lower per_turn_token' (METRICS_SETTLE_MS), 'Give up waiting for condensation / metrics and surface whatever we have' (DEFAULT_TIMEOUT_MS)"
+      ],
+      "aiInference": [
+        "HTTP /condense 응답과 실제 이벤트 스트림 Condensation 이벤트 사이의 비동기 갭을 처리하기 위해 이중 구독(이벤트 스토어 + 메트릭 스토어) 패턴을 사용한 것으로 추론됨",
+        "baselineEventIds를 요청 전에 캡처하는 설계는 서버가 POST 응답 전에 이미 Condensation 이벤트를 방출할 수 있는 경쟁 조건을 방지하기 위한 것"
+      ]
+    },
+    {
+      "chapterId": "07",
+      "problemIds": [
+        "07-01"
+      ],
+      "title": "seq 커서 기반 세션 히스토리 리플레이로 정확한 재개",
+      "summary": "WebSocket 재연결 시 routeSessionFrame 함수가 각 durable 프레임의 seq 번호를 advanceCursor 콜백으로 추적한다. 재연결 시 마지막으로 처리한 seq를 서버에 전달해 그 이후 이벤트만 수신하므로 중복 없이 정확한 지점에서 재개된다. sync 프레임은 히스토리 리플레이 완료 시점을 알리며, isHistoryReady 상태가 true로 전환된다.",
+      "workflowSteps": [
+        "WebSocket 연결 수립 → createSeqCursor()로 SeqCursor 초기화",
+        "서버에서 durable 프레임 수신 → routeSessionFrame()에서 advanceCursor(seq) 호출로 커서 전진",
+        "delta 프레임 → StreamingDeltaBatcher.enqueue() → item_started/item_aborted → openStreamingSlot/abortStreamingSlot",
+        "sync 프레임 수신 → onSync(through_seq) 호출 → isHistoryReady = true 전환",
+        "재연결 시 마지막 seq를 WebSocket URL 파라미터로 전달 → 서버가 해당 seq 이후 이벤트만 전송"
+      ],
+      "keyParameters": [
+        "SeqCursor (createSeqCursor로 생성)",
+        "replayThroughSeq (리플레이 완료 기준 seq)",
+        "isHistoryReady (히스토리 리플레이 완료 플래그)"
+      ],
+      "pros": [
+        "seq 번호 기반으로 정확히 중단된 지점부터 재개 가능하여 이벤트 중복이나 누락 없음",
+        "delta/durable/transient 프레임 타입 분리로 스트리밍 텍스트와 영구 이벤트를 독립적으로 처리"
+      ],
+      "cons": [
+        "서버가 seq 기반 히스토리 재전송을 지원해야 하므로 서버-클라이언트 프로토콜 결합도가 높음",
+        "네트워크 단절 시간이 길면 서버가 보관하는 히스토리 범위를 초과할 수 있음"
+      ],
+      "bestFor": "일시적 네트워크 단절 후 진행 중인 에이전트 작업을 중단 없이 재개해야 하는 시나리오",
+      "risks": "서버 측 이벤트 보관 기간이 짧으면 오래된 seq 이후 재개 요청이 실패할 수 있으며, 이 경우 전체 히스토리 재로드가 필요",
+      "codeRefs": [
+        {
+          "filePath": "src/contexts/conversation-websocket-context.tsx",
+          "startLine": 167,
+          "endLine": 209,
+          "symbol": "routeSessionFrame",
+          "note": "세션 프레임 타입별 라우팅; durable 프레임에서 advanceCursor 호출, sync 프레임에서 onSync 호출"
+        },
+        {
+          "filePath": "src/contexts/conversation-websocket-context.tsx",
+          "startLine": 1,
+          "endLine": 99,
+          "symbol": "ConversationWebSocketContext",
+          "note": "isHistoryReady, SeqCursor, StreamingDeltaBatcher 등 재개 관련 상태 관리"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "conversation-websocket-context.tsx L167-183 주석: 'Durable and transient frames are unwrapped and returned for the caller's normal event handling; a durable frame also advances the resume cursor and stamps its seq on the event, so the UI can place a slot relative to it.'"
+      ],
+      "aiInference": [
+        "delta/durable/transient 세 가지 프레임 타입 분리는 스트리밍 텍스트(delta)와 영구 이벤트(durable)의 서로 다른 재개 의미론을 처리하기 위한 설계로 추론됨",
+        "batcher.flush()를 delta 외 모든 프레임 처리 전에 호출하는 것은 스트리밍 텍스트가 후속 이벤트를 추월하지 못하도록 순서를 보장하는 메커니즘"
+      ]
+    },
+    {
+      "chapterId": "06",
+      "problemIds": [
+        "06-02"
+      ],
+      "title": "max_iterations + max_budget_per_run 이중 한도로 안전한 실행 종료",
+      "summary": "에이전트 실행은 DEFAULT_MAX_ITERATIONS(500)와 max_budget_per_run(USD) 두 가지 독립적인 한도로 제어된다. max_iterations는 대화 설정의 conversation_settings.max_iterations에서 읽으며 미설정 시 500이 기본값이다. max_budget_per_run은 양수 USD 값으로만 활성화되며 미설정 시 요청에서 제외된다. 예산 한도 초과 시 useBudgetLimitError 훅이 에러 메시지를 감지해 UI에 표시한다.",
+      "workflowSteps": [
+        "대화 시작 요청 생성 시 resolveMaxIterations(value) 호출 → 숫자면 그 값, 아니면 DEFAULT_MAX_ITERATIONS(500) 반환",
+        "resolveMaxBudgetPerRun(value) 호출 → 양수 숫자면 max_budget_per_run 포함, 아니면 필드 제외",
+        "budgetOption(maxBudgetPerRun)으로 요청 페이로드 구성 → 에이전트 서버로 전송",
+        "실행 중 비용 누적 → max_budget_per_run 초과 시 서버가 에러 이벤트 방출",
+        "useBudgetLimitError(errorMessage) 훅이 에러 감지 → ChatInterface에서 예산 한도 배너 표시"
+      ],
+      "keyParameters": [
+        "DEFAULT_MAX_ITERATIONS = 500",
+        "max_budget_per_run (USD, 양수일 때만 활성화)",
+        "accumulated_cost (MetricsSnapshot에서 추적)"
+      ],
+      "pros": [
+        "반복 횟수와 비용 두 차원에서 독립적으로 한도를 설정해 다양한 실패 모드 커버",
+        "max_budget_per_run 미설정 시 필드 자체를 제외해 서버 기본값을 그대로 사용 가능"
+      ],
+      "cons": [
+        "DEFAULT_MAX_ITERATIONS가 클라이언트 코드에 하드코딩되어 서버 기본값과 동기화 문제 발생 가능",
+        "예산 한도 초과 후 재시작 시 이전 비용이 누적되는지 여부가 코드에서 명확하지 않음"
+      ],
+      "bestFor": "비용 민감한 자동화 워크플로우나 무한 루프 위험이 있는 복잡한 코딩 작업",
+      "risks": "max_iterations 한도에 도달했을 때 에이전트가 작업을 완료하지 못한 채 중단될 수 있으며, 재시작 시 컨텍스트 손실 가능성 존재",
+      "codeRefs": [
+        {
+          "filePath": "src/api/agent-server-adapter.ts",
+          "startLine": 190,
+          "endLine": 208,
+          "symbol": "resolveMaxIterations, resolveMaxBudgetPerRun, budgetOption",
+          "note": "반복 횟수와 예산 한도 해석 및 요청 페이로드 구성 로직"
+        },
+        {
+          "filePath": "src/components/features/chat/chat-interface.tsx",
+          "startLine": 129,
+          "endLine": 130,
+          "symbol": "useBudgetLimitError",
+          "note": "예산 한도 초과 에러 감지 및 UI 배너 표시"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "agent-server-adapter.ts L190-192 주석: 'Falls back to the same default the code agent uses when the user has not configured conversation_settings.max_iterations (see buildConfiguredConversationSettings).'",
+        "agent-server-adapter.ts L198-201 주석: 'conversation_settings.max_budget_per_run (USD). Unset means no limit, and the field is then left out so the request is unchanged.'"
+      ],
+      "aiInference": [
+        "budgetOption 함수가 undefined일 때 빈 객체를 반환하는 패턴은 스프레드 연산자로 조건부 필드를 추가하는 관용적 방식으로, 서버가 필드 부재를 '한도 없음'으로 해석하도록 설계된 것으로 추론됨"
+      ]
+    },
+    {
+      "chapterId": "15",
+      "problemIds": [
+        "15-02"
+      ],
+      "title": "샌드박스 PAUSED/STARTING 상태에서 메시지 큐잉으로 중복 전송 방지",
+      "summary": "클라우드 대화의 샌드박스가 PAUSED 또는 STARTING 상태일 때 전송된 메시지는 HeldMessage 인터페이스로 큐에 보관된다. 샌드박스가 준비되어 WebSocket이 열리면 큐에 보관된 메시지가 순서대로 전송된다. 이 메커니즘은 사용자가 샌드박스 시작을 기다리는 동안 메시지를 입력해도 중복 전송이나 유실 없이 정확히 한 번 전달을 보장한다.",
+      "workflowSteps": [
+        "사용자가 메시지 전송 → 샌드박스 상태 확인 → PAUSED/STARTING이면 HeldMessage 큐에 저장",
+        "hadBubble 플래그로 낙관적 UI 버블 존재 여부 기록",
+        "샌드박스 준비 완료 → WebSocket OPEN → 큐에서 메시지 순서대로 꺼내 전송",
+        "전송 결과: queued=true(큐잉됨) 또는 queued=false(즉시 전송됨) 반환"
+      ],
+      "keyParameters": [
+        "HeldMessage 인터페이스 (message: SendMessageRequest, hadBubble: boolean)",
+        "SendMessageResult.queued (boolean)",
+        "CONVERSATION_SANDBOX_STARTING_MESSAGE"
+      ],
+      "pros": [
+        "샌드박스 시작 지연 중에도 사용자 경험을 차단하지 않고 메시지 입력 허용",
+        "hadBubble 플래그로 낙관적 UI 상태를 정확히 복원 가능"
+      ],
+      "cons": [
+        "큐에 보관된 메시지가 샌드박스 시작 실패 시 유실될 수 있음",
+        "샌드박스 상태 폴링 주기에 따라 메시지 전달 지연이 발생할 수 있음"
+      ],
+      "bestFor": "클라우드 환경에서 콜드 스타트 샌드박스를 사용하는 대화 시작 시나리오",
+      "risks": "샌드박스가 ERROR 또는 MISSING 상태로 전환되면 큐에 보관된 메시지 처리 방법이 명확하지 않아 메시지 유실 가능성 존재",
+      "codeRefs": [
+        {
+          "filePath": "src/contexts/conversation-websocket-context.tsx",
+          "startLine": 104,
+          "endLine": 121,
+          "symbol": "HeldMessage, SendMessageResult",
+          "note": "샌드박스 대기 중 메시지 큐잉을 위한 인터페이스 정의"
+        },
+        {
+          "filePath": "src/api/conversation-service/agent-server-conversation-service.api.ts",
+          "startLine": 142,
+          "endLine": 157,
+          "symbol": "CREATE_CONVERSATION_TIMEOUT_MS, CONVERSATION_SANDBOX_STARTING_MESSAGE",
+          "note": "샌드박스 시작 타임아웃(5분)과 시작 중 메시지 전송 차단 에러 메시지"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "conversation-websocket-context.tsx L104-112 주석: 'A message submitted while its cloud conversation had no runtime URL yet (sandbox PAUSED/STARTING). Held until that conversation's socket opens.'",
+        "agent-server-conversation-service.api.ts L142-144 주석: 'Creating the first conversation right after a cold agent-server boot (fresh machine or the packaged desktop app, where uvx may still be warming caches) can exceed the client's 60s default timeout.'"
+      ],
+      "aiInference": [
+        "CREATE_CONVERSATION_TIMEOUT_MS를 5분(300,000ms)으로 설정한 것은 uvx 패키지 캐시 워밍업 시간을 고려한 것으로, 데스크톱 앱의 콜드 스타트 시나리오를 명시적으로 처리하는 설계",
+        "hadBubble 플래그는 낙관적 UI 패턴에서 메시지 전송 실패 시 UI 롤백을 정확히 수행하기 위한 상태 추적 메커니즘"
+      ]
+    },
+    {
+      "chapterId": "15",
+      "problemIds": [
+        "15-01"
+      ],
+      "title": "OAuth 토큰 갱신 시 분산 잠금으로 refresh token 단일 소비 보장",
+      "summary": "MARS 터널 브리지에서 OAuth 액세스 토큰이 REFRESH_EARLY_MS(60초) 이내로 만료될 때 refresh() 함수가 호출된다. refreshing Map으로 동일 연결에 대한 중복 갱신 요청을 단일 Promise로 합쳐 refresh token이 한 번만 소비되도록 보장한다. store.withGrantLock()으로 다중 Canvas 프로세스 간 경쟁 조건을 방지하며, 잠금 실패 시 keepUnsaved()로 새 토큰을 메모리에 보관하고 UNSAVED_RETRY_MS(10초) 후 재저장을 시도한다.",
+      "workflowSteps": [
+        "tokenFor(id) 호출 → refreshDue(grant) 확인 → 만료 60초 전이면 refresh(id) 호출",
+        "refreshing Map에서 동일 id의 pending Promise 확인 → 있으면 재사용, 없으면 새 Promise 생성",
+        "store.withGrantLock(id) 획득 → readGrant()로 최신 grant 재확인 (다른 프로세스가 이미 갱신했을 수 있음)",
+        "refreshGrant() 호출 → 성공 시 store.updateGrant(id, grant, {replacing: current.refreshToken}) 저장",
+        "저장 실패 시 store.keepUnsaved(id, grant) → setTimeout(UNSAVED_RETRY_MS)으로 재저장 시도",
+        "revoked 에러 시 store.updateGrant(id, null) → UI에 재인증 요청"
+      ],
+      "keyParameters": [
+        "REFRESH_EARLY_MS = 60_000",
+        "UNSAVED_RETRY_MS = 10_000",
+        "refreshing Map (연결별 단일 갱신 Promise 추적)"
+      ],
+      "pros": [
+        "refreshing Map으로 동일 연결의 중복 갱신 요청을 단일 Promise로 합쳐 refresh token 이중 소비 방지",
+        "withGrantLock으로 다중 프로세스 환경에서도 안전한 토큰 갱신 보장"
+      ],
+      "cons": [
+        "잠금 실패 시 새 토큰이 메모리에만 보관되어 프로세스 재시작 시 유실 가능성 존재",
+        "UNSAVED_RETRY_MS 후 재저장 시도가 실패하면 다음 갱신 시까지 토큰이 메모리에만 존재"
+      ],
+      "bestFor": "다중 Canvas 프로세스나 탭이 동일한 DigitalOcean 세션에 접근하는 환경",
+      "risks": "OS 키체인이나 암호화 파일 잠금이 장시간 유지되면 토큰 갱신이 지연되어 API 호출 실패 가능성 존재",
+      "codeRefs": [
+        {
+          "filePath": "scripts/mars-tunnel-bridge.mjs",
+          "startLine": 173,
+          "endLine": 204,
+          "symbol": "refreshing, tokenFor, refreshDue",
+          "note": "중복 갱신 방지를 위한 refreshing Map과 만료 임박 감지 로직"
+        },
+        {
+          "filePath": "scripts/mars-tunnel-bridge.mjs",
+          "startLine": 212,
+          "endLine": 272,
+          "symbol": "refresh",
+          "note": "분산 잠금 기반 토큰 갱신; 잠금 실패 시 keepUnsaved + UNSAVED_RETRY_MS 재시도"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "mars-tunnel-bridge.mjs L173 주석: 'One refresh per connection at a time: a refresh token works only once.'",
+        "mars-tunnel-bridge.mjs L207-210 주석: 'Every Canvas process sharing the store takes the same lock and re-reads the grant under it, so a refresh token is spent once. A grant replaced meanwhile, by a new sign-in for the team, is never overwritten or forgotten by this late answer.'"
+      ],
+      "aiInference": [
+        "replacing 필드({replacing: current.refreshToken})를 updateGrant에 전달하는 패턴은 낙관적 잠금(optimistic locking)으로, 다른 프로세스가 이미 갱신한 경우 현재 갱신 결과를 무시하고 새 토큰을 revoke하는 충돌 해결 전략",
+        "REFRESH_EARLY_MS를 60초로 설정한 것은 네트워크 지연과 잠금 대기 시간을 고려한 안전 마진으로 추론됨"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T12:01:01.737Z"
+}

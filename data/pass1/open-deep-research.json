@@ -1,0 +1,437 @@
+{
+  "repoId": "open-deep-research",
+  "repoName": "Open Deep Research",
+  "github": "langchain-ai/open_deep_research",
+  "commitSha": "1b7d2e80db9faa586165c60e09096dbbfd483a64",
+  "architectureSummary": "LangGraph StateGraph 기반의 3계층 리서치 에이전트입니다. 실행 흐름은 clarify_with_user(범위 확인) → write_research_brief(구조화된 리서치 브리프 생성) → research_supervisor 루프 → 최종 보고서 생성 순서입니다. supervisor는 ConductResearch, ResearchComplete, think_tool 세 도구만 가집니다. ConductResearch 호출은 독립 컨텍스트를 가진 researcher_subgraph로 위임되며, asyncio.gather로 최대 max_concurrent_research_units개까지 병렬 실행됩니다. 컨텍스트는 두 단계로 압축됩니다. 먼저 검색 단계에서 웹페이지별 요약 모델이 원문을 줄이고, 다음으로 서브에이전트 종료 시 compress 프롬프트로 정제된 compressed_research만 supervisor에 반환합니다. 루프 전반에는 think_tool 기반 반성(Reflection)과 반복 횟수 하드 리밋(max_researcher_iterations, max_react_tool_calls)이 함께 적용되어 재검색과 종료를 통제합니다.",
+  "keyComponents": [
+    {
+      "name": "deep_researcher (supervisor / supervisor_tools)",
+      "role": "리서치 브리프를 받아 하위 주제로 분해합니다. ConductResearch 호출을 서브 리서처 그래프에 병렬 위임하고, 종료 조건을 판정하는 오케스트레이터입니다.",
+      "filePath": "src/open_deep_research/deep_researcher.py"
+    },
+    {
+      "name": "state (SupervisorState / ResearcherState / override_reducer)",
+      "role": "supervisor와 researcher의 메시지 공간을 분리하는 상태 스키마입니다. override_reducer로 메시지 히스토리를 교체할 수 있습니다.",
+      "filePath": "src/open_deep_research/state.py"
+    },
+    {
+      "name": "utils (tavily_search / summarize_webpage / think_tool)",
+      "role": "검색 결과를 URL 기준으로 중복 제거하고 페이지별 LLM 요약을 병렬 수행하는 검색 도구입니다. 반성 기록용 think_tool도 이 모듈에 있습니다.",
+      "filePath": "src/open_deep_research/utils.py"
+    },
+    {
+      "name": "prompts",
+      "role": "supervisor 위임 규칙, researcher 검색 예산, 압축(compress) 및 최종 보고서 인용 규칙을 정의합니다.",
+      "filePath": "src/open_deep_research/prompts.py"
+    },
+    {
+      "name": "Configuration",
+      "role": "동시성, 반복 횟수, 단계별 모델과 토큰 한도, 콘텐츠 길이 등 런타임 파라미터를 관리합니다. 환경변수 값이 configurable 값보다 우선합니다.",
+      "filePath": "src/open_deep_research/configuration.py"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "08",
+      "problemIds": [
+        "08-02"
+      ],
+      "title": "도구 호출형 위임: ConductResearch를 서브그래프로 병렬 팬아웃",
+      "summary": "supervisor는 ConductResearch를 도구로 호출해 연구 주제를 위임합니다. supervisor_tools는 호출 목록을 max_concurrent_research_units 기준으로 잘라 researcher_subgraph.ainvoke를 asyncio.gather로 동시에 실행합니다. 각 서브에이전트의 결과는 해당 tool_call_id를 가진 ToolMessage로 supervisor 히스토리에 다시 통합됩니다.",
+      "workflowSteps": [
+        "supervisor가 bind_tools([ConductResearch, ResearchComplete, think_tool])로 LLM을 호출하고 research_iterations를 +1 증가",
+        "supervisor_tools에서 tool_calls 중 name이 'ConductResearch'인 호출만 필터링",
+        "conduct_research_calls[:max_concurrent_research_units]는 실행 대상으로, 나머지는 overflow로 분리",
+        "각 research_topic을 HumanMessage로 감싸 researcher_subgraph.ainvoke 호출을 생성한 뒤 asyncio.gather로 병렬 실행",
+        "zip(tool_results, allowed_conduct_research_calls)로 결과와 호출을 짝지어 ToolMessage 생성 → supervisor 루프로 복귀"
+      ],
+      "keyParameters": [
+        "max_concurrent_research_units = 5 (min 1, max 20)",
+        "ConductResearch.research_topic: 'at least a paragraph' 분량의 상세 설명 요구",
+        "lead_researcher_tools = [ConductResearch, ResearchComplete, think_tool]"
+      ],
+      "pros": [
+        "위임을 일반 도구 호출로 모델링하므로 LLM이 하위 작업 수와 분해 방식을 스스로 결정",
+        "asyncio.gather 병렬 실행으로 비교형 질문(A vs B vs C)의 처리 시간을 단축",
+        "동시 실행 상한으로 레이트 리밋과 리소스 고갈을 방지"
+      ],
+      "cons": [
+        "상한을 넘는 overflow 호출은 즉시 실행되지 않음 (제공된 코드 범위에서는 이후 처리 방식 확인 불가)",
+        "gather 특성상 가장 느린 서브에이전트가 반복 전체의 지연을 결정"
+      ],
+      "bestFor": "질문을 서로 겹치지 않는 하위 주제로 명확히 나눌 수 있는 비교·다면 분석형 리서치",
+      "risks": "동시성을 높이면 검색 API와 LLM API의 레이트 리밋에 걸릴 수 있습니다. 또 서브에이전트들이 서로의 작업을 볼 수 없어 중복 조사가 발생할 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/open_deep_research/deep_researcher.py",
+          "startLine": 178,
+          "endLine": 223,
+          "symbol": "supervisor",
+          "note": "세 가지 도구를 바인딩한 supervisor LLM 호출과 research_iterations 증가"
+        },
+        {
+          "filePath": "src/open_deep_research/deep_researcher.py",
+          "startLine": 282,
+          "endLine": 309,
+          "symbol": "supervisor_tools",
+          "note": "ConductResearch 필터링, 동시성 상한 슬라이싱, researcher_subgraph 병렬 실행 및 ToolMessage 생성"
+        },
+        {
+          "filePath": "src/open_deep_research/state.py",
+          "startLine": 15,
+          "endLine": 22,
+          "symbol": "ConductResearch / ResearchComplete",
+          "note": "위임 및 완료 신호를 Pydantic 도구 스키마로 정의"
+        },
+        {
+          "filePath": "src/open_deep_research/prompts.py",
+          "startLine": 123,
+          "endLine": 136,
+          "symbol": "lead_researcher_prompt <Scaling Rules>",
+          "note": "질문 유형별 서브에이전트 수 가이드와 독립(standalone) 지시 요구"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 134,
+          "type": "pr",
+          "title": "Add V2 Deep Research Agent",
+          "url": "https://github.com/langchain-ai/open_deep_research/pull/134",
+          "problemRaised": "기존 Workflow 방식과 Multi-Agent 방식이 병존하는 구조",
+          "discussionAndDecision": "기존 두 접근을 legacy 폴더로 옮기고 v2 Deep Research agent를 추가 (PR 본문 기준)",
+          "remainingLimitations": "PR 본문에 구체적인 설계 논의는 없음"
+        }
+      ],
+      "developerEvidence": [
+        "deep_researcher.py L0290 주석: 'Limit concurrent research units to prevent resource exhaustion'",
+        "configuration.py L0073: 'with more concurrency, you may run into rate limits.'",
+        "prompts.py L0105: 'Bias towards single agent - Use single agent for simplicity unless the user request has clear opportunity for parallelization'"
+      ],
+      "aiInference": [
+        "위임 대상과 개수의 결정은 LLM에 맡기고, 상한 슬라이싱이라는 결정적 가드는 코드가 담당하는 이중 통제 구조로 보입니다.",
+        "프롬프트로 단일 에이전트 쪽에 편향시켜 불필요한 팬아웃 비용을 억제하는 비용·품질 트레이드오프를 선택한 것으로 추론됩니다."
+      ]
+    },
+    {
+      "chapterId": "08",
+      "problemIds": [
+        "08-01",
+        "08-03",
+        "01-02"
+      ],
+      "title": "서브에이전트 컨텍스트 격리와 압축 결과만 반환하는 핸드오프",
+      "summary": "researcher는 supervisor와 별도의 researcher_messages 공간에서 research_topic 하나만 받아 시작합니다. 종료 시에는 ResearcherOutputState(compressed_research, raw_notes)만 출력하므로, 검색 원문과 도구 호출 히스토리가 supervisor 컨텍스트로 넘어가지 않습니다. 압축 프롬프트는 요약이 아니라 출처를 보존한 정제를 요구해, 이후 병합 단계에서 인용 정보가 손실되지 않도록 합니다.",
+      "workflowSteps": [
+        "write_research_brief가 supervisor_messages를 {'type': 'override'}로 [SystemMessage(lead_researcher_prompt), HumanMessage(research_brief)]로 초기화",
+        "supervisor_tools가 researcher_subgraph에 researcher_messages=[HumanMessage(research_topic)]만 전달",
+        "researcher는 독립 상태 ResearcherState(researcher_messages, tool_call_iterations)에서 루프 수행",
+        "compress_research_system_prompt와 compress_research_simple_human_message로 결과를 정제한 뒤 compressed_research로 반환",
+        "supervisor 종료 시 get_notes_from_tool_calls(supervisor_messages)로 notes를 추출해 상위 그래프에 전달"
+      ],
+      "keyParameters": [
+        "override_reducer: new_value가 {'type': 'override'}이면 교체, 아니면 operator.add로 누적",
+        "compression_model = 'openai:gpt-4.1', compression_model_max_tokens = 8192",
+        "ResearcherOutputState 필드: compressed_research, raw_notes"
+      ],
+      "pros": [
+        "supervisor 컨텍스트에는 정제된 결과만 쌓이므로 반복이 거듭되어도 토큰 증가가 억제됨",
+        "서브에이전트별 히스토리가 격리되어 다른 주제의 검색 결과로 인한 오염을 방지",
+        "인용 번호 규칙을 강제해 최종 보고서 병합 시 출처 추적성을 유지"
+      ],
+      "cons": [
+        "'verbatim 보존' 지시와 compression_model_max_tokens 8192 출력 한도가 충돌해 정보가 잘릴 수 있음",
+        "서브에이전트끼리 정보를 공유하지 못해 supervisor가 매번 독립적인 지시문을 작성해야 함"
+      ],
+      "bestFor": "여러 서브 리서치 결과를 하나의 상위 컨텍스트에 장시간 누적해야 하는 오케스트레이터-워커 구조",
+      "risks": "압축 LLM이 정보나 출처를 누락하면 supervisor와 최종 보고서 단계에서 복구할 수 없습니다. raw_notes 경로가 있지만 제공된 범위에서는 그 활용 방식을 확인할 수 없습니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/open_deep_research/state.py",
+          "startLine": 55,
+          "endLine": 96,
+          "symbol": "override_reducer / SupervisorState / ResearcherState / ResearcherOutputState",
+          "note": "교체 가능한 리듀서와 supervisor·researcher 상태 분리, 압축 결과 전용 출력 스키마"
+        },
+        {
+          "filePath": "src/open_deep_research/deep_researcher.py",
+          "startLine": 156,
+          "endLine": 175,
+          "symbol": "write_research_brief",
+          "note": "override 방식으로 supervisor 히스토리를 브리프 중심으로 재설정"
+        },
+        {
+          "filePath": "src/open_deep_research/deep_researcher.py",
+          "startLine": 294,
+          "endLine": 305,
+          "symbol": "supervisor_tools",
+          "note": "서브그래프에는 research_topic 하나만 전달 (최소 컨텍스트 핸드오프)"
+        },
+        {
+          "filePath": "src/open_deep_research/prompts.py",
+          "startLine": 186,
+          "endLine": 226,
+          "symbol": "compress_research_system_prompt / compress_research_simple_human_message",
+          "note": "요약 금지, 정제와 출처 보존을 요구하는 압축 지침"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "prompts.py L0134: 'provide complete standalone instructions - sub-agents can't see other agents' work'",
+        "prompts.py L0202: 'A later LLM will be used to merge this report with others, so having all of the sources is critical.'",
+        "prompts.py L0191: 'The purpose of this step is just to remove any obviously irrelevant or duplicative information.'"
+      ],
+      "aiInference": [
+        "입력은 최소 컨텍스트(주제 1개), 출력은 압축본만 넘기는 비대칭 핸드오프로 08-01 문제를 해결합니다. 대신 서브에이전트 간 협업은 포기한 설계입니다.",
+        "'요약하지 말라'는 반복 강조는 압축 단계에서 사실과 출처가 손실되는 것이 품질 저하의 주원인이라고 판단했기 때문으로 보입니다."
+      ]
+    },
+    {
+      "chapterId": "01",
+      "problemIds": [
+        "01-01",
+        "01-03"
+      ],
+      "title": "검색 도구 내부에서 URL 중복 제거와 페이지별 병렬 요약",
+      "summary": "tavily_search는 raw_content를 포함해 검색한 뒤 URL 기준으로 중복을 제거합니다. 이어 각 페이지 원문을 max_content_length로 자르고, 별도 요약 모델(Summary: summary + key_excerpts)로 병렬 요약합니다. 요약이 60초를 넘기거나 실패하면 원문으로 폴백합니다. 결과적으로 researcher의 도구 결과 토큰이 크게 줄어듭니다.",
+      "workflowSteps": [
+        "tavily_search_async로 여러 쿼리를 asyncio.gather 병렬 검색 (include_raw_content=True)",
+        "unique_results dict로 URL 중복 제거",
+        "raw_content[:max_char_to_include]로 자른 뒤 summarize_webpage 호출 (원문이 없으면 noop)",
+        "asyncio.wait_for(timeout=60.0)로 요약하고, TimeoutError나 Exception 발생 시 webpage_content 반환",
+        "'--- SOURCE i: title --- / URL / SUMMARY' 형식으로 결합해 반환"
+      ],
+      "keyParameters": [
+        "max_content_length = 50000 (min 1000, max 200000)",
+        "summarization_model = 'openai:gpt-4.1-mini'",
+        "summarization_model_max_tokens = 8192",
+        "timeout = 60.0초",
+        "max_results = 5 (InjectedToolArg)"
+      ],
+      "pros": [
+        "저가 모델로 1차 압축해 고가 연구 모델의 컨텍스트와 비용을 절약",
+        "URL 중복 제거로 같은 페이지를 반복 처리하는 낭비를 제거",
+        "타임아웃과 예외 시 원문 폴백으로 검색 자체는 실패하지 않음"
+      ],
+      "cons": [
+        "폴백 시 잘리지 않은 원문 전체가 반환되어 오히려 토큰이 급증할 수 있음 (wait_for에 전달된 값은 자른 문자열이지만 반환 변수는 동일한 잘린 문자열임에 유의)",
+        "50000자 절단으로 문서 후반부 정보가 손실될 수 있음"
+      ],
+      "bestFor": "원문이 긴 웹페이지를 다수 수집하는 웹 리서치 에이전트",
+      "risks": "결과 수만큼 요약 LLM 호출이 동시에 발생해 레이트 리밋이나 비용이 급증할 수 있습니다. 요약 모델의 품질이 낮으면 핵심 사실이 누락됩니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/open_deep_research/utils.py",
+          "startLine": 43,
+          "endLine": 136,
+          "symbol": "tavily_search",
+          "note": "검색 → URL 중복 제거 → 절단 → 병렬 요약 → 포맷팅 전체 흐름"
+        },
+        {
+          "filePath": "src/open_deep_research/utils.py",
+          "startLine": 175,
+          "endLine": 213,
+          "symbol": "summarize_webpage",
+          "note": "60초 타임아웃과 실패 시 원문 폴백"
+        },
+        {
+          "filePath": "src/open_deep_research/configuration.py",
+          "startLine": 121,
+          "endLine": 152,
+          "symbol": "summarization_model / max_content_length",
+          "note": "요약 모델과 콘텐츠 길이 한도 설정"
+        },
+        {
+          "filePath": "src/open_deep_research/state.py",
+          "startLine": 24,
+          "endLine": 28,
+          "symbol": "Summary",
+          "note": "summary와 key_excerpts 2필드 구조화 출력"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "utils.py L0070 주석: 'Deduplicate results by URL to avoid processing the same content multiple times'",
+        "utils.py L0081 주석: 'Character limit to stay within model token limits (configurable)'",
+        "utils.py L0192 주석: 'Execute summarization with timeout to prevent hanging'"
+      ],
+      "aiInference": [
+        "압축을 도구 내부에 캡슐화해 에이전트 루프 코드는 결과 크기를 신경 쓰지 않게 만든 설계입니다.",
+        "key_excerpts 필드를 따로 둔 것은 요약 과정의 의역 손실을 원문 발췌로 보완하려는 의도로 추론됩니다."
+      ]
+    },
+    {
+      "chapterId": "03",
+      "problemIds": [
+        "03-01",
+        "03-02"
+      ],
+      "title": "think_tool 반성 루프와 반복 예산 기반 동적 재계획",
+      "summary": "supervisor는 고정된 계획 없이 매 반복마다 think_tool로 진척과 공백을 평가합니다. 그 결과에 따라 ConductResearch로 추가 위임하거나 ResearchComplete로 종료합니다. think_tool 자체는 'Reflection recorded'만 반환하는 무동작 도구이며, 반성 내용을 히스토리에 남겨 다음 결정의 근거로 삼습니다. 종료는 반복 초과, 도구 호출 없음, ResearchComplete 호출 중 하나가 충족되면 강제됩니다.",
+      "workflowSteps": [
+        "supervisor 호출마다 research_iterations += 1",
+        "supervisor_tools가 exceeded_allowed_iterations, no_tool_calls, research_complete_tool_call 조건을 검사",
+        "조건 충족 시 get_notes_from_tool_calls로 notes를 모으고 END로 이동",
+        "미충족 시 think_tool 호출을 'Reflection recorded: ...' ToolMessage로 기록",
+        "ConductResearch 결과를 합쳐 supervisor로 복귀하고, 공백이 남아 있으면 재위임"
+      ],
+      "keyParameters": [
+        "max_researcher_iterations = 6 (min 1, max 10)",
+        "종료 조건: research_iterations > max_researcher_iterations",
+        "max_structured_output_retries = 3"
+      ],
+      "pros": [
+        "계획을 매 반복 재평가하므로 중간 결과에 따라 방향을 바꿀 수 있음",
+        "코드 수준의 하드 리밋으로 무한 위임 루프를 방지",
+        "반성 기록이 히스토리에 남아 추적성과 디버깅성이 향상"
+      ],
+      "cons": [
+        "반성 품질과 종료 판단이 전적으로 LLM의 프롬프트 준수에 의존",
+        "명시적인 계획 객체나 진행 상태 체크리스트가 없어 03-02의 진척 추적은 메시지 히스토리에 암묵적으로 의존"
+      ],
+      "bestFor": "탐색 범위를 사전에 확정하기 어렵고 중간 결과에 따라 후속 질문이 달라지는 개방형 리서치",
+      "risks": "반복 한도에 도달하면 정보가 불충분해도 강제 종료됩니다. ResearchComplete와 다른 도구가 함께 호출된 경우 해당 tool_call에 대한 응답 없이 종료됩니다. 이 패턴은 legacy 코드에서 PR #161이 다룬 OpenAI 400 오류 유형과 같은 구조입니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/open_deep_research/deep_researcher.py",
+          "startLine": 240,
+          "endLine": 280,
+          "symbol": "supervisor_tools",
+          "note": "종료 조건 판정과 think_tool 반성 ToolMessage 기록"
+        },
+        {
+          "filePath": "src/open_deep_research/utils.py",
+          "startLine": 219,
+          "endLine": 244,
+          "symbol": "think_tool",
+          "note": "반성 항목(분석, 공백, 품질, 결정)을 docstring으로 유도하는 무동작 도구"
+        },
+        {
+          "filePath": "src/open_deep_research/prompts.py",
+          "startLine": 92,
+          "endLine": 121,
+          "symbol": "lead_researcher_prompt",
+          "note": "ConductResearch 전후 think_tool 사용 강제, Hard Limits, 진척 평가 질문"
+        },
+        {
+          "filePath": "src/open_deep_research/configuration.py",
+          "startLine": 94,
+          "endLine": 106,
+          "symbol": "max_researcher_iterations",
+          "note": "supervisor 반성 및 후속 질문 반복 상한"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 163,
+          "type": "pr",
+          "title": "Ruff, update prompts, add think tool, update defaults",
+          "url": "https://github.com/langchain-ai/open_deep_research/pull/163",
+          "problemRaised": "PR 본문이 비어 있어 구체적인 문제 제기는 확인 불가",
+          "discussionAndDecision": "제목 기준으로 think_tool 추가, 프롬프트 갱신, 기본값 업데이트가 이루어짐",
+          "remainingLimitations": "설계 논의 기록 없음"
+        },
+        {
+          "number": 161,
+          "type": "pr",
+          "title": "BUG——Fix: Properly Handle FinishReport Tool Calls to Prevent OpenAI 400 Error",
+          "url": "https://github.com/langchain-ai/open_deep_research/pull/161",
+          "problemRaised": "legacy multi_agent에서 FinishReport tool_call에 응답 ToolMessage가 없어 OpenAI가 400 오류를 반환",
+          "discussionAndDecision": "모든 tool call을 supervisor_tools에서 먼저 처리하도록 수정을 제안했습니다. 메인테이너는 legacy 대신 src/open_deep_research의 신규 멀티에이전트 구현 사용을 권고했습니다.",
+          "remainingLimitations": "신규 구현도 ResearchComplete 감지 시 ToolMessage 없이 END로 이동하므로, 같은 패턴의 위험이 잠재해 있습니다 (단, supervisor 히스토리는 상위로 재전송되지 않고 notes로만 추출됨)"
+        },
+        {
+          "number": 8,
+          "type": "pr",
+          "title": "Update structure, add feedback, planning",
+          "url": "https://github.com/langchain-ai/open_deep_research/pull/8",
+          "problemRaised": "PR 본문이 비어 있음",
+          "discussionAndDecision": "제목 기준으로 피드백 및 계획(planning) 단계가 도입됨",
+          "remainingLimitations": "세부 내용은 제공 데이터로 확인 불가"
+        }
+      ],
+      "developerEvidence": [
+        "utils.py L0224 docstring: 'This creates a deliberate pause in the research workflow for quality decision-making.'",
+        "configuration.py L0103: 'This is the number of times the Research Supervisor will reflect on the research and ask follow-up questions.'",
+        "prompts.py L0092: 'Use think_tool before calling ConductResearch to plan your approach, and after each ConductResearch to assess progress.'"
+      ],
+      "aiInference": [
+        "반성을 별도 노드가 아닌 '도구'로 구현해 ReAct 루프 안에서 자연스럽게 사고 기록을 남기게 한 저비용 설계입니다. 별도의 critic 모델 없이 자기 평가에 의존합니다.",
+        "명시적 재계획 로직 대신 '매 반복 재평가'와 '하드 리밋'의 조합으로 적응성과 안정성을 동시에 확보하려는 트레이드오프로 보입니다."
+      ]
+    },
+    {
+      "chapterId": "10",
+      "problemIds": [
+        "10-01"
+      ],
+      "title": "광역 → 협소 검색과 정지 조건을 명시한 재검색 프로토콜",
+      "summary": "researcher 프롬프트는 넓은 쿼리로 시작해 매 검색 후 think_tool로 공백을 평가하고, 더 좁은 쿼리로 빈 곳을 채우도록 지시합니다. 과잉 검색은 정량 예산과 정지 조건으로 막습니다. 예산은 단순 질의 2~3회, 복잡 질의 최대 5회이며, 정지 조건은 '3개 이상의 출처 확보' 또는 '직전 2회 검색 결과 유사'입니다. 코드 레벨에서는 max_react_tool_calls가 상한 역할을 합니다.",
+      "workflowSteps": [
+        "research_topic 수신 → broad 쿼리로 tavily_search (queries: List[str], 다중 쿼리 병렬)",
+        "think_tool로 '무엇을 찾았고 무엇이 빠졌는가' 반성",
+        "공백 영역에 대해 narrower 검색 수행",
+        "정지 조건(포괄적 답변 가능, 3+ 출처, 최근 2회 결과 유사) 또는 검색 예산 도달 시 종료",
+        "결과가 비면 'No valid search results found. Please try different search queries...'로 쿼리 변경을 유도"
+      ],
+      "keyParameters": [
+        "Simple queries: 2-3 search tool calls / Complex: up to 5",
+        "max_react_tool_calls = 10 (min 1, max 30)",
+        "정지 조건: 3+ relevant sources, last 2 searches similar"
+      ],
+      "pros": [
+        "재검색 전략(광역 → 협소)과 종료 기준을 명시해 수확 체감 구간에서의 낭비를 줄임",
+        "빈 결과 시 반환 메시지로 LLM에 쿼리 재작성을 유도하는 자연스러운 보정 경로"
+      ],
+      "cons": [
+        "검색 결과의 정확성을 검증하는 별도 근거 검증 로직은 제공된 코드에 없음 (10-02는 미해결)",
+        "정지 조건이 프롬프트 지시에 불과해 모델에 따라 준수 정도가 다름"
+      ],
+      "bestFor": "출처 다양성이 중요하고 검색 비용을 통제해야 하는 웹 기반 사실 조사",
+      "risks": "'3개 출처면 정지' 규칙 때문에 상충하는 정보를 충분히 탐색하지 못하고 조기 종료할 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/open_deep_research/prompts.py",
+          "startLine": 138,
+          "endLine": 183,
+          "symbol": "research_system_prompt",
+          "note": "광역 → 협소 검색 지침, Tool Call Budgets, Stop Immediately When 조건"
+        },
+        {
+          "filePath": "src/open_deep_research/configuration.py",
+          "startLine": 107,
+          "endLine": 119,
+          "symbol": "max_react_tool_calls",
+          "note": "researcher 단일 단계의 도구 호출 반복 상한"
+        },
+        {
+          "filePath": "src/open_deep_research/utils.py",
+          "startLine": 125,
+          "endLine": 136,
+          "symbol": "tavily_search",
+          "note": "빈 결과 시 쿼리 변경을 유도하는 메시지 반환"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 154,
+          "type": "pr",
+          "title": "Add support for deep research bench",
+          "url": "https://github.com/langchain-ai/open_deep_research/pull/154",
+          "problemRaised": "벤치마크(deep research bench) 평가 지원 필요",
+          "discussionAndDecision": "프롬프트 개선과 run_evaluate() 업데이트 (PR 본문 기준)",
+          "remainingLimitations": "어떤 프롬프트가 어떻게 바뀌었는지는 제공 데이터로 확인 불가"
+        }
+      ],
+      "developerEvidence": [
+        "prompts.py L0165: 'Tool Call Budgets (Prevent excessive searching)'",
+        "prompts.py L0151: 'Use think_tool after each search to reflect on results and plan next steps.'"
+      ],
+      "aiInference": [
+        "재검색 정책을 코드가 아닌 프롬프트에 두고, 코드는 max_react_tool_calls라는 안전망만 제공하는 소프트/하드 이중 제어 구조입니다.",
+        "평가 벤치마크(PR #154)와 함께 프롬프트를 튜닝한 이력으로 보아, 검색 예산 수치는 경험적으로 조정된 값일 가능성이 높습니다."
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T12:30:43.466Z"
+}

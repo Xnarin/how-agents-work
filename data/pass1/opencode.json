@@ -1,0 +1,395 @@
+{
+  "repoId": "opencode",
+  "repoName": "OpenCode",
+  "github": "anomalyco/opencode",
+  "commitSha": "18fc8016096cb9ba352cfcc2f764d865a3049be1",
+  "architectureSummary": "OpenCode는 Effect-TS 기반의 함수형 코딩 에이전트로, 세션 단위 실행 루프(SessionStep → SessionRestart → SessionCompaction)를 중심으로 동작한다. MCP 서버 연동, 도구 권한 승인(Permission), 컨텍스트 압축(Compaction)이 각각 독립 서비스로 분리되어 있으며, 모든 상태 변이는 Effect의 Fiber/Scope/Layer 시스템을 통해 구조화된다. 장기 작업은 Job/Background 시스템으로 관리되며, 서버 재시작 시 SessionRestart가 고아 실행을 복구한다. 컨텍스트 폭증은 다단계 요약(SUMMARY_TEMPLATE) + 백그라운드 사전 압축(precompute) + 미디어 예산 제한으로 제어된다.",
+  "keyComponents": [
+    {
+      "name": "SessionCompaction",
+      "role": "컨텍스트 토큰 한계 도달 시 대화 히스토리를 구조화된 요약으로 압축하는 서비스. auto/manual/overflow 트리거를 지원하고 백그라운드 사전 압축도 수행",
+      "filePath": "packages/core/src/session/compaction.ts"
+    },
+    {
+      "name": "SessionStep",
+      "role": "단일 LLM 스텝 실행 루프. 스트림 소비, 도구 병렬 실행, 오버플로우/미디어/서명 오류 복구 분기를 담당",
+      "filePath": "packages/core/src/session/runner/step.ts"
+    },
+    {
+      "name": "SessionRestart",
+      "role": "프로세스 크래시/재시작 후 고아 실행을 복구하는 부트 스윕. maxAttempts 초과 시 터미널 이벤트로 종료",
+      "filePath": "packages/core/src/session/execution/restart.ts"
+    },
+    {
+      "name": "SessionModelRequest",
+      "role": "LLM 요청 준비: 출력 토큰 한도 계산, 미디어 예산 적용, 메시지 변환, 도구 스냅샷 구성",
+      "filePath": "packages/core/src/session/model-request.ts"
+    },
+    {
+      "name": "Mcp / McpClient",
+      "role": "MCP 서버 연결 관리, 도구 목록 캐싱, OAuth 인증, 일시적 오류 재시도, 이벤트 스트림 구독",
+      "filePath": "packages/core/src/mcp/index.ts"
+    },
+    {
+      "name": "Permission",
+      "role": "도구 실행 전 권한 검사 및 사용자 승인 게이트. agent create 시 permissions 필드로 deny 규칙 저장",
+      "filePath": "packages/core/src/permission.js"
+    },
+    {
+      "name": "CodeModeAgentsPlugin",
+      "role": "Code Mode 스크립트에서 서브에이전트(agent()) 생성·대기·결과 수집을 담당하는 플러그인",
+      "filePath": "packages/core/src/tool/plugin/codemode-agents.ts"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "01",
+      "problemIds": [
+        "01-01",
+        "01-02"
+      ],
+      "title": "다단계 요약 + 백그라운드 사전 압축으로 컨텍스트 폭증 제어",
+      "summary": "컨텍스트가 임계값에 근접하면 PRECOMPUTE_LEAD(60,000 토큰) 앞에서 백그라운드 Fiber로 요약을 미리 생성한다. 실제 압축 시점에는 이미 완성된 요약을 즉시 교체하여 지연을 최소화한다. 요약은 SUMMARY_TEMPLATE 구조(Objective/Requirements/Decisions/Work State/Next Move/Relevant Files/Important Context)를 강제하며, 최근 대화 일부(keep 토큰)는 원문 그대로 보존한다. 압축 실패 시 SHRINK_STEPS([0.85, 0.7, 0.5, 0.35])로 목표 크기를 단계적으로 줄여 재시도한다.",
+      "workflowSteps": [
+        "estimatePrompt() → 현재 프롬프트 크기 추정 (측정값 + 문자 기반 추정, CHARS_PER_TOKEN=4)",
+        "precompute() → 컨텍스트가 ceiling - PRECOMPUTE_LEAD(60,000) 토큰에 도달하면 백그라운드 Fiber 시작",
+        "Background Fiber → SUMMARY_TEMPLATE 형식으로 요약 생성, Precomputed 구조체에 저장",
+        "compact(trigger) → auto/overflow/manual 트리거 수신 시 Precomputed 요약 존재 여부 확인",
+        "요약 교체 → 기존 메시지 히스토리를 compaction 메시지로 대체, keep 토큰만큼 최근 원문 보존",
+        "실패 시 → SHRINK_STEPS 순서로 목표 크기 축소 후 재시도, PRECOMPUTE_MAX_FAILURES(2) 초과 시 중단"
+      ],
+      "keyParameters": [
+        "PRECOMPUTE_LEAD = 60,000 토큰 (백그라운드 요약 시작 리드)",
+        "RESERVE_SHARE = 0.15 (자동 압축 전 여유 비율)",
+        "RESERVE_MIN = 16,000 토큰 (최소 여유 토큰)",
+        "SHRINK_STEPS = [0.85, 0.7, 0.5, 0.35] (압축 실패 시 목표 크기 단계)",
+        "SUMMARY_OUTPUT_FLOOR = 32,000 토큰 (요약 출력 최소 보장)",
+        "PRECOMPUTED_TAIL_SHARE = 0.4 (교체 시 허용 최대 tail 비율)",
+        "PRECOMPUTE_MAX_FAILURES = 2 (백그라운드 요약 최대 실패 횟수)",
+        "CACHE_LIFETIME = 5 * 60,000 ms (프롬프트 캐시 만료 시간)",
+        "CACHE_MARGIN = 30,000 ms (백그라운드 요약 시작 캐시 여유)"
+      ],
+      "pros": [
+        "백그라운드 사전 압축으로 실제 압축 시 지연 없이 즉시 교체 가능",
+        "SUMMARY_TEMPLATE 강제로 다음 에이전트가 작업 재개에 필요한 정보를 구조화하여 보존",
+        "SHRINK_STEPS 다단계 재시도로 overflow 오류 후에도 자동 복구"
+      ],
+      "cons": [
+        "백그라운드 요약 생성 중 대화가 급격히 성장(p99 ~25k 토큰)하면 tail이 PRECOMPUTED_TAIL_SHARE를 초과해 처음부터 재요약 필요",
+        "CHARS_PER_TOKEN=4 추정은 코드 등 밀도 높은 텍스트에서 15% 오차(ESTIMATE_ERROR=0.15) 발생"
+      ],
+      "bestFor": "장기 코딩 세션에서 대용량 파일 읽기와 도구 출력이 반복적으로 누적되는 상황",
+      "risks": "백그라운드 요약 Fiber가 PRECOMPUTE_MAX_FAILURES(2)에 도달하면 다음 압축까지 사전 압축 없이 동작하여 압축 시 지연 발생 가능",
+      "codeRefs": [
+        {
+          "filePath": "packages/core/src/session/compaction.ts",
+          "startLine": 122,
+          "endLine": 173,
+          "symbol": "SHRINK_STEPS, RESERVE_MIN, RESERVE_SHARE, PRECOMPUTE_LEAD, CACHE_LIFETIME, PRECOMPUTED_TAIL_SHARE",
+          "note": "압축 임계값 및 백그라운드 사전 압축 관련 핵심 상수 정의"
+        },
+        {
+          "filePath": "packages/core/src/session/compaction.ts",
+          "startLine": 175,
+          "endLine": 248,
+          "symbol": "buildPrompt, SUMMARY_TEMPLATE, SUMMARY_RULES",
+          "note": "요약 프롬프트 구조 정의. update 모드에서는 기존 체크포인트를 통합 업데이트"
+        },
+        {
+          "filePath": "packages/core/src/session/compaction.ts",
+          "startLine": 55,
+          "endLine": 120,
+          "symbol": "Estimate, Trigger, Outcome, Precomputed, Background",
+          "note": "압축 트리거 타입(auto/overflow/manual)과 백그라운드 요약 상태 구조체"
+        },
+        {
+          "filePath": "packages/core/src/util/token.ts",
+          "startLine": 1,
+          "endLine": 6,
+          "symbol": "estimate, CHARS_PER_TOKEN",
+          "note": "문자 수 기반 토큰 추정 (4자/토큰)"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 8465,
+          "type": "pr",
+          "title": "fix(opencode): add input limit for compaction",
+          "url": "https://github.com/anomalyco/opencode/pull/8465",
+          "problemRaised": "models.dev의 input limit이 압축 트리거에 반영되지 않아 Codex 5.2 등 일부 모델에서 자동 압축이 동작하지 않음",
+          "discussionAndDecision": "models.dev의 optional input limit을 읽어 압축 임계값 계산에 사용. 다음 메시지가 context/input limit을 초과하는 별도 케이스는 SessionRetry.retryable에 force auto-compaction 통합이 필요하나 이 PR 범위 외로 남김",
+          "remainingLimitations": "다음 발신 메시지가 컨텍스트/입력 한도를 초과하는 경우 별도 처리 필요"
+        }
+      ],
+      "developerEvidence": [
+        "compaction.ts L0127-L0132: 'Single steps grew by up to ~22k tokens at p99 in real sessions. How far ahead to start depends on that growth, not on the window, so the lead is fixed.'",
+        "compaction.ts L0155-L0164: 'Writing one takes 30-60 s, and in that time the conversation grows by a few thousand tokens at the median but by 25k or more one time in twenty'",
+        "plugin/provider/claude-context-caps.ts L0006-L0010: Claude 1M 모델의 실제 작동 창을 432k로 제한하는 이유 명시 ('a session left to grow to the usual 850k pays for about twice the context per step')"
+      ],
+      "aiInference": [
+        "CACHE_LIFETIME(5분)과 CACHE_MARGIN(30초)을 조합해 프롬프트 캐시가 만료되기 전에만 백그라운드 요약을 시작함으로써 캐시 무효화 없이 압축 준비 가능",
+        "TRANSCRIPT_LEVELS([0, OUTPUTS_CLIPPED, OUTPUTS_REMOVED, USER_ONLY, OMITTED])는 요약 입력 자체가 너무 클 때 도구 출력을 단계적으로 잘라내는 폴백 메커니즘으로, 요약 요청 자체의 overflow를 방지"
+      ]
+    },
+    {
+      "chapterId": "06",
+      "problemIds": [
+        "06-01",
+        "06-02"
+      ],
+      "title": "내구성 있는 재시작 카운터로 크래시 루프 탐지 및 강제 종료",
+      "summary": "SessionRestart는 부트 시 고아 실행 클레임을 스윕하여 복구를 시도한다. 각 재시도 전 store.countResume()으로 내구성 카운터를 증가시키며, DEFAULT_MAX_ATTEMPTS(10) 초과 시 SessionEvent.Execution.Failed를 발행하고 클레임을 해제한다. 카운터는 SQLite에 영속화되어 프로세스 재시작을 넘어 누적되며, 터미널 이벤트만이 카운터를 리셋한다.",
+      "workflowSteps": [
+        "부트 시 resumeSuspendedSessions() 호출 → 고아 클레임 보유 세션 목록 조회",
+        "prepareResume(sessionID) → store.countResume()으로 내구성 카운터 증가",
+        "attempts > maxAttempts(10) → SessionEvent.Execution.Failed 발행 + store.release() + SessionDoorbell.silence() 원자적 실행",
+        "attempts <= maxAttempts → SessionEvent.Synthetic('Continue after restart') 발행 후 세션 재개",
+        "재개된 세션이 정상 완료 → 터미널 이벤트가 카운터 리셋 및 클레임 해제"
+      ],
+      "keyParameters": [
+        "DEFAULT_MAX_ATTEMPTS = 10 (최대 재시도 횟수)",
+        "RESUME_EXHAUSTED = { type: 'aborted', message: 'Execution was interrupted repeatedly and will not be resumed automatically.' }"
+      ],
+      "pros": [
+        "카운터가 SQLite에 영속화되어 SIGKILL, isolate eviction 등 모든 종료 방식에서 크래시 루프 탐지 가능",
+        "터미널 이벤트만이 카운터를 리셋하므로 부분 복구 후 재크래시도 정확히 계산됨"
+      ],
+      "cons": [
+        "maxAttempts 초과 후 사용자가 수동으로 세션을 재개할 방법이 명시적으로 제공되지 않음",
+        "복구 경로 자체에서 크래시 발생 시 동일한 고아 클레임이 다음 부트에서 다시 처리됨 (at-least-once 보장)"
+      ],
+      "bestFor": "관리형 서버 환경에서 프로세스 교체가 순차적으로 보장되는 경우 (PID 폴링으로 이전 프로세스 종료 확인 후 후계 프로세스 시작)",
+      "risks": "비관리형 환경(embedder)에서 여러 프로세스가 동일 DB를 공유하면 스윕 충돌 가능. 코드 주석에서 'unregistered servers sharing the database never sweep'으로 명시적 제한",
+      "codeRefs": [
+        {
+          "filePath": "packages/core/src/session/execution/restart.ts",
+          "startLine": 52,
+          "endLine": 70,
+          "symbol": "RESUME_EXHAUSTED, DEFAULT_MAX_ATTEMPTS, Options",
+          "note": "크래시 루프 종료 메시지와 최대 재시도 횟수 정의"
+        },
+        {
+          "filePath": "packages/core/src/session/execution/restart.ts",
+          "startLine": 159,
+          "endLine": 183,
+          "symbol": "prepareResume",
+          "note": "내구성 카운터 증가 및 임계값 초과 시 터미널 이벤트 발행 로직"
+        },
+        {
+          "filePath": "packages/core/src/session/execution/restart.ts",
+          "startLine": 100,
+          "endLine": 117,
+          "symbol": "Service, resumeSuspendedSessions",
+          "note": "고아 실행 복구 서비스 인터페이스 및 설계 의도 주석"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "restart.ts L0060-L0067: 'The counter is durable and only a terminal event resets it, so a turn that keeps dying cannot crash-loop across restarts. Turns that complete never accumulate: the budget is per-turn, not per-session.'",
+        "restart.ts L0100-L0116: 'Recovery is at-least-once: local coordination prevents concurrent drains, not repeated external side effects after a crash.'"
+      ],
+      "aiInference": [
+        "store.release()와 SessionDoorbell.silence()를 commit 콜백으로 원자적으로 실행하여 터미널 이벤트 발행과 클레임 해제 사이의 경쟁 조건 방지",
+        "CONTINUE_AFTER_SERVER_RESTART 합성 메시지를 인박스에 주입하여 LLM이 재시작 맥락을 인식하고 완료된 작업을 반복하지 않도록 유도"
+      ]
+    },
+    {
+      "chapterId": "09",
+      "problemIds": [
+        "09-01"
+      ],
+      "title": "Permission 서비스 기반 도구별 승인 게이트와 deny 규칙 저장",
+      "summary": "모든 도구 실행 전 permission.assert()를 호출하여 action/resources/save 트리플렛으로 권한을 검사한다. 에이전트 생성 시 permissions 필드에 deny 문자열로 규칙을 저장하며, 런타임에 Permission 서비스가 이를 읽어 DeclinedError 또는 CancelledError를 발생시킨다. MCP 이벤트 도구(list_mcp_events)도 동일한 permission.assert() 패턴을 따른다.",
+      "workflowSteps": [
+        "agent create → permissions 필드에 'deny' 문자열로 규칙 저장 (PR #24482에서 tools:false → permissions:deny로 수정)",
+        "도구 실행 시 permission.assert({ action, resources, save, metadata, ...invocation }) 호출",
+        "Permission 서비스 → 저장된 규칙 조회, deny 매칭 시 Permission.DeclinedError 발생",
+        "사용자 승인 필요 시 UI 게이트 표시 → 승인/거절에 따라 실행 계속 또는 Permission.CancelledError",
+        "SessionModelRequest.ExecuteError = Tool.Error | Permission.DeclinedError | Permission.CancelledError"
+      ],
+      "keyParameters": [
+        "Permission.DeclinedError, Permission.CancelledError (SessionModelRequest.InteractionError 타입)",
+        "action: 'opencode_list_mcp_events' (MCP 이벤트 도구 권한 키)"
+      ],
+      "pros": [
+        "action/resources/save 트리플렛으로 세밀한 리소스별 권한 제어 가능",
+        "save 필드로 승인 결과를 저장하여 동일 리소스에 대한 반복 승인 요청 방지"
+      ],
+      "cons": [
+        "PR #24482 이전에 agent create가 tools:false로 잘못 저장하여 권한 제한이 무시되는 버그 존재 (런타임에서 tools 필드를 더 이상 읽지 않음)",
+        "Permission 서비스 구현 파일이 제공된 스니펫에 없어 내부 저장 메커니즘 상세 확인 불가"
+      ],
+      "bestFor": "위험한 도구(bash, 파일 편집 등)를 선택적으로 비활성화하거나 사용자 확인이 필요한 MCP 서버 연동 시나리오",
+      "risks": "permissions 필드 형식 변경 시 기존 에이전트 설정 파일과의 하위 호환성 문제 발생 가능",
+      "codeRefs": [
+        {
+          "filePath": "packages/core/src/tool/plugin/mcp-events.ts",
+          "startLine": 40,
+          "endLine": 67,
+          "symbol": "permission.assert, list_mcp_events",
+          "note": "MCP 이벤트 목록 도구에서 permission.assert() 패턴 적용 예시"
+        },
+        {
+          "filePath": "packages/core/src/session/model-request.ts",
+          "startLine": 74,
+          "endLine": 76,
+          "symbol": "InteractionError, ExecuteError",
+          "note": "권한 오류가 도구 실행 오류 타입 계층에 통합된 구조"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 24482,
+          "type": "pr",
+          "title": "fix(opencode): agent create generates permissions field with deny ins…",
+          "url": "https://github.com/anomalyco/opencode/pull/24482",
+          "problemRaised": "agent create가 deprecated된 tools 필드에 boolean false로 규칙을 저장하여 런타임에서 권한 제한이 완전히 무시됨",
+          "discussionAndDecision": "frontmatter 키를 tools → permissions로, 값을 false → 'deny'로 변경. Permission 시스템이 permissions 필드만 읽도록 이미 변경된 상태였으나 CLI 생성 코드가 업데이트되지 않은 상태였음",
+          "remainingLimitations": "기존에 잘못 생성된 에이전트 파일은 수동 수정 필요"
+        }
+      ],
+      "developerEvidence": [
+        "PR #24482: 'Because the tools field is no longer read by the permission system, any restrictions set during agent creation are silently ignored at runtime.'"
+      ],
+      "aiInference": [
+        "permission.assert()의 save 파라미터는 승인된 리소스 목록을 세션에 캐싱하여 동일 도구의 반복 호출 시 사용자 프롬프트 없이 통과시키는 메모이제이션 역할로 추정",
+        "Permission.invocation(context)를 통해 호출 컨텍스트(세션ID, 에이전트ID 등)를 권한 검사에 포함시켜 세션별 권한 격리 가능"
+      ]
+    },
+    {
+      "chapterId": "13",
+      "problemIds": [
+        "13-01"
+      ],
+      "title": "Claude 컨텍스트 창 상한 제한과 캐시 만료 타이밍 기반 압축 스케줄링",
+      "summary": "ClaudeContextCapsPlugin은 1M 창을 가진 Claude 모델의 실효 컨텍스트를 432,000 토큰으로 제한하여 비용을 절감한다. 백그라운드 압축 시작 조건에 CACHE_LIFETIME(5분)과 CACHE_MARGIN(30초)을 적용하여 프롬프트 캐시가 만료되기 직전에만 새 요약을 시작함으로써 캐시 적중률을 보호한다. 출력 토큰 한도는 outputLimit()에서 실제 입력 토큰 수와 WINDOW_HEADROOM(1%)을 반영하여 동적으로 계산된다.",
+      "workflowSteps": [
+        "ClaudeContextCapsPlugin → Claude 패밀리 모델 중 창이 432k 초과인 경우 limit.context = 432,000으로 덮어씀",
+        "outputLimit(limit, inputTokens) → min(catalog_limit, OUTPUT_TOKEN_MAX(256k))와 실제 남은 창 공간 중 작은 값 선택",
+        "남은 창 = floor(context * (1 - WINDOW_HEADROOM)) - measured - ceil(estimated * 1.15)",
+        "백그라운드 압축 시작 조건 → 캐시 만료까지 CACHE_MARGIN(30초) 이상 남은 경우에만 시작",
+        "압축 완료 후 새 컨텍스트는 캐시 친화적 구조(요약 + 최근 원문)로 재구성"
+      ],
+      "keyParameters": [
+        "context = 432,000 (Claude 1M 모델 실효 창 상한, ClaudeContextCapsPlugin)",
+        "CACHE_LIFETIME = 5 * 60,000 ms = 5분",
+        "CACHE_MARGIN = 30,000 ms = 30초",
+        "WINDOW_HEADROOM = 0.01 (출력 한도 계산 시 1% 여유)",
+        "OUTPUT_TOKEN_MAX = 256,000",
+        "OUTPUT_TOKEN_MIN = 1,024",
+        "OUTPUT_TOKEN_FALLBACK = 32,000",
+        "ESTIMATE_ERROR = 0.15 (토큰 추정 오차율)"
+      ],
+      "pros": [
+        "432k 상한으로 Claude 1M 모델의 단계당 비용을 약 절반으로 절감 (개발자 주석 근거)",
+        "캐시 만료 타이밍과 연동하여 불필요한 캐시 무효화 없이 백그라운드 압축 스케줄링"
+      ],
+      "cons": [
+        "432k 상한이 하드코딩되어 있어 Anthropic이 기본 압축 임계값을 변경하면 수동 업데이트 필요",
+        "ESTIMATE_ERROR(15%) 오차로 인해 실제 입력이 추정보다 많을 경우 출력 한도가 과소 계산될 수 있음"
+      ],
+      "bestFor": "Claude 모델을 사용하는 장기 세션에서 프롬프트 캐시 적중률과 비용 효율을 동시에 최적화해야 하는 경우",
+      "risks": "WINDOW_HEADROOM(1%)이 너무 작으면 엄격한 프로바이더가 input+output > window로 요청을 거부할 수 있음. 코드 주석에서 이 위험을 명시적으로 언급",
+      "codeRefs": [
+        {
+          "filePath": "packages/core/src/plugin/provider/claude-context-caps.ts",
+          "startLine": 1,
+          "endLine": 29,
+          "symbol": "ClaudeContextCapsPlugin, context = 432_000",
+          "note": "Claude 1M 모델 컨텍스트 창을 432k로 제한하는 플러그인 전체"
+        },
+        {
+          "filePath": "packages/core/src/session/model-request.ts",
+          "startLine": 53,
+          "endLine": 113,
+          "symbol": "outputLimit, WINDOW_HEADROOM, OUTPUT_TOKEN_MAX, ESTIMATE_ERROR",
+          "note": "동적 출력 토큰 한도 계산 함수 및 관련 상수"
+        },
+        {
+          "filePath": "packages/core/src/session/compaction.ts",
+          "startLine": 161,
+          "endLine": 164,
+          "symbol": "CACHE_LIFETIME, CACHE_MARGIN",
+          "note": "캐시 만료 타이밍 기반 백그라운드 압축 스케줄링 상수"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "claude-context-caps.ts L0006-L0010: 'a session left to grow to the usual 850k pays for about twice the context per step as one compacted near 367k. Anthropic's default for these models is to compact at 367k: a 400k working window, less 20k for the reply and a 13k buffer.'",
+        "compaction.ts L0161-L0164: 'Prompt caches expire this long after their last use unless the model sets cache.ttl. A background summary starts only while this much of the latest response's cache lifetime is left.'"
+      ],
+      "aiInference": [
+        "432k 상한은 Anthropic의 기본 압축 임계값(367k)보다 약 65k 높게 설정되어, OpenCode의 RESERVE_SHARE(15%) 적용 시 367.2k에서 압축이 시작되도록 역산된 값",
+        "outputLimit()에서 measured와 estimated를 별도로 처리하는 이유는 프로바이더가 보고한 측정값(정확)과 새 메시지의 추정값(부정확)을 다른 신뢰도로 취급하기 위함"
+      ]
+    },
+    {
+      "chapterId": "05",
+      "problemIds": [
+        "05-01"
+      ],
+      "title": "MCP 일시적 오류와 논리적 실패 분류 및 차별화 복구",
+      "summary": "McpClient의 isTransient() 함수는 HTTP 408/429/5xx(501 제외)와 네트워크 TypeError를 일시적 오류로 분류하고, 그 외는 논리적 실패로 처리한다. 일시적 오류는 Schedule 기반 재시도로 복구하며, 논리적 실패(ToolCallError, NotFoundError 등)는 즉시 LLM에 오류 결과로 반환된다. MCP 서버 연결은 McpLifecycle 상태 머신으로 관리되며, 연결 후 404/410은 세션을 잊은 재시작으로 처리한다.",
+      "workflowSteps": [
+        "MCP 도구 호출 → McpClient.callTool() 실행",
+        "isTransient(error) 판별 → HTTP 408/429/5xx(501 제외) 또는 네트워크 TypeError",
+        "일시적 오류 → Schedule 재시도 (오버로드/재시작 서버는 보통 1초 내 복구)",
+        "논리적 실패 → ToolCallError/NotFoundError로 즉시 실패, LLM에 오류 결과 반환",
+        "연결 후 404/410 → 세션을 잊은 서버 재시작으로 처리 (connected 플래그 기반 구분)",
+        "McpLifecycle.advance() → 모든 상태 전이를 단일 함수로 처리, 도구 목록 변경 시 ToolsChanged 이벤트 발행"
+      ],
+      "keyParameters": [
+        "DEFAULT_STARTUP_TIMEOUT = 30,000 ms",
+        "DEFAULT_CATALOG_TIMEOUT = 30,000 ms",
+        "DEFAULT_EXECUTION_TIMEOUT = 12 * 60 * 60 * 1,000 ms (12시간)",
+        "ATTACHED_EXECUTION_TIMEOUT = 10 * 60 * 1,000 ms (10분)",
+        "STARTUP_GRACE_MS = 2,000 ms (모델 호출 시 연결 중 서버 대기)",
+        "FALLBACK_LIST_TIMEOUT = '5 seconds'",
+        "ProbeTimeout = 5,000 ms (버전 프로브 타임아웃)"
+      ],
+      "pros": [
+        "isTransient()로 일시적/논리적 오류를 명확히 분류하여 불필요한 재시도 방지",
+        "connected 플래그로 연결 후 404/410을 서버 재시작으로 정확히 해석"
+      ],
+      "cons": [
+        "HTTP 501은 영구 실패로 처리하지만 다른 4xx(400, 403 등)의 처리 방식이 isTransient()에서 명시되지 않음",
+        "12시간 실행 타임아웃은 매우 길어 좀비 연결이 오래 유지될 수 있음"
+      ],
+      "bestFor": "불안정한 원격 MCP 서버나 OAuth 인증이 필요한 서버와 연동하는 환경",
+      "risks": "REPLAY_LIMIT_MS(1시간) 이상 다운된 서버가 재연결 시 이벤트 백로그를 모두 재생하지 않아 이벤트 유실 가능",
+      "codeRefs": [
+        {
+          "filePath": "packages/core/src/mcp/client.ts",
+          "startLine": 79,
+          "endLine": 111,
+          "symbol": "isTransient, DEFAULT_STARTUP_TIMEOUT, DEFAULT_EXECUTION_TIMEOUT",
+          "note": "일시적 오류 분류 함수 및 타임아웃 상수 정의"
+        },
+        {
+          "filePath": "packages/core/src/mcp/index.ts",
+          "startLine": 143,
+          "endLine": 159,
+          "symbol": "advance, McpLifecycle",
+          "note": "MCP 서버 상태 전이 및 도구 목록 변경 감지 로직"
+        },
+        {
+          "filePath": "packages/core/src/mcp/index.ts",
+          "startLine": 173,
+          "endLine": 177,
+          "symbol": "STARTUP_GRACE_MS, FALLBACK_LIST_TIMEOUT",
+          "note": "연결 중 서버 대기 및 폴백 목록 조회 타임아웃"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "client.ts L0104-L0110: 'Overloaded or restarting servers and dropped connections usually recover within a second. Fetch reports network failures as a TypeError carrying a system error code. 501 means the server will never support the request.'",
+        "index.ts L0130-L0132: 'Set once the server connects: a remote server's 404 or 410 after that is a restart that forgot the session, not a server that's gone.'"
+      ],
+      "aiInference": [
+        "STARTUP_GRACE_MS(2초)는 모델 호출 시작 시점에 아직 연결 중인 MCP 서버를 짧게 기다려 첫 번째 도구 호출 실패를 방지하는 경쟁 조건 완화 장치",
+        "tagged 캐시(ServerEntry.tagged)는 연결의 도구 목록이 변경될 때만 재빌드되어 반복적인 도구 목록 직렬화 비용을 절감"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T11:58:44.441Z"
+}

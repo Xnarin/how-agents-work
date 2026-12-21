@@ -1,0 +1,487 @@
+{
+  "repoId": "mastra",
+  "repoName": "Mastra",
+  "github": "mastra-ai/mastra",
+  "commitSha": "f6f3123f985bee55ca8359e8ee8c6ffc8544bca2",
+  "architectureSummary": "Mastra는 에이전트의 agentic loop 자체를 워크플로우(step/dowhile)로 구성하는 TypeScript 프레임워크입니다. 모델 호출(llm-execution), 도구 호출, 스코어러 실행이 모두 워크플로우 step이고, 각 step의 상태는 직렬화 가능한 스냅샷(WorkflowRunState)으로 저장소에 기록됩니다. 그래서 suspend/resume, 크래시 후 복구, time travel, 여러 프로세스에 나뉜 evented 실행을 하나의 엔진으로 지원합니다. 메모리(MessageHistory, SemanticRecall, WorkingMemory, Observational Memory)는 에이전트의 입력/출력 Processor 파이프라인에 자동으로 끼워지는 processor로 통일되어 있습니다. 관측성 계층은 AGENT_RUN, MODEL_STEP, TOOL_CALL, SCORER_RUN 등 세분화된 span으로 실행 궤적을 기록하고, 이 궤적은 평가와 데이터셋 구축에 다시 쓰입니다.",
+  "keyComponents": [
+    {
+      "name": "Workflow",
+      "role": "step 그래프 정의와 실행, suspend/resume, time travel, restart, run ownership(lease) 관리를 맡는 핵심 실행 엔진",
+      "filePath": "packages/core/src/workflows/workflow.ts"
+    },
+    {
+      "name": "WorkflowEventProcessor (evented engine)",
+      "role": "pubsub 이벤트로 step을 여러 프로세스에 분산 실행하며 resume, timeTravel, restart 인자를 이벤트 체인에 실어 전달",
+      "filePath": "packages/core/src/workflows/evented/workflow-event-processor/index.ts"
+    },
+    {
+      "name": "Durable Agentic Loop Builder",
+      "role": "에이전트 루프를 durable 워크플로우로 만들고 스냅샷 영속화 정책(defaultShouldPersistSnapshot)과 직렬화 입력 스키마를 정의",
+      "filePath": "packages/core/src/agent/durable/workflows/durable-loop-builder.ts"
+    },
+    {
+      "name": "Durable LLM Execution Step",
+      "role": "모델 호출 step. modelList 기반 폴백, step/total 타임아웃 구분, 청크 스트리밍 발행을 담당",
+      "filePath": "packages/core/src/agent/durable/workflows/steps/llm-execution.ts"
+    },
+    {
+      "name": "Durable Serializable Types",
+      "role": "프로세스 경계를 넘을 수 있도록 메모리 설정, 모델 설정, 스코어러, 클라이언트 도구를 JSON-safe 형태로 정의",
+      "filePath": "packages/core/src/agent/durable/types.ts"
+    },
+    {
+      "name": "@mastra/memory Memory",
+      "role": "스레드/리소스 메모리, 시맨틱 리콜, Working Memory 도구, Observational Memory, 스레드 브랜칭을 구현",
+      "filePath": "packages/memory/src/index.ts"
+    },
+    {
+      "name": "Tracing SpanType",
+      "role": "에이전트, 모델, 도구, 워크플로우, 메모리, 스코어러 실행을 구분하는 span 분류 체계",
+      "filePath": "packages/core/src/observability/types/tracing.ts"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "07",
+      "problemIds": [
+        "07-01",
+        "18-02"
+      ],
+      "title": "에이전트 루프를 durable 워크플로우 스냅샷으로 영속화해 크래시 후 복구",
+      "summary": "DurableAgent는 agentic loop를 워크플로우로 실행하고, 매 step의 상태를 직렬화 가능한 스냅샷으로 저장합니다. 기본 정책은 'pending | paused | suspended | running' 상태를 모두 저장하며, 그 덕분에 프로세스 재시작 후 고아 RUNNING 런을 recoverActiveRuns로 되살릴 수 있습니다. 재개된 런이 시작 당시와 같은 조건으로 이어지도록 모델 폴백 목록(modelList), 타임아웃 예산, 에이전트 버전 ID도 함께 저장합니다.",
+      "workflowSteps": [
+        "DurableAgent.createWorkflow → shouldPersistSnapshot 정책 주입 (사용자 지정값 또는 recovery-aware 기본값)",
+        "durableAgenticInputSchema에 messageListState, modelConfig, modelList, scorers, agentVersionId, requestContextEntries를 JSON-safe 형태로 저장",
+        "각 step 실행 → defaultShouldPersistSnapshot가 running 상태도 저장 → 크래시 발생 시 저장소에 running 런이 남음",
+        "재시작 → recoverActiveRuns가 고아 RUNNING 런을 찾아 재개 → agentVersionId로 시작 당시 버전에 고정",
+        "llm-execution step이 modelList의 maxRetries와 enabled를 따라 폴백 → step 타임아웃은 다음 모델로 폴백하고, total 타임아웃은 resolveTotalTimeoutAbort로 런 실패 처리"
+      ],
+      "keyParameters": [
+        "defaultShouldPersistSnapshot: workflowStatus in pending/paused/suspended/running",
+        "recovery.durableAgents: 'auto'",
+        "SerializableModelListEntry { id, config, maxRetries, enabled }",
+        "SerializableModelSettings.timeout { stepMs, totalMs, firstChunkMs }",
+        "WORKFLOW_RUN_LEASE_TTL_MS (run ownership lease)",
+        "agentVersionId (#22128)"
+      ],
+      "pros": [
+        "크래시나 배포 중에 끊긴 에이전트 런을 중간 지점부터 재개할 수 있음",
+        "헤더처럼 민감한 값은 영속화하지 않고 in-process RunRegistryEntry에만 둠",
+        "폴백 체인과 타임아웃 예산을 스냅샷에 넣어 두므로 재개 후에도 같은 정책이 적용됨"
+      ],
+      "cons": [
+        "running 상태를 매번 저장하므로 저장소 쓰기 부하가 늘어남",
+        "toolsets의 execute 클로저처럼 직렬화할 수 없는 요소는 다른 프로세스에서 다시 만들 수 없어 명시적 실패로 처리해야 함"
+      ],
+      "bestFor": "장시간 도구 호출, 사람 승인 대기, 멀티 워커 배포가 섞인 프로덕션 에이전트",
+      "risks": "직렬화 스키마가 버전에 따라 바뀌면(예: toolsMetadata의 description 제거) 이전 버전 런과 호환성을 관리해야 합니다. lease 만료와 fencing 충돌이 나면 중복 실행이나 중단이 생길 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "packages/core/src/agent/durable/workflows/durable-loop-builder.ts",
+          "startLine": 157,
+          "endLine": 179,
+          "symbol": "defaultShouldPersistSnapshot",
+          "note": "running 상태까지 저장해 부팅 시 고아 런 복구를 지원하는 영속화 정책"
+        },
+        {
+          "filePath": "packages/core/src/agent/durable/workflows/durable-loop-builder.ts",
+          "startLine": 185,
+          "endLine": 214,
+          "symbol": "durableAgenticInputSchema",
+          "note": "재개에 필요한 messageListState, modelList, scorers, agentVersionId 등을 담는 직렬화 입력 스키마"
+        },
+        {
+          "filePath": "packages/core/src/agent/durable/types.ts",
+          "startLine": 205,
+          "endLine": 231,
+          "symbol": "SerializableModelSettings",
+          "note": "headers는 제외하고 timeout 예산은 저장해 cold resume 때 다시 적용"
+        },
+        {
+          "filePath": "packages/core/src/agent/durable/types.ts",
+          "startLine": 117,
+          "endLine": 129,
+          "symbol": "SerializableModelListEntry",
+          "note": "모델 폴백 목록 항목: 다음 모델로 넘어가기 전 maxRetries, enabled 여부"
+        },
+        {
+          "filePath": "packages/core/src/agent/durable/workflows/steps/llm-execution.ts",
+          "startLine": 132,
+          "endLine": 147,
+          "symbol": "resolveTotalTimeoutAbort",
+          "note": "total 타임아웃은 재시도나 폴백 없이 런 실패로, step 타임아웃은 다음 모델 폴백으로 구분"
+        },
+        {
+          "filePath": "packages/core/src/workflows/workflow.ts",
+          "startLine": 104,
+          "endLine": 112,
+          "symbol": "claimWorkflowRunOwnership / WORKFLOW_RUN_LEASE_TTL_MS",
+          "note": "런 소유권 lease와 fencing으로 여러 프로세스의 중복 실행을 방지"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 31481,
+          "type": "pr",
+          "title": "fix(core,libsql,pg): keep signals of running evented agents in memory storage",
+          "url": "https://github.com/mastra-ai/mastra/pull/31481",
+          "problemRaised": "실행 중인 evented 에이전트로 보낸 signal이 stream()을 호출한 프로세스의 메모리에만 머물렀습니다. 그래서 다른 프로세스의 워커가 다음 step을 실행하면 signal을 보지 못했습니다.",
+          "discussionAndDecision": "MemoryStorage에 pending-signals 계약(enqueuePendingSignal, claimPendingSignals 등)을 추가했습니다. signal은 예약된 thread id('mastra-queue:pending:...') 아래 메시지 행으로 저장되며, 다음 step이 어디서 실행되든 가져가도록 했습니다.",
+          "remainingLimitations": "experimental 계약이며 in-memory, libsql, pg 저장소만 구현되어 있습니다."
+        }
+      ],
+      "developerEvidence": [
+        "durable-loop-builder.ts 주석: 영속 스냅샷은 suspend 후 resumeStream()과, 프로세스 재시작 후 고아 RUNNING 런의 부팅 시 복구를 모두 지원하며, 후자는 루프 실행 중 행이 실제로 running으로 기록되어야 한다(issue #19056)",
+        "durable-loop-builder.ts 주석: persistStepUpdate가 suspended/paused 스냅샷을 이후의 running 업데이트로 덮어쓰지 않도록 막기 때문에 running에 true를 반환해도 안전하다",
+        "types.ts 주석: headers는 의도적으로 제외하고 in-process RunRegistryEntry에 저장해 durable storage에 도달하지 않게 한다",
+        "llm-execution.ts 주석: total 타임아웃은 clean abort가 아니라 런 실패로 드러나야 하고 재시도나 폴백 대상이 아니며, step 예산은 다음 모델로 폴백한다"
+      ],
+      "aiInference": [
+        "에이전트 루프를 별도 런타임으로 만들지 않고 워크플로우 엔진에 올려서 영속화, 재개, 분산 실행 기능을 한 곳에서 재사용하는 설계로 보입니다",
+        "직렬화할 수 없는 요소(processor 인스턴스, 클로저)는 hasErrorProcessors, toolsetToolNames 같은 플래그나 이름으로만 저장합니다. 재구성이 불가능할 때 조용히 누락되는 대신 명시적으로 실패하도록 한 트레이드오프입니다"
+      ]
+    },
+    {
+      "chapterId": "07",
+      "problemIds": [
+        "07-02"
+      ],
+      "title": "워크플로우 time travel과 대화 스레드 브랜칭으로 특정 시점에서 분기",
+      "summary": "워크플로우 레벨에서는 createTimeTravelExecutionParams, createRestartExecutionParams로 특정 step부터 다시 실행할 수 있고, evented 엔진은 timeTravel/restart 인자를 이벤트 체인에 실어 전달합니다. 대화 레벨에서는 branchPointMessageId 기준으로 스레드를 브랜칭하거나 복제할 수 있으며, 브랜치 상태는 'pending'/'ready'로 관리됩니다.",
+      "workflowSteps": [
+        "Workflow run → createTimeTravelExecutionParams로 재실행 대상 step과 컨텍스트 구성",
+        "evented 엔진: ProcessorArgs.timeTravel, restart, resumeSteps를 re-publish되는 step 이벤트에 포함",
+        "대화 분기: BranchThreadInput { threadId, branchPointMessageId } → 새 스레드에 PublicThreadBranchMetadata 기록",
+        "내부 메타데이터 state가 'pending'에서 'ready'로 바뀌어야 사용 가능 → listThreadBranches 또는 ThreadBranchHistoryOutput으로 계보 조회",
+        "agent-controller의 raw storage fallback은 브랜치 계보가 있는 행을 BRANCHING_UNSUPPORTED로 거부"
+      ],
+      "keyParameters": [
+        "BranchThreadInput.branchPointMessageId",
+        "InternalThreadBranchMetadata.state: 'pending' | 'ready'",
+        "ThreadCloneMetadata { sourceThreadId, clonedAt, lastMessageId }",
+        "MASTRA_THREAD_BRANCH_METADATA_KEY"
+      ],
+      "pros": [
+        "디버깅이나 대안 경로 탐색 때 처음부터 다시 실행할 필요가 없음",
+        "브랜치 계보(history)가 보존되어 분기 출처를 추적할 수 있음"
+      ],
+      "cons": [
+        "브랜치를 지원하지 않는 저장소 경로(raw controller storage)에서는 쓸 수 없음",
+        "계보 메타데이터가 손상되면 BRANCH_LINEAGE_CORRUPT 오류로 해당 스레드 접근이 막힘"
+      ],
+      "bestFor": "프롬프트나 도구 결과를 바꿔 같은 대화를 여러 갈래로 실험하거나, 실패한 워크플로우 step만 다시 실행할 때",
+      "risks": "Observational Memory 스레드(observationalMemoryThreadId)와 원본 스레드의 브랜치 상태가 어긋나면 메모리 오염이나 접근 거부가 생길 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "packages/core/src/workflows/workflow.ts",
+          "startLine": 171,
+          "endLine": 177,
+          "symbol": "createTimeTravelExecutionParams / createRestartExecutionParams",
+          "note": "time travel 및 restart 실행 파라미터 생성 유틸"
+        },
+        {
+          "filePath": "packages/core/src/workflows/evented/workflow-event-processor/index.ts",
+          "startLine": 111,
+          "endLine": 159,
+          "symbol": "ProcessorArgs",
+          "note": "timeTravel, restart, resumeSteps, resumeData를 이벤트 체인에 전달하는 인자 구조"
+        },
+        {
+          "filePath": "packages/core/src/storage/types.ts",
+          "startLine": 241,
+          "endLine": 285,
+          "symbol": "BranchThreadInput / InternalThreadBranchMetadata",
+          "note": "메시지 시점 기준 스레드 브랜칭과 pending/ready 상태"
+        },
+        {
+          "filePath": "packages/core/src/storage/types.ts",
+          "startLine": 287,
+          "endLine": 313,
+          "symbol": "ThreadCloneMetadata / StorageCloneThreadInput",
+          "note": "스레드 복제와 출처 메타데이터"
+        },
+        {
+          "filePath": "packages/core/src/agent-controller/agent-controller.ts",
+          "startLine": 118,
+          "endLine": 160,
+          "symbol": "assertRawControllerThreadAvailable",
+          "note": "브랜치 계보가 있는 스레드를 raw storage fallback에서 거부"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "agent-controller.ts 주석: 공유 히스토리 브랜칭에 참여하는 행을 거부하며, 행 하나 읽기와 인덱스된 ready-child 쿼리 하나만 쓰고 thread-table 스캔은 하지 않는다"
+      ],
+      "aiInference": [
+        "브랜치를 메시지 복사가 아니라 부모 스레드와 분기점 메시지에 대한 참조(lineage)로 표현해 저장 비용을 줄이려는 의도로 보입니다",
+        "pending/ready 2단계 상태는 브랜치 생성 도중 크래시가 나도 반쯤 만들어진 브랜치가 노출되지 않게 하려는 장치로 추론됩니다"
+      ]
+    },
+    {
+      "chapterId": "02",
+      "problemIds": [
+        "02-01",
+        "02-02",
+        "19-01"
+      ],
+      "title": "메모리를 Processor 파이프라인으로 통합하고 Working Memory와 Observational Memory를 계층화",
+      "summary": "Memory 설정(lastMessages, semanticRecall, workingMemory)에 따라 MessageHistory, SemanticRecall, WorkingMemory processor가 에이전트 파이프라인에 자동으로 추가됩니다. Working Memory는 createWorkingMemoryTool과 deepMergeWorkingMemory로 에이전트가 직접 갱신하는 구조화 상태이고, Observational Memory는 Observer/Reflector가 컨텍스트 임계값을 넘은 메시지를 관찰과 요약으로 압축합니다.",
+      "workflowSteps": [
+        "new Memory({ lastMessages, semanticRecall, workingMemory }) → 해당 processor를 inputProcessors에 자동 추가",
+        "Working Memory: 에이전트가 working memory 도구 호출 → parseWorkingMemoryJson → deepMergeWorkingMemory로 기존 상태에 병합",
+        "Observational Memory: 메시지 토큰이 임계값을 넘으면 Observer가 관찰 생성 → 관찰이 임계값을 넘으면 Reflector가 압축",
+        "관찰 사이클 중 resolveThreadTitleUpdate로 스레드 제목 갱신 (titlePinned면 갱신 안 함)",
+        "모델에는 관찰 결과와 아직 관찰되지 않은 메시지만 전달 → recall 도구로 원문 조회"
+      ],
+      "keyParameters": [
+        "lastMessages: 10 (PR #9254 예시)",
+        "Observer 임계값: 컨텍스트 윈도우의 15% (200k 기준 30,000 토큰)",
+        "Reflector 임계값: 컨텍스트 윈도우의 20% (200k 기준 40,000 토큰)",
+        "resolveThreadTitleUpdate: candidate.length < 3이면 갱신하지 않음",
+        "WORKING_MEMORY_STATE_PROCESSOR_ID"
+      ],
+      "pros": [
+        "메모리 기능이 일반 processor와 같은 방식이라 순서를 바꾸거나 커스텀 processor와 조합하기 쉬움",
+        "단기(MessageHistory), 작업(Working Memory), 장기(SemanticRecall, Observational) 메모리의 경계가 processor 단위로 명확함",
+        "deep merge로 부분 갱신해 이전에 추출한 사실이 덮어쓰기로 사라지는 것을 줄임"
+      ],
+      "cons": [
+        "processor 순서(가드레일을 메모리보다 먼저 두는 것 등)를 사용자가 이해해야 함",
+        "Observer와 Reflector가 별도 LLM 호출이라 비용과 지연이 추가됨"
+      ],
+      "bestFor": "사용자 프로필이나 작업 상태를 구조화해서 유지해야 하는 장기 대화형 에이전트, 컨텍스트가 큰 코딩 에이전트",
+      "risks": "deep merge 방식은 상충하는 옛 사실을 명시적으로 지우지 못해 오래된 정보가 남을 수 있습니다. 관찰 요약이 손실 압축이라 세부 사실이 누락될 위험이 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "packages/memory/src/index.ts",
+          "startLine": 112,
+          "endLine": 128,
+          "symbol": "ObservationalMemory / WorkingMemoryExtractor / createWorkingMemoryTool / deepMergeWorkingMemory",
+          "note": "Observational Memory, Working Memory 추출기와 도구, deep merge 유틸 import"
+        },
+        {
+          "filePath": "packages/memory/src/index.ts",
+          "startLine": 132,
+          "endLine": 148,
+          "symbol": "Extractor / WorkingMemoryExtractor / ModelByInputTokens",
+          "note": "관찰 기반 추출기와 입력 토큰에 따른 모델 선택을 공개 API로 노출"
+        },
+        {
+          "filePath": "packages/memory/src/processors/working-memory-state/index.ts",
+          "startLine": 1,
+          "endLine": 6,
+          "symbol": "WorkingMemoryStateProcessor",
+          "note": "Working Memory 상태 processor와 캐시 키"
+        },
+        {
+          "filePath": "packages/memory/src/processors/observational-memory/observation-strategies/thread-title.ts",
+          "startLine": 5,
+          "endLine": 19,
+          "symbol": "resolveThreadTitleUpdate",
+          "note": "OM 사이클의 제목 갱신 규칙: 사용자 고정(titlePinned) 우선"
+        },
+        {
+          "filePath": "packages/core/src/agent/durable/types.ts",
+          "startLine": 156,
+          "endLine": 176,
+          "symbol": "SerializableDurableState",
+          "note": "memoryConfig, threadId, resourceId, observationalMemory, fixedMemory를 durable 상태로 보존"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 9254,
+          "type": "pr",
+          "title": "feat(@mastra/memory): migrate memory to processors",
+          "url": "https://github.com/mastra-ai/mastra/pull/9254",
+          "problemRaised": "메모리 기능(대화 히스토리, 시맨틱 리콜, Working Memory)이 다른 에이전트 processor와 다른 경로로 동작했습니다.",
+          "discussionAndDecision": "메모리를 MessageHistory, SemanticRecall, WorkingMemory processor로 리팩터링해 설정에 따라 자동으로 추가되게 하고, 사용자가 직접 순서를 정할 수도 있게 했습니다. SemanticRecall에는 LRU 기반 임베딩 캐시를 추가했습니다.",
+          "remainingLimitations": "processor 순서(가드레일을 메모리 앞에 두기 등)에 대한 사용자 이해가 필요합니다."
+        },
+        {
+          "number": 33141,
+          "type": "pr",
+          "title": "feat(opencode): rewrite the plugin for OpenCode 2 with Observational Memory",
+          "url": "https://github.com/mastra-ai/mastra/pull/33141",
+          "problemRaised": "OpenCode 세션에서 Observational Memory를 돌리면서 compaction, revert, fork와 맞물려 동작해야 했습니다.",
+          "discussionAndDecision": "세션 메시지를 로컬 LibSQL로 미러링하고, Observer와 Reflector를 숨은 OpenCode 에이전트로 실행하며, recall 도구를 추가했습니다. 임계값은 세션 모델 컨텍스트 윈도우 대비 15%와 20%로 정했습니다.",
+          "remainingLimitations": "OpenCode 1 지원을 중단했고 memory_status, memory_observations 도구를 제거했습니다. 패키지는 ESM 전용입니다."
+        }
+      ],
+      "developerEvidence": [
+        "PR #9254: 메모리 기능이 다른 에이전트 processor와 같은 방식으로 동작하도록 processor로 마이그레이션",
+        "PR #33141: 임계값 기본값은 관찰 전 메시지 15%, 반영 전 관찰 20%로, 200,000 토큰 윈도우에서 Mastra Code의 30,000/40,000 토큰에 해당",
+        "thread-title.ts 주석: 사용자가 session.thread.rename()으로 고정한 제목(titlePinned)은 OM 사이클이 바꾸지 않는다"
+      ],
+      "aiInference": [
+        "Letta식 자기편집 메모리와 Mem0식 외부 추출 사이의 절충으로 보입니다. Working Memory는 에이전트가 도구로 직접 갱신하고, Observational Memory는 별도 모델이 배경에서 압축합니다",
+        "임계값을 절대 토큰이 아니라 모델 컨텍스트 윈도우 비율로 둔 것은 모델 교체 시에도 망각 시점이 비례 조정되도록 하려는 설계로 추론됩니다"
+      ]
+    },
+    {
+      "chapterId": "18",
+      "problemIds": [
+        "18-01"
+      ],
+      "title": "인덱스가 붙은 런 로그 스트림과 워커 직접 발행으로 재접속 및 서버 장애 복구",
+      "summary": "모든 스트림 업데이트는 런 로그 위치인 index를 달고 나가며, 클라이언트는 마지막으로 받은 index + 1을 offset으로 넘겨 중복 없이 재접속합니다. evented 엔진에서는 step을 실행한 서버가 자기 출력을 thread stream에 직접 쓰므로, 런을 시작한 서버가 죽어도 세션이 출력과 종료 이벤트를 받습니다.",
+      "workflowSteps": [
+        "llm-execution step이 모델 청크 수신 → processAndEmitChunk → emitChunkEvent로 AGENT_STREAM_TOPIC에 발행",
+        "각 업데이트에 런 로그 index 부여 (iteration-complete, ownership marker 등 클라이언트에 가지 않는 엔트리 때문에 번호 공백이 생길 수 있음)",
+        "클라이언트 끊김 → observe({ runId, offset: lastIndex + 1 })로 재개",
+        "evented 런: 워커가 thread stream에 먼저 쓰고 run stream에 씀 → 런 종료를 처리한 서버가 run-completed 발행"
+      ],
+      "keyParameters": [
+        "offset = 마지막 index + 1",
+        "AGENT_STREAM_TOPIC",
+        "synthesized abort 업데이트는 index 없음",
+        "call-time outputProcessors가 있으면 relay 방식 유지 (COR-1705)"
+      ],
+      "pros": [
+        "스텝이 많은 도구 루프에서도 재접속 시 업데이트가 중복되거나 누락되지 않음",
+        "시작 서버가 죽었는지 감지하지 않아도 출력이 계속 전달됨"
+      ],
+      "cons": [
+        "abort와 finish 사이에 재접속하면 abort를 다시 받음",
+        "call-time outputProcessors나 process-local pubsub 런은 기존 relay 방식에 머묾"
+      ],
+      "bestFor": "모바일이나 불안정한 네트워크 클라이언트, 롤링 배포 중에도 끊기면 안 되는 장시간 스트리밍 런",
+      "risks": "index에 공백이 생기는 의미를 클라이언트가 잘못 해석하면 재개 지점이 틀어질 수 있습니다. thread lease 갱신이 pubsub 구성에 의존합니다.",
+      "codeRefs": [
+        {
+          "filePath": "packages/core/src/agent/durable/workflows/durable-loop-builder.ts",
+          "startLine": 31,
+          "endLine": 55,
+          "symbol": "AGENT_STREAM_TOPIC / withExecutionStreamProducer / emitChunkEvent",
+          "note": "durable 루프의 스트림 토픽, 실행 fence, 청크 및 finish 이벤트 발행"
+        },
+        {
+          "filePath": "packages/core/src/agent/durable/workflows/steps/llm-execution.ts",
+          "startLine": 97,
+          "endLine": 114,
+          "symbol": "ensureRemoteAbortListener / publishStepStartChunk / emitChunkEvent",
+          "note": "원격 abort 수신과 step 시작 및 청크 이벤트 발행"
+        },
+        {
+          "filePath": "packages/core/src/workflows/evented/workflow-event-processor/index.ts",
+          "startLine": 217,
+          "endLine": 226,
+          "symbol": "isResumedRunningRecord",
+          "note": "resumedAt으로 재개된 running 레코드를 판별 (resumePayload는 직렬화 중 사라질 수 있음)"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 29520,
+          "type": "pr",
+          "title": "fix: index observe chunks for resume (COR-1506)",
+          "url": "https://github.com/mastra-ai/mastra/pull/29520",
+          "problemRaised": "observe의 offset은 런 로그 위치인데, 클라이언트는 받은 업데이트 수로 offset을 계산했습니다. 클라이언트에 전달되지 않는 로그 엔트리 때문에 step마다 1씩 어긋나 업데이트가 중복되었고, 3-step 루프에서 28개 절단 지점 중 16개에서 재현되었습니다.",
+          "discussionAndDecision": "모든 업데이트에 index를 실어 보내고, 재개 시 index + 1을 offset으로 쓰도록 했습니다. offset의 의미는 바꾸지 않았습니다.",
+          "remainingLimitations": "index가 없는 abort 업데이트는 재개 지점을 움직이지 않으므로, abort와 finish 사이에 재접속하면 abort가 중복 전달됩니다."
+        },
+        {
+          "number": 32454,
+          "type": "pr",
+          "title": "fix(core): let every server that runs an evented agent step write its output to the thread stream",
+          "url": "https://github.com/mastra-ai/mastra/pull/32454",
+          "problemRaised": "런을 시작한 서버만 thread stream에 relay했기 때문에, 그 서버가 사라지면 세션이 출력과 종료 이벤트를 받지 못했습니다. beta에서 런이 35분, 73분 동안 방치된 사례가 있었습니다.",
+          "discussionAndDecision": "step을 실행한 서버가 자기 출력을 thread stream에 먼저 쓰고 run stream에 쓰도록 바꿨고, 런 종료를 처리한 서버가 run-completed를 씁니다.",
+          "remainingLimitations": "default durable 엔진, process-local pubsub, 자체 pubsub를 가진 에이전트, call-time outputProcessors가 있는 런은 relay 방식을 유지합니다. PR 라벨은 status:changes-requested입니다."
+        }
+      ],
+      "developerEvidence": [
+        "PR #29520: 받은 업데이트 수로 재개하면 너무 이른 지점에 붙어 업데이트가 반복되고, 그 어긋남이 완료된 step마다 하나씩 커진다",
+        "PR #32454: 서버가 죽었는지 아무도 알아챌 필요가 없게 만든다 (before: worker → run stream → starting server relay → thread stream, after: worker → thread stream, then run stream)"
+      ],
+      "aiInference": [
+        "클라이언트 쪽 카운팅 대신 서버가 정한 로그 위치를 커서로 쓰는 append-only 로그 모델이라 exactly-once에 가까운 재개를 얻습니다",
+        "relay를 없애는 대신 call-time processor처럼 특정 서버에만 있는 상태가 있으면 예외 경로를 남기는, 일관성과 가용성 사이의 트레이드오프로 보입니다"
+      ]
+    },
+    {
+      "chapterId": "11",
+      "problemIds": [
+        "11-01",
+        "11-02"
+      ],
+      "title": "샘플링 스코어러와 세분화된 span 궤적을 데이터셋 실험으로 연결",
+      "summary": "에이전트에는 스코어러를 sampling(none 또는 ratio)과 filter 조건으로 붙일 수 있습니다. durable 런에서는 스코어러 이름만 직렬화해 실행 시점에 Mastra에서 다시 찾습니다. SpanType은 MODEL_STEP, TOOL_CALL, MCP_TOOL_CALL, SCORER_RUN, SCORER_STEP 등으로 궤적을 세분화하고, 운영 트레이스를 데이터셋에 넣어 버전 비교 실험을 돌릴 수 있습니다.",
+      "workflowSteps": [
+        "Agent scorers 설정 → SerializableScorerEntry { scorerName, sampling, filter }로 durable 입력에 저장",
+        "런 종료 → executeDurableAgentScorers가 sampling 비율과 filter 조건으로 채점 여부 결정 → SCORER_RUN/SCORER_STEP span 기록 (judgeModel, prompt)",
+        "Traces 탭에서 운영 트레이스 선택 → 데이터셋에 추가 (requestContext 포함)",
+        "Playground에서 에이전트 버전이나 설정 변경 → 데이터셋 실험 실행으로 회귀 비교"
+      ],
+      "keyParameters": [
+        "SerializableScoringSamplingConfig: { type: 'none' } | { type: 'ratio', rate }",
+        "SerializableScorerEntry.filter: ScoringFilter (JSON-safe predicate)",
+        "SpanType.SCORER_RUN / SCORER_STEP / CLASSIFIER_EVALUATION",
+        "ScorerStepAttributes.judgeModel",
+        "returnScorerData"
+      ],
+      "pros": [
+        "ratio 샘플링으로 운영 트래픽 채점 비용을 조절할 수 있음",
+        "도구 호출, 모델 step, provider 도구까지 span으로 남아 최종 답변뿐 아니라 궤적 단위 평가가 가능함",
+        "운영 트레이스가 곧 평가 데이터셋이 되는 루프가 짧음"
+      ],
+      "cons": [
+        "LLM judge 기반 스코어러는 자체 비결정성과 비용이 있음",
+        "스코어러는 이름으로 다시 찾으므로 워커 프로세스에도 같은 이름으로 등록되어 있어야 함"
+      ],
+      "bestFor": "프롬프트나 모델 교체 전후 회귀를 운영 데이터로 검증하려는 팀",
+      "risks": "샘플링 비율이 낮으면 드문 실패 궤적을 놓칠 수 있습니다. 트레이스를 데이터셋에 넣을 때 민감한 requestContext가 함께 저장될 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "packages/core/src/agent/durable/types.ts",
+          "startLine": 131,
+          "endLine": 151,
+          "symbol": "SerializableScoringSamplingConfig / SerializableScorerEntry",
+          "note": "스코어러 샘플링과 filter를 직렬화하고, 실행 시 이름으로 다시 찾음"
+        },
+        {
+          "filePath": "packages/core/src/observability/types/tracing.ts",
+          "startLine": 44,
+          "endLine": 136,
+          "symbol": "SpanType",
+          "note": "모델, 도구, MCP, 워크플로우, 메모리, 스코어러 궤적을 구분하는 span 분류"
+        },
+        {
+          "filePath": "packages/core/src/observability/types/tracing.ts",
+          "startLine": 216,
+          "endLine": 253,
+          "symbol": "ScorerRunAttributes / ScorerStepAttributes",
+          "note": "스코어러 대상 범위, 정의 출처, judgeModel 기록"
+        },
+        {
+          "filePath": "packages/core/src/agent/durable/workflows/durable-loop-builder.ts",
+          "startLine": 66,
+          "endLine": 92,
+          "symbol": "executeDurableAgentScorers",
+          "note": "durable 루프 공유 유틸 가운데 스코어러 실행 함수 import"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 13938,
+          "type": "pr",
+          "title": "feat(playground): agent playground, traces tab, and dataset iteration workflow",
+          "url": "https://github.com/mastra-ai/mastra/pull/13938",
+          "problemRaised": "배포된 에이전트를 건드리지 않고 지시문, 도구, 모델을 빠르게 반복 실험할 수단이 부족했습니다.",
+          "discussionAndDecision": "Playground 탭(버전 비교, 실험 실행)과 Traces 탭(트레이스를 데이터셋에 일괄 추가)을 추가했습니다. 데이터셋 항목에 requestContext를 저장하고, 실험은 이를 agent.generate()로 넘깁니다.",
+          "remainingLimitations": "제공된 PR 본문에는 채점 기준 자체의 비결정성 대응이 다뤄지지 않습니다."
+        }
+      ],
+      "developerEvidence": [
+        "PR #13938: 운영 트레이스로 평가 데이터셋을 빠르게 만들기 위해 체크박스 선택과 일괄 'Add to dataset' 기능을 제공",
+        "types.ts 주석: filter는 JSON-safe predicate라 직렬화 왕복 후에도 그대로 유지된다"
+      ],
+      "aiInference": [
+        "스코어러를 런 루프 안의 step으로 실행하고 span으로 남겨, 평가 결과가 같은 trace에 붙어 궤적과 점수를 함께 분석할 수 있게 한 설계로 보입니다",
+        "sampling과 filter를 직렬화 설정으로 둔 것은 online 평가 비용을 운영 중에 통제하려는 의도로 추론됩니다"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T13:15:51.891Z"
+}

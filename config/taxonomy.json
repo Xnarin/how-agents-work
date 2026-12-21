@@ -1,0 +1,464 @@
+{
+  "version": "2.0",
+  "description": "AI Agent Engineering 교과서 19개 챕터 × 41개 핵심 기술 문제 분류 체계",
+  "chapters": [
+    {
+      "id": "01",
+      "slug": "01-context-engineering",
+      "title": "Context Engineering",
+      "coreQuestion": "컨텍스트 폭증을 어떻게 해결하는가?",
+      "keywords": ["context", "compaction", "compact", "prune", "truncate", "condenser", "summarize", "evict", "history_processor", "token", "window", "repomap"],
+      "problems": [
+        {
+          "id": "01-01",
+          "slug": "01-tool-output-bloat",
+          "title": "도구 실행 결과가 누적되면서 토큰이 폭증한다",
+          "scenario": "에이전트가 로그 조회, 파일 읽기, 웹 검색 도구를 반복 호출할 때마다 수천~수만 토큰의 결과가 대화 히스토리에 누적되어 비용이 폭증하고 추론 품질이 저하된다.",
+          "candidateRepos": ["deepagents", "opencode", "cline", "openhands", "swe-agent"]
+        },
+        {
+          "id": "01-02",
+          "slug": "02-long-horizon-history-compaction",
+          "title": "장기 작업에서 대화 히스토리가 컨텍스트 한계에 도달한다",
+          "scenario": "수십 턴 이상 이어지는 작업에서 컨텍스트 윈도우가 가득 차면 단순 앞부분 절단은 초기 목표와 핵심 결정을 유실시키고, 무작정 요약하면 세부 근거가 사라진다.",
+          "candidateRepos": ["opencode", "cline", "openhands", "codex", "adk-python", "deepagents"]
+        },
+        {
+          "id": "01-03",
+          "slug": "03-selective-context-injection",
+          "title": "방대한 코드베이스나 DOM/문서 중 꼭 필요한 정보만 컨텍스트에 담아야 한다",
+          "scenario": "수천 개 파일이나 거대한 웹 페이지 DOM 전체를 프롬프트에 넣을 수 없어, 토큰 예산 안에서 가장 관련도 높은 구조와 조각만 선별해 주입해야 한다.",
+          "candidateRepos": ["aider", "browser-use", "cline", "deepagents", "graphrag"]
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "slug": "02-memory",
+      "title": "Memory",
+      "coreQuestion": "무엇을 기억하고 언제 잊어야 하는가?",
+      "keywords": ["memory", "store", "long_term", "episodic", "semantic", "fact", "forget", "decay", "consolidat", "session"],
+      "problems": [
+        {
+          "id": "02-01",
+          "slug": "01-memory-extraction-and-conflict",
+          "title": "세션을 넘어 재사용할 기억을 어떻게 추출하고 충돌을 해결하는가",
+          "scenario": "사용자 선호, 프로젝트 규칙, 과거 실패 교훈이 계속 쌓이면서 기존 기억과 모순되는 새 정보가 들어올 때 중복과 오염 없이 갱신해야 한다.",
+          "candidateRepos": ["mem0", "langgraph", "adk-python", "crewai", "deepagents"]
+        },
+        {
+          "id": "02-02",
+          "slug": "02-memory-scoping-and-forgetting",
+          "title": "단기·작업·장기 메모리의 경계와 망각 기준을 어떻게 설계하는가",
+          "scenario": "모든 대화를 영구 저장하면 검색 노이즈와 오검색이 늘어난다. 어떤 정보를 스코프별(세션/유저/앱)로 분리하고 언제 압축·만료할지 기준이 필요하다.",
+          "candidateRepos": ["adk-python", "openhands", "mem0", "crewai", "langgraph"]
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "slug": "03-planning",
+      "title": "Planning",
+      "coreQuestion": "계획이 잘못되었을 때 어떻게 재계획하는가?",
+      "keywords": ["plan", "planner", "replan", "todo", "decompose", "reflect", "reflection", "step", "task_list"],
+      "problems": [
+        {
+          "id": "03-01",
+          "slug": "01-dynamic-replanning-on-failure",
+          "title": "초기 계획이 실행 중 전제가 틀렸을 때 어떻게 동적으로 재계획하는가",
+          "scenario": "초반에 세운 단계별 계획이 중간 도구 결과로 인해 무효화되었을 때, 기존 계획을 고집하지 않고 지금까지 얻은 근거를 유지한 채 계획을 수정해야 한다.",
+          "candidateRepos": ["openmanus", "deepagents", "open-deep-research", "browser-use", "crewai"]
+        },
+        {
+          "id": "03-02",
+          "slug": "02-task-decomposition-and-progress",
+          "title": "복잡한 목표를 하위 작업으로 분해하고 진행 상태를 일관되게 추적한다",
+          "scenario": "장기 리서치나 다중 파일 수정 작업에서 에이전트가 목표를 놓치거나 이미 한 일을 반복하지 않도록 계획 표현 방식(Todo/DAG/Section)을 강제해야 한다.",
+          "candidateRepos": ["deepagents", "gpt-researcher", "open-deep-research", "openmanus", "crewai"]
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "slug": "04-tool-calling",
+      "title": "Tool Calling",
+      "coreQuestion": "수십 개의 도구 중 적절한 도구를 어떻게 선택하는가?",
+      "keywords": ["tool", "function_call", "schema", "mcp", "registry", "tool_choice", "validation", "aci", "parse"],
+      "problems": [
+        {
+          "id": "04-01",
+          "slug": "01-tool-selection-at-scale",
+          "title": "도구와 MCP 서버가 수십 개로 늘어나면 선택 정확도와 토큰 효율이 무너진다",
+          "scenario": "모든 도구의 JSON Schema를 매 턴 프롬프트에 넣으면 토큰이 급증하고 비슷한 도구 간 혼동이 발생한다. 동적 도구 라우팅·지연 로딩·그룹화가 필요하다.",
+          "candidateRepos": ["opencode", "codex", "adk-python", "openai-agents-python", "pydantic-ai"]
+        },
+        {
+          "id": "04-02",
+          "slug": "02-schema-validation-and-malformed-calls",
+          "title": "LLM이 잘못된 인자나 깨진 JSON으로 도구를 호출할 때 어떻게 복구하는가",
+          "scenario": "필수 파라미터 누락, 타입 불일치, 존재하지 않는 도구명 호출이 발생했을 때 즉시 크래시하지 않고 모델이 스스로 수정하도록 피드백 루프를 설계해야 한다.",
+          "candidateRepos": ["pydantic-ai", "openai-agents-python", "aider", "opencode", "swe-agent"]
+        },
+        {
+          "id": "04-03",
+          "slug": "03-agent-computer-interface-design",
+          "title": "LLM이 실수하지 않는 도구 인터페이스(ACI)와 출력 포맷을 어떻게 설계하는가",
+          "scenario": "사람용 CLI/API를 그대로 노출하면 에이전트가 파일 편집 diff 실패나 과도한 출력으로 실패한다. 에이전트 친화적 도구 추상화와 에러 메시지 설계가 필요하다.",
+          "candidateRepos": ["swe-agent", "aider", "opencode", "cline", "codex"]
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "slug": "05-error-recovery",
+      "title": "Error Recovery",
+      "coreQuestion": "도구 실행 실패를 어떻게 복구하는가?",
+      "keywords": ["retry", "backoff", "fallback", "recover", "error", "exception", "timeout", "rollback", "ModelRetry"],
+      "problems": [
+        {
+          "id": "05-01",
+          "slug": "01-error-classification-and-retry",
+          "title": "일시적 인프라 오류와 논리적 도구 실패를 구분해 복구 전략을 달리한다",
+          "scenario": "429 Rate Limit/네트워크 타임아웃은 시스템 레벨 백오프로 재시도해야 하고, 잘못된 명령/파일 없음 오류는 에이전트에게 피드백해 전략을 바꾸게 해야 한다.",
+          "candidateRepos": ["pydantic-ai", "cline", "openhands", "opencode", "browser-use"]
+        },
+        {
+          "id": "05-02",
+          "slug": "02-rollback-and-self-correction",
+          "title": "코드 수정·실행 실패 시 오염된 상태를 되돌리고 대안 경로로 복구한다",
+          "scenario": "에이전트가 파일을 망가뜨리거나 테스트를 깨뜨렸을 때 린트/테스트 피드백과 스냅샷 복구(shadow git 등)를 결합해 안전하게 자가 수정해야 한다.",
+          "candidateRepos": ["cline", "aider", "openhands", "swe-agent", "openmanus"]
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "slug": "06-loop-control",
+      "title": "Loop Control",
+      "coreQuestion": "무한 반복과 불필요한 행동을 어떻게 방지하는가?",
+      "keywords": ["stuck", "loop", "max_turns", "recursion_limit", "termination", "doom_loop", "budget", "usage_limit"],
+      "problems": [
+        {
+          "id": "06-01",
+          "slug": "01-stuck-and-doom-loop-detection",
+          "title": "같은 도구 호출과 실패를 무한 반복하는 Doom Loop를 어떻게 탐지하고 탈출하는가",
+          "scenario": "에이전트가 동일한 인자로 실패한 도구를 반복 호출하거나 두 상태를 오가며 진전이 없을 때, 패턴을 감지해 개입·강제 중단해야 한다.",
+          "candidateRepos": ["openhands", "opencode", "openmanus", "cline", "browser-use"]
+        },
+        {
+          "id": "06-02",
+          "slug": "02-termination-and-budget-guards",
+          "title": "스텝·재귀·토큰·비용 한도를 조합해 안전하게 실행을 종료한다",
+          "scenario": "단순 max_iterations만 두면 작업 완료 직전에 끊기거나 한 턴에 과도한 비용을 쓸 수 있다. 복합 종료 조건과 우아한 종료(graceful stop)가 필요하다.",
+          "candidateRepos": ["autogen", "langgraph", "openai-agents-python", "pydantic-ai", "swe-agent"]
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "slug": "07-state-management",
+      "title": "State Management",
+      "coreQuestion": "중단된 작업을 어떻게 재개하는가?",
+      "keywords": ["checkpoint", "persist", "resume", "state", "snapshot", "serializer", "session", "time_travel", "thread"],
+      "problems": [
+        {
+          "id": "07-01",
+          "slug": "01-checkpointing-and-durable-resume",
+          "title": "프로세스 크래시나 장기 대기 후 중단된 지점에서 정확히 재개한다",
+          "scenario": "수 분~수 시간 걸리는 에이전트 작업이 네트워크 단절, 서버 재시작, 사용자 대기 등으로 중단되었을 때 처음부터 다시 돌리지 않고 상태를 복원해야 한다.",
+          "candidateRepos": ["langgraph", "adk-python", "autogen", "openhands", "cline"]
+        },
+        {
+          "id": "07-02",
+          "slug": "02-state-branching-and-replay",
+          "title": "특정 시점으로 되돌아가(Time Travel) 다른 경로를 탐색하거나 디버깅한다",
+          "scenario": "에이전트가 중간 단계에서 잘못된 분기를 탔을 때, 해당 시점의 상태 스냅샷으로 롤백·포크(fork)해 재실행하고 원인을 비교해야 한다.",
+          "candidateRepos": ["langgraph", "cline", "openhands", "adk-python"]
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "slug": "08-multi-agent",
+      "title": "Multi-Agent",
+      "coreQuestion": "에이전트 간 정보를 어떻게 공유하는가?",
+      "keywords": ["subagent", "handoff", "delegate", "supervisor", "swarm", "transfer", "multi_agent", "team", "orchestrat"],
+      "problems": [
+        {
+          "id": "08-01",
+          "slug": "01-context-sharing-and-handoff",
+          "title": "에이전트 간 제어권 이양(Handoff) 시 어떤 컨텍스트를 얼마나 넘길 것인가",
+          "scenario": "전체 대화 히스토리를 그대로 넘기면 토큰이 폭증하고 역할이 혼동되며, 요약만 넘기면 핵심 세부 정보가 유실된다. 핸드오프 프로토콜과 필터링이 필요하다.",
+          "candidateRepos": ["openai-agents-python", "langgraph", "adk-python", "autogen", "crewai"]
+        },
+        {
+          "id": "08-02",
+          "slug": "02-supervisor-worker-delegation",
+          "title": "오케스트레이터가 서브에이전트에게 작업을 위임하고 결과를 통합하는 패턴",
+          "scenario": "복잡한 조사나 구현 작업을 여러 전문 서브에이전트에 쪼개 맡길 때, 위임 인터페이스(Tool vs Graph Node)와 결과 취합·충돌 조정 구조가 필요하다.",
+          "candidateRepos": ["deepagents", "open-deep-research", "gpt-researcher", "crewai", "adk-python"]
+        },
+        {
+          "id": "08-03",
+          "slug": "03-subagent-isolation-and-boundaries",
+          "title": "서브에이전트의 컨텍스트 오염과 권한 확산을 어떻게 격리하는가",
+          "scenario": "탐색용 서브에이전트의 방대한 로그가 메인 에이전트 컨텍스트를 오염시키거나, 읽기 전용 워커가 위험한 쓰기 도구를 호출하는 문제를 막아야 한다.",
+          "candidateRepos": ["deepagents", "opencode", "openai-agents-python", "adk-python", "langgraph"]
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "slug": "09-human-in-the-loop",
+      "title": "Human in the Loop",
+      "coreQuestion": "어떤 순간에 사람의 개입을 요청하는가?",
+      "keywords": ["interrupt", "approval", "permission", "confirm", "human", "ask_user", "policy", "hitl"],
+      "problems": [
+        {
+          "id": "09-01",
+          "slug": "01-risk-gating-and-approval-policy",
+          "title": "위험한 도구 실행을 분류하고 사람의 승인 게이트를 어떻게 설계하는가",
+          "scenario": "모든 행동마다 승인을 물으면 자동화 의미가 없고, 무승인으로 두면 파괴적 명령(rm, prod deploy 등)이 실행된다. 정책 기반 위험 등급과 승인 UX가 필요하다.",
+          "candidateRepos": ["codex", "opencode", "cline", "langgraph", "autogen"]
+        },
+        {
+          "id": "09-02",
+          "slug": "02-interrupt-feedback-and-resume",
+          "title": "실행 도중 멈춰 사람 피드백을 받아 상태를 수정하고 자연스럽게 재개한다",
+          "scenario": "단순 Y/N 승인을 넘어 사용자가 도구 인자를 수정하거나 대안 지시를 입력했을 때, 중단된 그래프/루프 상태를 깨뜨리지 않고 반영해 이어가야 한다.",
+          "candidateRepos": ["langgraph", "cline", "crewai", "autogen", "adk-python"]
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "slug": "10-rag",
+      "title": "RAG",
+      "coreQuestion": "검색 결과가 부정확하면 어떻게 대응하는가?",
+      "keywords": ["rag", "retriev", "rerank", "chunk", "citation", "hybrid", "graph", "query_rewrite", "grounding"],
+      "problems": [
+        {
+          "id": "10-01",
+          "slug": "01-low-quality-retrieval-and-corrective-rag",
+          "title": "초기 검색 결과가 부정확하거나 불충분할 때 어떻게 보정·재검색하는가",
+          "scenario": "단순 Top-K 벡터 검색은 복합 질의나 전문 용어에서 관련 문서를 놓친다. 쿼리 분해/재작성, 리랭킹, 에이전트 기반 재검색 루프가 필요하다.",
+          "candidateRepos": ["ragflow", "lightrag", "graphrag", "gpt-researcher", "open-deep-research"]
+        },
+        {
+          "id": "10-02",
+          "slug": "02-hybrid-graph-retrieval-and-citations",
+          "title": "글로벌 맥락 파악과 환각 방지를 위한 그래프/하이브리드 검색 및 근거 검증",
+          "scenario": "문서 조각(chunk) 단위 검색만으로는 전체 데이터셋을 관통하는 질문에 답하지 못하며, 생성된 답변이 실제 출처에 근거했는지 검증(Citation)해야 한다.",
+          "candidateRepos": ["graphrag", "lightrag", "ragflow", "gpt-researcher", "deepeval"]
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "slug": "11-evaluation",
+      "title": "Evaluation",
+      "coreQuestion": "에이전트의 수행 과정을 어떻게 평가하는가?",
+      "keywords": ["eval", "metric", "trajectory", "judge", "score", "benchmark", "dataset", "experiment", "faithfulness"],
+      "problems": [
+        {
+          "id": "11-01",
+          "slug": "01-trajectory-and-tool-use-evaluation",
+          "title": "최종 답변뿐 아니라 에이전트의 도구 선택과 중간 수행 궤적(Trajectory)을 평가한다",
+          "scenario": "우연히 정답에 도달했지만 불필요한 도구를 15번 호출했거나 잘못된 근거를 참조한 에이전트를 걸러내려면 스텝/궤적 단위 평가 체계가 필요하다.",
+          "candidateRepos": ["deepeval", "adk-python", "langfuse", "phoenix", "pydantic-ai"]
+        },
+        {
+          "id": "11-02",
+          "slug": "02-llm-as-a-judge-and-regression",
+          "title": "비결정적 에이전트 출력을 자동 채점하고 프롬프트/모델 변경 시 회귀를 막는다",
+          "scenario": "프롬프트 한 줄을 고쳤을 때 기존 케이스가 망가지는 문제를 막기 위해 LLM-as-a-Judge 루브릭, 데이터셋 실험, CI 회귀 테스트를 구축해야 한다.",
+          "candidateRepos": ["langfuse", "phoenix", "deepeval", "pydantic-ai"]
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "slug": "12-observability",
+      "title": "Observability",
+      "coreQuestion": "실패 원인을 어떻게 추적하는가?",
+      "keywords": ["trace", "span", "otel", "opentelemetry", "telemetry", "observation", "log", "debug", "instrumentation"],
+      "problems": [
+        {
+          "id": "12-01",
+          "slug": "01-distributed-agent-tracing",
+          "title": "중첩된 LLM·도구·서브에이전트 호출을 하나의 트레이스 트리로 추적한다",
+          "scenario": "멀티스텝·멀티에이전트 실행에서 어느 단계의 프롬프트나 도구 출력이 최종 오답을 유발했는지 역추적할 수 있는 스팬 계층과 OTel 표준화가 필요하다.",
+          "candidateRepos": ["langfuse", "phoenix", "openai-agents-python", "adk-python", "pydantic-ai"]
+        },
+        {
+          "id": "12-02",
+          "slug": "02-production-failure-triage",
+          "title": "프로덕션 에이전트의 지연·에러·프롬프트 버전별 품질 저하를 진단한다",
+          "scenario": "수천 건의 실행 로그 속에서 느린 스팬, 반복 실패 패턴, 특정 프롬프트/모델 버전의 이상 징후를 빠르게 필터링하고 재현해야 한다.",
+          "candidateRepos": ["langfuse", "phoenix", "adk-python", "openai-agents-python"]
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "slug": "13-cost-optimization",
+      "title": "Cost Optimization",
+      "coreQuestion": "모델 선택과 캐싱을 어떻게 결정하는가?",
+      "keywords": ["cache", "prompt_cache", "cache_control", "cost", "pricing", "budget", "router", "model_select", "token"],
+      "problems": [
+        {
+          "id": "13-01",
+          "slug": "01-prompt-caching-and-prefix-stability",
+          "title": "프롬프트 캐시 적중률을 극대화하고 캐시 무효화 함정을 피한다",
+          "scenario": "시스템 프롬프트나 앞부분 히스토리가 매 턴 미세하게 바뀌면 Prompt Caching이 깨져 비용이 5~10배 증가한다. 안정적 프리픽스 구조와 캐시 브레이크포인트 설계가 필요하다.",
+          "candidateRepos": ["cline", "opencode", "aider", "swe-agent", "lightrag"]
+        },
+        {
+          "id": "13-02",
+          "slug": "02-model-routing-and-cost-accounting",
+          "title": "작업 단계별로 경량/고성능 모델을 라우팅하고 실시간 비용을 추적한다",
+          "scenario": "요약·분류·검색 쿼리 생성까지 모두 최고가 모델로 돌리면 비용이 폭발한다. 역할별 모델 분리와 정확한 토큰·비용 계측 구조가 필요하다.",
+          "candidateRepos": ["gpt-researcher", "langfuse", "graphrag", "aider", "opencode"]
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "slug": "14-concurrency",
+      "title": "Concurrency",
+      "coreQuestion": "병렬 도구 실행과 상태 충돌을 어떻게 처리하는가?",
+      "keywords": ["parallel", "concurrent", "asyncio", "lock", "semaphore", "race", "merge", "reducer", "gather"],
+      "problems": [
+        {
+          "id": "14-01",
+          "slug": "01-parallel-tool-execution-and-ordering",
+          "title": "여러 도구 호출을 병렬 실행하면서 동시성 제한과 메시지 순서를 보장한다",
+          "scenario": "LLM이 한 턴에 5개 도구를 동시 호출했을 때 순차 실행은 지연이 크고, 무제한 병렬 실행은 Rate Limit·순서 꼬임을 유발한다.",
+          "candidateRepos": ["openai-agents-python", "codex", "langgraph", "lightrag", "crewai"]
+        },
+        {
+          "id": "14-02",
+          "slug": "02-shared-state-and-file-conflicts",
+          "title": "병렬 에이전트·노드가 같은 상태나 파일을 수정할 때 충돌을 어떻게 처리하는가",
+          "scenario": "여러 분기가 동시에 공유 State 키나 워크스페이스 파일을 갱신하면 덮어쓰기(Lost Update)가 발생한다. Reducer, 락(Lock), 격리된 상태 병합이 필요하다.",
+          "candidateRepos": ["langgraph", "autogen", "codex", "crewai", "lightrag"]
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "slug": "15-reliability",
+      "title": "Reliability",
+      "coreQuestion": "중복 실행과 부작용을 어떻게 방지하는가?",
+      "keywords": ["idempoten", "side_effect", "sandbox", "guardrail", "isolation", "docker", "permission", "deterministic"],
+      "problems": [
+        {
+          "id": "15-01",
+          "slug": "01-idempotency-and-side-effect-prevention",
+          "title": "재시도·재개 시 외부 API 중복 호출과 부작용(Side Effect)을 방지한다",
+          "scenario": "체크포인트에서 재개하거나 네트워크 재시도가 돌 때 이메일 중복 발송, 중복 결제, 파일 중복 패치 같은 비가역적 부작용을 막아야 한다.",
+          "candidateRepos": ["langgraph", "openai-agents-python", "aider", "openhands"]
+        },
+        {
+          "id": "15-02",
+          "slug": "02-sandboxing-and-safety-guardrails",
+          "title": "에이전트의 임의 코드·명령 실행을 샌드박스와 가드레일로 안전하게 격리한다",
+          "scenario": "자율 코딩·터미널 실행 에이전트가 호스트 시스템이나 비밀키를 훼손하거나 프롬프트 인젝션에 당하지 않도록 실행 격리와 입출력 가드레일을 결합해야 한다.",
+          "candidateRepos": ["codex", "openhands", "openai-agents-python", "opencode", "cline"]
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "slug": "16-mcp-and-tool-ecosystem",
+      "title": "MCP & Extensible Tool Ecosystem",
+      "coreQuestion": "외부 도구 생태계와 확장 훅을 어떻게 표준화하고 안전하게 연결하는가?",
+      "keywords": ["mcp", "elicitation", "sampling", "transport", "streamable", "hook", "skill", "plugin", "discovery"],
+      "problems": [
+        {
+          "id": "16-01",
+          "slug": "01-mcp-protocol-and-session-lifecycle",
+          "title": "MCP 프로토콜의 동적 도구 발견, 세션 수명주기, Transport를 어떻게 설계하는가",
+          "scenario": "에이전트가 수십 개의 외부 MCP 서버(로컬 stdio, 원격 Streamable HTTP)에 연결될 때 초기화 핸드셰이크, 세션 재연결, 동적 도구 스키마 갱신, 인증(OAuth)을 안정적으로 다뤄야 한다.",
+          "candidateRepos": ["mcp-python-sdk", "claude-agent-sdk", "gemini-cli", "vercel-ai", "mastra"]
+        },
+        {
+          "id": "16-02",
+          "slug": "02-skills-hooks-and-elicitation",
+          "title": "Skills·Hooks·Elicitation으로 도구 폭증을 막고 양방향 확장을 구현한다",
+          "scenario": "모든 스킬과 도구를 시작부터 프롬프트에 주입하면 토큰이 폭증한다. 필요 시점에만 스킬/도구를 지연 로드하고, Pre/Post Tool Hook과 서버 주도 Elicitation(역방향 사용자 입력 요청)을 결합해야 한다.",
+          "candidateRepos": ["claude-agent-sdk", "gemini-cli", "mcp-python-sdk", "deepagents", "opencode"]
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "slug": "17-security-and-guardrails",
+      "title": "Agent Security & Guardrails",
+      "coreQuestion": "프롬프트 인젝션과 도구 오남용을 어떻게 방어하는가?",
+      "keywords": ["injection", "jailbreak", "guardrail", "rail", "policy", "permission", "safety", "sanitize", "trust"],
+      "problems": [
+        {
+          "id": "17-01",
+          "slug": "01-prompt-injection-and-tool-abuse-defense",
+          "title": "외부 문서·웹·도구 출력에 숨은 간접 프롬프트 인젝션과 권한 오남용을 방어한다",
+          "scenario": "에이전트가 읽은 웹페이지·이슈·파일 안에 악성 지시가 심겨 있을 때(Indirect Prompt Injection), 민감 파일 유출이나 파괴적 도구 호출로 이어지지 않도록 신뢰 경계와 정책 엔진을 세워야 한다.",
+          "candidateRepos": ["nemo-guardrails", "gemini-cli", "claude-agent-sdk", "codex", "litellm"]
+        },
+        {
+          "id": "17-02",
+          "slug": "02-programmable-guardrails-and-latency-tradeoffs",
+          "title": "프로그래머블 입출력 가드레일을 병렬화해 지연과 오탐(False Positive)을 통제한다",
+          "scenario": "모든 입출력에 동기식 가드레일 LLM을 직렬로 붙이면 TTFT 지연과 비용이 급증하고 정상 요청까지 차단된다. 병렬 가드레일, 스트리밍 청크 검사, 계층적(규칙→경량분류기→LLM) 파이프라인이 필요하다.",
+          "candidateRepos": ["nemo-guardrails", "litellm", "openai-agents-python", "mastra", "claude-agent-sdk"]
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "slug": "18-streaming-and-production-gateway",
+      "title": "Streaming UX & Production Gateway",
+      "coreQuestion": "실시간 멀티스텝 스트리밍과 대규모 멀티 모델 트래픽을 어떻게 안정적으로 서빙하는가?",
+      "keywords": ["stream", "sse", "abort", "fallback", "cooldown", "router", "rate_limit", "budget", "gateway"],
+      "problems": [
+        {
+          "id": "18-01",
+          "slug": "01-multistep-tool-streaming-and-cancellation",
+          "title": "멀티스텝 도구 호출·추론 토큰의 실시간 스트리밍 프로토콜과 중단/복구 UX",
+          "scenario": "에이전트가 추론 → 도구 호출 → 재추론을 여러 스텝 이어갈 때 클라이언트에게 텍스트·도구 인자·진행 이벤트를 끊김 없이 스트리밍하고, 사용자 취소(AbortSignal) 시 부분 상태를 안전하게 정리해야 한다.",
+          "candidateRepos": ["vercel-ai", "mastra", "dify", "claude-agent-sdk", "gemini-cli"]
+        },
+        {
+          "id": "18-02",
+          "slug": "02-llm-gateway-fallback-and-budget-control",
+          "title": "멀티 모델 게이트웨이의 장애 폴백, 쿨다운, 테넌트별 Rate Limit·예산 통제",
+          "scenario": "프로덕션에서 특정 LLM 프로바이더에 429/529 장애가 터지거나 특정 유저/팀이 토큰 예산을 초과할 때, 자동 폴백·디플로이먼트 쿨다운·가상 키 예산 제한으로 무중단 서비스를 유지해야 한다.",
+          "candidateRepos": ["litellm", "vercel-ai", "dify", "langfuse"]
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "slug": "19-next-gen-agent-memory",
+      "title": "Next-Gen Agent Memory",
+      "coreQuestion": "자기편집 메모리와 시간축(Temporal) 지식 그래프는 장기 기억을 어떻게 혁신하는가?",
+      "keywords": ["core_memory", "archival", "paging", "temporal", "invalidat", "working_memory", "episode", "bi-temporal", "sleep"],
+      "problems": [
+        {
+          "id": "19-01",
+          "slug": "01-self-editing-vs-external-memory-architecture",
+          "title": "OS식 자기편집 메모리(Letta) vs 외부 추출 메모리(Mem0) vs Working Memory(Mastra)",
+          "scenario": "에이전트가 직접 도구를 호출해 자기 메모리를 편집하게 할 것인가, 파이프라인 뒤에서 별도 추출기가 메모리를 관리하게 할 것인가에 따라 제어력·토큰 비용·일관성이 크게 달라진다.",
+          "candidateRepos": ["letta", "mem0", "mastra", "deepagents"]
+        },
+        {
+          "id": "19-02",
+          "slug": "02-temporal-knowledge-graph-and-fact-invalidation",
+          "title": "시간에 따라 변하는 사실(Temporal Fact)을 추적하고 옛 사실을 무효화한다",
+          "scenario": "현실 세계의 정보(담당자, API 스펙, 사용자 선호)는 시간에 따라 바뀐다. 단순 벡터 검색은 옛 사실과 새 사실을 동시에 반환해 모순을 일으키므로, 유효기간(valid_at/invalid_at) 기반 시간축 그래프 메모리가 필요하다.",
+          "candidateRepos": ["graphiti", "letta", "mem0", "lightrag"]
+        }
+      ]
+    }
+  ]
+}

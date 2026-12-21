@@ -1,0 +1,391 @@
+{
+  "repoId": "deepeval",
+  "repoName": "DeepEval",
+  "github": "confident-ai/deepeval",
+  "commitSha": "3b6a94b1a5e84e13b7fe40cf6a3f43b4d97524e7",
+  "architectureSummary": "DeepEval은 `LLMTestCase`/`ConversationalTestCase`를 입력으로 받아 `BaseMetric.measure()`/`a_measure()`가 점수(score), 사유(reason), 성공 여부(success)를 계산하는 메트릭 중심 평가 프레임워크입니다. 각 메트릭은 `prepare_measure`로 필수 파라미터를 검증합니다. 이후 `eval_mode`(LLM, HYBRID, SYSTEM_ONE, DETERMINISTIC 등)에 따라 LLM-as-judge 구조화 출력(`generate_with_schema_and_extract`)이나 결정론적 알고리즘으로 채점하고, `threshold`/`strict_mode`로 통과 여부를 판정합니다. 메트릭은 `evaluator_info`(EvaluatorInfo)로 자신의 용도, 회피 조건, 대상(SINGLE_TURN/TRAJECTORY/MULTI_TURN)을 서술해 시맨틱 레이어 카탈로그를 이룹니다. 상위 계층의 `AgentJudge`는 이 카탈로그를 검색해 자연어 요청에 맞는 평가기를 스스로 골라 실행합니다. RAG 영역에서는 claim-truth 분해 기반 Faithfulness, 인용 오귀속을 잡는 CitationFaithfulness, 멀티턴 슬라이딩 윈도우 TurnFaithfulness를 제공합니다. 에이전트 영역에서는 `@observe` 트레이스(`_trace_dict`)를 분석하는 궤적 메트릭을 제공합니다.",
+  "keyComponents": [
+    {
+      "name": "AgentJudge",
+      "role": "자연어 평가 요청을 받아 고정된 소수의 도구(테스트케이스 읽기, 평가기 카탈로그 검색·설명·실행)로 적절한 평가기를 선택·실행하는 Agent-as-a-judge",
+      "filePath": "deepeval/metrics/agent_judge/agent_judge.py"
+    },
+    {
+      "name": "AgentLoopDetectionMetric",
+      "role": "트레이스에서 도구 호출 반복, 추론 정체, 호출 그래프 사이클을 LLM 없이 결정론적으로 탐지",
+      "filePath": "deepeval/metrics/agent_loop_detection/agent_loop_detection.py"
+    },
+    {
+      "name": "FaithfulnessMetric",
+      "role": "retrieval_context에서 truths, actual_output에서 claims를 추출한 뒤 claim별 모순 여부를 판정하는 RAG 근거성 메트릭",
+      "filePath": "deepeval/metrics/faithfulness/faithfulness.py"
+    },
+    {
+      "name": "CitationFaithfulnessMetric",
+      "role": "답변의 [N] 인용 마커가 실제로 해당 claim을 뒷받침하는 passage를 가리키는지 이진 판정",
+      "filePath": "deepeval/metrics/community/citation_faithfulness/citation_faithfulness.py"
+    },
+    {
+      "name": "TurnFaithfulnessMetric",
+      "role": "대화의 각 어시스턴트 턴을 해당 상호작용의 retrieval_context와 비교해 슬라이딩 윈도우 단위로 근거성을 평균",
+      "filePath": "deepeval/metrics/turn_faithfulness/turn_faithfulness.py"
+    },
+    {
+      "name": "ExploitToolAgentMetric 등 Red Team 메트릭",
+      "role": "턴 전체의 tools_called와 retrieval_context를 모아 에이전트의 도구 악용·드리프트를 LLM judge로 이진 채점",
+      "filePath": "deepeval/red_team/_metrics/exploit_tool_agent/exploit_tool_agent.py"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "11",
+      "problemIds": [
+        "11-01",
+        "11-02"
+      ],
+      "title": "자연어 요청만으로 평가기를 스스로 고르는 Agent-as-a-judge",
+      "summary": "사용자가 'retrieval이 충분히 좋은지 평가하라'처럼 평이한 문장만 주면, 판정 에이전트가 테스트케이스 종류에 맞는 평가기를 고릅니다. 테스트케이스 종류는 단일 턴, 트레이스가 붙은 궤적, 대화 중 하나이며, 평가기 선택에는 `deepeval.semantic_layer.evaluator` 카탈로그를 씁니다. 평가기마다 도구를 하나씩 두지 않고 '읽기·검색·설명·실행'의 고정 도구 세트만 사용합니다. 모델이 네이티브 tool calling을 지원하지 않으면 매 단계를 structured-output 호출로 대체합니다.",
+      "workflowSteps": [
+        "입력 테스트케이스 타입 판별(ConversationalTestCase → MULTI_TURN, trace가 붙은 LLMTestCase → TRAJECTORY, 그 외 → SINGLE_TURN)",
+        "→ 에이전트가 테스트케이스를 읽고 `list_evaluators`/`describe_evaluator`로 카탈로그를 검색·조회",
+        "→ `CatalogEntry`(evaluator_class, eval_mode, arguments)를 만들되 `_JUDGE_SET_ARGUMENTS`에 속한 인자(model, threshold, strict_mode 등)는 judge가 직접 설정",
+        "→ 실행 가능한 eval mode가 여럿이면 `_MODE_PREFERENCE`(DETERMINISTIC → LLM → HYBRID → SYSTEM_ONE → DECISION_MODEL) 순으로 선택",
+        "→ 도구 결과를 `_MAX_RESULT_CHARS`/`_MAX_FIELD_CHARS`로 잘라 프롬프트에 누적",
+        "→ `give_verdict` 도구(`_FORCE_VERDICT`)로 최종 판정을 내리고 `AgentJudgeRun`에 score, reason, steps, checks 기록"
+      ],
+      "keyParameters": [
+        "_MAX_RESULT_CHARS = 6000",
+        "_MAX_FIELD_CHARS = 2000",
+        "_MAX_PAGE_CHARS = 4500",
+        "_MAX_QUERY_ROWS = 25",
+        "_MAX_FLAGGED = 20",
+        "_VERDICT_TOOL = 'give_verdict'",
+        "_QUERY_OPS = ['=', '!=', '<', '<=', '>', '>=', 'contains']"
+      ],
+      "pros": [
+        "사용자가 메트릭을 직접 고르지 않아도 되어 평가 진입 장벽이 낮음",
+        "결정론적 모드를 우선 선택해 비용과 비결정성을 줄임",
+        "tool calling 미지원 모델에서도 structured output으로 폴백해 모든 DeepEvalBaseLLM에서 동작"
+      ],
+      "cons": [
+        "평가기 선택 자체가 LLM에 의존하므로 실행마다 다른 평가 조합이 선택될 수 있음",
+        "결과 길이 상한으로 인해 긴 트레이스의 세부 정보가 잘릴 수 있음"
+      ],
+      "bestFor": "평가 기준이 아직 정형화되지 않은 초기 단계에서 에이전트 궤적이나 RAG 품질을 빠르게 탐색적으로 평가할 때",
+      "risks": "판정 에이전트의 평가기 선택 경로가 바뀌면 같은 테스트셋에서도 점수 분포가 달라져 회귀 비교가 어려워질 수 있습니다. 따라서 `steps`/`checks` 로그를 함께 보관해야 합니다.",
+      "codeRefs": [
+        {
+          "filePath": "deepeval/metrics/agent_judge/agent_judge.py",
+          "startLine": 1,
+          "endLine": 20,
+          "symbol": "module docstring",
+          "note": "Agent-as-a-judge 개념, 고정 도구 세트, tool calling 폴백 설명"
+        },
+        {
+          "filePath": "deepeval/metrics/agent_judge/agent_judge.py",
+          "startLine": 108,
+          "endLine": 176,
+          "symbol": "_MAX_RESULT_CHARS, _JUDGE_SET_ARGUMENTS, _TARGET_DESCRIPTIONS, _MODE_PREFERENCE",
+          "note": "결과 크기 상한, judge 전용 인자, 대상 타입 설명, eval mode 우선순위"
+        },
+        {
+          "filePath": "deepeval/metrics/agent_judge/agent_judge.py",
+          "startLine": 179,
+          "endLine": 222,
+          "symbol": "JudgeTool, ArgumentSpec, CatalogEntry, AgentJudgeRun",
+          "note": "도구, 인자 변환, 카탈로그 항목, 실행 결과 데이터 구조"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "agent_judge.py docstring(L1-L20): 'It is a higher-level way to evaluate than picking metrics yourself' 및 'The agent works through a small, fixed set of tools rather than one tool per evaluator'",
+        "agent_judge.py 주석(L128-L129): 'Keep each tool result ... small enough that a long run still fits in the judge's prompt.'",
+        "agent_judge.py 주석(L168-L169): 'the judge prefers the one the user set globally, then this order: no model first, then the judge's own LLM.'"
+      ],
+      "aiInference": [
+        "평가기마다 도구를 하나씩 두지 않고 카탈로그 검색 방식을 택해, 평가기 수가 늘어도 도구 스키마 크기가 일정하도록 설계한 것으로 보입니다.",
+        "threshold, strict_mode 등을 에이전트에게 숨긴 것은 판정 에이전트가 통과 기준을 조작하지 못하게 해 회귀 게이트의 일관성을 지키려는 의도로 추정됩니다."
+      ]
+    },
+    {
+      "chapterId": "11",
+      "problemIds": [
+        "11-01"
+      ],
+      "title": "트레이스 기반 결정론적 에이전트 루프 탐지(도구 반복, 추론 정체, 호출 사이클)",
+      "summary": "`@observe`로 수집한 `_trace_dict`를 재귀 순회해 tool/llm span을 분리합니다. 이어서 세 개의 독립 신호를 계산해 0(심각한 루프)~1(정상) 사이의 가중 점수로 결합합니다. 세 신호는 동일 (name, args) 도구 호출 횟수, 연속 LLM 출력의 bigram Jaccard와 SequenceMatcher 중 최댓값, 그리고 `type:name:input_hash` 라벨에 대한 DFS 사이클 탐지입니다. LLM이나 API 키 없이 동작합니다.",
+      "workflowSteps": [
+        "`_calculate_metric` 진입: `_trace_dict`가 None이면 score 0.0과 'No trace data found' 사유 반환",
+        "→ `_extract_all_spans`로 children 트리를 재귀 순회해 type=='tool'/'llm' span 분리",
+        "→ `_score_tool_repetition`(repetition_threshold 기준), `_score_reasoning_stagnation`(similarity_threshold, `_STOP_WORDS` 제거), `_score_call_graph_cycles` 순으로 각 신호 계산",
+        "→ `score_breakdown` 기록 후 `_combine_scores`로 결합",
+        "→ strict_mode에서 threshold 미달이면 0.0 처리",
+        "→ 1.0 미만인 신호의 사유만 모아 reason 생성"
+      ],
+      "keyParameters": [
+        "repetition_threshold = 3 (docstring 기준: 이 값에서 신호 점수 0.5, 2배에서 0.0)",
+        "similarity_threshold = 0.85",
+        "threshold = 0.5",
+        "check_tool_repetition / check_reasoning_stagnation / check_call_graph_cycles = True",
+        "eval_modes=[EvaluatorEvalMode.DETERMINISTIC], requires_trace = True"
+      ],
+      "pros": [
+        "비용과 지연 없이 프로덕션 파이프라인과 CI에서 반복 실행할 수 있고 결과가 재현 가능함",
+        "신호별 `score_breakdown`과 사유로 어떤 루프 유형인지 즉시 진단 가능"
+      ],
+      "cons": [
+        "의미는 같지만 표현이 크게 다른 출력은 정체로 잡지 못함",
+        "span UUID가 없어 type, name, 잘린 input hash가 같은 서로 다른 span을 사이클로 오탐할 수 있음"
+      ],
+      "bestFor": "에이전트가 같은 도구를 반복 호출하거나 같은 추론을 되풀이하는 퇴행을 매 배포마다 저비용으로 감시할 때",
+      "risks": "트레이스 계측(@observe)이 누락되면 점수가 0으로 떨어집니다. 이는 실제 루프와 구분되지 않아 거짓 경보가 될 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "deepeval/metrics/agent_loop_detection/agent_loop_detection.py",
+          "startLine": 21,
+          "endLine": 69,
+          "symbol": "_STOP_WORDS",
+          "note": "Jaccard 유사도를 부풀리는 상투어 제거 목록"
+        },
+        {
+          "filePath": "deepeval/metrics/agent_loop_detection/agent_loop_detection.py",
+          "startLine": 72,
+          "endLine": 119,
+          "symbol": "AgentLoopDetectionMetric docstring",
+          "note": "세 신호, 설계 결정(결정론적, model 파라미터 없음), 한계"
+        },
+        {
+          "filePath": "deepeval/metrics/agent_loop_detection/agent_loop_detection.py",
+          "startLine": 121,
+          "endLine": 171,
+          "symbol": "evaluator_info, __init__",
+          "note": "TRAJECTORY 대상, DETERMINISTIC 모드, 임계값 기본값"
+        },
+        {
+          "filePath": "deepeval/metrics/agent_loop_detection/agent_loop_detection.py",
+          "startLine": 235,
+          "endLine": 316,
+          "symbol": "_calculate_metric, _extract_all_spans",
+          "note": "span 추출, 신호별 계산, 점수 결합, 사유 생성"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "agent_loop_detection.py docstring(L99-L101): 'Fully deterministic — no LLM / API key required. This is intentional: the metric is designed to run in production pipelines at zero cost and zero latency.'",
+        "agent_loop_detection.py docstring(L84-L88): bigram Jaccard와 SequenceMatcher의 최댓값을 취해 단어 순서만 바뀐 정체도 잡고, stop word로 boilerplate의 점수 부풀림을 막는다고 명시",
+        "agent_loop_detection.py docstring(L109-L118): span UUID 부재로 인한 사이클 오탐과 의미적 정체 미탐 한계, LLM judge 모드를 향후 옵션으로 언급"
+      ],
+      "aiInference": [
+        "세 신호를 개별적으로 켜고 끌 수 있게 해 도메인에 따라 정당한 반복 호출(예: 폴링)이 있는 에이전트에서 오탐을 줄이도록 한 것으로 보입니다.",
+        "트레이스가 없을 때 0점으로 처리하는 것은 '계측 누락도 실패'로 간주하는 보수적 선택입니다."
+      ]
+    },
+    {
+      "chapterId": "10",
+      "problemIds": [
+        "10-02"
+      ],
+      "title": "Truths/Claims 분해 후 claim별 모순 판정으로 RAG 환각 측정",
+      "summary": "`FaithfulnessMetric`은 retrieval_context에서 사실(truths)을, actual_output에서 주장(claims)을 각각 LLM으로 추출합니다. 이후 claim마다 verdict를 생성해 모순되지 않는 claim의 비율을 점수로 삼습니다. 비동기 모드에서는 truths와 claims 추출을 `asyncio.gather`로 병렬 실행합니다. SYSTEM_ONE 모드가 설정되면 `run_system_one_eval`이 먼저 전체 평가를 대체합니다.",
+      "workflowSteps": [
+        "`prepare_measure`로 INPUT/ACTUAL_OUTPUT/RETRIEVAL_CONTEXT 검증",
+        "→ `a_run_system_one_eval`이 처리하면 즉시 반환",
+        "→ `retrieval_context_to_strings` 변환",
+        "→ `asyncio.gather(_a_generate_truths, _a_generate_claims)`로 병렬 추출",
+        "→ `_a_generate_verdicts`로 claim별 판정",
+        "→ `_calculate_score` → `_a_generate_reason` → `is_successful`",
+        "→ `construct_verbose_logs`에 Truths/Claims/Verdicts 기록"
+      ],
+      "keyParameters": [
+        "threshold = 0.5",
+        "truths_extraction_limit = None (음수는 max(...,0)으로 보정)",
+        "penalize_ambiguous_claims = False",
+        "eval_modes = [LLM, HYBRID, SYSTEM_ONE]"
+      ],
+      "pros": [
+        "claim 단위 판정이라 어떤 주장이 문맥과 모순되는지 verbose 로그로 추적 가능",
+        "truths와 claims 추출을 병렬화해 지연을 줄임"
+      ],
+      "cons": [
+        "문맥에 언급되지 않은 claim은 감점하지 않아 '근거 없는 추가 정보'형 환각을 놓칠 수 있음",
+        "추출과 판정에 다수의 LLM 호출이 필요해 비용이 듦"
+      ],
+      "bestFor": "RAG 답변이 검색 문서 내용을 잘못 서술하거나 모순되는지 회귀 테스트로 감시할 때",
+      "risks": "judge 모델이 바뀌면 claim 분해 단위가 달라져 점수가 흔들릴 수 있어 judge 모델을 고정해야 합니다. truths_extraction_limit을 너무 낮게 잡으면 오탐이 늘어날 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "deepeval/metrics/faithfulness/faithfulness.py",
+          "startLine": 50,
+          "endLine": 56,
+          "symbol": "_faithfulness_truths_limit_phrase",
+          "note": "truths 추출 개수 제한 문구를 프롬프트에 주입"
+        },
+        {
+          "filePath": "deepeval/metrics/faithfulness/faithfulness.py",
+          "startLine": 76,
+          "endLine": 101,
+          "symbol": "FaithfulnessMetric.evaluator_info",
+          "note": "용도, 회피 조건, GROUNDING 관심사, 점수 의미 서술"
+        },
+        {
+          "filePath": "deepeval/metrics/faithfulness/faithfulness.py",
+          "startLine": 193,
+          "endLine": 228,
+          "symbol": "a_measure",
+          "note": "truths/claims 병렬 추출 → verdict → score 파이프라인"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "faithfulness.py evaluator_info(L100): 'claims the context does not mention are not penalized.'",
+        "faithfulness.py evaluator_info(L88-L91): retrieval_context가 없으면 hallucination, 검색 품질 판단에는 contextual_precision/recall/relevancy를 쓰라고 명시"
+      ],
+      "aiInference": [
+        "'모순 여부'만 보는 관대한 정의는 정상적인 일반 상식 보충을 환각으로 오판하지 않기 위한 트레이드오프로 보입니다.",
+        "검색 품질(Contextual 계열)과 생성 근거성(Faithfulness)을 분리한 것은 RAG 실패 원인을 검색 단계와 생성 단계로 나눠 진단하게 하려는 설계입니다."
+      ]
+    },
+    {
+      "chapterId": "10",
+      "problemIds": [
+        "10-02"
+      ],
+      "title": "번호 매긴 passage로 인용 오귀속(misattribution)을 잡는 CitationFaithfulness",
+      "summary": "retrieval_context를 [1], [2]... 로 번호 매겨 judge에 제시합니다. 답변의 각 [N] 마커가 붙은 claim을 passage N이 실제로 뒷받침하는지 검사합니다. 다른 passage가 그 claim을 지지하더라도 잘못된 번호를 인용했다면 unfaithful로 판정하는 이진(1.0/0.0) 메트릭입니다. SYSTEM_ONE 경로의 가중 평균 점수는 0.5 기준으로 반올림해 이진 판정과 일치시킵니다.",
+      "workflowSteps": [
+        "`CitationFaithfulnessTemplate.number_passages`로 '[i] passage' 형식 생성",
+        "→ `generate_verdict` 프롬프트로 'faithful'/'unfaithful' 판정과 한 문장 reasoning을 받는 JSON 요청",
+        "→ `_calculate_score`: faithful이면 1.0, 아니면 0.0",
+        "→ SYSTEM_ONE 경로는 `_experimental_system_one_questions`(인용 정확성 문항 weight 2)로 채점",
+        "→ `_round_system_one_score`에서 raw >= 0.5이면 1.0으로 반올림하고 사유에 반올림 내역 추가"
+      ],
+      "keyParameters": [
+        "threshold = 1.0 (faithful만 통과)",
+        "SYSTEM_ONE 반올림 기준 raw >= 0.5",
+        "인용 정확성 noul 문항 weight = 2"
+      ],
+      "pros": [
+        "일반 Faithfulness가 놓치는 '근거는 있지만 출처 번호가 틀린' 오류를 검출",
+        "이진 판정이라 CI 게이트 기준이 명확함"
+      ],
+      "cons": [
+        "어느 마커가 틀렸는지는 한 문장 reasoning에만 의존하고 부분 점수가 없음",
+        "답변이 [N] 형식의 인용을 따르지 않으면 적용하기 어려움"
+      ],
+      "bestFor": "출처 표기가 신뢰의 핵심인 법률, 의료, 리서치 RAG 응답을 검증할 때",
+      "risks": "passage 수가 많으면 judge가 번호 대응을 놓칠 수 있습니다. 이진 점수라 미세한 품질 향상이나 저하는 회귀 지표에 드러나지 않습니다.",
+      "codeRefs": [
+        {
+          "filePath": "deepeval/metrics/community/citation_faithfulness/citation_faithfulness.py",
+          "startLine": 35,
+          "endLine": 60,
+          "symbol": "CitationFaithfulnessMetric",
+          "note": "FaithfulnessMetric과의 차이와 필수 파라미터 정의"
+        },
+        {
+          "filePath": "deepeval/metrics/community/citation_faithfulness/citation_faithfulness.py",
+          "startLine": 159,
+          "endLine": 167,
+          "symbol": "_build_prompt",
+          "note": "번호 매긴 passage로 판정 프롬프트 구성"
+        },
+        {
+          "filePath": "deepeval/metrics/community/citation_faithfulness/citation_faithfulness.py",
+          "startLine": 263,
+          "endLine": 281,
+          "symbol": "_round_system_one_score, _calculate_score",
+          "note": "가중 평균을 이진 점수로 반올림, strict_mode 처리"
+        },
+        {
+          "filePath": "deepeval/metrics/community/citation_faithfulness/template.py",
+          "startLine": 4,
+          "endLine": 53,
+          "symbol": "CitationFaithfulnessTemplate.generate_verdict",
+          "note": "FAITHFUL/UNFAITHFUL 정의와 오귀속 예시가 담긴 프롬프트"
+        },
+        {
+          "filePath": "deepeval/metrics/community/citation_faithfulness/template.py",
+          "startLine": 75,
+          "endLine": 91,
+          "symbol": "_experimental_system_one_questions",
+          "note": "인용 정확성(weight 2), claim 근거성, 인용 비율 점수 문항"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "citation_faithfulness.py docstring(L42-L45): 'This is stricter than FaithfulnessMetric ... additionally catches misattribution: a claim cited to passage [A] that does not support it, even when another passage [B] in the context would.'",
+        "citation_faithfulness.py docstring(L264-L265): 'Jev's score is a weighted mean; this metric is pass/fail, so it is rounded onto the same 1.0 / 0.0 the LLM verdict gives.'"
+      ],
+      "aiInference": [
+        "SYSTEM_ONE 문항에서 인용 정확성에 weight 2를 준 것은 이 메트릭의 핵심 관심사가 귀속 정확성임을 점수 구조에 반영한 것입니다.",
+        "평가 모드와 무관하게 점수 공간을 1.0/0.0으로 통일해, 모드를 바꿔도 회귀 비교의 의미가 유지되도록 했습니다."
+      ]
+    },
+    {
+      "chapterId": "10",
+      "problemIds": [
+        "10-02",
+        "11-02"
+      ],
+      "title": "멀티턴 RAG 챗봇의 턴별 근거성을 슬라이딩 윈도우로 평가",
+      "summary": "`TurnFaithfulnessMetric`은 대화를 `get_unit_interactions`로 사용자-어시스턴트 상호작용 단위로 나눕니다. 이를 `get_turns_in_sliding_window(window_size)`로 묶은 뒤, 각 윈도우에서 어시스턴트 응답이 해당 상호작용의 retrieval_context에 근거하는지 점수를 냅니다. 이렇게 얻은 점수를 대화 전체에 걸쳐 평균합니다. 비동기 모드에서는 윈도우별 평가를 태스크로 병렬 실행합니다.",
+      "workflowSteps": [
+        "`prepare_measure`로 ROLE/CONTENT/RETRIEVAL_CONTEXT 검증",
+        "→ SYSTEM_ONE 경로가 처리하면 즉시 반환",
+        "→ `get_unit_interactions(test_case.turns)`",
+        "→ `get_turns_in_sliding_window(unit_interactions, window_size)`로 윈도우 생성",
+        "→ 윈도우별 `_a_get_faithfulness_scores` 태스크 생성 후 병렬 실행",
+        "→ `_calculate_score(scores)`로 평균 → reason과 verbose 로그 생성"
+      ],
+      "keyParameters": [
+        "window_size = 10",
+        "threshold = 0.5",
+        "truths_extraction_limit = None",
+        "penalize_ambiguous_claims = False",
+        "targets = [EvaluatorTarget.MULTI_TURN]"
+      ],
+      "pros": [
+        "대화 중간 턴에서 발생하는 환각을 턴 단위로 포착",
+        "윈도우 병렬 처리로 긴 대화도 처리 가능"
+      ],
+      "cons": [
+        "평균 점수는 소수 턴의 심각한 환각을 희석할 수 있음",
+        "각 턴에 retrieval_context가 기록되어 있어야만 동작"
+      ],
+      "bestFor": "여러 턴에 걸쳐 문서를 검색하며 응답하는 RAG 챗봇의 회귀 테스트",
+      "risks": "window_size 설정에 따라 문맥 범위가 달라져 점수가 변할 수 있으므로, 비교 실험 간에 동일한 설정을 유지해야 합니다.",
+      "codeRefs": [
+        {
+          "filePath": "deepeval/metrics/turn_faithfulness/turn_faithfulness.py",
+          "startLine": 66,
+          "endLine": 91,
+          "symbol": "TurnFaithfulnessMetric.evaluator_info",
+          "note": "멀티턴 RAG 근거성 용도와 대안 메트릭 안내"
+        },
+        {
+          "filePath": "deepeval/metrics/turn_faithfulness/turn_faithfulness.py",
+          "startLine": 93,
+          "endLine": 135,
+          "symbol": "__init__",
+          "note": "window_size, truths_extraction_limit 등 설정"
+        },
+        {
+          "filePath": "deepeval/metrics/turn_faithfulness/turn_faithfulness.py",
+          "startLine": 188,
+          "endLine": 221,
+          "symbol": "a_measure",
+          "note": "상호작용 분할 → 슬라이딩 윈도우 → 병렬 점수 계산"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "turn_faithfulness.py evaluator_info(L73-L80): 각 어시스턴트 응답의 claim 중 해당 상호작용 retrieval_context가 뒷받침하는 비율을 대화 전체로 평균하며, 단일 입출력이면 faithfulness를 쓰라고 명시"
+      ],
+      "aiInference": [
+        "슬라이딩 윈도우는 앞선 턴의 맥락을 일부 포함하면서도 judge 프롬프트 길이를 제한하기 위한 절충으로 보입니다.",
+        "단일 턴 Faithfulness와 동일한 truths/claims 스키마를 재사용해, 싱글턴과 멀티턴 평가 결과의 해석을 일관되게 유지합니다."
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T12:32:33.342Z"
+}

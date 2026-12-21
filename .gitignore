@@ -1,0 +1,10 @@
+.env
+node_modules/
+workspace_repos/
+data/collected/
+data/pass1/_raw/
+data/cost_ledger.jsonl
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+.DS_Store
+Thumbs.db

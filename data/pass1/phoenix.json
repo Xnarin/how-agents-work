@@ -1,0 +1,449 @@
+{
+  "repoId": "phoenix",
+  "repoName": "Arize Phoenix",
+  "github": "Arize-ai/phoenix",
+  "commitSha": "a268d093e8d42601825c3abb468b2bb0ea8096ac",
+  "architectureSummary": "Phoenix는 OpenTelemetry와 OpenInference semconv 기반의 LLM 관측·평가 서버입니다. 외부 에이전트의 스팬은 OTLP(gRPC/HTTP)로 수집되어 SQL(SQLite/PostgreSQL)의 trace·span·span_cost 테이블에 저장됩니다. 서버 내부의 플레이그라운드·실험·평가자 실행은 메모리 내 `Tracer`로 스팬을 버퍼링한 뒤 DB 모델로 직접 영속화합니다. 백그라운드 데몬 `ExperimentRunner`는 데이터셋 기반 실험의 태스크와 평가 큐를 상태 머신으로 운영합니다. 온라인 평가 계층(`SpanEvaluationProducer`, `SessionEvaluationProducer`, `EvaluationConsumer`)은 프로덕션 스팬·세션을 DB 기반 작업 큐로 평가하고, 그 결과를 어노테이션으로 게시합니다.",
+  "keyComponents": [
+    {
+      "name": "Tracer (in-memory)",
+      "role": "OTel TracerProvider를 감싸 스팬을 버퍼링하고, 비용 계산을 포함한 DB trace/span 모델을 생성",
+      "filePath": "src/phoenix/tracers.py"
+    },
+    {
+      "name": "ServerTelemetry / _ProviderSpanRegistry",
+      "role": "서버 APM 플레인과 OpenInference 플레인을 분리하고, 프로바이더별 스팬의 조상 관계를 추적",
+      "filePath": "src/phoenix/server/telemetry.py"
+    },
+    {
+      "name": "ExperimentRunner",
+      "role": "실험 claim/resume, 공정성, 재시도 heap, 평가 우선 디스패치를 담당하는 백그라운드 데몬",
+      "filePath": "src/phoenix/server/daemons/experiment_runner.py"
+    },
+    {
+      "name": "Experiments (client)",
+      "role": "클라이언트 측 실험 실행. `capture_spans`로 태스크 스팬에 실험 프로젝트 리소스를 주입",
+      "filePath": "packages/phoenix-client/src/phoenix/client/resources/experiments/__init__.py"
+    },
+    {
+      "name": "SpanEvaluations / DocumentEvaluations",
+      "role": "span_id(및 문서 position) 인덱스의 score/label/explanation 평가 결과 컨테이너",
+      "filePath": "src/phoenix/trace/span_evaluations.py"
+    },
+    {
+      "name": "Online eval producers/consumer",
+      "role": "스팬·트레이스·세션 단위 온라인 평가 작업을 생성하고 소비",
+      "filePath": "src/phoenix/server/app.py"
+    },
+    {
+      "name": "SpanCost DataLoaders",
+      "role": "실험·예제·트레이스 단위 토큰/비용 합산 조회",
+      "filePath": "src/phoenix/server/api/dataloaders/span_cost_summary_by_experiment.py"
+    }
+  ],
+  "mechanisms": [
+    {
+      "chapterId": "12",
+      "problemIds": [
+        "12-01",
+        "12-02"
+      ],
+      "title": "버퍼링 Tracer와 분리된 OTel 컨텍스트로 내부 LLM 호출을 트레이스 트리로 영속화",
+      "summary": "서버 내부의 LLM 호출(플레이그라운드, 실험, 평가자)은 `Tracer`가 `_BufferedSpanExporter`에 스팬을 모읍니다. 이후 `get_db_traces(project_id)`로 trace·span·span_cost 모델을 만들어 한 번에 DB에 기록합니다. `detached_otel_context`가 앰비언트 컨텍스트를 끊기 때문에, 서버 APM 스팬과 OpenInference 스팬이 서로 섞여 부모-자식으로 엮이지 않습니다. 저장된 SpanCost는 ExperimentRun.trace_id 조인을 통해 실험 단위로 합산됩니다.",
+      "workflowSteps": [
+        "`Tracer(span_cost_calculator=...)` 생성 → 전용 TracerProvider와 `SpanLimits(max_span_attributes=100_000)` 구성",
+        "`detached_otel_context(parent_context)`로 빈 Context 또는 명시적 부모 Context를 attach",
+        "`llm_client.chat_completion_create(tracer=tracer, otel_context=...)`가 스팬 생성 → `_BufferedSpanExporter.export`에 누적",
+        "`tracer.get_db_traces(project_id)` → `session.add_all(db_traces)` → `SpanInsertEvent` 발행",
+        "`SpanCostSummaryByExperimentDataLoader`가 ExperimentRun → Trace → SpanCost를 조인해 비용과 토큰을 SUM"
+      ],
+      "keyParameters": [
+        "SpanLimits(max_span_attributes=100_000)",
+        "shutdown_on_exit=False",
+        "_MAX_DB_QUERY_TEXT_LENGTH = 8192",
+        "_SERVICE_NAME = 'arize-phoenix-server'",
+        "PHOENIX_AGENTS_COLLECTOR_ENDPOINT / PHOENIX_AGENTS_COLLECTOR_API_KEY"
+      ],
+      "pros": [
+        "OTLP 수집 경로를 거치지 않고 내부 실행 결과를 즉시 trace 트리와 비용으로 저장",
+        "APM 플레인과 OpenInference 플레인이 분리되어 에이전트 트레이스가 서버 내부 스팬으로 오염되지 않음",
+        "비용이 스팬 단위로 저장되므로 실험·예제·트레이스 단위로 다시 집계 가능"
+      ],
+      "cons": [
+        "버퍼 기반이므로 트레이스가 여러 `get_db_traces` 호출로 나뉘면 누적 카운트가 틀어짐",
+        "작업마다 별도 TracerProvider를 만들어야 해서 객체 생성 비용이 듦"
+      ],
+      "bestFor": "서버가 직접 LLM을 호출하는 플레이그라운드, 실험, LLM-as-judge 실행 결과를 동일한 트레이스 UI로 보여줘야 할 때",
+      "risks": "긴 대화 스팬은 속성 수가 크게 늘어 메모리 사용이 커질 수 있습니다. 스트림이 중간에 끊기면 버퍼에 쌓인 스팬이 기록되지 않을 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/phoenix/tracers.py",
+          "startLine": 65,
+          "endLine": 80,
+          "symbol": "detached_otel_context / extract_otel_context",
+          "note": "앰비언트 컨텍스트와 분리된 깨끗한 Context에서 스팬을 시작하고, W3C traceparent를 추출"
+        },
+        {
+          "filePath": "src/phoenix/tracers.py",
+          "startLine": 83,
+          "endLine": 105,
+          "symbol": "_BufferedSpanExporter",
+          "note": "lock으로 보호되는 메모리 버퍼에 완료된 스팬을 누적"
+        },
+        {
+          "filePath": "src/phoenix/tracers.py",
+          "startLine": 133,
+          "endLine": 185,
+          "symbol": "Tracer",
+          "note": "PROJECT_NAME 리소스, 100_000 속성 한도, shutdown_on_exit=False로 프로바이더 구성"
+        },
+        {
+          "filePath": "src/phoenix/server/telemetry.py",
+          "startLine": 1,
+          "endLine": 20,
+          "symbol": "module docstring",
+          "note": "두 개의 OTel 플레인을 운영하고 upstream instrumentor를 쓰지 않는 이유를 설명"
+        },
+        {
+          "filePath": "src/phoenix/server/telemetry.py",
+          "startLine": 149,
+          "endLine": 201,
+          "symbol": "_ProviderSpanRegistry",
+          "note": "on_start에서 조상 span_id 집합을 미리 만들어 O(1) is_descendant 판정을 제공"
+        },
+        {
+          "filePath": "src/phoenix/server/api/subscriptions.py",
+          "startLine": 112,
+          "endLine": 169,
+          "symbol": "_stream_single_chat_completion",
+          "note": "반복 실행마다 Tracer를 만들고, 스트림이 끝나면 DB trace를 저장한 뒤 Span 결과를 반환"
+        },
+        {
+          "filePath": "src/phoenix/server/api/dataloaders/span_cost_summary_by_experiment.py",
+          "startLine": 21,
+          "endLine": 57,
+          "symbol": "SpanCostSummaryByExperimentDataLoader._load_fn",
+          "note": "ExperimentRun.trace_id = Trace.trace_id 조인으로 실험별 비용과 토큰을 합산"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 2911,
+          "type": "pr",
+          "title": "feat(persistence): span query DSL with SQL",
+          "url": "https://github.com/Arize-ai/phoenix/pull/2911",
+          "problemRaised": "스팬 필터링을 SQL 영속 계층으로 옮기면서 속성 JSON 경로가 일관되지 않았고, DB 방언 간 동작 차이가 생김",
+          "discussionAndDecision": "`latency_ms`를 DB 계산 필드로 바꾸고, 커스텀 속성에는 `str()/float()/int()` 캐스팅을 도입. 속성 JSON 경로를 일관되게 정리함",
+          "remainingLimitations": "SQLite의 latency 값이 약간 다르고, `LIKE` 연산자가 대소문자를 구분하지 않아 필터 결과가 차이 날 수 있음. 특수문자 이스케이프도 미해결"
+        },
+        {
+          "number": 14973,
+          "type": "pr",
+          "title": "feat(traces): expression filter DSL",
+          "url": "https://github.com/Arize-ai/phoenix/pull/14973",
+          "problemRaised": "스팬·세션 필터 언어는 있었으나 트레이스 단위 질의 언어가 없었음",
+          "discussionAndDecision": "동일한 Python 표현식 문법을 트레이스 필드에 컴파일하는 방식 채택. error_count, total_cost, tool_span_count 같은 집계와 `any(s.parent_span ...)` 같은 계층 정량자를 지원",
+          "remainingLimitations": "리뷰에서 `annotations`가 트레이스 어노테이션인지 스팬 어노테이션인지 모호하다는 네이밍 지적이 나옴"
+        },
+        {
+          "number": 1235,
+          "type": "pr",
+          "title": "feat(trace): span streaming, filtering, and exporting",
+          "url": "https://github.com/Arize-ai/phoenix/pull/1235",
+          "problemRaised": "스팬 스트리밍, 필터링, 내보내기 기능이 필요했음 (#1234, #1242, #1198)",
+          "discussionAndDecision": "스팬 스트리밍과 필터/익스포트 기능을 도입",
+          "remainingLimitations": "본문에 세부 설계 설명이 없음"
+        }
+      ],
+      "developerEvidence": [
+        "telemetry.py docstring: upstream BaseInstrumentor는 프로세스 전역 싱글턴이라 uninstrument() 시 리스너를 전역에서 해제하고, 이 때문에 임베디드 launch_app 세션과 멀티 엔진 구성이 깨진다고 명시",
+        "telemetry.py docstring: 서버 APM과 in-process OpenInference 트레이싱 두 플레인을 같은 이벤트 루프에서 돌리며, OpenInference 실행 중에는 detached_otel_context()가 앰비언트 Context를 교체한다고 명시",
+        "tracers.py 주석(L0176-0179): 긴 멀티스텝 대화의 전체 메시지 이력을 LLM 스팬에 기록할 때 속성이 축출되지 않도록 기본 한도 128을 상향",
+        "tracers.py Tracer docstring: 누적 카운트가 버퍼 기준이므로 트레이스를 여러 get_db_traces 호출로 나누지 말라고 경고"
+      ],
+      "aiInference": [
+        "메모리 버퍼 후 일괄 저장 방식은 수집 파이프라인(BulkInserter)을 거치지 않으므로, 실험 run과 trace를 같은 트랜잭션 문맥에서 연결하기 쉬움",
+        "WeakKeyDictionary 기반 조상 레지스트리는 end() 호출 누락에도 메모리 누수를 막기 위한 방어적 선택으로 보임"
+      ]
+    },
+    {
+      "chapterId": "11",
+      "problemIds": [
+        "11-02"
+      ],
+      "title": "평가 우선·백오프 재시도 기반의 백그라운드 실험 러너 상태 머신",
+      "summary": "`ExperimentRunner`는 DB에서 실험을 claim한 뒤 `RunningExperiment`를 만들고, 전역 세마포어 좌석을 먼저 확보한 다음 작업을 고릅니다. 작업 선택 우선순위는 eval 큐 > 준비된 재시도 > 태스크 큐입니다. 초기에는 '성공했지만 평가가 누락된 run'을 페이지네이션으로 끝까지 재조정하고, 그 스캔이 소진된 뒤에야 태스크 단계로 넘어갑니다. 재시도 가능한 오류는 min-heap 지수 백오프로 처리하고, 레이트리밋은 프로바이더 키별 AdaptiveTokenBucket으로 제어합니다.",
+      "workflowSteps": [
+        "실험 row claim → `RunningExperiment` 생성",
+        "전역 `Semaphore` 좌석 획득 → 버퍼 refill → eval > retry > task 순으로 작업 선택",
+        "1단계: `_ensure_eval_buffer`가 평가 누락 run을 experiment_run.id 기준 페이지네이션으로 소진될 때까지 enqueue",
+        "2단계: `_ensure_task_buffer`가 태스크 생성 → `on_task_success`가 eval 작업을 반응형으로 enqueue",
+        "레이트리밋 시 블로킹 없이 skip, 재시도 가능 오류는 `RetryItem` heap에 지수 백오프로 등록",
+        "`_run_and_release`에서 취소 스코프 등록 → 실행 → 해제 → 좌석 반환"
+      ],
+      "keyParameters": [
+        "EXPERIMENT_STALE_CLAIM_TIMEOUT",
+        "AutoCreateTokenBucketRegistry(maxsize=100)",
+        "_EXPERIMENT_STREAM_BUFFER_SIZE = 1000",
+        "EvaluatorRunSpec.evaluator_project_id (평가 트레이스 기록용 프로젝트)"
+      ],
+      "pros": [
+        "평가 결과를 먼저 처리해 사용자 피드백이 빠름",
+        "큐 상태를 DB에서 재구성하므로 재시작 후에도 이어서 실행 가능",
+        "레이트리밋된 실험이 다른 실험을 막지 않아 실험 간 공정성 확보"
+      ],
+      "cons": [
+        "메모리 큐가 일시적이라 stop 시 진행 중인 재시도 상태는 사라짐",
+        "on_done의 DB 상태 업데이트가 best-effort라 상태가 일시적으로 불일치할 수 있음"
+      ],
+      "bestFor": "프롬프트나 모델 변경 후 데이터셋 전체에 대해 LLM 태스크와 다수 평가자를 서버 측에서 장시간 돌려 회귀를 확인할 때",
+      "risks": "stale-claim 복구에 의존하므로 타임아웃 설정이 부적절하면 중복 실행이나 지연이 생길 수 있습니다. 에러 메시지를 클래스명으로만 노출하므로 디버깅 시 서버 로그 확인이 필수입니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/phoenix/server/daemons/experiment_runner.py",
+          "startLine": 1,
+          "endLine": 72,
+          "symbol": "module docstring",
+          "note": "디스패치 모델, 2단계 시퀀싱, 재시도와 완료 규칙 및 각 설계 이유"
+        },
+        {
+          "filePath": "src/phoenix/server/daemons/experiment_runner.py",
+          "startLine": 202,
+          "endLine": 212,
+          "symbol": "_sanitize_error_message",
+          "note": "사용자에게는 예외 클래스명만 노출해 경로나 API 키 유출을 차단"
+        },
+        {
+          "filePath": "src/phoenix/server/daemons/experiment_runner.py",
+          "startLine": 253,
+          "endLine": 270,
+          "symbol": "EvaluatorRunSpec",
+          "note": "실험 시작 시 평가자 입력 매핑, 출력 설정, 트레이스 프로젝트를 고정"
+        },
+        {
+          "filePath": "src/phoenix/server/daemons/experiment_runner.py",
+          "startLine": 279,
+          "endLine": 288,
+          "symbol": "AutoCreateTokenBucketRegistry",
+          "note": "레이트리밋 키별 AdaptiveTokenBucket을 LRU로 자동 생성"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "experiment_runner.py docstring: 선택 시점에 전역 동시성을 제한해 아직 실행할 수 없는 작업을 고르지 않도록 세마포어를 먼저 획득한다고 명시",
+        "experiment_runner.py docstring: 평가 출력은 사용자에게 보이는 피드백이므로 신선도를 위해 우선 처리하고, 백오프를 지키기 위해 재시도를 새 태스크보다 먼저 처리한다고 명시",
+        "experiment_runner.py docstring: 재조정 단계와 반응형 eval 생산자가 겹치지 않도록 2단계 시퀀싱을 둔다고 명시",
+        "_sanitize_error_message docstring: 서드파티 SDK 오류 문자열에 내부 경로나 API 키가 섞일 수 있어 클래스명만 반환한다고 명시"
+      ],
+      "aiInference": [
+        "완료 판정을 큐, 재시도, in-flight, DB 소진 플래그로 데이터 기반 처리해 분산 재시작에 강한 eventual consistency 모델을 택함",
+        "EvaluatorRunSpec을 frozen dataclass로 만든 것은 실험 도중 평가자 정의가 바뀌어도 결과 재현성을 지키기 위한 스냅샷 전략으로 보임"
+      ]
+    },
+    {
+      "chapterId": "11",
+      "problemIds": [
+        "11-01",
+        "11-02",
+        "12-02"
+      ],
+      "title": "스팬·트레이스·세션 단위 온라인 평가 큐와 quiet-period 스케줄링",
+      "summary": "프로덕션 트레이스를 대상으로 `EvaluationTarget`(SPAN/TRACE/SESSION)별 온라인 평가를 수행합니다. 스팬은 도착 즉시 평가합니다. 세션은 마지막 스팬 수집 후 지연 시간(기본 300초, 최소 10초)이 지나면 평가합니다. 작업 단위는 `EvalWorkStatus` 상태 머신을 따르는 DB 행으로 관리되며, 세션 평가는 다중 턴 대화 전사를 입력으로 LLM/CODE/BUILTIN 평가자에 전달합니다.",
+      "workflowSteps": [
+        "스팬 수집 → `project_sessions.last_span_ingested_at`를 배치당 1회 단조 증가로 갱신",
+        "`SpanEvaluationProducer` / `SessionEvaluationProducer`가 eligible criteria와 구성 fingerprint로 멱등 작업 생성",
+        "세션은 `evaluationDelaySeconds` 경과와 content_complete 조건을 확인한 뒤 스케줄",
+        "`EvaluationConsumer`가 claim → 세션 hydration(트레이스별 최초 root span, 최대 1,000 트레이스) → 평가자 실행",
+        "결과를 세션 어노테이션으로 게시 → evaluate-once 키를 닫음"
+      ],
+      "keyParameters": [
+        "DEFAULT_EVALUATION_DELAY_SECONDS = 300",
+        "MINIMUM_EVALUATION_DELAY_SECONDS = 10",
+        "EvalWorkStatus: PENDING/RUNNING/DONE/ERROR/FAILED/EXPIRED/DROPPED/CONTENT_LOST/FILTERED_OUT/SAMPLED_OUT",
+        "PHOENIX_ONLINE_EVAL_SESSION_ENABLED",
+        "PHOENIX_ONLINE_EVAL_MAX_EVALUATOR_CONCURRENCY"
+      ],
+      "pros": [
+        "단일 스팬이 아니라 다중 턴 세션 전체 궤적을 평가할 수 있음",
+        "DB 시간 기반 claim과 재시도 덕분에 복제본이 여러 개여도 안전",
+        "평가자 구현 버전을 fingerprint에 포함해 구현이 바뀌면 재평가가 자동 스케줄됨"
+      ],
+      "cons": [
+        "v1은 세션당 evaluate-once라 이후 활동이 생겨도 재평가하지 않음 (#14903로 이연)",
+        "TRACE 타겟 실행은 아직 미지원"
+      ],
+      "bestFor": "프로덕션 채팅·에이전트 세션의 품질을 지속적으로 LLM-as-judge로 모니터링할 때",
+      "risks": "세션이 대형이면 TRANSCRIPT_TOO_LARGE로 평가가 생략될 수 있습니다. 보존 정책으로 스팬이 삭제되면 content_complete가 해제되어 평가가 불가능해집니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/phoenix/db/models.py",
+          "startLine": 222,
+          "endLine": 243,
+          "symbol": "EvalWorkStatus / EvaluationTarget / DEFAULT_EVALUATION_DELAY_SECONDS",
+          "note": "평가 작업 상태, 평가 대상 단위, quiet-period 상수 정의"
+        },
+        {
+          "filePath": "src/phoenix/server/app.py",
+          "startLine": 175,
+          "endLine": 185,
+          "symbol": "EvaluationConsumer / SpanEvaluationProducer / SessionEvaluationProducer",
+          "note": "온라인 평가 생산자·소비자와 동시성 메트릭을 서버에 연결"
+        }
+      ],
+      "issuePrDecisions": [
+        {
+          "number": 14460,
+          "type": "pr",
+          "title": "feat(online-eval): session eval queue",
+          "url": "https://github.com/Arize-ai/phoenix/pull/14460",
+          "problemRaised": "온라인 스팬 평가에 내구성 있는 조정 장치가 없었고, 세션 활동 시점도 추적되지 않았음",
+          "discussionAndDecision": "leased cursor 워터마크와 멱등 작업 단위를 도입. builtin 구현 버전을 fingerprint에 포함하고, 세션 liveness는 savepoint로 격리해 실패해도 스팬 삽입을 롤백하지 않음",
+          "remainingLimitations": "evaluation_delay_seconds와 세션 작업 테이블은 #14467로 분리됨"
+        },
+        {
+          "number": 14467,
+          "type": "pr",
+          "title": "feat(online-eval): session evaluation sweep and evaluation-delay API",
+          "url": "https://github.com/Arize-ai/phoenix/pull/14467",
+          "problemRaised": "세션 단위 평가는 세션이 끝난 시점을 판단해야 하고, 부분 삭제된 세션을 평가하지 않아야 함",
+          "discussionAndDecision": "기본 300초, 최소 10초의 quiet delay와 content_complete 조건, evaluate-once 계약을 채택. 리뷰 후 last_activity_at와 evaluated_through 워터마크 구조로 재작업했고, 수집 비용은 최악 약 1%로 벤치마크됨",
+          "remainingLimitations": "재평가와 revision fencing은 #14903로 이연. 필터나 샘플링이 있는 세션 기준은 스윕 대상에서 제외"
+        },
+        {
+          "number": 14501,
+          "type": "pr",
+          "title": "feat(online-eval): execute session evaluations",
+          "url": "https://github.com/Arize-ai/phoenix/pull/14501",
+          "problemRaised": "스케줄된 세션 작업을 실제로 실행하고 결과를 게시하는 경로가 없었음",
+          "discussionAndDecision": "SPAN과 SESSION이 같은 claim-to-terminal 수명주기를 공유. 트레이스별 최초 root span으로 최대 1,000 트레이스의 User/Assistant 전사를 구성하고, 일시적 프로바이더 오류는 시도 횟수를 소모하지 않도록 함",
+          "remainingLimitations": "TRACE 타겟 미지원. TRANSCRIPT_TOO_LARGE 등은 카운트하지 않는 결정적 상태로 처리"
+        }
+      ],
+      "developerEvidence": [
+        "models.py 주석(L0238-0239): 트레이스와 세션은 평가 전 quiet period를 두고, 스팬은 도착 즉시 평가해 0을 저장한다고 명시",
+        "PR #14501: 일시적 프로바이더 실패는 attempt를 소모하지 않고, stale 구성은 실행 전에 만료시킨다고 명시",
+        "PR #14460: liveness 쓰기 실패가 이미 삽입된 스팬을 롤백하지 않도록 savepoint로 격리한다고 명시"
+      ],
+      "aiInference": [
+        "세션 종료 신호가 없는 대화형 에이전트에서 지연 기반 휴리스틱으로 '완료된 궤적'을 정의하는 실용적 절충",
+        "EvalWorkStatus를 세분화(SAMPLED_OUT, CONTENT_LOST 등)해 평가되지 않은 이유를 관측 가능하게 만든 것으로 보임"
+      ]
+    },
+    {
+      "chapterId": "12",
+      "problemIds": [
+        "12-01",
+        "11-02"
+      ],
+      "title": "ReadableSpan.__init__ 참조 카운트 몽키패치로 실험 스팬에 프로젝트 리소스 주입",
+      "summary": "클라이언트 실험 실행 시 `capture_spans(resource)` 컨텍스트 안에서 생성되는 모든 스팬에 실험 프로젝트 리소스를 병합합니다. 사용자 코드가 어떤 TracerProvider를 쓰든 태스크 실행 스팬이 해당 실험 프로젝트로 귀속됩니다. 패치는 전역 lock과 참조 카운트로 첫 진입 시 설치하고 마지막 해제 시 복원하며, 활성 modifier는 ContextVar로 격리합니다.",
+      "workflowSteps": [
+        "`capture_spans(resource)` 진입 → `SpanModifier(resource)` 생성",
+        "`_monkey_patch_span_init`: count가 1이 되면 `ReadableSpan.__init__`을 `_patched_span_init`으로 교체",
+        "`_ACTIVE_MODIFIER.set(modifier)` → 스팬 생성 시 `modify_resource`가 `span._resource.merge(resource)` 수행",
+        "INVALID_SPAN_ID 스팬은 건너뜀 → 종료 시 ContextVar 리셋, count가 0이 되면 원본 복원"
+      ],
+      "keyParameters": [
+        "_SPAN_INIT_MONKEY_PATCH_LOCK",
+        "_ACTIVE_MODIFIER (ContextVar)",
+        "DEFAULT_TIMEOUT_IN_SECONDS = 60"
+      ],
+      "pros": [
+        "사용자 계측 코드를 수정하지 않고도 실험 태스크 트레이스를 실험 프로젝트로 묶음",
+        "참조 카운트와 ContextVar로 중첩이나 동시 실험에서도 안전"
+      ],
+      "cons": [
+        "OTel SDK의 private 속성(_context, _resource)에 의존해 SDK 업그레이드에 취약",
+        "패치가 활성화된 동안 프로세스 전체 스팬 생성 경로에 영향"
+      ],
+      "bestFor": "노트북이나 스크립트에서 기존에 계측된 에이전트를 데이터셋 실험으로 돌리며 run별 트레이스를 연결할 때",
+      "risks": "다른 라이브러리가 ReadableSpan.__init__을 패치하면 충돌할 수 있습니다. ContextVar가 전파되지 않는 스레드에서는 리소스가 누락될 수 있습니다.",
+      "codeRefs": [
+        {
+          "filePath": "packages/phoenix-client/src/phoenix/client/resources/experiments/__init__.py",
+          "startLine": 93,
+          "endLine": 125,
+          "symbol": "SpanModifier / _patched_span_init",
+          "note": "유효한 스팬에 리소스 속성을 병합"
+        },
+        {
+          "filePath": "packages/phoenix-client/src/phoenix/client/resources/experiments/__init__.py",
+          "startLine": 128,
+          "endLine": 166,
+          "symbol": "_monkey_patch_span_init / capture_spans",
+          "note": "lock과 참조 카운트로 패치를 설치·복원하고 ContextVar로 modifier를 활성화"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "_monkey_patch_span_init 주석: 첫 호출자가 패치를 설치하고 마지막 호출자가 원본을 복원한다고 명시"
+      ],
+      "aiInference": [
+        "TracerProvider를 교체하지 않고 스팬 생성자 단계에서 개입해, 사용자가 이미 설정한 전역 프로바이더와 공존하도록 설계한 것으로 보임",
+        "OpenInference 리소스의 PROJECT_NAME 병합이 실험 run과 trace를 연결하는 핵심 키 역할을 하는 것으로 추정"
+      ]
+    },
+    {
+      "chapterId": "11",
+      "problemIds": [
+        "11-01"
+      ],
+      "title": "span_id와 문서 position을 인덱스로 한 중간 단계 평가 결과 컨테이너",
+      "summary": "`SpanEvaluations`는 개별 스팬(LLM, 도구 등 중간 단계)에 대한 score/label/explanation을 `context.span_id`로 인덱싱합니다. `DocumentEvaluations`는 여기에 `document_position`을 더해 검색 스팬의 개별 문서 relevance까지 평가합니다. 인덱스 별칭 정규화와 dtype 검증을 거친 뒤 Parquet 메타데이터에 eval_id, eval_name, eval_type을 담아 저장하고 복원합니다.",
+      "workflowSteps": [
+        "DataFrame 입력 → `_clean_dataframe`에서 `find_valid_index_names`로 인덱스 자동 설정",
+        "`is_valid_result_columns`로 score(numeric), label/explanation(string) 검증",
+        "별칭 'span_id' → 'context.span_id'로 unalias → 결과 열만 남김",
+        "`to_pyarrow_table`에서 b'arize' 메타데이터 기록 → `save`는 'evaluations-{id}.parquet'로 저장"
+      ],
+      "keyParameters": [
+        "EVAL_NAME_COLUMN_PREFIX = 'eval.'",
+        "EVAL_PARQUET_FILE_NAME = 'evaluations-{id}.parquet'",
+        "index_names: ('context.span_id','span_id'), ('document_position','position')"
+      ],
+      "pros": [
+        "최종 답변이 아닌 중간 스팬과 개별 검색 문서 단위의 평가를 트레이스에 조인 가능",
+        "스키마 검증과 메타데이터 덕분에 저장 후 재로드 시 타입이 보존됨"
+      ],
+      "cons": [
+        "단일 eval_name 단위라 다중 지표를 담으려면 객체를 여러 개 만들어야 함",
+        "pandas/pyarrow 기반 배치 방식이라 실시간 평가에는 적합하지 않음"
+      ],
+      "bestFor": "RAG 에이전트의 검색 문서 relevance나 개별 LLM 스팬의 hallucination·toxicity를 배치로 채점해 트레이스와 함께 분석할 때",
+      "risks": "Parquet 파일 이름을 바꾸면 id 불일치로 `InvalidParquetMetadataError`가 발생합니다. span_id 형식이 수집된 스팬과 다르면 조인에 실패합니다.",
+      "codeRefs": [
+        {
+          "filePath": "src/phoenix/trace/span_evaluations.py",
+          "startLine": 61,
+          "endLine": 81,
+          "symbol": "NeedsResultColumns",
+          "note": "score/label/explanation 결과 열의 dtype 검증"
+        },
+        {
+          "filePath": "src/phoenix/trace/span_evaluations.py",
+          "startLine": 125,
+          "endLine": 156,
+          "symbol": "Evaluations._clean_dataframe",
+          "note": "인덱스 자동 설정, 검증, 별칭 정규화"
+        },
+        {
+          "filePath": "src/phoenix/trace/span_evaluations.py",
+          "startLine": 252,
+          "endLine": 319,
+          "symbol": "SpanEvaluations / DocumentEvaluations",
+          "note": "span 단위와 span+문서 position 단위의 평가 인덱스 정의"
+        }
+      ],
+      "issuePrDecisions": [],
+      "developerEvidence": [
+        "SpanEvaluations docstring: toxicity, hallucination 같은 단일 평가 작업의 스팬별 어노테이션이며, TraceDatasets에 붙여 스팬과 함께 조인·분석할 수 있다고 명시",
+        "DocumentEvaluations docstring: relevance 같은 문서 단위 평가를 위한 컨테이너라고 명시"
+      ],
+      "aiInference": [
+        "`__init_subclass__`로 인덱스 스키마를 선언적으로 주입해 평가 대상 단위 확장을 쉽게 만든 구조",
+        "평가 결과를 trace 데이터와 같은 키 체계(context.span_id)로 맞춘 것이 궤적 단위 평가의 기반이 됨"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-21T12:32:40.342Z"
+}

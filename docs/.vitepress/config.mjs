@@ -1,0 +1,155 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { withMermaid } from 'vitepress-plugin-mermaid';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..', '..');
+const taxonomy = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'taxonomy.json'), 'utf8'));
+const reposConfig = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'repos.json'), 'utf8'));
+
+function getDocTitle(filePath, fallback) {
+  if (!fs.existsSync(filePath)) return fallback;
+  const text = fs.readFileSync(filePath, 'utf8');
+  const m = text.match(/^title:\s*"([^"]+)"/m);
+  return m ? m[1] : fallback;
+}
+
+function buildKoSidebar() {
+  return [
+    {
+      text: '시작하기',
+      items: [
+        { text: '전체 목차', link: '/README' },
+        { text: 'Skill A/B 벤치마크', link: '/benchmark' },
+      ],
+    },
+    {
+      text: '19개 챕터 (41개 실전 문제)',
+      collapsed: false,
+      items: taxonomy.chapters.map((ch) => ({
+        text: `Ch.${ch.id} ${ch.title}`,
+        collapsed: true,
+        items: ch.problems.map((p) => ({
+          text: `${p.id} ${p.title}`,
+          link: `/chapters/${ch.slug}/${p.slug}`,
+        })),
+      })),
+    },
+    {
+      text: '실전 플레이북 & 코드 레시피 (19)',
+      collapsed: true,
+      items: taxonomy.chapters.map((ch) => ({
+        text: `Ch.${ch.id} ${ch.title}`,
+        link: `/playbooks/${ch.slug}`,
+      })),
+    },
+    {
+      text: '기술 면접 100문 100답',
+      collapsed: true,
+      items: [
+        { text: '면접 가이드 홈', link: '/interview/README' },
+        { text: 'Part 1. Context, Memory & Planning', link: '/interview/01-context-memory-planning' },
+        { text: 'Part 2. Tools, Recovery, Loop & State', link: '/interview/02-tools-recovery-loop-state' },
+        { text: 'Part 3. Multi-Agent, HITL, RAG & Security', link: '/interview/03-multiagent-hitl-rag-security' },
+        { text: 'Part 4. Eval, Obs, Cost & Reliability', link: '/interview/04-eval-obs-cost-concurrency-reliability' },
+      ],
+    },
+    {
+      text: `오픈소스 아키텍처 카드 (${reposConfig.repos.length})`,
+      collapsed: true,
+      items: reposConfig.repos.map((r) => ({
+        text: `${r.name} (${r.category})`,
+        link: `/repos/${r.id}`,
+      })),
+    },
+  ];
+}
+
+function buildEnSidebar() {
+  return [
+    {
+      text: 'Overview',
+      items: [
+        { text: 'Table of Contents', link: '/en/README' },
+        { text: 'Skill A/B Benchmark', link: '/benchmark' },
+      ],
+    },
+    {
+      text: '19 Chapters (41 Production Problems)',
+      collapsed: false,
+      items: taxonomy.chapters.map((ch) => ({
+        text: `Ch.${ch.id} ${ch.title}`,
+        collapsed: true,
+        items: ch.problems.map((p) => {
+          const enPath = path.join(ROOT, 'docs', 'en', 'chapters', ch.slug, `${p.slug}.md`);
+          const title = getDocTitle(enPath, p.title);
+          return {
+            text: `${p.id} ${title}`,
+            link: `/en/chapters/${ch.slug}/${p.slug}`,
+          };
+        }),
+      })),
+    },
+    {
+      text: 'Playbooks & Code Recipes (19)',
+      collapsed: true,
+      items: taxonomy.chapters.map((ch) => ({
+        text: `Ch.${ch.id} ${ch.title}`,
+        link: `/playbooks/${ch.slug}`,
+      })),
+    },
+  ];
+}
+
+export default withMermaid({
+  title: 'How Agents Work',
+  description: 'Dissecting 34 production open-source AI agent codebases & PRs — 19 chapters, 41 problems, 2,621 verified permalinks',
+  base: process.env.VITEPRESS_BASE || '/',
+  ignoreDeadLinks: true,
+  cleanUrls: true,
+  markdown: {
+    html: false,
+  },
+  themeConfig: {
+    socialLinks: [
+      { icon: 'github', link: 'https://github.com/Xnarin/how-agents-work' },
+    ],
+    search: {
+      provider: 'local',
+    },
+    outline: {
+      level: [2, 3],
+    },
+  },
+  locales: {
+    root: {
+      label: '한국어',
+      lang: 'ko-KR',
+      themeConfig: {
+        nav: [
+          { text: '교과서 (19 Ch)', link: '/chapters/01-context-engineering/01-tool-output-bloat' },
+          { text: '실전 플레이북', link: '/playbooks/01-context-engineering' },
+          { text: '면접 100선', link: '/interview/README' },
+          { text: '레포 34선', link: '/repos/opencode' },
+          { text: 'Skill 벤치마크', link: '/benchmark' },
+        ],
+        sidebar: buildKoSidebar(),
+      },
+    },
+    en: {
+      label: 'English',
+      lang: 'en-US',
+      link: '/en/',
+      themeConfig: {
+        nav: [
+          { text: 'Textbook (19 Ch)', link: '/en/chapters/01-context-engineering/01-tool-output-bloat' },
+          { text: 'Playbooks', link: '/playbooks/01-context-engineering' },
+          { text: 'Skill Benchmark', link: '/benchmark' },
+          { text: '34 Repos', link: '/repos/opencode' },
+        ],
+        sidebar: buildEnSidebar(),
+      },
+    },
+  },
+});
