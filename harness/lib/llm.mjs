@@ -92,13 +92,60 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function consumeAnthropicStream(res, fallbackModel) {
+const MAX_RETRY_HINT_MS = 60_000;
+const RETRYABLE_STREAM_ERRORS = new Set(['overloaded_error', 'api_error', 'rate_limit_error']);
+
+export function isRetryableStatus(status) {
+  return status === 408 || status === 429 || status === 529 || (status >= 500 && status !== 501 && status !== 505);
+}
+
+export function computeRetryDelayMs(attempt, headers, rand = Math.random) {
+  const backoff = Math.min(MAX_RETRY_HINT_MS, 2000 * 2 ** (attempt - 1));
+  let hintMs = null;
+  if (headers && typeof headers.get === 'function') {
+    const rawMs = headers.get('retry-after-ms');
+    if (rawMs !== null) {
+      const parsed = Number(rawMs);
+      if (Number.isFinite(parsed) && parsed >= 0) hintMs = parsed;
+    }
+    if (hintMs === null) {
+      const raw = headers.get('retry-after');
+      if (raw !== null) {
+        const sec = Number(raw);
+        if (Number.isFinite(sec) && sec >= 0) {
+          hintMs = sec * 1000;
+        } else {
+          const at = Date.parse(raw);
+          if (!Number.isNaN(at)) hintMs = Math.max(0, at - Date.now());
+        }
+      }
+    }
+  }
+  if (hintMs !== null && (hintMs < MAX_RETRY_HINT_MS || hintMs < backoff)) {
+    return hintMs + Math.floor(rand() * 250);
+  }
+  return Math.floor(backoff / 2 + rand() * (backoff / 2));
+}
+
+export class StreamError extends Error {
+  constructor(message, { retryable = false, usage = null, actualModel = null, code = 'STREAM_ERROR' } = {}) {
+    super(message);
+    this.name = 'StreamError';
+    this.retryable = retryable;
+    this.usage = usage;
+    this.actualModel = actualModel;
+    this.code = code;
+  }
+}
+
+export async function consumeAnthropicStream(res, fallbackModel, { idleTimeoutMs = 120_000 } = {}) {
   const reader = res.body.getReader();
   const decoder = new TextDecoder('utf8');
   let buffer = '';
   let text = '';
   let actualModel = fallbackModel;
   let stopReason = null;
+  let sawMessageStop = false;
   const usage = {
     input_tokens: 0,
     output_tokens: 0,
@@ -106,8 +153,84 @@ async function consumeAnthropicStream(res, fallbackModel) {
     cache_read_input_tokens: 0,
   };
 
+  const processEventBlock = (rawEvent) => {
+    const dataLines = rawEvent
+      .split(/\r?\n/)
+      .filter((l) => l.startsWith('data:'))
+      .map((l) => l.slice(5).trim());
+    if (!dataLines.length) return;
+    const payloadStr = dataLines.join('\n');
+    if (payloadStr === '[DONE]') return;
+
+    let evt;
+    try {
+      evt = JSON.parse(payloadStr);
+    } catch {
+      return;
+    }
+
+    if (evt.type === 'message_start' && evt.message) {
+      if (evt.message.model) actualModel = evt.message.model;
+      if (evt.message.usage) {
+        usage.input_tokens = evt.message.usage.input_tokens || 0;
+        usage.cache_creation_input_tokens = evt.message.usage.cache_creation_input_tokens || 0;
+        usage.cache_read_input_tokens = evt.message.usage.cache_read_input_tokens || 0;
+        if (evt.message.usage.output_tokens) usage.output_tokens = evt.message.usage.output_tokens;
+      }
+    } else if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
+      text += evt.delta.text || '';
+    } else if (evt.type === 'message_delta') {
+      if (evt.delta?.stop_reason) stopReason = evt.delta.stop_reason;
+      if (evt.usage?.output_tokens != null) usage.output_tokens = evt.usage.output_tokens;
+    } else if (evt.type === 'message_stop') {
+      sawMessageStop = true;
+    } else if (evt.type === 'error') {
+      const errType = evt.error?.type || '';
+      throw new StreamError(`Anthropic stream error: ${JSON.stringify(evt.error || evt)}`, {
+        retryable: RETRYABLE_STREAM_ERRORS.has(errType),
+        usage: { ...usage },
+        actualModel,
+        code: errType || 'STREAM_API_ERROR',
+      });
+    }
+  };
+
+  const readWithIdleTimeout = () => {
+    if (!idleTimeoutMs || idleTimeoutMs <= 0) return reader.read();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reader.cancel().catch(() => {});
+        reject(
+          new StreamError(`Anthropic stream idle timeout (${idleTimeoutMs}ms)`, {
+            retryable: true,
+            usage: { ...usage },
+            actualModel,
+            code: 'STREAM_IDLE_TIMEOUT',
+          })
+        );
+      }, idleTimeoutMs);
+      reader.read().then(
+        (chunk) => {
+          clearTimeout(timer);
+          resolve(chunk);
+        },
+        (err) => {
+          clearTimeout(timer);
+          reject(
+            new StreamError(`Anthropic stream read error: ${err.message}`, {
+              retryable: true,
+              usage: { ...usage },
+              actualModel,
+              code: 'STREAM_READ_ERROR',
+            })
+          );
+        }
+      );
+    });
+  };
+
   while (true) {
-    const { done, value } = await reader.read();
+    const { done, value } = await readWithIdleTimeout();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
 
@@ -115,44 +238,40 @@ async function consumeAnthropicStream(res, fallbackModel) {
     while ((idx = buffer.indexOf('\n\n')) !== -1) {
       const rawEvent = buffer.slice(0, idx);
       buffer = buffer.slice(idx + 2);
-      const dataLines = rawEvent
-        .split(/\r?\n/)
-        .filter((l) => l.startsWith('data:'))
-        .map((l) => l.slice(5).trim());
-      if (!dataLines.length) continue;
-      const payloadStr = dataLines.join('\n');
-      if (payloadStr === '[DONE]') continue;
-
-      let evt;
-      try {
-        evt = JSON.parse(payloadStr);
-      } catch {
-        continue;
-      }
-
-      if (evt.type === 'message_start' && evt.message) {
-        if (evt.message.model) actualModel = evt.message.model;
-        if (evt.message.usage) {
-          usage.input_tokens = evt.message.usage.input_tokens || 0;
-          usage.cache_creation_input_tokens = evt.message.usage.cache_creation_input_tokens || 0;
-          usage.cache_read_input_tokens = evt.message.usage.cache_read_input_tokens || 0;
-          if (evt.message.usage.output_tokens) usage.output_tokens = evt.message.usage.output_tokens;
-        }
-      } else if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
-        text += evt.delta.text || '';
-      } else if (evt.type === 'message_delta') {
-        if (evt.delta?.stop_reason) stopReason = evt.delta.stop_reason;
-        if (evt.usage?.output_tokens != null) usage.output_tokens = evt.usage.output_tokens;
-      } else if (evt.type === 'error') {
-        throw new Error(`Anthropic stream error: ${JSON.stringify(evt.error || evt)}`);
-      }
+      processEventBlock(rawEvent);
     }
+  }
+
+  // Flush remaining bytes/trailing event block in case the stream ended without a final \n\n
+  buffer += decoder.decode();
+  if (buffer.trim()) {
+    for (const rawEvent of buffer.split(/\r?\n\r?\n/)) {
+      if (rawEvent.trim()) processEventBlock(rawEvent);
+    }
+  }
+
+  if (!sawMessageStop) {
+    throw new StreamError('Anthropic stream ended without message_stop (truncated response)', {
+      retryable: true,
+      usage: { ...usage },
+      actualModel,
+      code: 'STREAM_TRUNCATED',
+    });
   }
 
   return { text, usage, stopReason, actualModel };
 }
 
-async function callAnthropicApi({ systemPrompt, userPrompt, model, maxTokens, taskLabel, budgetLimitUsd }) {
+async function callAnthropicApi({
+  systemPrompt,
+  userPrompt,
+  model,
+  maxTokens,
+  taskLabel,
+  budgetLimitUsd,
+  idleTimeoutMs = 120_000,
+  totalTimeoutMs = 15 * 60_000,
+}) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     throw new Error('ANTHROPIC_API_KEY가 설정되지 않았습니다. .env 파일을 생성하거나 --backend claude-cli 옵션을 사용하세요.');
@@ -183,43 +302,82 @@ async function callAnthropicApi({ systemPrompt, userPrompt, model, maxTokens, ta
   };
 
   const maxRetries = 5;
+  let lastError = null;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify(body),
-    });
+    const controller = new AbortController();
+    const totalTimer = setTimeout(() => controller.abort(new Error(`total timeout (${totalTimeoutMs}ms)`)), totalTimeoutMs);
 
-    if (res.ok) {
-      const { text, usage, stopReason, actualModel } = await consumeAnthropicStream(res, model);
-      const costUsd = estimateCostUsd(actualModel, usage);
-      recordCost({
-        backend: 'api',
-        taskLabel,
-        model: actualModel,
-        inputTokens: usage.input_tokens || 0,
-        cacheWriteTokens: usage.cache_creation_input_tokens || 0,
-        cacheReadTokens: usage.cache_read_input_tokens || 0,
-        outputTokens: usage.output_tokens || 0,
-        costUsd,
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
       });
-      return { text, usage, costUsd, stopReason };
-    }
 
-    const errText = await res.text();
-    const retryable = res.status === 429 || res.status === 529 || res.status >= 500;
-    if (!retryable || attempt === maxRetries) {
-      throw new Error(`Anthropic API 오류 (${res.status}): ${errText.slice(0, 600)}`);
+      if (res.ok) {
+        const { text, usage, stopReason, actualModel } = await consumeAnthropicStream(res, model, { idleTimeoutMs });
+        const costUsd = estimateCostUsd(actualModel, usage);
+        recordCost({
+          backend: 'api',
+          taskLabel,
+          model: actualModel,
+          inputTokens: usage.input_tokens || 0,
+          cacheWriteTokens: usage.cache_creation_input_tokens || 0,
+          cacheReadTokens: usage.cache_read_input_tokens || 0,
+          outputTokens: usage.output_tokens || 0,
+          costUsd,
+        });
+        return { text, usage, costUsd, stopReason };
+      }
+
+      const errText = await res.text();
+      lastError = new Error(`Anthropic API 오류 (${res.status}): ${errText.slice(0, 600)}`);
+      if (!isRetryableStatus(res.status) || attempt === maxRetries) {
+        throw lastError;
+      }
+      const delayMs = computeRetryDelayMs(attempt, res.headers);
+      console.warn(`[retry ${attempt}/${maxRetries}] ${taskLabel} (${res.status}) — ${(delayMs / 1000).toFixed(1)}초 후 재시도`);
+      await sleep(delayMs);
+    } catch (err) {
+      // Record partial stream billing even when a stream fails mid-way after message_start
+      if (err instanceof StreamError && err.usage && (err.usage.input_tokens > 0 || err.usage.output_tokens > 0)) {
+        const billedModel = err.actualModel || model;
+        const partialCost = estimateCostUsd(billedModel, err.usage);
+        recordCost({
+          backend: 'api',
+          taskLabel: `${taskLabel}:partial-error`,
+          model: billedModel,
+          inputTokens: err.usage.input_tokens || 0,
+          cacheWriteTokens: err.usage.cache_creation_input_tokens || 0,
+          cacheReadTokens: err.usage.cache_read_input_tokens || 0,
+          outputTokens: err.usage.output_tokens || 0,
+          costUsd: partialCost,
+          partial: true,
+        });
+      }
+      lastError = err;
+      const isRetryableErr =
+        (err instanceof StreamError && err.retryable) ||
+        err?.name === 'TypeError' ||
+        err?.name === 'AbortError';
+      if (!isRetryableErr || attempt === maxRetries) {
+        throw err;
+      }
+      const delayMs = computeRetryDelayMs(attempt, null);
+      console.warn(
+        `[retry ${attempt}/${maxRetries}] ${taskLabel} (${err.code || err.name}) — ${(delayMs / 1000).toFixed(1)}초 후 재시도`
+      );
+      await sleep(delayMs);
+    } finally {
+      clearTimeout(totalTimer);
     }
-    const retryAfterSec = Number(res.headers.get('retry-after') || 0);
-    const delayMs = retryAfterSec > 0 ? retryAfterSec * 1000 : Math.min(60_000, 2000 * 2 ** (attempt - 1));
-    console.warn(`[retry ${attempt}/${maxRetries}] ${taskLabel} (${res.status}) — ${(delayMs / 1000).toFixed(1)}초 후 재시도`);
-    await sleep(delayMs);
   }
+  throw lastError ?? new Error('재시도 루프가 응답 없이 종료되었습니다.');
 }
 
 async function callClaudeCli({ systemPrompt, userPrompt, model, taskLabel }) {
@@ -280,13 +438,51 @@ export async function callClaude({
 }
 
 export function extractJsonObject(rawText) {
-  const fenced = rawText.match(/```json\s*([\s\S]*?)```/i) || rawText.match(/```\s*([\s\S]*?)```/);
-  const candidate = fenced ? fenced[1].trim() : rawText.trim();
-  const firstBrace = candidate.indexOf('{');
-  const lastBrace = candidate.lastIndexOf('}');
-  if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
-    throw new Error('응답에서 JSON 객체를 찾을 수 없습니다.');
+  const src = String(rawText ?? '');
+  let pos = 0;
+
+  // String-aware balanced-brace scanner: ignores nested ``` fences and {/} inside JSON string literals.
+  while ((pos = src.indexOf('{', pos)) !== -1) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    let end = -1;
+
+    for (let i = pos; i < src.length; i++) {
+      const ch = src[i];
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (ch === '\\') {
+          escaped = true;
+        } else if (ch === '"') {
+          inString = false;
+        }
+        continue;
+      }
+      if (ch === '"') {
+        inString = true;
+      } else if (ch === '{') {
+        depth++;
+      } else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+
+    if (end !== -1) {
+      const slice = src.slice(pos, end + 1);
+      try {
+        return JSON.parse(slice);
+      } catch {
+        // False-positive brace pair in surrounding prose — keep scanning from next '{'
+      }
+    }
+    pos++;
   }
-  const slice = candidate.slice(firstBrace, lastBrace + 1);
-  return JSON.parse(slice);
+
+  throw new Error('응답에서 완결된 JSON 객체를 찾을 수 없습니다.');
 }

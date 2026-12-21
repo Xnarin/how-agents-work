@@ -361,6 +361,14 @@ async function main() {
       callArmWithGuard(fullSkillSystem, `eval-v4-armC:${rc.id}`),
     ]);
 
+    if (args['save-outputs']) {
+      const outDir = path.join(EVALS_DIR, 'outputs', path.basename(outName, '.json'));
+      ensureDir(outDir);
+      fs.writeFileSync(path.join(outDir, `${rc.id}_armA.md`), armA.text || '', 'utf8');
+      fs.writeFileSync(path.join(outDir, `${rc.id}_armB.md`), armB.text || '', 'utf8');
+      fs.writeFileSync(path.join(outDir, `${rc.id}_armC.md`), armC.text || '', 'utf8');
+    }
+
     const swap = idx % 2 === 1;
     const [cVsA, cVsB] = await Promise.all([
       runPairwiseJudge(rc.prompt, armA.text, armC.text, swap, judgeModel, `eval-v4-judge-CA:${rc.id}`, budget),

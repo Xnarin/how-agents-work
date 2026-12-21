@@ -41,7 +41,7 @@
 > **자동 검증 범위와 한계 (투명 공개):**
 > 1. **경로·라인·완결성 자동 검사 ([`harness/04_verify.mjs`](./harness/04_verify.mjs)):** 전체 143개 한/영 문서의 **2,629개 퍼머링크**(스킬 번들 19개 플레이북 내 **115개 링크** 포함)에 대해 파일 존재·라인 범위·코드 블록 짝수 닫힘·면접 100문항 완결 여부를 자동 검사했습니다. *단, 본문 설명과 코드 의미의 일치 여부까지 자동 검증하는 것은 아니므로 중요한 도입 전 원문을 함께 확인하세요.*
 > 2. **근거와 추론 구분:** 모든 문서에서 `[개발자 직접 근거]`(PR·Issue·주석)와 `[AI 코드 추론]`을 구분해 기록했습니다.
-> 3. **대표 플레이북 9개 경계 조건 실행 테스트:** 한 줄 20KB 로그, 16K 강제 overflow, 빡빡한 floor, 긴 요약 폴백, 멀티 세션 파일 격리를 [`tests/test_playbook_01.py`](./tests/test_playbook_01.py)로 실행 검증(9/9 통과)했습니다.
+> 3. **실행 가능한 회귀 테스트 (총 17건 통과):** Playbook 01 경계 조건 9건([`tests/test_playbook_01.py`](./tests/test_playbook_01.py))과 Dogfooding 리뷰로 수정한 하네스 스트림·JSON·재시도 테스트 8건([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`)을 제공합니다.
 
 ---
 
@@ -82,12 +82,13 @@ npm run docs:dev
 
 ## 실제 버그 포착 사례 — 자체 하네스 코드 Dogfooding 리뷰
 
-이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) · [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)에 `how-agents-work` 스킬(`Review` 모드)을 직접 실행해 **6개의 실제 결함**을 찾아냈습니다 ([전체 리뷰 리포트 보기](./docs/review-demo.md)). 실제 재현 검증된 대표 2건:
+이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) · [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)에 `how-agents-work` 스킬(`Review` 모드)을 직접 실행해 **6개의 실제 결함**을 찾아냈고([전체 리뷰 리포트 보기](./docs/review-demo.md)), 핵심 3건을 **`harness/lib/llm.mjs`에 실제 반영하고 회귀 테스트([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`, 8/8 통과)까지 추가**했습니다:
 
-| 스킬이 찾아낸 실제 버그 | 기존 코드 (Before) | 스킬 제안 수정 (After) | 참조 오픈소스 선례 |
+| 스킬이 찾아낸 실제 버그 | 기존 코드 (Before) | 실제 적용 수정 (After, `harness/lib/llm.mjs`) | 참조 오픈소스 선례 |
 |---|---|---|---|
-| **Finding 4 — 중첩 코드 블록 JSON 파싱 실패** (`llm.mjs:L282`) | JSON 문자열 안의 ```` ``` ````에서 정규식이 잘려 파싱 실패 | 문자열 내부 펜스를 무시하는 균형 JSON 추출 → **중첩/래핑 JSON 모두 통과** | 테스트로 직접 재현 검증 완료 |
-| **Finding 1 — 스트림 조용한 절단 & 비용 누락** (`llm.mjs:L109`) | `message_stop` 없이 스트림이 끊겨도 부분 응답을 성공 반환, 비용 장부 누락 | `message_stop` 확인, 스트림 중 `overloaded_error` 재시도, idle/total 타임아웃 분리 | `browser-use` (\$1.84 청구 vs \$0.0074 기록 사고), OpenCode, Gemini CLI |
+| **Finding 4 — 중첩 코드 블록 JSON 파싱 실패** | JSON 문자열 안의 ```` ``` ````에서 정규식이 잘려 파싱 실패 | 문자열 내부 펜스를 무시하는 균형 중괄호 `extractJsonObject` 적용 → **중첩/래핑 JSON 통과** | `tests/test_llm_harness.mjs` 회귀 검증 |
+| **Finding 1 — 스트림 조용한 절단 & 비용 누락** | `message_stop` 없이 스트림이 끊겨도 부분 응답을 성공 반환, 비용 장부 누락 | `message_stop` 검증, 중단 시 부분 토큰 비용 기록, `overloaded_error` 재시도, idle/total 타임아웃 적용 | `browser-use` (\$1.84 청구 vs \$0.0074 기록 사고), OpenCode, Gemini CLI |
+| **Finding 5 — `retry-after` 무제한 대기 & 501 재시도** | 긴 `retry-after` 그대로 대기, 비재시도 501/505 재시도 | `retry-after` 60초 상한 + 지터, 501/505 제외 (`isRetryableStatus`, `computeRetryDelayMs`) | Vercel AI SDK, OpenCode |
 
 ---
 
@@ -100,7 +101,7 @@ npm run docs:dev
 2. **v4 3-Arm Ablation (`N=6` Design 시나리오, 자체 라우팅, `max_tokens=32768`, 18/18 `end_turn`, Blind Judge `opus-5-5`, `SKILL.md` SHA-256 `1360c6b450a0...`):**
    - **풀 스킬 v2.1 (Arm C) vs 기본 모델 (Arm A):** **6전 전승** · 총점 **30.17 → 35.25 (+5.08)** · **근거성 제외 3축에서도 25.33 → 26.83 (+1.50, 6/6 우세)** · `Independent Failure-Mode Review` 추가 및 고정 단어 수 제한 해제 후 엣지 케이스 방어력이 **-1.42(v3) → 0.00(8.83 vs 8.83)**으로 회복 · 퍼머링크 **0 → 28개** · PR 인용 **0 → 33회**.
    - **풀 스킬 v2.1 (Arm C) vs 지침 단독 (Arm B):** **6전 전승** · 총점 **29.25 → 35.00 (+5.75)** · **근거성 제외 3축에서도 25.00 → 26.75 (+1.75)** — 프롬프트 문구보다 오픈소스 플레이북 데이터 자체의 기여가 크다는 점을 시사합니다.
-   - *(채점·해석 주의)* 쌍대 블라인드 심사가 `(Arm A vs Arm C)`와 `(Arm B vs Arm C)`를 각각 독립 채점하므로 Arm C 절대 평균이 `35.25`와 `35.00`으로 소폭 다릅니다. 또한 `N=6` 소표본·단일 심사 모델이며, Arm C 응답 길이(평균 ~15.3K자)가 Baseline(~10.0K자)보다 깁니다.
+   - *(채점·해석 주의)* 쌍대 블라인드 심사가 `(Arm A vs Arm C)`와 `(Arm B vs Arm C)`를 각각 독립 채점하므로 Arm C 절대 평균이 `35.25`와 `35.00`으로 소폭 다릅니다. 또한 `N=6` 소표본·단일 심사 모델이며, Arm C 응답 길이(~15.3K자 vs ~10.0K자)가 길고 Arm C에만 GitHub 링크가 포함되어 완전한 블라인드는 아닙니다. v4 원문 응답 텍스트는 별도 저장되지 않았습니다(후속 실행은 `--save-outputs` 지원).
 3. **실제 프로젝트 `Review` 모드 데모 (Dogfooding):** 이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs)와 [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)를 스킬로 직접 리뷰한 원본 결과를 **[`docs/review-demo.md`](./docs/review-demo.md)**에서 확인할 수 있습니다.
 
 ---

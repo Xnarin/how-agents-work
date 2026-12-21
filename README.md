@@ -41,7 +41,7 @@ Instead of vague advice, **How Agents Work** extracts how **34 real open-source 
 > **Verification Scope (What Is & Isn't Automatically Checked):**
 > 1. **Path & line-range checks (`harness/04_verify.mjs`):** All **2,629 GitHub permalinks** across the 143 EN/KO docs (**115 links** bundled inside the 19 skill playbooks) are pinned to local commit SHAs and checked for file existence, valid `#Lstart-Lend` bounds, balanced code fences, and 100/100 interview Q&A completeness. *Note: automated checks validate file paths and line bounds, not semantic equivalence between prose claims and code behavior.*
 > 2. **Evidence vs. Inference separated:** Every section distinguishes `[Developer Evidence]` (quoted from PRs, issues, or source comments) from `[AI Code Inference]`.
-> 3. **Executable playbook tests:** 9 boundary edge cases (single-line 20KB log offloading, 16K forced overflow, tight prompt floor, oversized summary fallback, cross-session artifact isolation) are covered by [`tests/test_playbook_01.py`](./tests/test_playbook_01.py).
+> 3. **Executable regression tests:** 9 Playbook-01 context edge cases in [`tests/test_playbook_01.py`](./tests/test_playbook_01.py) and 8 harness stream/JSON/retry tests (`npm run test:harness`) in [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs) verifying the Dogfooding fixes applied to [`harness/lib/llm.mjs`](./harness/lib/llm.mjs).
 
 ---
 
@@ -84,12 +84,13 @@ npm run docs:dev
 
 ## Real Bug Catches — Dogfooding `Review` Mode on This Repo's Own Harness
 
-Before asking anyone to install the skill, we ran `how-agents-work` (`Review` mode) on **this repository's own [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) & [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)** ([full 6-finding report](./docs/review-demo.md)). Two independently reproduced catches:
+Before asking anyone to install the skill, we ran `how-agents-work` (`Review` mode) on **this repository's own [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) & [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)** ([full 6-finding report](./docs/review-demo.md)), then **applied the fixes directly in [`harness/lib/llm.mjs`](./harness/lib/llm.mjs)** and locked them with [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs) (`npm run test:harness`, 8/8 passing):
 
-| Real Bug Found by the Skill | Before (Our Original Code) | After (Skill's Proposed Fix) | Open-Source Precedent |
+| Real Bug Found by the Skill | Before (Original Code) | After (Applied in `harness/lib/llm.mjs`) | Open-Source Precedent |
 |---|---|---|---|
-| **Finding 4 — Nested code-fence JSON crash** (`llm.mjs:L282`) | Regex matched the first closing ```` ``` ```` inside a JSON string value → parse crash on nested code blocks | Balanced JSON extraction ignoring fences inside string literals → **passes both nested & wrapped JSON** | Verified directly via reproduction tests |
-| **Finding 1 — Silent stream truncation & missed billing** (`llm.mjs:L109`) | Stream ending without `message_stop` returned truncated partial text as success & skipped ledger cost logging | Verify `message_stop`, classify mid-stream `overloaded_error` as retryable, separate idle vs. total timeouts | `browser-use` (\$1.84 billed vs. \$0.0074 logged incident), OpenCode, Gemini CLI |
+| **Finding 4 — Nested code-fence JSON crash** | Regex matched the first closing ```` ``` ```` inside a JSON string value → parse crash on nested code blocks | String-aware balanced-brace `extractJsonObject` ignoring fences inside string literals → **passes nested & wrapped JSON** | Verified via `tests/test_llm_harness.mjs` |
+| **Finding 1 — Silent stream truncation & missed billing** | Stream ending without `message_stop` returned partial text as success & skipped ledger cost logging | Verify `message_stop`, log partial usage on mid-stream failure, classify `overloaded_error` as retryable, enforce idle + total timeouts | `browser-use` (\$1.84 billed vs. \$0.0074 logged incident), OpenCode, Gemini CLI |
+| **Finding 5 — Unbounded `retry-after` & 501 retries** | Followed arbitrary `retry-after` delays and retried non-retryable `501/505` | Cap `retry-after` hints at 60s with jitter and exclude `501/505` (`isRetryableStatus`, `computeRetryDelayMs`) | Vercel AI SDK, OpenCode |
 
 ---
 
@@ -100,7 +101,7 @@ Before asking anyone to install the skill, we ran `how-agents-work` (`Review` mo
 | Without Skill (Baseline) | **With `how-agents-work` Skill** |
 |---|---|
 | Generic advice: *"summarize older turns, truncate logs, add retries"* | Compares **Deep Agents** (`fraction=0.85`, `keep=0.10`, `TruncateArgsSettings`), **Cline** (`PR #10651` sidecar + deterministic `overflowRecovery` banning LLM calls), **OpenCode** (`PRECOMPUTE_LEAD=60,000`), and **Letta** |
-| **0** real code links or PR references | Cites **6–10 commit-pinned GitHub permalinks** & real production bug PRs |
+| **0** real code links or PR references | Cites **3–6 commit-pinned GitHub permalinks** (avg 4.7/scenario in v4) & real production bug PRs |
 | Often misses subtle failure loops | Flags **recovery-loop traps**, prompt-cache prefix invalidation, and ships a runnable sketch + A/B verification plan |
 
 ### Skill Benchmark & 3-Arm Ablation (v4 — Current `SKILL.md` v2.1)
@@ -112,7 +113,7 @@ We ran transparent evaluations with limitations and `SKILL.md` SHA-256 provenanc
 2. **v4 3-Arm Ablation (`N=6` Design scenarios, self-routed, `max_tokens=32768`, all `18/18` runs `end_turn`, Blind `opus-5-5` Judge, `SKILL.md` SHA-256 `1360c6b450a0...`):**
    - **Full Skill v2.1 (Arm C) vs. Baseline (Arm A):** **6 / 6 wins** · Total **30.17 → 35.25 (+5.08)** · *Excluding evidence axis:* **25.33 → 26.83 (+1.50, won all 6/6)** · Edge-Case Defense recovered from **-1.42 (v3)** to **8.83 vs. 8.83 (0.00)** after adding `Independent Failure-Mode Review` and removing fixed word caps · Permalinks **0 → 28** · Real PRs **0 → 33**.
    - **Full Skill v2.1 (Arm C) vs. Instructions Only (Arm B):** **6 / 6 wins** · Total **29.25 → 35.00 (+5.75)** · *Excluding evidence axis:* **25.00 → 26.75 (+1.75)** — suggesting the gain comes primarily from the distilled open-source playbooks rather than prompt phrasing alone.
-   - *Scoring & methodology caveats:* Pairwise judging grades `(Arm A vs Arm C)` and `(Arm B vs Arm C)` independently with A/B position swapping, which is why Arm C averages **35.25** in C-vs-A and **35.00** in C-vs-B. Sample size is small (`N=6`), single judge model, and Arm C responses were longer (~15.3K chars vs. ~10.0K for Arm A).
+   - *Scoring & methodology caveats:* Pairwise judging grades `(Arm A vs Arm C)` and `(Arm B vs Arm C)` independently with A/B position swapping, which is why Arm C averages **35.25** in C-vs-A and **35.00** in C-vs-B. Also note: small sample (`N=6`), single judge model, longer Arm C outputs (~15.3K vs. ~10.0K chars), imperfect blinding (only Arm C includes GitHub permalinks, so the judge can infer which side used the skill), and raw v4 response texts were not archived (future runs support `--save-outputs`).
 3. **Real Code Review Demo (Dogfooding):** See what `how-agents-work` catches when reviewing this repository's own [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) & [`harness/02_pass1.mjs`](./harness/02_pass1.mjs) in **[`docs/review-demo.md`](./docs/review-demo.md)**.
 
 ---

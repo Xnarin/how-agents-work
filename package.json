@@ -16,6 +16,7 @@
     "pass2:pilot": "node harness/03_pass2.mjs --chapter 01",
     "pass2:all": "node harness/03_pass2.mjs --all",
     "verify": "node harness/04_verify.mjs",
+    "test:harness": "node --test tests/test_llm_harness.mjs",
     "eval:skill": "node harness/08_eval_skill.mjs",
     "usage": "node harness/usage_report.mjs",
     "docs:dev": "vitepress dev docs",
