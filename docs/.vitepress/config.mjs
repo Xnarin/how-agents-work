@@ -150,6 +150,42 @@ export default withMermaid({
     ],
     search: {
       provider: 'local',
+      options: {
+        translations: {
+          button: {
+            buttonText: '문서 검색',
+            buttonAriaLabel: '문서 검색',
+          },
+          modal: {
+            noResultsText: '검색 결과가 없습니다',
+            resetButtonTitle: '검색어 초기화',
+            footer: {
+              selectText: '이동',
+              navigateText: '탐색',
+              closeText: '닫기',
+            },
+          },
+        },
+        locales: {
+          en: {
+            translations: {
+              button: {
+                buttonText: 'Search docs',
+                buttonAriaLabel: 'Search docs',
+              },
+              modal: {
+                noResultsText: 'No results found',
+                resetButtonTitle: 'Clear query',
+                footer: {
+                  selectText: 'to select',
+                  navigateText: 'to navigate',
+                  closeText: 'to close',
+                },
+              },
+            },
+          },
+        },
+      },
     },
     outline: {
       level: [2, 3],
