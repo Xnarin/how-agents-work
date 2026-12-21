@@ -21,7 +21,7 @@
     <img src="https://img.shields.io/badge/경로·라인_자동검사-2%2C621개_링크-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,621 링크 검사" />
   </a>
   <a href="./docs/benchmark.md">
-    <img src="https://img.shields.io/badge/Skill_라우팅_평가-100%25_(16%2F16)-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="Skill 라우팅 100%" />
+    <img src="https://img.shields.io/badge/LLM_라우팅_시뮬레이션-18%2F18_발동분류-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="LLM 라우팅 시뮬레이션 18/18" />
   </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" />
@@ -81,16 +81,16 @@ npm run docs:dev
 
 ---
 
-## 스킬 정량 평가 & 3-Arm Ablation (한계 포함 투명 공개)
+## 스킬 정량 평가 & 실제 코드 리뷰 데모
 
-두 단계로 평가했으며 근거성 제외 점수와 평가 한계까지 모두 공개합니다 ([상세 리포트](./docs/benchmark.md) · [v3 JSON](./evals/results_v3_ablation.json) · [v2 JSON](./evals/results.json)):
+평가 조건과 한계, 근거성 제외 점수까지 투명하게 공개합니다 ([상세 리포트](./docs/benchmark.md) · [18케이스 라우팅 JSON](./evals/routing_simulation_18cases.json) · [v3 Ablation JSON](./evals/results_v3_ablation.json) · [**실제 코드 리뷰 데모**](./docs/review-demo.md)):
 
-1. **v3 실제 스킬 발동 & 플레이북 자동 라우팅 (16케이스: Positive 12 + Negative 4):**
-   - Positive Recall **12/12 (100%)** · 오발동 **0건 (Specificity 100%)** · 플레이북 자동 선택 **12/12 (100%)** · 5개 모드 분류 **12/12 (100%)**
+1. **LLM 라우팅 시뮬레이션 (18케이스: 5개 모드 `Implement` 포함 Positive 14 + Negative 4):**
+   - 발동 분류 **18/18 (100%)** (오발동 0건) · 5개 모드 분류 **14/14 (100%)** · 필요 플레이북 전부 포함 **14/14 (100%)** · 정확 집합 일치 **9/14 (64.3%)** *(API 시뮬레이션 기준)*
 2. **v3 3-Arm Ablation (6개 Design 시나리오, 자체 라우팅 적용, `max_tokens=16384`, Blind Judge `opus-5-5`):**
-   - **풀 스킬 v2 vs 지침 단독:** **6전 전승 (100%)** · 총점 **29.42 → 34.33 (+4.92)** · **근거성 제외 3축에서도 25.25 → 26.00 (+0.75)** — 프롬프트 문구가 아니라 실제 오픈소스 플레이북 데이터의 순수 기여를 확인했습니다.
-   - **풀 스킬 v2 vs 기본 모델:** **4승 2패 (66.7%)** · 총점 **31.83 → 33.25 (+1.42)** · 오픈소스 근거성 **5.33 → 8.42 (+3.08)** · 퍼머링크 **0 → 30개** · PR 인용 **1 → 31회**. *(트레이드오프: 근거성 제외 3축은 기본 모델 26.50 vs 풀 스킬 24.83)*
-3. **v2 12-시나리오 Blind A/B (플레이북 사전 매핑 조건):** **11승 1패 (91.7%)** · 총점 **31.63 → 34.13** · 퍼머링크 **0 → 80개** *(평가 조건 및 절단 한계는 [`docs/benchmark.md`](./docs/benchmark.md)에 명시).*
+   - **풀 스킬 v2 vs 지침 단독:** **6전 전승 (100%)** · 총점 **29.42 → 34.33 (+4.92)** · **근거성 제외 3축에서도 25.25 → 26.00 (+0.75)** — 실제 오픈소스 플레이북 데이터의 순수 기여를 확인했습니다.
+   - **풀 스킬 v2 vs 기본 모델:** **4승 2패 (66.7%)** · 총점 **31.83 → 33.25 (+1.42)** · 오픈소스 근거성 **5.33 → 8.42 (+3.08)** · 퍼머링크 **0 → 30개** · PR 인용 **1 → 31회**. *(한계: 근거성 제외 3축은 6개 시나리오 모두 기본 모델 우세 26.50 vs 24.83 → 앵커링 완화를 위해 `Independent Failure-Mode Review` 원칙을 `SKILL.md`에 추가)*
+3. **실제 프로젝트 `Review` 모드 데모 (Dogfooding):** 이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs)와 [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)를 스킬로 직접 리뷰한 원본 결과를 **[`docs/review-demo.md`](./docs/review-demo.md)**에서 확인할 수 있습니다.
 
 ---
 

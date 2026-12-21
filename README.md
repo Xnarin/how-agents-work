@@ -21,7 +21,7 @@
     <img src="https://img.shields.io/badge/Path_%26_Line_Checked-2%2C621_Links-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,621 Path and Line Checked Permalinks" />
   </a>
   <a href="./docs/benchmark.md">
-    <img src="https://img.shields.io/badge/Skill_Routing_Eval-100%25_(16%2F16)-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="Skill Routing Eval 100%" />
+    <img src="https://img.shields.io/badge/LLM_Routing_Sim-18%2F18_Trigger-F59E0B?style=for-the-badge&logo=target&logoColor=white" alt="LLM Routing Simulation 18/18" />
   </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" />
@@ -95,14 +95,14 @@ npm run docs:dev
 
 ### Skill Benchmark & 3-Arm Ablation
 
-We ran two transparent evaluations ([full report](./docs/benchmark.md) · [v3 raw JSON](./evals/results_v3_ablation.json) · [v2 raw JSON](./evals/results.json)):
+We ran transparent evaluations with limitations documented upfront ([full report](./docs/benchmark.md) · [18-case routing JSON](./evals/routing_simulation_18cases.json) · [v3 ablation JSON](./evals/results_v3_ablation.json) · [real Review-mode dogfooding demo](./docs/review-demo.md)):
 
-1. **End-to-End Trigger & Routing Eval (16 cases — 12 positive + 4 negative):**
-   - Positive Recall: **12 / 12 (100%)** · Negative Specificity (0 false positives): **4 / 4 (100%)** · Playbook Auto-Routing Hit Rate: **12 / 12 (100%)** · 5-Mode Classification Accuracy: **12 / 12 (100%)**.
+1. **LLM Routing Simulation (18 cases — 14 positive across all 5 modes incl. `Implement` + 4 negative):**
+   - Trigger Classification: **18 / 18 (100%)** (0/4 false positives) · 5-Mode Classification: **14 / 14 (100%)** · All-Expected Playbooks Included: **14 / 14 (100%)** · Exact Set Match: **9 / 14 (64.3%)** *(remaining 5 added 1 related companion playbook; API simulation, not live CLI runtime)*.
 2. **v3 3-Arm Ablation (6 Design scenarios, self-routed, `max_tokens=16384`, Blind `opus-5-5` Judge):**
    - **Full Skill v2 vs. Instructions Only:** **6 / 6 wins (100%)** · Total **29.42 → 34.33 (+4.92)** · *Excluding evidence axis:* **25.25 → 26.00 (+0.75)** — proving the gain comes from the distilled open-source playbooks, not prompt phrasing alone.
-   - **Full Skill v2 vs. Baseline:** **4 / 6 wins (66.7%)** · Total **31.83 → 33.25 (+1.42)** · Evidence Grounding **5.33 → 8.42 (+3.08)** · Permalinks **0 → 30** · Real PRs **1 → 31**. *Honest caveat:* excluding the evidence axis, Baseline averaged **26.50 vs. 24.83** because it spends its full output budget on broad first-principles edge-case lists without citation overhead.
-3. **v2 12-Scenario Blind A/B (pre-mapped playbooks, `max_tokens=10240`):** **11 / 12 wins (91.7%)** · Total **31.63 → 34.13** · Permalinks **0 → 80** · Real PRs **1 → 72** *(caveats documented in [`docs/benchmark.md`](./docs/benchmark.md)).*
+   - **Full Skill v2 vs. Baseline:** **4 / 6 wins (66.7%)** · Total **31.83 → 33.25 (+1.42)** · Evidence Grounding **5.33 → 8.42 (+3.08)** · Permalinks **0 → 30** · Real PRs **1 → 31**. *Honest caveat:* excluding the evidence axis, Baseline averaged **26.50 vs. 24.83** across all 6 scenarios — we added an `Independent Failure-Mode Review` rule and removed fixed word caps in `SKILL.md` to counter anchoring.
+3. **Real Code Review Demo (Dogfooding):** See what `how-agents-work` catches when reviewing this repository's own [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) & [`harness/02_pass1.mjs`](./harness/02_pass1.mjs) in **[`docs/review-demo.md`](./docs/review-demo.md)**.
 
 ---
 

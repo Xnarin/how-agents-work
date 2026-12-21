@@ -9,16 +9,17 @@ title: "How Agents Work — Agent Skill Benchmark & Ablation Report"
 
 ---
 
-## 1. v3 실제 스킬 발동 & 자동 라우팅 평가 (End-to-End Routing, 16케이스)
+## 1. v3 LLM Routing Simulation (실제 발동 · 5개 모드 · 플레이북 선택, 18케이스)
 
-기존 v2 평가에서는 시나리오에 맞는 플레이북을 평가 스크립트가 수동으로 지정해 주입하는 한계가 있었습니다. v3에서는 **`SKILL.md`만 보고 LLM(`claude-sonnet-5-5`)이 스스로 발동 여부 · 5개 모드(`Explain/Design/Review/Debug/Implement`) · 19개 중 1~2개 플레이북을 선택**하도록 측정했습니다 ([`harness/08b_eval_v3_ablation.mjs`](https://github.com/Xnarin/how-agents-work/blob/main/harness/08b_eval_v3_ablation.mjs) · [`evals/results_v3_ablation.json`](https://github.com/Xnarin/how-agents-work/blob/main/evals/results_v3_ablation.json)).
+기존 v2 평가에서는 시나리오에 맞는 플레이북을 평가 스크립트가 수동으로 지정해 주입하는 한계가 있었습니다. v3에서는 **`SKILL.md`만 시스템 프롬프트에 넣고 LLM(`claude-sonnet-5-5`)이 스스로 발동 여부 · 5개 모드(`Explain/Design/Review/Debug/Implement`) · 19개 중 1~2개 플레이북을 선택**하는 API 라우팅 시뮬레이션을 측정했습니다 ([`harness/08b_eval_v3_ablation.mjs`](https://github.com/Xnarin/how-agents-work/blob/main/harness/08b_eval_v3_ablation.mjs) · [`evals/routing_simulation_18cases.json`](https://github.com/Xnarin/how-agents-work/blob/main/evals/routing_simulation_18cases.json)).  
+*(참고: 실제 Claude Code · Codex 런타임의 자동 발동이 아닌 API 기반 라우터 시뮬레이션입니다.)*
 
-| 라우팅 평가 지표 | 결과 | 비고 |
+| 라우팅 시뮬레이션 지표 (18케이스: Positive 14 + Negative 4) | 결과 | 비고 |
 |---|---:|---|
-| **Positive Recall (발동해야 할 에이전트 질문 12건)** | **12 / 12 (100.0%)** | 컨텍스트, 메모리, MCP, 루프, HITL, 보안, 관측 등 |
-| **Negative Specificity (발동하면 안 되는 일반 질문 4건)** | **4 / 4 (100.0%)** | CSS flexbox, Python 문법, SQL 인덱스, React useEffect (오발동 0건) |
-| **Playbook 자동 선택 Hit Rate** | **12 / 12 (100.0%)** | 19개 플레이북 중 정답 챕터 파일 정확 선택 |
-| **5개 의도별 모드 분류 정확도** | **12 / 12 (100.0%)** | `Explain` / `Design` / `Review` / `Debug` 정확 분기 |
+| **발동 여부 분류 (Trigger Precision & Recall)** | **18 / 18 (100.0%)** | Positive 14/14, Negative 4/4 (CSS/Python/SQL/React 오발동 0건) |
+| **5개 의도별 모드 분류 (`Explain/Design/Review/Debug/Implement`)** | **14 / 14 (100.0%)** | `Implement` 2건 포함 전 모드 정확 분류 |
+| **필요 플레이북 전부 포함 (All-Expected Recall)** | **14 / 14 (100.0%)** | 정답 플레이북을 빠짐없이 포함 |
+| **정답 집합과 정확히 일치 (Exact Set Match)** | **9 / 14 (64.3%)** | 나머지 5건은 관련 보조 플레이북 1개 추가 선택 (예: 체크포인트 멱등성에서 `15-reliability` + `07-state-management`) |
 
 ---
 

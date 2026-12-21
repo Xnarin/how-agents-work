@@ -113,6 +113,22 @@ const ROUTING_CASES = [
     prompt:
       '프롬프트 수정 후 최종 답은 맞는데 도구 호출이 3배 늘어난 회귀를 잡기 위한 OTel 분산 트레이싱과 Trajectory 자동 채점 CI 파이프라인을 설계해 주세요.',
   },
+  {
+    id: 'rt-13',
+    shouldTrigger: true,
+    expectedMode: 'Implement',
+    expectedRefs: ['01-context-engineering.md'],
+    prompt:
+      '우리 Python ContextManager 클래스에 한 줄 20KB 로그 오프로드와 요약 TimeoutError 시 결정론적 폴백 코드 + pytest 단위 테스트를 바로 구현해 줘.',
+  },
+  {
+    id: 'rt-14',
+    shouldTrigger: true,
+    expectedMode: 'Implement',
+    expectedRefs: ['15-reliability.md'],
+    prompt:
+      '체크포인트 재개 시 외부 결제 API가 중복 호출되지 않도록 idempotency_key 미들웨어와 재시도 회귀 테스트를 TypeScript로 구현해 줘.',
+  },
   // 4 Negative cases (must NOT trigger skill)
   {
     id: 'neg-01',
@@ -236,14 +252,20 @@ async function main() {
     const out = extractJsonObject(res.text);
     const triggerCorrect = Boolean(out.should_trigger) === tc.shouldTrigger;
     const selected = (out.selected_refs || []).map((f) => path.basename(f));
-    const refHit = !tc.shouldTrigger
+    const refHitAny = !tc.shouldTrigger
       ? selected.length === 0
       : tc.expectedRefs.some((exp) => selected.includes(exp));
+    const refAllExpected = !tc.shouldTrigger
+      ? selected.length === 0
+      : tc.expectedRefs.every((exp) => selected.includes(exp));
+    const refExactSet = !tc.shouldTrigger
+      ? selected.length === 0
+      : refAllExpected && selected.length === tc.expectedRefs.length;
     const modeCorrect = !tc.shouldTrigger
       ? out.mode === 'None' || !out.should_trigger
       : out.mode === tc.expectedMode;
     console.log(
-      `  [route] ${tc.id}: trigger=${out.should_trigger} (${triggerCorrect ? 'OK' : 'MISS'}) | mode=${out.mode} (${modeCorrect ? 'OK' : 'DIFF'}) | refs=[${selected.join(', ')}] (${refHit ? 'HIT' : 'MISS'})`
+      `  [route] ${tc.id}: trigger=${out.should_trigger} (${triggerCorrect ? 'OK' : 'MISS'}) | mode=${out.mode} (${modeCorrect ? 'OK' : 'DIFF'}) | refs=[${selected.join(', ')}] (all=${refAllExpected}, exact=${refExactSet})`
     );
     return {
       ...tc,
@@ -252,7 +274,9 @@ async function main() {
       selectedRefs: selected,
       triggerCorrect,
       modeCorrect,
-      refHit,
+      refHit: refHitAny,
+      refAllExpected,
+      refExactSet,
     };
   });
 
@@ -265,12 +289,23 @@ async function main() {
     positiveRecall: tp / posCases.length,
     negativeSpecificity: (negCases.length - fp) / negCases.length,
     falsePositives: fp,
-    playbookHitRate: posCases.filter((r) => r.refHit).length / posCases.length,
+    playbookHitAnyRate: posCases.filter((r) => r.refHit).length / posCases.length,
+    playbookAllExpectedRate: posCases.filter((r) => r.refAllExpected).length / posCases.length,
+    playbookExactSetRate: posCases.filter((r) => r.refExactSet).length / posCases.length,
     modeAccuracy: posCases.filter((r) => r.modeCorrect).length / posCases.length,
   };
   console.log(
-    `  => Recall ${(routingSummary.positiveRecall * 100).toFixed(1)}% | Specificity ${(routingSummary.negativeSpecificity * 100).toFixed(1)}% | Playbook Hit ${(routingSummary.playbookHitRate * 100).toFixed(1)}% | Mode Acc ${(routingSummary.modeAccuracy * 100).toFixed(1)}%`
+    `  => Trigger ${tp + (negCases.length - fp)}/${routingResults.length} | AllExpected ${(routingSummary.playbookAllExpectedRate * 100).toFixed(1)}% | ExactSet ${(routingSummary.playbookExactSetRate * 100).toFixed(1)}% | Mode Acc ${(routingSummary.modeAccuracy * 100).toFixed(1)}%`
   );
+  if (args['routing-only']) {
+    writeJson(path.join(EVALS_DIR, 'routing_simulation_18cases.json'), {
+      evaluatedAt: new Date().toISOString(),
+      subjectModel,
+      routingSummary,
+      routingResults,
+    });
+    return;
+  }
 
   // =========================================================================
   // Part B: 3-Arm Ablation (A: Baseline | B: Skill v2 Prompt Only | C: Self-Routed Full Skill v2)

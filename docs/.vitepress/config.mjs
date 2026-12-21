@@ -21,7 +21,8 @@ function buildKoSidebar() {
       text: '시작하기',
       items: [
         { text: '전체 목차', link: '/README' },
-        { text: 'Skill A/B 벤치마크', link: '/benchmark' },
+        { text: 'Review 모드 실전 데모', link: '/review-demo' },
+        { text: 'Skill 벤치마크 & Ablation', link: '/benchmark' },
       ],
     },
     {
@@ -72,7 +73,8 @@ function buildEnSidebar() {
       text: 'Overview',
       items: [
         { text: 'Table of Contents', link: '/en/README' },
-        { text: 'Skill A/B Benchmark', link: '/benchmark' },
+        { text: 'Review Mode Live Demo', link: '/review-demo' },
+        { text: 'Skill Benchmark & Ablation', link: '/benchmark' },
       ],
     },
     {
@@ -200,8 +202,8 @@ export default withMermaid({
           { text: '교과서 (19 Ch)', link: '/chapters/01-context-engineering/01-tool-output-bloat' },
           { text: '실전 플레이북', link: '/playbooks/01-context-engineering' },
           { text: '면접 100선', link: '/interview/README' },
-          { text: '레포 34선', link: '/repos/opencode' },
-          { text: 'Skill 벤치마크', link: '/benchmark' },
+          { text: 'Review 데모', link: '/review-demo' },
+          { text: '벤치마크', link: '/benchmark' },
         ],
         sidebar: buildKoSidebar(),
       },

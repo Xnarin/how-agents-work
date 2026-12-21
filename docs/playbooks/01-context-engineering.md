@@ -61,19 +61,24 @@ def est_tokens(text: str) -> int:           # 가능하면 서빙 모델의 실�
 
 def build_bounded_preview(content: str, artifact_path: pathlib.Path, max_preview_chars: int = 3000) -> str:
     """한 줄짜리 대용량 JSON/로그에서도 미리보기가 원본보다 커지지 않도록 문자·라인 이중 상한 적용."""
+    suffix = f"\n[Full output: {artifact_path}. Read partially via read_file(path, offset, limit)]"
+    budget = max(80, max_preview_chars - len(suffix))
     lines = content.splitlines()
-    if len(lines) > 80 and len(content) > max_preview_chars:
-        half = max_preview_chars // 2
+    if len(lines) > 80 and len(content) > budget:
+        half = max(30, budget // 2 - 30)
         head = "\n".join(lines[:40])[:half]
         tail = "\n".join(lines[-40:])[-half:]
         omitted = f"... [{max(len(lines) - 80, 0)} lines / {len(content)} chars total] ..."
-    else:
-        half = max_preview_chars // 2
+        body = f"{head}\n{omitted}\n{tail}"
+    elif len(content) > budget:
+        half = max(30, budget // 2 - 25)
         head = content[:half]
-        tail = content[-half:] if len(content) > max_preview_chars else ""
-        omitted = f"... [{max(len(content) - max_preview_chars, 0)} chars omitted] ..."
-    body = f"{head}\n{omitted}\n{tail}" if tail else head
-    return f"{body}\n[Full output: {artifact_path}. Read partially via read_file(path, offset, limit)]"
+        tail = content[-half:]
+        omitted = f"... [{max(len(content) - half * 2, 0)} chars omitted] ..."
+        body = f"{head}\n{omitted}\n{tail}"
+    else:
+        body = content
+    return f"{body}{suffix}"
 
 @dataclass
 class Ctx:
@@ -81,6 +86,7 @@ class Ctx:
     floor_text: str                         # system prompt + tool schema + pinned memory
     messages: list = field(default_factory=list)   # 모델에 보낼 projection(view)
     store: pathlib.Path = pathlib.Path("artifacts")
+    _artifact_seq: int = 0                  # 압축 후 len(messages) 감소에도 파일명 충돌 방지
 
     def __post_init__(self):
         self.store.mkdir(parents=True, exist_ok=True)
@@ -88,12 +94,17 @@ class Ctx:
         if est_tokens(self.floor_text) >= self.input_limit:
             raise ValueError("prompt floor exceeds input limit")
 
+    def _next_artifact_path(self, prefix: str, call_id: str = "") -> pathlib.Path:
+        self._artifact_seq += 1
+        name = f"{call_id}_{self._artifact_seq}" if call_id else f"{prefix}_{self._artifact_seq}"
+        return self.store / f"{name}.log"
+
     def append(self, role: str, content: str, call_id: str = "", offload_at: int = 4000, max_preview_chars: int = 3000):
         # 원본은 항상 append-only 파일로 보존(Cline canonical transcript)
         with open(self.store / "transcript.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps({"role": role, "content": content}, ensure_ascii=False) + "\n")
         if role == "tool" and est_tokens(content) > offload_at:   # offload_at은 실측으로 튜닝
-            p = self.store / f"{call_id or len(self.messages)}.log"
+            p = self._next_artifact_path("tool", call_id)
             p.write_text(content, encoding="utf-8")
             content = build_bounded_preview(content, p, max_preview_chars=max_preview_chars)
         self.messages.append({"role": role, "content": content})
@@ -101,44 +112,65 @@ class Ctx:
     def total(self) -> int:
         return est_tokens(self.floor_text) + sum(est_tokens(m["content"]) for m in self.messages)
 
-    def _shrink_single_message(self, msg: dict, max_tokens: int) -> dict:
-        """단일 메시지가 예산 대부분을 점유할 때 결정론적으로 절단해 overflow 진척을 보장."""
-        max_chars = max(200, int(max_tokens * CHARS_PER_TOKEN / (1 + ESTIMATE_ERROR)) - 120)
+    def _tokens_to_max_chars(self, max_tokens: int) -> int:
+        return max(40, int(max_tokens * CHARS_PER_TOKEN / (1 + ESTIMATE_ERROR)) - 4)
+
+    def _shrink_single_message(self, msg: dict, max_tokens: int, force_shrink: bool = False) -> dict:
+        """단일 메시지가 예산을 넘거나 강제 overflow 시 결정론적으로 축소해 진척과 한도 준수를 보장."""
         raw = msg["content"]
-        if len(raw) <= max_chars:
+        target_chars = self._tokens_to_max_chars(max_tokens)
+        if force_shrink and len(raw) <= target_chars:
+            target_chars = max(40, len(raw) // 2)
+        if len(raw) <= target_chars:
             return msg
-        p = self.store / f"oversized_{len(self.messages)}.log"
+        p = self._next_artifact_path("oversized")
         p.write_text(raw, encoding="utf-8")
-        return {**msg, "content": build_bounded_preview(raw, p, max_preview_chars=max_chars)}
+        shrunk = build_bounded_preview(raw, p, max_preview_chars=target_chars)
+        # 미리보기 메타문구조차 target_chars를 넘을 정도로 예산이 극도로 좁으면 순수 문자 절단으로 한도 보장
+        if len(shrunk) > target_chars:
+            shrunk = raw[: max(16, target_chars - 24)] + f"... [see {p.name}]"
+            shrunk = shrunk[:target_chars]
+        return {**msg, "content": shrunk}
 
     def prepare_turn(self, summarize, overflow: bool = False, attempt: int = 0):
         if attempt >= MAX_OVERFLOW_COMPACTIONS:
             raise RuntimeError("compaction made no progress")       # 무한 루프 차단
-        if not overflow and self.total() < TRIGGER * self.input_limit:
+        if not overflow and self.total() < TRIGGER * self.input_limit and self.total() <= self.input_limit:
             return self.messages
         before = self.total()
-        available = max(256, self.input_limit - est_tokens(self.floor_text) - 128)
-        keep_budget = min(int(KEEP * self.input_limit), available // 2)
+        available = self.input_limit - est_tokens(self.floor_text)
+        if available <= 16:
+            raise RuntimeError("irreducible context: floor leaves no room for messages")
+        keep_budget = min(int(KEEP * self.input_limit), max(16, available // 2))
         kept = []
         for m in reversed(self.messages):                           # 최근 원문 보존
             if sum(est_tokens(k["content"]) for k in kept) + est_tokens(m["content"]) > keep_budget:
                 break
             kept.insert(0, m)
-        if not kept and self.messages:                              # 최신 턴은 보존하되 단일 초과 시 절단
+        if not kept and self.messages:                              # 최신 턴 보존하되 예산 초과/강제 overflow 시 축소
             latest = self.messages[-1]
-            if overflow and est_tokens(latest["content"]) > available // 2:
-                latest = self._shrink_single_message(latest, available // 2)
+            latest_budget = max(16, available - (40 if len(self.messages) > 1 else 0))
+            if est_tokens(latest["content"]) > latest_budget or overflow:
+                latest = self._shrink_single_message(latest, latest_budget, force_shrink=(overflow and len(self.messages) == 1))
             kept = [latest]
         old = self.messages[: len(self.messages) - len(kept)]
-        if overflow:  # 복구 경로는 LLM 금지 → 결정론적 drop(Cline basic)
-            head = {"role": "system", "content": f"[system_alert] {len(old)} older msgs dropped; see transcript.jsonl"}
-        else:         # 정상 경로: 요약 LLM 실패/Timeout 시 즉시 결정론적 복구로 폴백
-            try:
-                head = {"role": "system", "content": summarize(old)}
-            except Exception:
-                return self.prepare_turn(summarize, overflow=True, attempt=attempt + 1)
-        self.messages = [head] + kept if old else kept
-        if self.total() >= before:                                  # 진척 검증(Letta)
+        head = None
+        if old:
+            head_budget = max(16, available - sum(est_tokens(k["content"]) for k in kept))
+            if overflow:  # 복구 경로는 LLM 금지 → 결정론적 drop(Cline basic)
+                alert = f"[system_alert] {len(old)} older msgs dropped; see transcript.jsonl"
+                head = {"role": "system", "content": alert[: self._tokens_to_max_chars(head_budget)]}
+            else:         # 정상 경로: 요약 실패/Timeout 또는 긴 요약 초과 시 결정론적 복구로 폴백
+                try:
+                    summary = summarize(old)
+                except Exception:
+                    return self.prepare_turn(summarize, overflow=True, attempt=attempt + 1)
+                if est_tokens(summary) > head_budget:
+                    return self.prepare_turn(summarize, overflow=True, attempt=attempt + 1)
+                head = {"role": "system", "content": summary}
+        self.messages = ([head] + kept) if head else kept
+        # 진척 검증 + 실제 input_limit 준수 이중 확인
+        if self.total() >= before or self.total() > self.input_limit:
             return self.prepare_turn(summarize, overflow=True, attempt=attempt + 1)
         return self.messages
 ```

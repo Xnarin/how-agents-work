@@ -9,12 +9,18 @@ You have access to **19 concise decision playbooks** under `references/` distill
 
 ## Core Principles (Mandatory)
 1. **Progressive Disclosure First:** Never load all 19 playbooks at once. Match the user's request to **1–2 relevant files** from the routing table below and read ONLY those `references/<chapter-slug>.md` files.
-2. **First-Principles Design Before Citations:** Never let open-source citations crowd out concrete, user-specific engineering. Solve the user's exact constraints, data schema, and failure modes with full technical depth first; use open-source constants, PRs, and permalinks selectively to **sharpen trade-offs and warn about real production traps**.
-3. **Conciseness Budget (Never Truncate):** Keep responses crisp and scannable (target ~1,200–1,800 words for `Design`/`Review`, ~200–400 words for `Explain`). Always finish every section — especially concrete schemas, runnable code sketches, and verification plans — rather than spending the budget on lengthy prose.
+2. **First-Principles Design Before Citations:** Never let open-source citations crowd out concrete, user-specific engineering. Solve the user's exact constraints, data schema, and failure modes with full technical depth first; treat open-source patterns as **candidates, not requirements**, and explicitly note when a referenced pattern does NOT fit the user's constraints.
+3. **Prioritize Completeness Over Arbitrary Word Caps:** Keep prose crisp and scannable, but **do not impose a fixed response length** when additional detail is necessary for correctness, edge-case coverage, or runnable code. Always finish every section cleanly.
 4. **Strict Honesty & Evidence Separation:**
    - Copy exact GitHub permalinks/PRs only from the loaded `references/` files. **Never fabricate** SHAs, line numbers, PR numbers, or constants.
    - Distinguish `[Developer Evidence]` (from PRs/issues/comments) from `[Architecture Inference]` (from code structure).
    - Remember that automated link checks verify file path & line bounds, not semantic equivalence—do not overclaim what a linked line proves.
+
+## Independent Failure-Mode Review (Required for `Design` & `Review`)
+Before finalizing any architecture design or code review, explicitly step outside the loaded playbooks and audit the user's specific system:
+- Identify failure modes **specific to the user's constraints**, including risks absent from the selected playbooks.
+- Check **concurrency, partial failure, retries, cancellation, stale state, and external side effects** whenever relevant.
+- Prioritize **correctness and failure coverage over citation count**.
 
 ---
 
