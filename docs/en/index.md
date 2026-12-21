@@ -3,29 +3,50 @@ layout: home
 
 hero:
   name: "How Agents Work"
-  text: "Dissecting 34 Real Open-Source AI Agent Codebases"
-  tagline: "34 Production Open-Source AI Agents · 19 Chapters · 41 Real Engineering Problems · 2,621 Verified Commit-Pinned Permalinks"
+  text: "AI Agent Architecture, Read Directly from Source Code"
+  tagline: "19 chapters dissecting 34 production open-source AI agent repositories and their merged PR decisions — OpenCode, Cline, Deep Agents, LangGraph, Letta, Graphiti, and more."
   actions:
     - theme: brand
       text: Start Reading (Ch.01)
       link: /en/chapters/01-context-engineering/01-tool-output-bloat
     - theme: alt
-      text: Full Table of Contents
+      text: Full TOC (41 Problems)
       link: /en/README
     - theme: alt
-      text: Skill A/B Benchmark
+      text: Skill Benchmark
       link: /benchmark
     - theme: alt
-      text: 한국어판
+      text: 한국어
       link: /
 
 features:
-  - title: "2,621 Verified Commit-Pinned Permalinks"
-    details: "Every file path and line range across 34 real codebases (OpenCode, Cline, Deep Agents, LangGraph, OpenHands, Letta, Graphiti, Claude Agent SDK, Gemini CLI, Vercel AI SDK, Mastra, LiteLLM, NeMo Guardrails, etc.) is verified against local shallow clones."
-  - title: "Developer PR Evidence vs AI Inference"
-    details: "Every design trade-off explicitly separates direct GitHub PR/Issue evidence (📌) from code-structure inference (🧠), complete with Mermaid decision timelines."
-  - title: "Production Playbooks & Verified Agent Skill"
-    details: "Includes 19 concise decision-matrix playbooks packaged as a standard progressive-disclosure Agent Skill (SKILL.md) validated with Blind A/B evaluation."
-  - title: "Reproducible Open-Source Analysis Harness"
-    details: "The full 2-pass collection, synthesis, and permalink-verification pipeline is open-source so you can re-run or extend it to new repositories."
+  - title: "2,621 Commit-Pinned Permalinks (100% Verified)"
+    details: "Every file path and line range is pinned to an exact commit SHA and verified automatically against local git clones."
+  - title: "Developer Evidence vs. Code Inference"
+    details: "Direct GitHub PR/Issue reasoning (📌) is explicitly separated from code-structure inference (🧠) in every chapter."
+  - title: "19 Playbooks & Benchmark-Proven Skill"
+    details: "Distilled into progressive-disclosure decision matrices and runnable code sketches validated at 91.7% win rate in Blind A/B eval."
+  - title: "Open-Source Analysis Harness"
+    details: "Includes the full zero-dependency collection, 2-pass synthesis, and permalink verification pipeline so every claim is reproducible."
 ---
+
+---
+
+## Featured Chapters to Start With
+
+| Chapter | Core Engineering Problem | Repositories Compared |
+|---|---|---|
+| [Ch.01 Context Engineering](/en/chapters/01-context-engineering/01-tool-output-bloat) | Tool output bloat, compaction & deterministic overflow recovery | Deep Agents · Cline · OpenCode · Letta |
+| [Ch.06 Loop Control](/en/chapters/06-loop-control/01-stuck-and-doom-loop-detection) | Doom-loop & oscillation detection and graceful termination | OpenHands · OpenCode · AutoGen · Cline |
+| [Ch.08 Multi-Agent](/en/chapters/08-multi-agent/03-subagent-isolation-and-boundaries) | Subagent isolation without breaking prompt-cache prefixes | Deep Agents · ADK · OpenAI Agents SDK · AutoGen |
+| [Ch.16 MCP & Ecosystem](/en/chapters/16-mcp-and-tool-ecosystem/01-mcp-protocol-and-session-lifecycle) | Dynamic tool discovery, Skills, Hooks & Elicitation | MCP SDK · Claude Agent SDK · Gemini CLI · Vercel AI |
+| [Ch.17 Security & Guardrails](/en/chapters/17-security-and-guardrails/01-prompt-injection-and-tool-abuse-defense) | Indirect prompt injection defense & parallel guardrails | NeMo Guardrails · Gemini CLI · Claude SDK · LiteLLM |
+| [Ch.19 Next-Gen Memory](/en/chapters/19-next-gen-agent-memory/02-temporal-knowledge-graph-and-fact-invalidation) | Self-editing OS memory vs. bi-temporal fact invalidation | Letta · Graphiti · Mem0 · Mastra |
+
+## Install as an Agent Skill
+
+```bash
+npx skills add Xnarin/how-agents-work
+```
+
+Browse all 41 chapters in the [Table of Contents](/en/README) or inspect the [Blind A/B Skill Benchmark](/benchmark).

@@ -109,6 +109,23 @@ export default withMermaid({
   ignoreDeadLinks: true,
   cleanUrls: true,
   head: [
+    ['link', { rel: 'preconnect', href: 'https://cdn.jsdelivr.net', crossorigin: '' }],
+    ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
+    ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
+    [
+      'link',
+      {
+        rel: 'stylesheet',
+        href: 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css',
+      },
+    ],
+    [
+      'link',
+      {
+        rel: 'stylesheet',
+        href: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap',
+      },
+    ],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: 'How Agents Work — 34 Open-Source AI Agent Codebases Dissected' }],
     ['meta', { property: 'og:description', content: '19 Chapters · 41 Production Problems (EN/KO) · 2,621 Verified Commit Permalinks · 91.7% Skill Blind Eval Win Rate' }],
@@ -116,8 +133,16 @@ export default withMermaid({
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['meta', { name: 'twitter:image', content: 'https://xnarin.github.io/how-agents-work/banner.jpg' }],
   ],
+  mermaid: {
+    theme: 'neutral',
+    fontFamily: "'Pretendard Variable', 'Inter', sans-serif",
+  },
   markdown: {
     html: false,
+    theme: {
+      light: 'github-light',
+      dark: 'github-dark-dimmed',
+    },
   },
   themeConfig: {
     socialLinks: [
