@@ -42,9 +42,9 @@ Instead of vague advice, **How Agents Work** extracts how **34 real open-source 
 
 > [!IMPORTANT]
 > **Verification Scope (What Is & Isn't Automatically Checked):**
-> 1. **Path & line-range checks (`harness/04_verify.mjs`):** All **2,629 GitHub permalinks** across the 144 EN/KO docs (**115 links** bundled inside the 19 skill playbooks) are pinned to local commit SHAs and checked for file existence, valid `#Lstart-Lend` bounds, balanced code fences, and 100/100 interview Q&A completeness. *Note: automated checks validate file paths and line bounds, not semantic equivalence between prose claims and code behavior.*
+> 1. **Path & line-range checks (`harness/04_verify.mjs`):** All **2,629 GitHub permalinks** across the 145 EN/KO docs (**115 links** bundled inside the 19 skill playbooks) are pinned to local commit SHAs and checked locally (`npm run verify`); CI runs structure, code-fence, interview-count, and skill-sync checks (`npm run verify:ci`) without requiring external repo clones. *Note: automated checks validate file paths and line bounds, not semantic equivalence between prose claims and code behavior.*
 > 2. **Evidence vs. Inference separated:** Every section distinguishes `[Developer Evidence]` (quoted from PRs, issues, or source comments) from `[AI Code Inference]`.
-> 3. **Executable regression tests (70 passing):** 11 Playbook-01 context edge cases in [`tests/test_playbook_01.py`](./tests/test_playbook_01.py), 13 harness stream/JSON/CRLF/retry tests (`npm run test:harness`) in [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), and **46 Chaos Lab tests across 9 suites** (`npm run test:reliability` — 45 safety assertions + 1 explicit JSONL multi-instance limitation baseline) verifying 8 deterministic TCP/SSE scenarios (`Naive 0/8` vs. `Hardened 8/8`), all SSE event boundaries + 65 sampled byte-offset cuts, `IDEMPOTENCY_CONFLICT` payload mismatch detection, multi-tool crash & WAL torn-write recovery, 5-worker in-process async races, Saga pre-flight checks, and a **100-run seeded fault-injection benchmark** (81 single-fault + 19 compound-fault simulated runs; `Naive 100/100` vs. `Hardened 0/100` invariant violations, $0 local HTTP SSE server) in [`labs/01-stream-tool-reliability/`](./labs/01-stream-tool-reliability/).
+> 3. **Executable regression tests (74 passing):** 11 Playbook-01 context edge cases ([`tests/test_playbook_01.py`](./tests/test_playbook_01.py)), 13 harness stream/JSON/CRLF/retry tests (`npm run test:harness`), 46 single-process Chaos Lab tests across 9 suites (`npm run test:reliability` — 45 safety assertions + 1 explicit JSONL 2-instance limitation baseline), and 4 **multi-process SQLite (`node:sqlite`) reliability tests** (`npm run test:multiprocess`) comparing JSONL vs. SQLite across 5 forked OS processes + deterministic hard-kill points A/B/C (\$0, local HTTP tool server).
 
 ---
 
@@ -104,6 +104,8 @@ Prompted by external developer feedback (*"success = explicit stop reason + vali
 ```bash
 npm run lab:reliability    # 8 deterministic scenarios (0/8 vs 8/8) + 100-run seeded fault benchmark (81 single + 19 compound, ~5s, $0)
 npm run test:reliability   # 46 isolated tests across 9 suites (incl. IDEMPOTENCY_CONFLICT, event-boundary + sampled byte cuts, JSONL 2-instance limitation)
+npm run lab:multiprocess   # Fair 5-OS-process fork()+barrier comparison: JSONL vs. SQLite across 12 scenarios & 10 metrics ($0)
+npm run test:multiprocess  # SqliteLedger WAL/partial-UNIQUE/fencing + 5-process contention & Point A/B/C hard-kill recovery tests
 ```
 
 | Scenario | Fault Injected | Naive Baseline (`0/8`) | Hardened Architecture (`8/8`) |
@@ -116,6 +118,7 @@ npm run test:reliability   # 46 isolated tests across 9 suites (incl. IDEMPOTENC
 | **S5** | Divergent retry (Attempt 1: `A1` → Attempt 2: `B2`) | Orphan side effect (`[A1, B2]` both active) | Explicit policy verified: `replay-first` (`[A1]`), `compensate` (`[B2]`, 1 cancel), `halt` |
 | **S6** | Duplicate / late SSE chunks after reconnect | Corrupted text & broken tool JSON | Dropped 3 duplicate/late chunks by `event_id`; intact text & JSON |
 | **Seeded Fault Benchmark (`100` runs, `seed=42`)** | Simulated 81 single-fault + 19 compound-fault runs *(not a production failure rate)* | **100 / 100 invariant violations** *(falseSaves=26, partialToolExec=13, dup=22, orphans=7, corrupted=32)* | **0 / 100 invariant violations** in defined benchmark (+ event-boundary exhaustive & 65 sampled byte cuts, `IDEMPOTENCY_CONFLICT`, WAL torn-write, Saga pre-flight check, in-process 5-worker race) |
+| **Multi-Process Benchmark (`5` OS processes × `12` scenarios)** | `child_process.fork()` barrier + independent HTTP tool server + Point A/B/C OS hard kills ([JSON report](./evals/multiprocess_reliability_results.json)) | **JSONL (`DurableLedger`)**: `40` ext calls, **`8` duplicate side effects**, **`0` conflicts detected** (missed 4/4), normal control `5/5` | **SQLite (`SqliteLedger`, `node:sqlite`)**: `17` ext calls (-57.5%), **`0` duplicate side effects**, **`4/4` conflicts detected**, **`0` incorrect replays**, normal control `5/5`, recovery `3/3`, manual reconciliation `2` |
 
 ---
 

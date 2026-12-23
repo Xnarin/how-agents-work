@@ -42,9 +42,9 @@
 
 > [!IMPORTANT]
 > **자동 검증 범위와 한계 (투명 공개):**
-> 1. **경로·라인·완결성 자동 검사 ([`harness/04_verify.mjs`](./harness/04_verify.mjs)):** 전체 144개 한/영 문서의 **2,629개 퍼머링크**(스킬 번들 19개 플레이북 내 **115개 링크** 포함)에 대해 파일 존재·라인 범위·코드 블록 짝수 닫힘·면접 100문항 완결 여부를 자동 검사했습니다. *단, 본문 설명과 코드 의미의 일치 여부까지 자동 검증하는 것은 아니므로 중요한 도입 전 원문을 함께 확인하세요.*
+> 1. **경로·라인·완결성 자동 검사 ([`harness/04_verify.mjs`](./harness/04_verify.mjs)):** 전체 145개 한/영 문서의 **2,629개 퍼머링크**(스킬 번들 19개 플레이북 내 **115개 링크** 포함)를 로컬에서 검사하고(`npm run verify`), CI에서는 외부 레포 클론 없이 가능한 문서 구조·코드 펜스·면접 문항·스킬 동기화를 검사합니다(`npm run verify:ci`). *단, 본문 설명과 코드 의미의 일치 여부까지 자동 검증하는 것은 아니므로 중요한 도입 전 원문을 함께 확인하세요.*
 > 2. **근거와 추론 구분:** 모든 문서에서 `[개발자 직접 근거]`(PR·Issue·주석)와 `[AI 코드 추론]`을 구분해 기록했습니다.
-> 3. **실행 가능한 회귀 테스트 (총 70건 통과):** Playbook 01 경계 조건 11건([`tests/test_playbook_01.py`](./tests/test_playbook_01.py)), Dogfooding 리뷰로 수정한 하네스 스트림·JSON·CRLF·재시도 테스트 13건([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`), 로컬 HTTP SSE Chaos Lab **9개 스위트 46건**([`tests/test_stream_reliability_lab.mjs`](./tests/test_stream_reliability_lab.mjs), `npm run test:reliability` — 안전성 검증 45건 + JSONL 다중 인스턴스 한계 baseline 1건; 8종 시나리오, 이벤트 경계 전수 + 바이트 65개 표본 절단, `IDEMPOTENCY_CONFLICT` 감지, 멀티 툴·WAL Torn-Write 복구, Saga 사전 검사, 단일 프로세스 5-워커 비동기 경합, 시드 100회 모의 장애 실험(단일 81회 + 복합 19회) 포함)을 제공합니다.
+> 3. **실행 가능한 회귀 테스트 (총 74건 통과):** Playbook 01 경계 조건 11건([`tests/test_playbook_01.py`](./tests/test_playbook_01.py)), 하네스 스트림·JSON·CRLF·재시도 테스트 13건(`npm run test:harness`), 단일 프로세스 Chaos Lab **9개 스위트 46건**(`npm run test:reliability` — 안전성 검증 45건 + JSONL 2인스턴스 한계 baseline 1건), **멀티프로세스 SQLite(`node:sqlite`) 신뢰성 테스트 4건**(`npm run test:multiprocess` — 5개 OS 프로세스 `fork()` 경합 + Point A/B/C 강제 종료 복구)을 제공합니다.
 
 ---
 
@@ -102,6 +102,8 @@ npm run docs:dev
 ```bash
 npm run lab:reliability    # 8개 결정적 시나리오(0/8 vs 8/8) + 시드 100회 모의 장애 실험(단일 81 + 복합 19, ~5초, $0)
 npm run test:reliability   # 9개 스위트 46개 독립 테스트 (IDEMPOTENCY_CONFLICT, 이벤트 경계 전수+바이트 표본 절단, JSONL 2인스턴스 한계 포함)
+npm run lab:multiprocess   # 동일 조건 5-OS-프로세스 fork()+배리어 비교: JSONL vs SQLite 12시나리오 10대 지표 ($0)
+npm run test:multiprocess  # SqliteLedger WAL/부분 UNIQUE/펜싱 + 5프로세스 경합 및 Point A/B/C 강제 종료 복구 테스트
 ```
 
 | 시나리오 | 주입한 실제 장애 | Naive 구현 (`0/8`) | Hardened 아키텍처 (`8/8`) |
@@ -114,6 +116,7 @@ npm run test:reliability   # 9개 스위트 46개 독립 테스트 (IDEMPOTENCY_
 | **S5** | Divergent Retry (Attempt 1: `A1` → Attempt 2: `B2`) | 고아 부수효과 (`[A1, B2]` 둘 다 활성) | 3종 정책 검증: `replay-first`(`A1`), `compensate`(`A1` 취소 후 `B2`), `halt` |
 | **S6** | 재연결 후 중복·지연 SSE 청크 | 텍스트 중복 오염 & 도구 JSON 파싱 붕괴 | `event_id` 기준 중복 3건 drop, 원문 텍스트·JSON 보존 |
 | **시드 장애 실험 (`100`회, `seed=42`)** | 모의 단일 장애 81회 + 복합 장애 19회 *(실제 운영 장애율 아님)* | **100 / 100 안전 조건 위반** *(falseSaves=26, partialToolExec=13, dup=22, orphans=7, corrupted=32)* | 정의된 실험에서 **0 / 100 위반** (+ 이벤트 경계 전수·바이트 65개 표본 절단, `IDEMPOTENCY_CONFLICT`, WAL Torn-Write, Saga 사전 검사, 단일 프로세스 5-워커 경합 검증) |
+| **멀티프로세스 비교 (`5` OS 프로세스 × `12` 시나리오)** | `child_process.fork()` 배리어 + 중앙 HTTP 모의 도구 서버 + Point A/B/C 강제 종료 ([JSON 리포트](./evals/multiprocess_reliability_results.json) · [학습·면접 가이드](./docs/case-studies/01-stream-tool-reliability-study-guide.md)) | **JSONL (`DurableLedger`)**: 외부 호출 `40`회, **중복 부수효과 `8`건**, **충돌 감지 `0`건**(4건 누락), 정상 대조군 `5/5` | **SQLite (`SqliteLedger`, `node:sqlite`)**: 외부 호출 `17`회(-57.5%), **중복 부수효과 `0`건**, **충돌 감지 `4/4`건**, **오재사용 `0`건**, 정상 대조군 `5/5`, 복구 `3/3`, 수동 확인 `2`건 |
 
 ---
 

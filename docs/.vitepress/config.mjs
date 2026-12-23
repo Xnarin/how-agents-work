@@ -22,6 +22,7 @@ function buildKoSidebar() {
       items: [
         { text: '전체 목차', link: '/README' },
         { text: 'Case Study #1: 스트리밍·도구 안정성 Lab', link: '/case-studies/01-stream-tool-reliability' },
+        { text: 'Case Study #1 학습·면접 가이드 (12 CS 개념)', link: '/case-studies/01-stream-tool-reliability-study-guide' },
         { text: 'Review 모드 실전 데모', link: '/review-demo' },
         { text: 'Skill 벤치마크 & Ablation', link: '/benchmark' },
       ],
@@ -75,6 +76,7 @@ function buildEnSidebar() {
       items: [
         { text: 'Table of Contents', link: '/en/README' },
         { text: 'Case Study #1: Stream & Tool Reliability Lab', link: '/case-studies/01-stream-tool-reliability' },
+        { text: 'Case Study #1 Study & Interview Guide (KO)', link: '/case-studies/01-stream-tool-reliability-study-guide' },
         { text: 'Review Mode Live Demo', link: '/review-demo' },
         { text: 'Skill Benchmark & Ablation', link: '/benchmark' },
       ],
