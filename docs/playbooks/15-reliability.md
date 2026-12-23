@@ -144,9 +144,9 @@ def assert_boot_config(cfg):
   - 실패 모드 방어: 응답 유실 후 재전송으로 인한 결제 2회, 티켓 중복
 - [ ] **원장 선기록(Ledger-before-Call) & 분기 재시도 정책**
   - 비가역 호출 *전에* `pending`을 디스크 원장에 영속 기록(fsync)하는가?
-  - `executionKey(run_id:tool_call_id)`와 `semanticKey(biz_key)`를 함께 인덱싱해 LLM의 `tool_call_id` 재생성에도 중복 실행이 0건인가?
-  - 재개 시 `done`이면 저장 결과를 **Replay**하고, `pending`은 `IDEMPOTENT_WRITE`만 서버 키로 회수하며 `UNSAFE_WRITE`는 `UNKNOWN_OUTCOME`으로 멈추는가?
-  - Attempt 2가 Attempt 1과 다른 도구를 요청(Divergent Retry)할 때 `replay-first` / `compensate` / `halt` 중 명시적 정책이 적용되는가?
+  - `executionKey(run_id:tool_call_id)`와 `semanticKey(biz_key)`를 함께 인덱싱해 LLM의 `tool_call_id` 재생성을 막고, 동일 키에 다른 도구/인자가 오면 `IDEMPOTENCY_CONFLICT`로 차단하는가?
+  - 재개 시 `done`이면 저장 결과를 **Replay**하고, `pending`은 `IDEMPOTENT_WRITE`(외부 API 멱등성 키 지원)만 회수하며 `UNSAFE_WRITE`는 `UNKNOWN_OUTCOME`으로 멈추는가?
+  - Attempt 2가 Attempt 1과 다른 도구를 요청(Divergent Retry)할 때 `replay-first` / `compensate`(사전 보상 가능성 검사 + 보상 실패 시 재시도/DLQ 고려) / `halt` 중 명시적 정책이 적용되는가?
   - 잠금 안에서 재확인하고 CAS(`replacing`)로 저장하는가?
   - 실패 모드 방어: 체크포인트 재개로 인한 이중 실행, 다중 워커 경합, 늦은 응답의 덮어쓰기, 고아 부수효과(orphan side effects)
 - [ ] **격리 바닥(Least-Privilege Floor)**

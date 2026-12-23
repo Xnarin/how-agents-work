@@ -1,4 +1,4 @@
-import { buildExecutionKey, buildSemanticKey } from './ledger.mjs';
+import { buildExecutionKey, buildSemanticKey, canonicalizeJson } from './ledger.mjs';
 import { DeterministicToolError, ToolKind } from './mock_tools.mjs';
 
 export const VALID_STOP_REASONS = new Set([
@@ -290,15 +290,88 @@ export async function consumeHardenedStream(res, toolSuite) {
   };
 }
 
+function payloadMatchesRecord(rec, call) {
+  return rec.toolName === call.name && canonicalizeJson(rec.args) === canonicalizeJson(call.args);
+}
+
 /**
  * Shared planning step for both sync and async executors — single source of truth for:
- *  - DONE stored-result replay
+ *  - IDEMPOTENCY_CONFLICT detection (cross-key split + payload mismatch across DONE/PENDING/UNKNOWN/FAILED)
+ *  - DONE stored-result replay (only when toolName & canonicalized args match)
  *  - PENDING / UNKNOWN recovery vs UNSAFE_WRITE Two-Generals halt
- *  - Divergent retry detection + Saga pre-flight compensability check (all-or-nothing before mutating anything!)
+ *  - Divergent retry detection + Saga pre-flight compensability check
+ *
+ * FAILED state policy:
+ *  - Reusing the SAME `executionKey` (`runId:toolCallId`) with DIFFERENT toolName/args is rejected
+ *    with `IDEMPOTENCY_CONFLICT` to preserve immutable per-call auditability in the ledger.
+ *  - Retrying the SAME `executionKey` with the IDENTICAL payload (after fixing an external precondition)
+ *    or issuing a NEW `tool_call_id` with corrected arguments is permitted.
  */
 function planExecution({ runId, attempt, call, ledger, toolSuite, executionKey, semanticKey, serverIdemKey, divergentPolicy }) {
   const tool = toolSuite.tools[call.name];
-  const hit = ledger.findExisting(executionKey, semanticKey);
+  const { execRecord, semRecord } =
+    typeof ledger.findByKeys === 'function'
+      ? ledger.findByKeys(executionKey, semanticKey)
+      : (() => {
+          const single = ledger.findExisting(executionKey, semanticKey);
+          if (!single) return { execRecord: null, semRecord: null };
+          return single.matchedBy === 'execution_key'
+            ? { execRecord: single.record, semRecord: null }
+            : { execRecord: null, semRecord: single.record };
+        })();
+
+  // 0a. Cross-key split: executionKey points to Record A while semanticKey points to a different Record B
+  if (execRecord && semRecord && execRecord.executionKey !== semRecord.executionKey) {
+    return {
+      decision: 'SHORT_CIRCUIT',
+      response: {
+        action: 'IDEMPOTENCY_CONFLICT',
+        ok: false,
+        reason: 'CROSS_KEY_SPLIT',
+        matchedBy: 'cross_key',
+        existingExecutionKey: execRecord.executionKey,
+        conflictingSemanticExecutionKey: semRecord.executionKey,
+      },
+    };
+  }
+
+  // 0b. executionKey hit: payload MUST match regardless of state (DONE, PENDING, UNKNOWN, FAILED, COMPENSATED)
+  if (execRecord && !payloadMatchesRecord(execRecord, call)) {
+    return {
+      decision: 'SHORT_CIRCUIT',
+      response: {
+        action: 'IDEMPOTENCY_CONFLICT',
+        ok: false,
+        reason: 'PAYLOAD_MISMATCH',
+        matchedBy: 'execution_key',
+        existingState: execRecord.state,
+        existingTool: execRecord.toolName,
+        requestedTool: call.name,
+      },
+    };
+  }
+
+  // 0c. semanticKey hit (different executionKey): active states (DONE/PENDING/UNKNOWN) must also match full canonical args
+  if (!execRecord && semRecord && semRecord.state !== 'FAILED' && semRecord.state !== 'COMPENSATED' && !payloadMatchesRecord(semRecord, call)) {
+    return {
+      decision: 'SHORT_CIRCUIT',
+      response: {
+        action: 'IDEMPOTENCY_CONFLICT',
+        ok: false,
+        reason: 'SEMANTIC_PAYLOAD_MISMATCH',
+        matchedBy: 'semantic_key',
+        existingState: semRecord.state,
+        existingTool: semRecord.toolName,
+        requestedTool: call.name,
+      },
+    };
+  }
+
+  const hit = execRecord
+    ? { matchedBy: 'execution_key', record: execRecord }
+    : semRecord
+      ? { matchedBy: 'semantic_key', record: semRecord }
+      : null;
 
   if (hit && hit.record.state === 'DONE') {
     return {

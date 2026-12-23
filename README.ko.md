@@ -41,7 +41,7 @@
 > **자동 검증 범위와 한계 (투명 공개):**
 > 1. **경로·라인·완결성 자동 검사 ([`harness/04_verify.mjs`](./harness/04_verify.mjs)):** 전체 144개 한/영 문서의 **2,629개 퍼머링크**(스킬 번들 19개 플레이북 내 **115개 링크** 포함)에 대해 파일 존재·라인 범위·코드 블록 짝수 닫힘·면접 100문항 완결 여부를 자동 검사했습니다. *단, 본문 설명과 코드 의미의 일치 여부까지 자동 검증하는 것은 아니므로 중요한 도입 전 원문을 함께 확인하세요.*
 > 2. **근거와 추론 구분:** 모든 문서에서 `[개발자 직접 근거]`(PR·Issue·주석)와 `[AI 코드 추론]`을 구분해 기록했습니다.
-> 3. **실행 가능한 회귀 테스트 (총 62건 통과):** Playbook 01 경계 조건 11건([`tests/test_playbook_01.py`](./tests/test_playbook_01.py)), Dogfooding 리뷰로 수정한 하네스 스트림·JSON·CRLF·재시도 테스트 13건([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`), 로컬 HTTP SSE Chaos Lab **7개 스위트 38건**([`tests/test_stream_reliability_lab.mjs`](./tests/test_stream_reliability_lab.mjs), `npm run test:reliability` — 8종 시나리오, 65+ 전수 절단, 멀티 툴·WAL Torn-Write 복구, Saga 사전 검사, 5-워커 비동기 경합, 시드 100회 Compound Chaos Fuzzing 포함)을 제공합니다.
+> 3. **실행 가능한 회귀 테스트 (총 70건 통과):** Playbook 01 경계 조건 11건([`tests/test_playbook_01.py`](./tests/test_playbook_01.py)), Dogfooding 리뷰로 수정한 하네스 스트림·JSON·CRLF·재시도 테스트 13건([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`), 로컬 HTTP SSE Chaos Lab **9개 스위트 46건**([`tests/test_stream_reliability_lab.mjs`](./tests/test_stream_reliability_lab.mjs), `npm run test:reliability` — 안전성 검증 45건 + JSONL 다중 인스턴스 한계 baseline 1건; 8종 시나리오, 이벤트 경계 전수 + 바이트 65개 표본 절단, `IDEMPOTENCY_CONFLICT` 감지, 멀티 툴·WAL Torn-Write 복구, Saga 사전 검사, 단일 프로세스 5-워커 비동기 경합, 시드 100회 모의 장애 실험(단일 81회 + 복합 19회) 포함)을 제공합니다.
 
 ---
 
@@ -97,8 +97,8 @@ npm run docs:dev
 외부 개발자 피드백(*"success = explicit stop reason + valid parse, never just 'the stream ended'"*)을 계기로, **API 비용 $0의 로컬 HTTP SSE 장애 주입 실험실**([`labs/01-stream-tool-reliability/`](./labs/01-stream-tool-reliability/) · [케이스 스터디 리포트](./docs/case-studies/01-stream-tool-reliability.md) · [실행 결과 JSON](./evals/reliability_lab_results.json))을 구축하고 Playbook 15·18과 스킬 레퍼런스에 역반영했습니다:
 
 ```bash
-npm run lab:reliability    # 8개 결정적 시나리오(0/8 vs 8/8) + 시드 100회 Compound Chaos Fuzz(100/100 vs 0/100 위반, ~5초, $0)
-npm run test:reliability   # 7개 스위트 38개 독립 테스트 (전수 절단, WAL Torn-Write, Saga 사전 검사, 5-워커 경합, 100-run Fuzz)
+npm run lab:reliability    # 8개 결정적 시나리오(0/8 vs 8/8) + 시드 100회 모의 장애 실험(단일 81 + 복합 19, ~5초, $0)
+npm run test:reliability   # 9개 스위트 46개 독립 테스트 (IDEMPOTENCY_CONFLICT, 이벤트 경계 전수+바이트 표본 절단, JSONL 2인스턴스 한계 포함)
 ```
 
 | 시나리오 | 주입한 실제 장애 | Naive 구현 (`0/8`) | Hardened 아키텍처 (`8/8`) |
@@ -110,7 +110,7 @@ npm run test:reliability   # 7개 스위트 38개 독립 테스트 (전수 절�
 | **S4** | 도구 실행·저장 완료, 모델 결과 미수신 | 재시도 시 티켓 도구 재실행 (`2개` 중복) | 원장 저장 결과 Replay (`REPLAYED_STORED_RESULT`, `1개` 생성) |
 | **S5** | Divergent Retry (Attempt 1: `A1` → Attempt 2: `B2`) | 고아 부수효과 (`[A1, B2]` 둘 다 활성) | 3종 정책 검증: `replay-first`(`A1`), `compensate`(`A1` 취소 후 `B2`), `halt` |
 | **S6** | 재연결 후 중복·지연 SSE 청크 | 텍스트 중복 오염 & 도구 JSON 파싱 붕괴 | `event_id` 기준 중복 3건 drop, 원문 텍스트·JSON 보존 |
-| **Compound Chaos Fuzz (`100`회, `seed=42`)** | 단일 + 동시 복합 장애(중복 청크 + 크래시 + WAL Torn-Tail + 새 ID + 조기 실행) | **100 / 100 불변식 위반** *(falseSaves=26, partialToolExec=13, dup=22, orphans=7, corrupted=32)* | **0 / 100 불변식 위반** (+ 65+ 전수 TCP 절단, WAL Torn-Write, Saga 사전 검사, 5-워커 경합 38/38 통과) |
+| **시드 장애 실험 (`100`회, `seed=42`)** | 모의 단일 장애 81회 + 복합 장애 19회 *(실제 운영 장애율 아님)* | **100 / 100 안전 조건 위반** *(falseSaves=26, partialToolExec=13, dup=22, orphans=7, corrupted=32)* | 정의된 실험에서 **0 / 100 위반** (+ 이벤트 경계 전수·바이트 65개 표본 절단, `IDEMPOTENCY_CONFLICT`, WAL Torn-Write, Saga 사전 검사, 단일 프로세스 5-워커 경합 검증) |
 
 ---
 

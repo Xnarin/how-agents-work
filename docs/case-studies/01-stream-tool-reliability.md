@@ -4,8 +4,8 @@ title: "Case Study #1 — Agent Streaming & Tool-Call Reliability Chaos Lab"
 
 # Case Study #1: 에이전트 스트리밍 & 도구 실행 안정성 장애 주입 검증
 
-> **외부 시니어 개발자 피드백 → 기존 코드·플레이북 Gap Audit → 로컬 TCP/SSE Fault-Injection 재현(Naive `0/8` vs Hardened `8/8`) → 스킬·플레이북 역반영**까지 전체 엔지니어링 루프를 검증한 첫 번째 케이스 스터디입니다.  
-> 외부 LLM API 비용은 **$0**이며, 누구나 `npm run lab:reliability` 한 줄로 2초 안에 8개 장애 시나리오를 로컬에서 재현할 수 있습니다.
+> **외부 개발자 피드백 → 기존 코드·플레이북 Gap Audit → 로컬 TCP/SSE Fault-Injection 재현(Naive `0/8` vs Hardened `8/8`) → 스킬·플레이북 역반영**까지 검증한 첫 번째 케이스 스터디입니다.  
+> 외부 LLM API 비용은 **$0**이며, 누구나 `npm run lab:reliability` 한 줄로 로컬에서 장애 시나리오를 재현할 수 있습니다. *(아래 모든 수치는 로컬 모의 장애 주입 실험의 측정값이며, 실제 운영 환경의 장애율을 의미하지 않습니다.)*
 
 ---
 
@@ -75,19 +75,25 @@ flowchart LR
 | **S5** | **Divergent Retry** (Attempt 1: `A1` 예약 → Attempt 2: `B2` 요청) | **FAIL** — 고아 부수효과 발생! 두 좌석 모두 활성(`[trip_501:A1, trip_501:B2]`) | **PASS** — 3종 정책 모두 검증: `replay-first`(`[A1]`), `compensate`(`A1` 취소 후 `[B2]`), `halt`(`B2` 차단) |
 | **S6** | **재연결 후 중복·지연 SSE 청크** (`id:` 중복 송출) | **FAIL** — 텍스트 오염(`"Order confirmed.confirmed.Order "`) & 도구 JSON 문법 붕괴(`parseErrors = 1`) | **PASS** — 중복/지연 청크 3건 drop, 원문 텍스트 & 유효한 도구 JSON 보존 |
 
-### 4-1. 확장 신뢰성 스위트 (7 Suites · 38 Isolated Tests + 100-Run Compound Chaos Fuzzing)
+### 4-1. 확장 신뢰성 스위트 (9 Suites · 46 Isolated Tests + 100-Run Seeded Fault Benchmark)
 
-결정적 8개 시나리오만으로 놓칠 수 있는 분산·동시성·디스크 손상·프로토콜 경계를 추가로 검증했습니다(`npm run test:reliability`, 38/38 통과):
+결정적 8개 시나리오 외에 요청 충돌(`IDEMPOTENCY_CONFLICT`), 프로토콜 경계, 디스크 손상, 단일 프로세스 동시성, 그리고 기존 JSONL 원장의 다중 인스턴스 한계를 추가로 검증했습니다(`npm run test:reliability`, 안전성 검증 45건 + 알려진 한계 baseline 1건):
 
 | 테스트 스위트 | 검증 방식 | 결과 |
 |---|---|---|
 | **Suite 1 — Core 6 Feedback + Dual-Key & Two-Generals** (`11 tests`) | `S1a/b`, `S2`, `S3a/b/c`, `S4`, `S5`(3정책 개별), `S6` 독립 검증 | **11 / 11 PASS** |
 | **Suite 2 — Stream & Tool Schema Boundary Guards** (`6 tests`) | 정상 EOF + 깨진 도구 JSON / 미닫힘 블록 / 필수 인자 누락 / 배열 인자 / 깨진 SSE 프레임 / 비보상 분기 Fail-Closed | **6 / 6 PASS** |
-| **Suite 3 — Exhaustive Chunk & Byte Cut** (`3 tests`) | Mastra PR #29520 방법론: 텍스트·도구 스트림의 **모든 이벤트 경계(1..N-1) + 65+ 바이트 오프셋**에서 실제 TCP `socket.destroy()` | 오판 저장 **0건**, 부분 실행 **0건** |
+| **Suite 3 — Event-Boundary Exhaustive & Sampled Byte Cut** (`3 tests`) | 텍스트·도구 스트림의 **모든 SSE 이벤트 경계(1..N-1) 전수 검사** + **65개 바이트 오프셋 표본 절단**(텍스트 30 + 도구 35)에서 실제 TCP `socket.destroy()` | 오판 저장 **0건**, 부분 실행 **0건** |
 | **Suite 4 — Multi-Tool Crash & WAL Durability** (`4 tests`) | 3-도구 턴 중 2번째 도구 크래시 후 재개(`#1 REPLAYED / #2 RECOVERED / #3 EXECUTED`) + WAL 마지막 줄 Torn-Write 자동 복구 + 중간 줄 손상 `LedgerCorruptionError` Fail-Closed + CAS 중복 거부 | **4 / 4 PASS** |
-| **Suite 5 — Async Concurrency Race Conditions** (`3 tests`) | 5개 비동기 워커가 `Promise.all`로 동일 `executionKey` · 서로 다른 5개 `tool_call_id`(동일 `semanticKey`) · `UNSAFE_WRITE` 이메일에 동시 경합 *(단일 프로세스 `withKeyLock` 기준)* | 모든 경합에서 외부 부수효과 **정확히 1회** |
-| **Suite 6 — Seeded 100-Run Compound Chaos Fuzzing** (`seed=42`, `100 runs`) | 단일 5종 장애 + **동시 복합 장애(중복 청크 + 커밋 전 크래시 + WAL Torn-Tail + 새 `tool_call_id` 재시도)** 100회 주입 | **Naive `100/100` 위반** *(falseSaves=26, partialToolExec=13, dupSideEffects=22, orphans=7, corrupted=32)* → **Hardened `0/100` 위반** |
-| **Suite 7 — Senior Code-Review Regressions** (`10 tests`) | 중첩 객체 `semanticKey` 충돌 방지, Saga 사전 전수 검사(부분 롤백 0건) + `runId` 락, `max_tokens`/`refusal`/불일치 `stop_reason` 도구 차단, `DeterministicToolError → FAILED`, CRLF(`\r\n\r\n`) SSE, HTTP 503 가드, `message_stop` 전 조기 실행 차단 | **10 / 10 PASS** |
+| **Suite 5 — In-Process Async Concurrency Races** (`3 tests`) | 단일 프로세스 내 5개 비동기 워커가 `Promise.all`로 동일 `executionKey` · 서로 다른 5개 `tool_call_id`(동일 `semanticKey`) · `UNSAFE_WRITE` 이메일에 동시 경합 *(멀티 프로세스/다중 인스턴스에서는 별도 DB 락 필요)* | 단일 프로세스 경합에서 외부 부수효과 **1회** |
+| **Suite 6 — Seeded 100-Run Fault Benchmark** (`seed=42`, `100 runs`) | 모의 **단일 장애 81회**(`midText=26`, `midToolJson=13`, `postExecCrash=22`, `dupChunk=13`, `divergent=7`) + **복합 장애 19회**(중복 청크 + 커밋 전 크래시 + WAL Torn-Tail + 새 `tool_call_id`) 주입 *(실제 운영 장애율 아님)* | 정의된 실험에서 **Naive `100/100` 위반** → **Hardened `0/100` 위반** |
+| **Suite 7 — Code-Review Regressions** (`10 tests`) | 중첩 객체 `semanticKey` 정규화, Saga 사전 보상 가능성 검사(비보상 도구 혼합 시 선행 취소 방지; 보상 실행 도중 실패 시 재시도/DLQ 한계는 잔존) + `runId` 락, `max_tokens`/`refusal`/불일치 `stop_reason` 차단, `DeterministicToolError → FAILED`, CRLF SSE, HTTP 503 가드, 조기 실행 차단 | **10 / 10 PASS** |
+| **Suite 8 — `IDEMPOTENCY_CONFLICT` Protection** (`7 tests`) | `DONE`·`PENDING`·`UNKNOWN`·`FAILED` 상태에서 동일 `executionKey`의 다른 주문/금액/도구/중첩 값 및 교차 키 충돌 감지 (`IDEMPOTENCY_CONFLICT` 반환, 기존 결과 재사용·재실행·원장 덮어쓰기 금지). 키 순서만 바뀐 동일 요청은 정상 Replay | **7 / 7 PASS** |
+| **Baseline Limitation — JSONL 2-Instance Split** (`1 test`, 알려진 한계 재현) | 동일 JSONL 파일에 `DurableLedger` 인스턴스 2개를 미리 생성해 `UNSAFE_WRITE` 이메일을 순서대로 호출 → 별도 메모리 상태 때문에 **2회 중복 발송** 발생 확인 | **Known Limitation 재현 확인** *(안전성 통과 항목 아님)* |
+
+#### `FAILED` 상태에서의 수정 요청 정책
+- **동일 `executionKey` + 다른 인자/도구:** `FAILED` 상태라도 `IDEMPOTENCY_CONFLICT`로 거부합니다. `executionKey`(`runId:toolCallId`)는 단일 도구 호출 단위의 불변 감사 식별자이므로, 다른 인자나 도구로 덮어쓰면 실패 이력이 손상됩니다.
+- **동일 `executionKey` + 동일 인자** (외부 전제조건 해소 후 재시도) 또는 **새로운 `tool_call_id` + 수정된 인자**는 허용합니다.
 
 ---
 
@@ -117,9 +123,9 @@ flowchart LR
 # 1. 실제 하네스(harness/lib/llm.mjs) 스트림/JSON/CRLF/재시도 회귀 테스트 (13/13)
 npm run test:harness
 
-# 2. 8개 결정적 장애 시나리오 + 시드 100회 Compound Chaos Fuzzing(Naive 100/100 vs Hardened 0/100) 실행
+# 2. 8개 결정적 장애 시나리오 + 시드 100회 모의 장애 실험(단일 81 + 복합 19) 실행
 npm run lab:reliability
 
-# 3. 7개 스위트 38개 독립 신뢰성 테스트 (전수 절단, 멀티 툴 크래시, WAL Torn-Write, 5-워커 경합, 100-run Fuzz, 시니어 리뷰 회귀 10건)
+# 3. 9개 스위트 46개 독립 테스트 (안전성 검증 45건 + JSONL 2인스턴스 한계 baseline 1건)
 npm run test:reliability
 ```

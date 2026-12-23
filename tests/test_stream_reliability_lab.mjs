@@ -832,3 +832,313 @@ describe('Suite 7 — Senior Code-Review Regressions (Nested Key, Saga Atomicity
     assert.equal(hardTools.getStats().realSideEffects, 0);
   });
 });
+
+// ============================================================================
+// Suite 8: IDEMPOTENCY_CONFLICT & Cross-Key Protection (P1 Fix)
+// ============================================================================
+describe('Suite 8 — IDEMPOTENCY_CONFLICT (Payload Mismatch across DONE / PENDING / UNKNOWN / FAILED)', () => {
+  test('Same executionKey + same tool + identical args (and reordered JSON keys incl. nested) replays cleanly', async () => {
+    await withTempDir('idem-ok', async (dir) => {
+      const ledger = new DurableLedger(path.join(dir, 'ledger.jsonl'));
+      const tools = createMockToolSuite();
+
+      const r1 = executeToolWithLedger({
+        runId: 'run_ok',
+        attempt: 1,
+        call: { id: 'call_X', name: 'charge_card', args: { orderId: 'A', amount: 100, meta: { b: 2, a: 1 } } },
+        ledger,
+        toolSuite: tools,
+      });
+      assert.equal(r1.action, 'EXECUTED');
+
+      // Exact same args
+      const r2 = executeToolWithLedger({
+        runId: 'run_ok',
+        attempt: 2,
+        call: { id: 'call_X', name: 'charge_card', args: { orderId: 'A', amount: 100, meta: { b: 2, a: 1 } } },
+        ledger,
+        toolSuite: tools,
+      });
+      assert.equal(r2.action, 'REPLAYED_STORED_RESULT');
+      assert.equal(r2.ok, true);
+
+      // Same args with reordered top-level & nested JSON keys
+      const r3 = executeToolWithLedger({
+        runId: 'run_ok',
+        attempt: 3,
+        call: { id: 'call_X', name: 'charge_card', args: { meta: { a: 1, b: 2 }, amount: 100, orderId: 'A' } },
+        ledger,
+        toolSuite: tools,
+      });
+      assert.equal(r3.action, 'REPLAYED_STORED_RESULT');
+      assert.equal(r3.ok, true);
+      assert.equal(tools.getStats().realSideEffects, 1);
+    });
+  });
+
+  test('DONE state: same executionKey with different orderId / amount / tool / nested value returns IDEMPOTENCY_CONFLICT', async () => {
+    await withTempDir('idem-done-conflict', async (dir) => {
+      const fp = path.join(dir, 'ledger.jsonl');
+      const ledger = new DurableLedger(fp);
+      const tools = createMockToolSuite();
+
+      const first = executeToolWithLedger({
+        runId: 'run_c',
+        attempt: 1,
+        call: { id: 'call_X', name: 'charge_card', args: { orderId: 'A', amount: 100, meta: { region: 'kr' } } },
+        ledger,
+        toolSuite: tools,
+      });
+      assert.equal(first.action, 'EXECUTED');
+      const walBefore = fs.readFileSync(fp, 'utf8');
+
+      const conflictingCalls = [
+        { label: 'different orderId', call: { id: 'call_X', name: 'charge_card', args: { orderId: 'B', amount: 100, meta: { region: 'kr' } } } },
+        { label: 'different amount', call: { id: 'call_X', name: 'charge_card', args: { orderId: 'A', amount: 200, meta: { region: 'kr' } } } },
+        { label: 'different tool', call: { id: 'call_X', name: 'reserve_seat', args: { tripId: 'T1', seat: 'A1' } } },
+        { label: 'nested value changed', call: { id: 'call_X', name: 'charge_card', args: { orderId: 'A', amount: 100, meta: { region: 'us' } } } },
+      ];
+
+      for (const { label, call } of conflictingCalls) {
+        for (const divergentPolicy of ['replay-first', 'halt', 'compensate']) {
+          const out = executeToolWithLedger({
+            runId: 'run_c',
+            attempt: 2,
+            call,
+            ledger,
+            toolSuite: tools,
+            divergentPolicy,
+          });
+          assert.equal(out.action, 'IDEMPOTENCY_CONFLICT', `Expected IDEMPOTENCY_CONFLICT for ${label} (policy=${divergentPolicy}), got ${out.action}`);
+          assert.equal(out.ok, false);
+          assert.equal(out.result, undefined);
+        }
+      }
+
+      // Must NOT re-execute external tool or overwrite existing WAL record
+      assert.equal(tools.getStats().realSideEffects, 1);
+      assert.equal(fs.readFileSync(fp, 'utf8'), walBefore);
+    });
+  });
+
+  test('PENDING state: same executionKey with conflicting payload returns IDEMPOTENCY_CONFLICT without recovery or overwrite', async () => {
+    await withTempDir('idem-pending-conflict', async (dir) => {
+      const fp = path.join(dir, 'ledger.jsonl');
+      const tools = createMockToolSuite({ crashAfterExecOnce: true });
+
+      assert.throws(
+        () =>
+          executeToolWithLedger({
+            runId: 'run_p',
+            attempt: 1,
+            call: { id: 'call_P', name: 'charge_card', args: { orderId: 'A', amount: 100 } },
+            ledger: new DurableLedger(fp),
+            toolSuite: tools,
+          }),
+        SimulatedProcessCrashError
+      );
+      const walAfterCrash = fs.readFileSync(fp, 'utf8');
+
+      // Attempt 2 reuses call_P with Order B (200) -> must conflict, NOT recover Order A!
+      const ledger2 = new DurableLedger(fp);
+      const conflict = executeToolWithLedger({
+        runId: 'run_p',
+        attempt: 2,
+        call: { id: 'call_P', name: 'charge_card', args: { orderId: 'B', amount: 200 } },
+        ledger: ledger2,
+        toolSuite: tools,
+      });
+      assert.equal(conflict.action, 'IDEMPOTENCY_CONFLICT');
+      assert.equal(conflict.ok, false);
+      assert.equal(tools.getStats().realSideEffects, 1);
+      assert.equal(fs.readFileSync(fp, 'utf8'), walAfterCrash);
+    });
+  });
+
+  test('UNKNOWN state: same executionKey with conflicting payload returns IDEMPOTENCY_CONFLICT without overwriting UNKNOWN record', async () => {
+    await withTempDir('idem-unknown-conflict', async (dir) => {
+      const fp = path.join(dir, 'ledger.jsonl');
+      const tools = createMockToolSuite({ crashAfterExecOnce: true });
+
+      assert.throws(
+        () =>
+          executeToolWithLedger({
+            runId: 'run_u',
+            attempt: 1,
+            call: { id: 'call_U', name: 'send_receipt_email', args: { orderId: 'A', to: 'a@example.com' } },
+            ledger: new DurableLedger(fp),
+            toolSuite: tools,
+          }),
+        SimulatedProcessCrashError
+      );
+
+      // Transition to UNKNOWN via matching retry
+      const l2 = new DurableLedger(fp);
+      const halted = executeToolWithLedger({
+        runId: 'run_u',
+        attempt: 2,
+        call: { id: 'call_U', name: 'send_receipt_email', args: { orderId: 'A', to: 'a@example.com' } },
+        ledger: l2,
+        toolSuite: tools,
+      });
+      assert.equal(halted.action, 'UNKNOWN_OUTCOME_HALT');
+      const walWhenUnknown = fs.readFileSync(fp, 'utf8');
+
+      // Now reuse call_U with DIFFERENT recipient/order -> IDEMPOTENCY_CONFLICT
+      const conflict = executeToolWithLedger({
+        runId: 'run_u',
+        attempt: 3,
+        call: { id: 'call_U', name: 'send_receipt_email', args: { orderId: 'B', to: 'b@example.com' } },
+        ledger: l2,
+        toolSuite: tools,
+      });
+      assert.equal(conflict.action, 'IDEMPOTENCY_CONFLICT');
+      assert.equal(conflict.ok, false);
+      assert.equal(tools.getStats().realSideEffects, 1);
+      assert.equal(fs.readFileSync(fp, 'utf8'), walWhenUnknown);
+    });
+  });
+
+  test('Different executionKey + identical business request replays via semanticKey; cross-key split returns IDEMPOTENCY_CONFLICT', async () => {
+    await withTempDir('idem-cross-key', async (dir) => {
+      const ledger = new DurableLedger(path.join(dir, 'ledger.jsonl'));
+      const tools = createMockToolSuite();
+
+      // Commit Order A under call_A, and Order B under call_B
+      executeToolWithLedger({
+        runId: 'run_x',
+        attempt: 1,
+        call: { id: 'call_A', name: 'charge_card', args: { orderId: 'A', amount: 100 } },
+        ledger,
+        toolSuite: tools,
+      });
+      executeToolWithLedger({
+        runId: 'run_x',
+        attempt: 1,
+        call: { id: 'call_B', name: 'charge_card', args: { orderId: 'B', amount: 200 } },
+        ledger,
+        toolSuite: tools,
+      });
+
+      // Different ID + identical business request to Order A -> clean semantic_key replay
+      const replay = executeToolWithLedger({
+        runId: 'run_x',
+        attempt: 2,
+        call: { id: 'call_A_NEW', name: 'charge_card', args: { orderId: 'A', amount: 100 } },
+        ledger,
+        toolSuite: tools,
+      });
+      assert.equal(replay.action, 'REPLAYED_STORED_RESULT');
+      assert.equal(replay.matchedBy, 'semantic_key');
+
+      // Cross-key collision: executionKey=call_A (points to A) + semanticKey of Order B (points to B)!
+      const splitConflict = executeToolWithLedger({
+        runId: 'run_x',
+        attempt: 2,
+        call: { id: 'call_A', name: 'charge_card', args: { orderId: 'B', amount: 200 } },
+        ledger,
+        toolSuite: tools,
+      });
+      assert.equal(splitConflict.action, 'IDEMPOTENCY_CONFLICT');
+      assert.equal(splitConflict.ok, false);
+      assert.equal(tools.getStats().realSideEffects, 2);
+    });
+  });
+
+  test('FAILED state policy: same executionKey with DIFFERENT payload is rejected as IDEMPOTENCY_CONFLICT; new executionKey with corrected args succeeds', async () => {
+    await withTempDir('idem-failed-policy', async (dir) => {
+      const ledger = new DurableLedger(path.join(dir, 'ledger.jsonl'));
+      const tools = createMockToolSuite({ deterministicDeclineOrderIds: ['ord_bad'] });
+
+      const failed = executeToolWithLedger({
+        runId: 'run_fp',
+        attempt: 1,
+        call: { id: 'call_F', name: 'charge_card', args: { orderId: 'ord_bad', amount: 100 } },
+        ledger,
+        toolSuite: tools,
+      });
+      assert.equal(failed.action, 'FAILED_DETERMINISTIC');
+
+      // Reusing the SAME call_F for a different order/amount violates executionKey immutability -> conflict
+      const badReuse = executeToolWithLedger({
+        runId: 'run_fp',
+        attempt: 2,
+        call: { id: 'call_F', name: 'charge_card', args: { orderId: 'ord_good', amount: 200 } },
+        ledger,
+        toolSuite: tools,
+      });
+      assert.equal(badReuse.action, 'IDEMPOTENCY_CONFLICT');
+      assert.equal(badReuse.ok, false);
+      assert.equal(tools.getStats().realSideEffects, 0);
+
+      // Corrected retry with a NEW tool_call_id succeeds cleanly
+      const goodRetry = executeToolWithLedger({
+        runId: 'run_fp',
+        attempt: 2,
+        call: { id: 'call_F_FIXED', name: 'charge_card', args: { orderId: 'ord_good', amount: 200 } },
+        ledger,
+        toolSuite: tools,
+      });
+      assert.equal(goodRetry.action, 'EXECUTED');
+      assert.equal(tools.getStats().realSideEffects, 1);
+    });
+  });
+
+  test('Async executor also enforces IDEMPOTENCY_CONFLICT without re-executing or mutating WAL', async () => {
+    await withTempDir('idem-async-conflict', async (dir) => {
+      const fp = path.join(dir, 'ledger.jsonl');
+      const ledger = new DurableLedger(fp);
+      const tools = createMockToolSuite({ asyncLatencyMs: 2 });
+
+      await executeToolWithLedgerAsync({
+        runId: 'run_ac',
+        attempt: 1,
+        call: { id: 'call_AC', name: 'charge_card', args: { orderId: 'A', amount: 100 } },
+        ledger,
+        toolSuite: tools,
+      });
+      const walBefore = fs.readFileSync(fp, 'utf8');
+
+      const conflict = await executeToolWithLedgerAsync({
+        runId: 'run_ac',
+        attempt: 2,
+        call: { id: 'call_AC', name: 'charge_card', args: { orderId: 'B', amount: 200 } },
+        ledger,
+        toolSuite: tools,
+      });
+      assert.equal(conflict.action, 'IDEMPOTENCY_CONFLICT');
+      assert.equal(conflict.ok, false);
+      assert.equal(tools.getStats().realSideEffects, 1);
+      assert.equal(fs.readFileSync(fp, 'utf8'), walBefore);
+    });
+  });
+});
+
+// ============================================================================
+// Baseline Limitation (NOT a safety pass): JSONL DurableLedger Multi-Instance Split
+// Explicitly reproduces why in-memory Map + JSONL fails across 2 instances (motivates SqliteLedger in Commit 3)
+// ============================================================================
+describe('Baseline Limitation — JSONL DurableLedger Multi-Instance Split (Known Failure Mode)', () => {
+  test('[Known Limitation Baseline] Two pre-created DurableLedger instances on the same JSONL file double-send UNSAFE_WRITE email (2x)', async () => {
+    await withTempDir('jsonl-2inst', async (dir) => {
+      const fp = path.join(dir, 'shared.jsonl');
+      // Both instances load initial empty file into separate in-memory Maps
+      const ledgerA = new DurableLedger(fp);
+      const ledgerB = new DurableLedger(fp);
+      const tools = createMockToolSuite();
+      const emailCall = {
+        id: 'toolu_email_dup',
+        name: 'send_receipt_email',
+        args: { orderId: 'ord_dup_email', to: 'user@example.com' },
+      };
+
+      const outA = executeToolWithLedger({ runId: 'run_2inst', attempt: 1, call: emailCall, ledger: ledgerA, toolSuite: tools });
+      const outB = executeToolWithLedger({ runId: 'run_2inst', attempt: 1, call: emailCall, ledger: ledgerB, toolSuite: tools });
+
+      // Documents the exact failure mode of JSONL + in-memory index: BOTH instances execute!
+      assert.equal(outA.action, 'EXECUTED');
+      assert.equal(outB.action, 'EXECUTED');
+      assert.equal(tools.getStats().realSideEffects, 2, 'Expected JSONL 2-instance baseline to demonstrate 2x duplicate email');
+    });
+  });
+});

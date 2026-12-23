@@ -175,9 +175,10 @@ declare function assertBudgetAndAccess(tenant: string, model: string): Promise<v
 ## 4. 프로덕션 체크리스트 (Ship Checklist)
 
 - [ ] **도구 이중 실행 방지 & 스트림 완료 불변식 (Chaos Lab 검증: `npm run lab:reliability`)**
+  - *(범위 명시: 외부 API가 서버 측 idempotency key를 지원하는 `IDEMPOTENT_WRITE`만 재시도 후 1회 수렴 가능하며, 미지원 `UNSAFE_WRITE`는 커밋 전 크래시 시 at-most-once + 수동 확인(`UNKNOWN_OUTCOME`)으로 전환합니다.)*
   - 명시적 `stop_reason` + `message_stop` + 완전한 JSON 파싱(`content_block_stop`) 없이는 최종 저장·도구 실행을 차단하는가?
   - 재시도 경계 이벤트와 `model-call-end` 지연 실행을 적용했는가?
-  - `executionKey(run_id:tool_call_id)`와 `semanticKey(biz_key)` 이중 키 원장으로 LLM의 `tool_call_id` 재생성까지 막는가?
+  - `executionKey(run_id:tool_call_id)`와 `semanticKey(biz_key)` 이중 키 원장으로 LLM의 `tool_call_id` 재생성까지 막고, 동일 키에 다른 도구/인자가 오면 `IDEMPOTENCY_CONFLICT`로 차단하는가?
   - 도구는 실행됐으나 모델이 결과를 못 본 경우, 재실행 대신 원장의 저장 결과를 `tool_result`로 **Replay**하는가?
   - Attempt 2가 Attempt 1과 다른 도구를 요청할 때(Divergent Retry) `replay-first` / `compensate` / `halt` 중 명시적 정책이 있는가?
   - 프로바이더 5xx·TCP 절단을 주입했을 때 도구 중복 실행과 불완전 JSON 실행이 0건인가?

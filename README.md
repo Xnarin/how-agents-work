@@ -41,7 +41,7 @@ Instead of vague advice, **How Agents Work** extracts how **34 real open-source 
 > **Verification Scope (What Is & Isn't Automatically Checked):**
 > 1. **Path & line-range checks (`harness/04_verify.mjs`):** All **2,629 GitHub permalinks** across the 144 EN/KO docs (**115 links** bundled inside the 19 skill playbooks) are pinned to local commit SHAs and checked for file existence, valid `#Lstart-Lend` bounds, balanced code fences, and 100/100 interview Q&A completeness. *Note: automated checks validate file paths and line bounds, not semantic equivalence between prose claims and code behavior.*
 > 2. **Evidence vs. Inference separated:** Every section distinguishes `[Developer Evidence]` (quoted from PRs, issues, or source comments) from `[AI Code Inference]`.
-> 3. **Executable regression tests (62 passing):** 11 Playbook-01 context edge cases in [`tests/test_playbook_01.py`](./tests/test_playbook_01.py), 13 harness stream/JSON/CRLF/retry tests (`npm run test:harness`) in [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), and **38 Chaos Lab tests across 7 suites** (`npm run test:reliability`) verifying 8 deterministic TCP/SSE scenarios (`Naive 0/8` vs. `Hardened 8/8`), 65+ exhaustive byte/event cuts, multi-tool crash & WAL torn-write recovery, 5-worker in-process async races, Saga pre-flight atomicity, and **seeded 100-run Compound Chaos Fuzzing** (`Naive 100/100` violations vs. `Hardened 0/100`, $0 local HTTP SSE server) in [`labs/01-stream-tool-reliability/`](./labs/01-stream-tool-reliability/).
+> 3. **Executable regression tests (70 passing):** 11 Playbook-01 context edge cases in [`tests/test_playbook_01.py`](./tests/test_playbook_01.py), 13 harness stream/JSON/CRLF/retry tests (`npm run test:harness`) in [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), and **46 Chaos Lab tests across 9 suites** (`npm run test:reliability` — 45 safety assertions + 1 explicit JSONL multi-instance limitation baseline) verifying 8 deterministic TCP/SSE scenarios (`Naive 0/8` vs. `Hardened 8/8`), all SSE event boundaries + 65 sampled byte-offset cuts, `IDEMPOTENCY_CONFLICT` payload mismatch detection, multi-tool crash & WAL torn-write recovery, 5-worker in-process async races, Saga pre-flight checks, and a **100-run seeded fault-injection benchmark** (81 single-fault + 19 compound-fault simulated runs; `Naive 100/100` vs. `Hardened 0/100` invariant violations, $0 local HTTP SSE server) in [`labs/01-stream-tool-reliability/`](./labs/01-stream-tool-reliability/).
 
 ---
 
@@ -99,8 +99,8 @@ Before asking anyone to install the skill, we ran `how-agents-work` (`Review` mo
 Prompted by external developer feedback (*"success = explicit stop reason + valid parse, never just 'the stream ended'"*), we built a **zero-API-cost local HTTP SSE fault-injection lab** ([`labs/01-stream-tool-reliability/`](./labs/01-stream-tool-reliability/) · [full case study](./docs/case-studies/01-stream-tool-reliability.md) · [JSON report](./evals/reliability_lab_results.json)) that injects real TCP `socket.destroy()`, truncated tool-call JSON, post-execution crashes before ledger commit, regenerated `tool_call_id`s, divergent retries, and duplicate SSE chunks:
 
 ```bash
-npm run lab:reliability    # 8 deterministic scenarios (0/8 vs 8/8) + 100-run Compound Chaos Fuzz (100/100 vs 0/100 violations, ~5s, $0)
-npm run test:reliability   # 38 isolated tests across 7 suites (exhaustive cuts, WAL torn-write, Saga pre-flight, 5-worker race, 100-run fuzz)
+npm run lab:reliability    # 8 deterministic scenarios (0/8 vs 8/8) + 100-run seeded fault benchmark (81 single + 19 compound, ~5s, $0)
+npm run test:reliability   # 46 isolated tests across 9 suites (incl. IDEMPOTENCY_CONFLICT, event-boundary + sampled byte cuts, JSONL 2-instance limitation)
 ```
 
 | Scenario | Fault Injected | Naive Baseline (`0/8`) | Hardened Architecture (`8/8`) |
@@ -112,7 +112,7 @@ npm run test:reliability   # 38 isolated tests across 7 suites (exhaustive cuts,
 | **S4** | Tool ran & saved, model never saw result | Re-executed tool (`2` duplicate tickets) | Replayed stored result from ledger (`REPLAYED_STORED_RESULT`, `1` ticket) |
 | **S5** | Divergent retry (Attempt 1: `A1` → Attempt 2: `B2`) | Orphan side effect (`[A1, B2]` both active) | Explicit policy verified: `replay-first` (`[A1]`), `compensate` (`[B2]`, 1 cancel), `halt` |
 | **S6** | Duplicate / late SSE chunks after reconnect | Corrupted text & broken tool JSON | Dropped 3 duplicate/late chunks by `event_id`; intact text & JSON |
-| **Compound Chaos Fuzz (`100` runs, `seed=42`)** | Single + simultaneous compound faults (dup chunks + crash + WAL torn-tail + regenerated ID + eager cut) | **100 / 100 invariant violations** *(falseSaves=26, partialToolExec=13, dup=22, orphans=7, corrupted=32)* | **0 / 100 invariant violations** (+ 65+ exhaustive TCP cuts, WAL torn-write, Saga pre-flight, 5-worker race verified in 38/38 tests) |
+| **Seeded Fault Benchmark (`100` runs, `seed=42`)** | Simulated 81 single-fault + 19 compound-fault runs *(not a production failure rate)* | **100 / 100 invariant violations** *(falseSaves=26, partialToolExec=13, dup=22, orphans=7, corrupted=32)* | **0 / 100 invariant violations** in defined benchmark (+ event-boundary exhaustive & 65 sampled byte cuts, `IDEMPOTENCY_CONFLICT`, WAL torn-write, Saga pre-flight check, in-process 5-worker race) |
 
 ---
 

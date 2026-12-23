@@ -171,12 +171,19 @@ export class DurableLedger {
     }
   }
 
+  findByKeys(executionKey, semanticKey) {
+    const execRecord = executionKey ? this.byExecutionKey.get(executionKey) || null : null;
+    const semRecord = semanticKey ? this.bySemanticKey.get(semanticKey) || null : null;
+    return { execRecord, semRecord };
+  }
+
   findExisting(executionKey, semanticKey) {
-    if (executionKey && this.byExecutionKey.has(executionKey)) {
-      return { matchedBy: 'execution_key', record: this.byExecutionKey.get(executionKey) };
+    const { execRecord, semRecord } = this.findByKeys(executionKey, semanticKey);
+    if (execRecord) {
+      return { matchedBy: 'execution_key', record: execRecord };
     }
-    if (semanticKey && this.bySemanticKey.has(semanticKey)) {
-      return { matchedBy: 'semantic_key', record: this.bySemanticKey.get(semanticKey) };
+    if (semRecord) {
+      return { matchedBy: 'semantic_key', record: semRecord };
     }
     return null;
   }
