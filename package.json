@@ -16,6 +16,7 @@
     "pass2:pilot": "node harness/03_pass2.mjs --chapter 01",
     "pass2:all": "node harness/03_pass2.mjs --all",
     "verify": "node harness/04_verify.mjs",
+    "verify:ci": "node harness/04_verify.mjs --structure-only",
     "test:harness": "node --test tests/test_llm_harness.mjs",
     "test:reliability": "node --test tests/test_stream_reliability_lab.mjs",
     "lab:reliability": "node labs/01-stream-tool-reliability/run_lab.mjs",

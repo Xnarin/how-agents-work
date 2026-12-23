@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Test, Structure Verify & Docs Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Run LLM harness regression tests
+        run: npm run test:harness
+
+      - name: Run Stream & Tool Reliability Lab tests
+        run: npm run test:reliability
+
+      - name: Run Playbook 01 Python regression tests
+        run: python tests/test_playbook_01.py
+
+      - name: Run CI-safe document structure & skill sync verification
+        run: npm run verify:ci
+
+      - name: Build VitePress docs
+        run: npm run docs:build

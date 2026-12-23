@@ -20,6 +20,9 @@
   <a href="./data/verify_report.json">
     <img src="https://img.shields.io/badge/경로·라인_자동검사-2%2C629개_링크-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,629 링크 검사" />
   </a>
+  <a href="https://github.com/Xnarin/how-agents-work/actions/workflows/ci.yml">
+    <img src="https://github.com/Xnarin/how-agents-work/actions/workflows/ci.yml/badge.svg" alt="CI Workflow" />
+  </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" />
   </a>
