@@ -39,9 +39,9 @@
 
 > [!IMPORTANT]
 > **자동 검증 범위와 한계 (투명 공개):**
-> 1. **경로·라인·완결성 자동 검사 ([`harness/04_verify.mjs`](./harness/04_verify.mjs)):** 전체 143개 한/영 문서의 **2,629개 퍼머링크**(스킬 번들 19개 플레이북 내 **115개 링크** 포함)에 대해 파일 존재·라인 범위·코드 블록 짝수 닫힘·면접 100문항 완결 여부를 자동 검사했습니다. *단, 본문 설명과 코드 의미의 일치 여부까지 자동 검증하는 것은 아니므로 중요한 도입 전 원문을 함께 확인하세요.*
+> 1. **경로·라인·완결성 자동 검사 ([`harness/04_verify.mjs`](./harness/04_verify.mjs)):** 전체 144개 한/영 문서의 **2,629개 퍼머링크**(스킬 번들 19개 플레이북 내 **115개 링크** 포함)에 대해 파일 존재·라인 범위·코드 블록 짝수 닫힘·면접 100문항 완결 여부를 자동 검사했습니다. *단, 본문 설명과 코드 의미의 일치 여부까지 자동 검증하는 것은 아니므로 중요한 도입 전 원문을 함께 확인하세요.*
 > 2. **근거와 추론 구분:** 모든 문서에서 `[개발자 직접 근거]`(PR·Issue·주석)와 `[AI 코드 추론]`을 구분해 기록했습니다.
-> 3. **실행 가능한 회귀 테스트 (총 19건 통과):** Playbook 01 경계 조건 11건([`tests/test_playbook_01.py`](./tests/test_playbook_01.py))과 Dogfooding 리뷰로 수정한 하네스 스트림·JSON·재시도 테스트 8건([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`)을 제공합니다.
+> 3. **실행 가능한 회귀 테스트 (총 62건 통과):** Playbook 01 경계 조건 11건([`tests/test_playbook_01.py`](./tests/test_playbook_01.py)), Dogfooding 리뷰로 수정한 하네스 스트림·JSON·CRLF·재시도 테스트 13건([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`), 로컬 HTTP SSE Chaos Lab **7개 스위트 38건**([`tests/test_stream_reliability_lab.mjs`](./tests/test_stream_reliability_lab.mjs), `npm run test:reliability` — 8종 시나리오, 65+ 전수 절단, 멀티 툴·WAL Torn-Write 복구, Saga 사전 검사, 5-워커 비동기 경합, 시드 100회 Compound Chaos Fuzzing 포함)을 제공합니다.
 
 ---
 
@@ -82,13 +82,35 @@ npm run docs:dev
 
 ## 실제 버그 포착 사례 — 자체 하네스 코드 Dogfooding 리뷰
 
-이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) · [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)에 `how-agents-work` 스킬(`Review` 모드)을 직접 실행해 **6개의 실제 결함**을 찾아냈고([전체 리뷰 리포트 보기](./docs/review-demo.md)), 핵심 3건을 **`harness/lib/llm.mjs`에 실제 반영하고 회귀 테스트([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`, 8/8 통과)까지 추가**했습니다:
+이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) · [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)에 `how-agents-work` 스킬(`Review` 모드)을 직접 실행해 **6개의 실제 결함**을 찾아냈고([전체 리뷰 리포트 보기](./docs/review-demo.md)), 핵심 결함을 **`harness/lib/llm.mjs`에 실제 반영하고 회귀 테스트([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`, 13/13 통과)까지 추가**했습니다:
 
 | 스킬이 찾아낸 실제 버그 | 기존 코드 (Before) | 실제 적용 수정 (After, `harness/lib/llm.mjs`) | 참조 오픈소스 선례 |
 |---|---|---|---|
 | **Finding 4 — 중첩 코드 블록 JSON 파싱 실패** | JSON 문자열 안의 ```` ``` ````에서 정규식이 잘려 파싱 실패 | 문자열 내부 펜스를 무시하는 균형 중괄호 `extractJsonObject` 적용 → **중첩/래핑 JSON 통과** | `tests/test_llm_harness.mjs` 회귀 검증 |
-| **Finding 1 — 스트림 조용한 절단 & 스트림 중 오류 비용 누락** | `message_stop` 누락 시 잘린 텍스트를 성공 반환; 스트림 중 `overloaded_error` 발생 시 예외 전파로 비용 기록 누락 | `message_stop` 검증(`STREAM_TRUNCATED`), 스트림 중 오류 시 부분 사용량 비용 기록, `overloaded_error` 재시도, idle/total 타임아웃 적용 | `browser-use` (\$1.84 청구 vs \$0.0074 기록 사고), OpenCode, Gemini CLI |
+| **Finding 1 — 스트림 조용한 절단 & 스트림 중 오류 비용 누락** | `message_stop`·`stop_reason` 누락 시 잘린 텍스트를 성공 반환; 깨진 SSE JSON 무시; 스트림 중 `overloaded_error` 비용 누락 | `message_stop` + 명시적 `stop_reason` 검증(`STREAM_TRUNCATED` / `STREAM_NO_STOP_REASON`), 깨진 SSE JSON 거부, `id:` dedupe, 부분 사용량 비용 기록, idle/total 타임아웃 적용 | `browser-use` (\$1.84 청구 vs \$0.0074 기록 사고), OpenCode, Gemini CLI |
 | **Finding 5 — `retry-after` 무제한 대기 & 501 재시도** | 긴 `retry-after` 그대로 대기, 비재시도 501/505 재시도 | `retry-after` 60초 상한 + 지터, 501/505 제외 (`isRetryableStatus`, `computeRetryDelayMs`) | Vercel AI SDK, OpenCode |
+
+---
+
+## Case Study #1 — 스트리밍 & 도구 실행 안정성 Chaos Lab ($0 로컬 장애 주입)
+
+외부 개발자 피드백(*"success = explicit stop reason + valid parse, never just 'the stream ended'"*)을 계기로, **API 비용 $0의 로컬 HTTP SSE 장애 주입 실험실**([`labs/01-stream-tool-reliability/`](./labs/01-stream-tool-reliability/) · [케이스 스터디 리포트](./docs/case-studies/01-stream-tool-reliability.md) · [실행 결과 JSON](./evals/reliability_lab_results.json))을 구축하고 Playbook 15·18과 스킬 레퍼런스에 역반영했습니다:
+
+```bash
+npm run lab:reliability    # 8개 결정적 시나리오(0/8 vs 8/8) + 시드 100회 Compound Chaos Fuzz(100/100 vs 0/100 위반, ~5초, $0)
+npm run test:reliability   # 7개 스위트 38개 독립 테스트 (전수 절단, WAL Torn-Write, Saga 사전 검사, 5-워커 경합, 100-run Fuzz)
+```
+
+| 시나리오 | 주입한 실제 장애 | Naive 구현 (`0/8`) | Hardened 아키텍처 (`8/8`) |
+|---|---|---|---|
+| **S1** | 텍스트 중간 TCP 절단 & `stop_reason` 누락 | 잘린 텍스트를 최종 답변으로 저장 | 둘 다 거부(`STREAM_READ_ERROR` / `MISSING_STOP_REASON`), `savedFinalAnswer = null` |
+| **S2** | tool-call JSON 절단 (`amount: 50` vs `5000`) | 불완전 인자로 `charge_card(50)` 실행 | 실행 전 차단 (부수효과 `0`건) |
+| **S3a / S3b** | 도구 실행 후 커밋 전 크래시 (동일 ID vs **LLM 새 `tool_call_id` 발급**) | 이중 결제 (`2회`) — `tool_call_id`만 보는 원장도 새 ID에 뚫림 | 디스크 WAL `PENDING` + 이중 키(`executionKey` + `semanticKey`)로 `1회` 보장 |
+| **S3c** | Two Generals 경계 (`UNSAFE_WRITE` 이메일 커밋 전 크래시) | 비멱등 이메일 자동 재시도 (`2통` 발송) | 자동 재실행 금지 (`UNKNOWN_OUTCOME_HALT`, 확인 조회 전환, `1통`) |
+| **S4** | 도구 실행·저장 완료, 모델 결과 미수신 | 재시도 시 티켓 도구 재실행 (`2개` 중복) | 원장 저장 결과 Replay (`REPLAYED_STORED_RESULT`, `1개` 생성) |
+| **S5** | Divergent Retry (Attempt 1: `A1` → Attempt 2: `B2`) | 고아 부수효과 (`[A1, B2]` 둘 다 활성) | 3종 정책 검증: `replay-first`(`A1`), `compensate`(`A1` 취소 후 `B2`), `halt` |
+| **S6** | 재연결 후 중복·지연 SSE 청크 | 텍스트 중복 오염 & 도구 JSON 파싱 붕괴 | `event_id` 기준 중복 3건 drop, 원문 텍스트·JSON 보존 |
+| **Compound Chaos Fuzz (`100`회, `seed=42`)** | 단일 + 동시 복합 장애(중복 청크 + 크래시 + WAL Torn-Tail + 새 ID + 조기 실행) | **100 / 100 불변식 위반** *(falseSaves=26, partialToolExec=13, dup=22, orphans=7, corrupted=32)* | **0 / 100 불변식 위반** (+ 65+ 전수 TCP 절단, WAL Torn-Write, Saga 사전 검사, 5-워커 경합 38/38 통과) |
 
 ---
 

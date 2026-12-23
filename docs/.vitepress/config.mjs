@@ -21,6 +21,7 @@ function buildKoSidebar() {
       text: '시작하기',
       items: [
         { text: '전체 목차', link: '/README' },
+        { text: 'Case Study #1: 스트리밍·도구 안정성 Lab', link: '/case-studies/01-stream-tool-reliability' },
         { text: 'Review 모드 실전 데모', link: '/review-demo' },
         { text: 'Skill 벤치마크 & Ablation', link: '/benchmark' },
       ],
@@ -73,6 +74,7 @@ function buildEnSidebar() {
       text: 'Overview',
       items: [
         { text: 'Table of Contents', link: '/en/README' },
+        { text: 'Case Study #1: Stream & Tool Reliability Lab', link: '/case-studies/01-stream-tool-reliability' },
         { text: 'Review Mode Live Demo', link: '/review-demo' },
         { text: 'Skill Benchmark & Ablation', link: '/benchmark' },
       ],

@@ -24,6 +24,9 @@ repos: [vercel-ai, mastra, litellm, dify, gemini-cli]
 | **If** 10~20스텝 런 도중 모델 장애나 워커 크래시가 일상적임 | **Durable `modelList` Fallback + 3단 타임아웃**<br>- `stepMs` 초과 → 다음 모델로 폴백<br>- `totalMs` 초과 → 폴백 없이 런 실패 | Mastra<br>- `SerializableModelListEntry{maxRetries, enabled}`를 스냅샷에 저장<br>- `claimWorkflowRunOwnership` lease로 중복 재개 방지 | 폴백 정책과 signal을 프로세스 메모리에만 보관(PR #31481의 문제), 계층별 재시도 횟수가 곱으로 폭발 |
 
 **보조 If-Then**
+- **If** 스트림이 `message_stop` 또는 명시적 `stop_reason` 없이 끝나거나, `input_json_delta`가 닫히기 전에 끊김 → **Then** `INCOMPLETE` / `REJECTED_TOOL_CALL`로 처리하고 최종 답변 저장·부분 인자 실행을 절대 금지합니다 (`success = explicit stop_reason + valid complete parse`).
+- **If** 도구가 실행 완료돼 원장에 `DONE`으로 기록됐는데 모델이 결과를 못 보고 끊김 → **Then** 재실행하지 말고 원장의 저장 결과를 `tool_result`로 **Replay**합니다.
+- **If** 재시도(Attempt 2)가 Attempt 1의 커밋된 도구와 **다른 도구/인자**를 요청(Divergent Retry) → **Then** 암묵 실행을 막고 `replay-first`(기본) · `compensate`(Saga 취소 후 실행) · `halt`(보상 불가 시 중단) 중 명시적 정책을 적용합니다.
 - **If** 추론 모델과 일반 모델을 섞어 쓰거나 폴백으로 교체함 → **Then** 서버에서 `<think>`를 보정합니다(`ThinkStreamState.close_if_open`).
 - **If** 모델 출력 결함(`THINKING_ONLY_RESPONSE` 등)이 발생함 → **Then** 인프라 재시도와 별도 경로로 처리합니다.
 - **If** `retry-after`가 60초를 넘음 → **Then** SDK에서 기다리지 말고 라우터 계층의 deployment 쿨다운으로 escalate합니다. 예: `enabled: false`로 N분 전환.
@@ -73,37 +76,64 @@ repos: [vercel-ai, mastra, litellm, dify, gemini-cli]
 
 ```ts
 // Stream pipeline (Vercel) + index cursor (Mastra) + fallback/timeout (Mastra) + retry-after (Vercel)
-type ToolCall = { type: 'tool-call'; id: string; name: string; args: unknown; needsApproval?: boolean };
-type Chunk = ToolCall | { type: 'retry-boundary' } | { type: 'text' | 'reasoning'; delta: string }
-  | { type: 'model-call-end'; finishReason: string };
+type ToolCall = { type: 'tool-call'; eventId?: string; id: string; name: string; rawJson: string; bizKey: string;
+  needsApproval?: boolean; unsafeWrite?: boolean };
+type Chunk = ToolCall | { type: 'retry-boundary'; eventId?: string } | { type: 'text' | 'reasoning'; eventId?: string; delta: string }
+  | { type: 'model-call-end'; eventId?: string; finishReason: string | null };
 type Model = { id: string; maxRetries: number; enabled: boolean };
 
-const EXEC_ALLOWED = new Set(['tool-calls', 'stop']);
+const EXEC_ALLOWED = new Set(['tool-calls', 'stop', 'tool_use', 'end_turn']);
 const isRetryable = (s?: number) => s === 408 || s === 429 || (s ?? 0) >= 500; // 409 제외: 비멱등 보호
 
-// 1) 실행 계층: 전달 우선, 재시도 경계에서 큐 폐기, model-call-end에서만 1회 실행
+// 1) 실행 계층: eventId dedupe, 재시도 경계에서 큐 폐기, 완전 파싱+명시적 finishReason에서만 실행, DONE은 Replay
 export async function pipe(runId: string, src: AsyncIterable<Chunk>, log: RunLog,
-                           exec: (c: ToolCall) => Promise<unknown>, signal: AbortSignal) {
-  const queue: ToolCall[] = [];
+                           exec: (c: ToolCall, args: unknown) => Promise<unknown>, signal: AbortSignal) {
+  const queue: Array<{ call: ToolCall; args: unknown }> = [];
+  const seenEventIds = new Set<string>();          // 재연결 후 중복·지연 청크 차단
+  let sawValidFinish = false;
+
   for await (const c of src) {
     signal.throwIfAborted();                       // ghost execution 방지
+    if (c.eventId) {                               // 동일 id 청크 중복 제거
+      if (seenEventIds.has(c.eventId)) continue;
+      seenEventIds.add(c.eventId);
+    }
     await log.append(runId, c);                    // 서버가 index 부여 → 재개 커서
     if (c.type === 'retry-boundary') { queue.length = 0; continue; } // 이전 시도의 호출 폐기
     if (c.type === 'tool-call') {
+      let args: unknown;
+      try { args = JSON.parse(c.rawJson); }        // 불완전 JSON은 절대 실행 금지
+      catch { await log.append(runId, { type: 'tool-rejected', id: c.id, reason: 'INVALID_JSON' }); continue; }
       if (c.needsApproval) {                       // 승인 요청에만 서명. denied에는 절대 서명 금지
         await log.append(runId, { type: 'tool-approval-request', id: c.id, sig: hmac(`${runId}:${c.id}`) });
         continue;
       }
-      queue.push(c);
+      queue.push({ call: c, args });
     }
-    if (c.type === 'model-call-end' && EXEC_ALLOWED.has(c.finishReason)) {
-      for (const call of queue.splice(0)) {        // splice(0): 다른 finish 이벤트로 재실행되지 않음
-        if (!(await log.claimOnce(`${runId}:${call.id}`))) continue; // 서버측 2차 dedupe
-        try { await log.append(runId, { type: 'tool-result', id: call.id, out: await exec(call) }); }
-        catch (e) { await log.append(runId, { type: 'tool-error', id: call.id, msg: String(e) }); }
+    if (c.type === 'model-call-end' && c.finishReason && EXEC_ALLOWED.has(c.finishReason)) {
+      sawValidFinish = true;
+      for (const { call, args } of queue.splice(0)) { // splice(0): 다른 finish 이벤트로 재실행되지 않음
+        const prior = await log.getLedger(`${runId}:${call.id}`, call.bizKey); // executionKey + semanticKey 이중 조회
+        if (prior?.state === 'DONE') {             // 도구는 이미 실행됨 → 재실행 없이 저장 결과 Replay
+          await log.append(runId, { type: 'tool-result', id: call.id, out: prior.out, replayed: true });
+          continue;
+        }
+        if (prior?.state === 'PENDING' && call.unsafeWrite) { // Two Generals 경계: 비멱등 쓰기 자동 재실행 금지
+          await log.append(runId, { type: 'tool-unknown-outcome', id: call.id });
+          continue;
+        }
+        await log.markPending(`${runId}:${call.id}`, call.bizKey); // 호출 전 원장 선기록
+        try {
+          const out = await exec(call, args);
+          await log.markDone(`${runId}:${call.id}`, call.bizKey, out);
+          await log.append(runId, { type: 'tool-result', id: call.id, out });
+        } catch (e) {
+          await log.append(runId, { type: 'tool-error', id: call.id, msg: String(e) });
+        }
       }                                            // 순서가 중요한 도구 묶음은 순차 실행(concurrency=1)
     }
   }
+  if (!sawValidFinish) throw new Error('STREAM_INCOMPLETE_NO_STOP_REASON'); // 종료 사유 없는 EOF는 성공 금지
 }
 
 // 2) 재개: 클라이언트는 개수를 세지 말고 마지막으로 받은 index + 1을 보냄. index 공백은 정상
@@ -136,23 +166,27 @@ export async function callWithFallback<T>(tenant: string, models: Model[], t: { 
 }
 
 interface RunLog { append(run: string, p: unknown): Promise<number>; readFrom(run: string, i: number): AsyncIterable<unknown>;
-  claimOnce(key: string): Promise<boolean>; }
+  getLedger(execKey: string, bizKey: string): Promise<{ state: 'PENDING' | 'DONE' | 'UNKNOWN'; out?: unknown } | null>;
+  markPending(execKey: string, bizKey: string): Promise<void>; markDone(execKey: string, bizKey: string, out: unknown): Promise<void>; }
 declare function hmac(s: string): string;
 declare function assertBudgetAndAccess(tenant: string, model: string): Promise<void>;
 ```
 
 ## 4. 프로덕션 체크리스트 (Ship Checklist)
 
-- [ ] **도구 이중 실행 방지 (exactly-once)**
+- [ ] **도구 이중 실행 방지 & 스트림 완료 불변식 (Chaos Lab 검증: `npm run lab:reliability`)**
+  - 명시적 `stop_reason` + `message_stop` + 완전한 JSON 파싱(`content_block_stop`) 없이는 최종 저장·도구 실행을 차단하는가?
   - 재시도 경계 이벤트와 `model-call-end` 지연 실행을 적용했는가?
-  - (run_id, tool_call_id) 서버측 dedupe를 이중으로 걸었는가?
-  - 프로바이더 5xx를 10% 주입했을 때 도구 중복 실행이 0건인가?
+  - `executionKey(run_id:tool_call_id)`와 `semanticKey(biz_key)` 이중 키 원장으로 LLM의 `tool_call_id` 재생성까지 막는가?
+  - 도구는 실행됐으나 모델이 결과를 못 본 경우, 재실행 대신 원장의 저장 결과를 `tool_result`로 **Replay**하는가?
+  - Attempt 2가 Attempt 1과 다른 도구를 요청할 때(Divergent Retry) `replay-first` / `compensate` / `halt` 중 명시적 정책이 있는가?
+  - 프로바이더 5xx·TCP 절단을 주입했을 때 도구 중복 실행과 불완전 JSON 실행이 0건인가?
 - [ ] **승인 위조 방지**
   - `experimental_toolApprovalSecret` 같은 HMAC secret이 설정되어 있는가?
   - denied 호출에 서명이 붙지 않는가?
   - 이전 세션의 승인을 재생 주입했을 때 100% 거부되는가?
 - [ ] **재개와 취소의 정확성**
-  - 재개 커서가 서버 index + 1인가?
+  - 재개 커서가 서버 index + 1이며, 소비자 측에서 중복·지연 청크를 `event_id`/`seq`로 dedupe하는가?
   - 청크 경계마다 전수 절단 테스트(PR #29520 방법론)를 해서 중복·누락이 0인가?
   - abort 같은 제어 이벤트에도 index를 부여했는가?
   - 취소를 `canceled`와 `input-required`로 분리했는가?

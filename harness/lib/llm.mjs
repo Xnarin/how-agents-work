@@ -94,6 +94,14 @@ function sleep(ms) {
 
 const MAX_RETRY_HINT_MS = 60_000;
 const RETRYABLE_STREAM_ERRORS = new Set(['overloaded_error', 'api_error', 'rate_limit_error']);
+export const VALID_STOP_REASONS = new Set([
+  'end_turn',
+  'max_tokens',
+  'stop_sequence',
+  'tool_use',
+  'pause_turn',
+  'refusal',
+]);
 
 export function isRetryableStatus(status) {
   return status === 408 || status === 429 || status === 529 || (status >= 500 && status !== 501 && status !== 505);
@@ -146,6 +154,7 @@ export async function consumeAnthropicStream(res, fallbackModel, { idleTimeoutMs
   let actualModel = fallbackModel;
   let stopReason = null;
   let sawMessageStop = false;
+  const seenEventIds = new Set();
   const usage = {
     input_tokens: 0,
     output_tokens: 0,
@@ -154,19 +163,36 @@ export async function consumeAnthropicStream(res, fallbackModel, { idleTimeoutMs
   };
 
   const processEventBlock = (rawEvent) => {
-    const dataLines = rawEvent
-      .split(/\r?\n/)
-      .filter((l) => l.startsWith('data:'))
-      .map((l) => l.slice(5).trim());
+    const lines = rawEvent.split(/\r?\n/);
+    let eventId = null;
+    const dataLines = [];
+    for (const line of lines) {
+      if (line.startsWith('id:')) {
+        const val = line.slice(3).trim();
+        if (val) eventId = val;
+      } else if (line.startsWith('data:')) {
+        const rawVal = line.slice(5);
+        dataLines.push(rawVal.startsWith(' ') ? rawVal.slice(1) : rawVal);
+      }
+    }
     if (!dataLines.length) return;
+    if (eventId !== null) {
+      if (seenEventIds.has(eventId)) return;
+      seenEventIds.add(eventId);
+    }
     const payloadStr = dataLines.join('\n');
     if (payloadStr === '[DONE]') return;
 
     let evt;
     try {
       evt = JSON.parse(payloadStr);
-    } catch {
-      return;
+    } catch (parseErr) {
+      throw new StreamError(`Malformed JSON in Anthropic SSE payload: ${parseErr.message}`, {
+        retryable: true,
+        usage: { ...usage },
+        actualModel,
+        code: 'STREAM_MALFORMED_SSE_JSON',
+      });
     }
 
     if (evt.type === 'message_start' && evt.message) {
@@ -234,10 +260,10 @@ export async function consumeAnthropicStream(res, fallbackModel, { idleTimeoutMs
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
 
-    let idx;
-    while ((idx = buffer.indexOf('\n\n')) !== -1) {
-      const rawEvent = buffer.slice(0, idx);
-      buffer = buffer.slice(idx + 2);
+    let match;
+    while ((match = /\r?\n\r?\n/.exec(buffer)) !== null) {
+      const rawEvent = buffer.slice(0, match.index);
+      buffer = buffer.slice(match.index + match[0].length);
       processEventBlock(rawEvent);
     }
   }
@@ -257,6 +283,18 @@ export async function consumeAnthropicStream(res, fallbackModel, { idleTimeoutMs
       actualModel,
       code: 'STREAM_TRUNCATED',
     });
+  }
+
+  if (!stopReason || !VALID_STOP_REASONS.has(stopReason)) {
+    throw new StreamError(
+      `Anthropic stream ended without a valid explicit stop_reason (got: ${String(stopReason)})`,
+      {
+        retryable: true,
+        usage: { ...usage },
+        actualModel,
+        code: 'STREAM_NO_STOP_REASON',
+      }
+    );
   }
 
   return { text, usage, stopReason, actualModel };
@@ -393,28 +431,35 @@ async function callClaudeCli({ systemPrompt, userPrompt, model, taskLabel }) {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
 
-    let stdout = '';
-    let stderr = '';
+    const outChunks = [];
+    const errChunks = [];
     child.stdout.on('data', (chunk) => {
-      stdout += chunk.toString('utf8');
+      outChunks.push(chunk);
     });
     child.stderr.on('data', (chunk) => {
-      stderr += chunk.toString('utf8');
+      errChunks.push(chunk);
+    });
+    child.stdin.on('error', (err) => {
+      if (err.code === 'EPIPE' || err.code === 'ERR_STREAM_DESTROYED') return;
+      reject(new Error(`claude CLI stdin 오류: ${err.message}`));
     });
     child.on('error', (err) => reject(new Error(`claude CLI 실행 실패: ${err.message}`)));
-    child.on('close', (code) => {
+    child.on('close', (code, signal) => {
+      const stdout = Buffer.concat(outChunks).toString('utf8');
+      const stderr = Buffer.concat(errChunks).toString('utf8');
       if (code !== 0) {
-        return reject(new Error(`claude CLI 종료 코드 ${code}: ${stderr.slice(0, 500)}`));
+        return reject(new Error(`claude CLI 비정상 종료 (code=${code}, signal=${signal ?? 'none'}): ${stderr.slice(0, 500)}`));
       }
       recordCost({
         backend: 'claude-cli',
         taskLabel,
         model: model || 'default',
-        inputTokens: Math.round(combinedPrompt.length / 4),
-        outputTokens: Math.round(stdout.length / 4),
+        inputTokens: Math.round(Buffer.byteLength(combinedPrompt, 'utf8') / 4),
+        outputTokens: Math.round(Buffer.byteLength(stdout, 'utf8') / 4),
         costUsd: 0,
+        estimated: true,
       });
-      resolve({ text: stdout.trim(), usage: {}, costUsd: 0, stopReason: 'end_turn' });
+      resolve({ text: stdout.trim(), usage: {}, costUsd: 0, stopReason: 'unknown' });
     });
 
     child.stdin.write(combinedPrompt, 'utf8');

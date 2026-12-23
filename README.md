@@ -39,9 +39,9 @@ Instead of vague advice, **How Agents Work** extracts how **34 real open-source 
 
 > [!IMPORTANT]
 > **Verification Scope (What Is & Isn't Automatically Checked):**
-> 1. **Path & line-range checks (`harness/04_verify.mjs`):** All **2,629 GitHub permalinks** across the 143 EN/KO docs (**115 links** bundled inside the 19 skill playbooks) are pinned to local commit SHAs and checked for file existence, valid `#Lstart-Lend` bounds, balanced code fences, and 100/100 interview Q&A completeness. *Note: automated checks validate file paths and line bounds, not semantic equivalence between prose claims and code behavior.*
+> 1. **Path & line-range checks (`harness/04_verify.mjs`):** All **2,629 GitHub permalinks** across the 144 EN/KO docs (**115 links** bundled inside the 19 skill playbooks) are pinned to local commit SHAs and checked for file existence, valid `#Lstart-Lend` bounds, balanced code fences, and 100/100 interview Q&A completeness. *Note: automated checks validate file paths and line bounds, not semantic equivalence between prose claims and code behavior.*
 > 2. **Evidence vs. Inference separated:** Every section distinguishes `[Developer Evidence]` (quoted from PRs, issues, or source comments) from `[AI Code Inference]`.
-> 3. **Executable regression tests:** 11 Playbook-01 context edge cases in [`tests/test_playbook_01.py`](./tests/test_playbook_01.py) and 8 harness stream/JSON/retry tests (`npm run test:harness`) in [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs) verifying the Dogfooding fixes applied to [`harness/lib/llm.mjs`](./harness/lib/llm.mjs).
+> 3. **Executable regression tests (62 passing):** 11 Playbook-01 context edge cases in [`tests/test_playbook_01.py`](./tests/test_playbook_01.py), 13 harness stream/JSON/CRLF/retry tests (`npm run test:harness`) in [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), and **38 Chaos Lab tests across 7 suites** (`npm run test:reliability`) verifying 8 deterministic TCP/SSE scenarios (`Naive 0/8` vs. `Hardened 8/8`), 65+ exhaustive byte/event cuts, multi-tool crash & WAL torn-write recovery, 5-worker in-process async races, Saga pre-flight atomicity, and **seeded 100-run Compound Chaos Fuzzing** (`Naive 100/100` violations vs. `Hardened 0/100`, $0 local HTTP SSE server) in [`labs/01-stream-tool-reliability/`](./labs/01-stream-tool-reliability/).
 
 ---
 
@@ -84,13 +84,35 @@ npm run docs:dev
 
 ## Real Bug Catches — Dogfooding `Review` Mode on This Repo's Own Harness
 
-Before asking anyone to install the skill, we ran `how-agents-work` (`Review` mode) on **this repository's own [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) & [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)** ([full 6-finding report](./docs/review-demo.md)), then **applied the fixes directly in [`harness/lib/llm.mjs`](./harness/lib/llm.mjs)** and locked them with [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs) (`npm run test:harness`, 8/8 passing):
+Before asking anyone to install the skill, we ran `how-agents-work` (`Review` mode) on **this repository's own [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) & [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)** ([full 6-finding report](./docs/review-demo.md)), then **applied the fixes directly in [`harness/lib/llm.mjs`](./harness/lib/llm.mjs)** and locked them with [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs) (`npm run test:harness`, 13/13 passing):
 
 | Real Bug Found by the Skill | Before (Original Code) | After (Applied in `harness/lib/llm.mjs`) | Open-Source Precedent |
 |---|---|---|---|
 | **Finding 4 — Nested code-fence JSON crash** | Regex matched the first closing ```` ``` ```` inside a JSON string value → parse crash on nested code blocks | String-aware balanced-brace `extractJsonObject` ignoring fences inside string literals → **passes nested & wrapped JSON** | Verified via `tests/test_llm_harness.mjs` |
-| **Finding 1 — Silent stream truncation & mid-stream error billing gap** | Missing `message_stop` returned truncated text as success; mid-stream SSE `error` (`overloaded_error`) threw and skipped cost logging | Verify `message_stop` (throw `STREAM_TRUNCATED`), record partial usage on mid-stream SSE errors, retry `overloaded_error`, enforce idle + total timeouts | `browser-use` (\$1.84 billed vs. \$0.0074 logged incident), OpenCode, Gemini CLI |
+| **Finding 1 — Silent stream truncation & mid-stream error billing gap** | Missing `message_stop` / `stop_reason` returned truncated text as success; malformed SSE JSON silently skipped; mid-stream `overloaded_error` skipped cost logging | Enforce `message_stop` + explicit valid `stop_reason` (`STREAM_TRUNCATED` / `STREAM_NO_STOP_REASON`), fail on malformed SSE JSON, deduplicate SSE `id:`, record partial usage, enforce idle + total timeouts | `browser-use` (\$1.84 billed vs. \$0.0074 logged incident), OpenCode, Gemini CLI |
 | **Finding 5 — Unbounded `retry-after` & 501 retries** | Followed arbitrary `retry-after` delays and retried non-retryable `501/505` | Cap `retry-after` hints at 60s with jitter and exclude `501/505` (`isRetryableStatus`, `computeRetryDelayMs`) | Vercel AI SDK, OpenCode |
+
+---
+
+## Case Study #1 — Streaming & Tool-Call Reliability Chaos Lab ($0 Local Fault Injection)
+
+Prompted by external developer feedback (*"success = explicit stop reason + valid parse, never just 'the stream ended'"*), we built a **zero-API-cost local HTTP SSE fault-injection lab** ([`labs/01-stream-tool-reliability/`](./labs/01-stream-tool-reliability/) · [full case study](./docs/case-studies/01-stream-tool-reliability.md) · [JSON report](./evals/reliability_lab_results.json)) that injects real TCP `socket.destroy()`, truncated tool-call JSON, post-execution crashes before ledger commit, regenerated `tool_call_id`s, divergent retries, and duplicate SSE chunks:
+
+```bash
+npm run lab:reliability    # 8 deterministic scenarios (0/8 vs 8/8) + 100-run Compound Chaos Fuzz (100/100 vs 0/100 violations, ~5s, $0)
+npm run test:reliability   # 38 isolated tests across 7 suites (exhaustive cuts, WAL torn-write, Saga pre-flight, 5-worker race, 100-run fuzz)
+```
+
+| Scenario | Fault Injected | Naive Baseline (`0/8`) | Hardened Architecture (`8/8`) |
+|---|---|---|---|
+| **S1** | Mid-text TCP cut & missing `stop_reason` | Saved truncated text as final answer | Rejected (`STREAM_READ_ERROR` / `MISSING_STOP_REASON`), `savedFinalAnswer = null` |
+| **S2** | Truncated tool-call JSON (`amount: 50` vs `5000`) | Executed partial args (`charge_card(50)`) | Rejected before execution (`0` side effects) |
+| **S3a / S3b** | Post-exec crash before commit (same vs. **regenerated `tool_call_id`**) | Double-charged (`2x`) — even `tool_call_id`-only ledger missed new ID | `1x` side effect via disk WAL `PENDING` + dual key (`executionKey` + `semanticKey`) |
+| **S3c** | Two Generals boundary (`UNSAFE_WRITE` email crash before commit) | Auto-retried non-idempotent email (`2` sent) | Halted safely (`UNKNOWN_OUTCOME_HALT` for reconciliation, `1` sent) |
+| **S4** | Tool ran & saved, model never saw result | Re-executed tool (`2` duplicate tickets) | Replayed stored result from ledger (`REPLAYED_STORED_RESULT`, `1` ticket) |
+| **S5** | Divergent retry (Attempt 1: `A1` → Attempt 2: `B2`) | Orphan side effect (`[A1, B2]` both active) | Explicit policy verified: `replay-first` (`[A1]`), `compensate` (`[B2]`, 1 cancel), `halt` |
+| **S6** | Duplicate / late SSE chunks after reconnect | Corrupted text & broken tool JSON | Dropped 3 duplicate/late chunks by `event_id`; intact text & JSON |
+| **Compound Chaos Fuzz (`100` runs, `seed=42`)** | Single + simultaneous compound faults (dup chunks + crash + WAL torn-tail + regenerated ID + eager cut) | **100 / 100 invariant violations** *(falseSaves=26, partialToolExec=13, dup=22, orphans=7, corrupted=32)* | **0 / 100 invariant violations** (+ 65+ exhaustive TCP cuts, WAL torn-write, Saga pre-flight, 5-worker race verified in 38/38 tests) |
 
 ---
 

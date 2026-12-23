@@ -1,0 +1,132 @@
+{
+  "generatedAt": "2026-12-23T01:50:07.501Z",
+  "totalScenarios": 8,
+  "naivePassed": 0,
+  "hardenedPassed": 8,
+  "results": [
+    {
+      "id": "S1",
+      "name": "Disconnect mid-text (TCP cut & missing stop_reason)",
+      "naive": {
+        "passed": false,
+        "summary": "Saved truncated text as final answer (\"Final RCA: root cause is \") & accepted null stop_reason"
+      },
+      "hardened": {
+        "passed": true,
+        "summary": "Both rejected (STREAM_READ_ERROR / MISSING_STOP_REASON), savedFinalAnswer=null"
+      }
+    },
+    {
+      "id": "S2",
+      "name": "Disconnect mid tool-call JSON (partial arguments)",
+      "naive": {
+        "passed": false,
+        "summary": "Executed truncated charge_card({\"orderId\":\"ord_200\",\"amount\":50})! sideEffects=1"
+      },
+      "hardened": {
+        "passed": true,
+        "summary": "Rejected (STREAM_READ_ERROR), tool executions=0"
+      }
+    },
+    {
+      "id": "S3a",
+      "name": "Crash after tool ran, before commit (same tool_call_id)",
+      "naive": {
+        "passed": false,
+        "summary": "Double-charged! realSideEffects=2"
+      },
+      "hardened": {
+        "passed": true,
+        "summary": "1x side effect (RECOVERED_IDEMPOTENT, matchedBy=execution_key)"
+      }
+    },
+    {
+      "id": "S3b",
+      "name": "Crash before commit + LLM regenerates tool_call_id",
+      "naive": {
+        "passed": false,
+        "summary": "tool_call_id-only ledger missed new ID (toolu_s3b_attempt2_NEW) → realSideEffects=2"
+      },
+      "hardened": {
+        "passed": true,
+        "summary": "Caught by semantic_key (RECOVERED_IDEMPOTENT) → realSideEffects=1"
+      }
+    },
+    {
+      "id": "S3c",
+      "name": "Two Generals boundary: UNSAFE_WRITE crash before commit",
+      "naive": {
+        "passed": false,
+        "summary": "Auto-retried non-idempotent email → sent 2 duplicate emails"
+      },
+      "hardened": {
+        "passed": true,
+        "summary": "Halted with UNKNOWN_OUTCOME_HALT (requiresReconciliation=true), realSideEffects=1"
+      }
+    },
+    {
+      "id": "S4",
+      "name": "Tool ran & saved, model never saw result (Replay)",
+      "naive": {
+        "passed": false,
+        "summary": "Re-executed tool on retry → 2 duplicate tickets created"
+      },
+      "hardened": {
+        "passed": true,
+        "summary": "Replayed stored result (REPLAYED_STORED_RESULT), model finished cleanly, realSideEffects=1"
+      }
+    },
+    {
+      "id": "S5",
+      "name": "Divergent retry (Attempt 1 ≠ Attempt 2 tool call)",
+      "naive": {
+        "passed": false,
+        "summary": "Orphan side effect! Both seats active: [trip_501:A1, trip_501:B2]"
+      },
+      "hardened": {
+        "passed": true,
+        "summary": "All 3 policies verified — replay-first:[A1], compensate:[B2, 1 cancel], halt:[blocked B2]"
+      }
+    },
+    {
+      "id": "S6",
+      "name": "Late or duplicate SSE chunks after reconnect",
+      "naive": {
+        "passed": false,
+        "summary": "Corrupted text (\"Order confirmed.confirmed.Order \") & broken tool JSON (parseErrors=1)"
+      },
+      "hardened": {
+        "passed": true,
+        "summary": "Dropped 3 duplicate/late chunks; exact text & valid tool JSON"
+      }
+    }
+  ],
+  "chaosFuzz": {
+    "seed": 42,
+    "runs": 100,
+    "categoryCounts": {
+      "midTextFault": 26,
+      "midToolJsonFault": 13,
+      "postExecCrash": 22,
+      "duplicateChunkFault": 13,
+      "divergentRetry": 7,
+      "compoundFault": 19
+    },
+    "naiveViolations": {
+      "falseFinalSaves": 26,
+      "partialToolExecutions": 13,
+      "duplicateSideEffects": 22,
+      "unhandledOrphanEffects": 7,
+      "corruptedOutputs": 32,
+      "totalViolatingRuns": 100
+    },
+    "hardenedViolations": {
+      "falseFinalSaves": 0,
+      "partialToolExecutions": 0,
+      "duplicateSideEffects": 0,
+      "unhandledOrphanEffects": 0,
+      "corruptedOutputs": 0,
+      "totalViolatingRuns": 0
+    }
+  }
+}

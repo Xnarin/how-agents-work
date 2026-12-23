@@ -119,3 +119,81 @@ test('Finding 5: retry policy excludes 501/505, includes 408/429/529, and caps h
   const hinted = computeRetryDelayMs(1, smallHeaders, () => 0);
   assert.equal(hinted, 1500);
 });
+
+test('Rule of thumb: consumeAnthropicStream rejects message_stop without explicit stop_reason', async () => {
+  const res = makeSseResponse([
+    'event: message_start\ndata: {"type":"message_start","message":{"model":"claude-sonnet-5-5","usage":{"input_tokens":200}}}\n\n',
+    'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"partial without stop_reason"}}\n\n',
+    'event: message_stop\ndata: {"type":"message_stop"}\n\n',
+  ]);
+  await assert.rejects(
+    () => consumeAnthropicStream(res, 'claude-sonnet-5-5'),
+    (err) => {
+      assert.ok(err instanceof StreamError);
+      assert.equal(err.code, 'STREAM_NO_STOP_REASON');
+      assert.equal(err.retryable, true);
+      assert.equal(err.usage.input_tokens, 200);
+      return true;
+    }
+  );
+});
+
+test('Rule of thumb: consumeAnthropicStream rejects unrecognized stop_reason', async () => {
+  const res = makeSseResponse([
+    'event: message_start\ndata: {"type":"message_start","message":{"model":"claude-sonnet-5-5","usage":{"input_tokens":100}}}\n\n',
+    'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"bogus_reason"},"usage":{"output_tokens":5}}\n\n',
+    'event: message_stop\ndata: {"type":"message_stop"}\n\n',
+  ]);
+  await assert.rejects(
+    () => consumeAnthropicStream(res, 'claude-sonnet-5-5'),
+    (err) => {
+      assert.ok(err instanceof StreamError);
+      assert.equal(err.code, 'STREAM_NO_STOP_REASON');
+      return true;
+    }
+  );
+});
+
+test('Rule of thumb: consumeAnthropicStream rejects malformed SSE JSON payload instead of silently ignoring', async () => {
+  const res = makeSseResponse([
+    'event: message_start\ndata: {"type":"message_start","message":{"model":"claude-sonnet-5-5","usage":{"input_tokens":80}}}\n\n',
+    'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"text":"cut-off\n\n',
+    'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}\n\n',
+    'event: message_stop\ndata: {"type":"message_stop"}\n\n',
+  ]);
+  await assert.rejects(
+    () => consumeAnthropicStream(res, 'claude-sonnet-5-5'),
+    (err) => {
+      assert.ok(err instanceof StreamError);
+      assert.equal(err.code, 'STREAM_MALFORMED_SSE_JSON');
+      assert.equal(err.retryable, true);
+      return true;
+    }
+  );
+});
+
+test('SSE dedupe: consumeAnthropicStream deduplicates repeated SSE event ids', async () => {
+  const res = makeSseResponse([
+    'id: evt_1\nevent: message_start\ndata: {"type":"message_start","message":{"model":"claude-sonnet-5-5","usage":{"input_tokens":50}}}\n\n',
+    'id: evt_2\nevent: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"hello "}}\n\n',
+    'id: evt_2\nevent: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"hello "}}\n\n',
+    'id: evt_3\nevent: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"world"}}\n\n',
+    'id: evt_4\nevent: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":4}}\n\n',
+    'id: evt_5\nevent: message_stop\ndata: {"type":"message_stop"}\n\n',
+  ]);
+  const out = await consumeAnthropicStream(res, 'claude-sonnet-5-5');
+  assert.equal(out.text, 'hello world');
+  assert.equal(out.stopReason, 'end_turn');
+});
+
+test('SSE spec: consumeAnthropicStream handles CRLF (\\r\\n\\r\\n) framing incrementally', async () => {
+  const res = makeSseResponse([
+    'id: c1\r\nevent: message_start\r\ndata: {"type":"message_start","message":{"model":"claude-sonnet-5-5","usage":{"input_tokens":30}}}\r\n\r\n',
+    'id: c2\r\nevent: content_block_delta\r\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"  CRLF ok"}}\r\n\r\n',
+    'id: c3\r\nevent: message_delta\r\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":3}}\r\n\r\n',
+    'id: c4\r\nevent: message_stop\r\ndata: {"type":"message_stop"}\r\n\r\n',
+  ]);
+  const out = await consumeAnthropicStream(res, 'claude-sonnet-5-5');
+  assert.equal(out.text, '  CRLF ok');
+  assert.equal(out.stopReason, 'end_turn');
+});

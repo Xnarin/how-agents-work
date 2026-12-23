@@ -17,6 +17,8 @@
     "pass2:all": "node harness/03_pass2.mjs --all",
     "verify": "node harness/04_verify.mjs",
     "test:harness": "node --test tests/test_llm_harness.mjs",
+    "test:reliability": "node --test tests/test_stream_reliability_lab.mjs",
+    "lab:reliability": "node labs/01-stream-tool-reliability/run_lab.mjs",
     "eval:skill": "node harness/08b_eval_v3_ablation.mjs",
     "eval:skill:v2": "node harness/08_eval_skill.mjs",
     "eval:tokens": "node harness/10_measure_tokens.mjs",

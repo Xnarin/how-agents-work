@@ -26,6 +26,8 @@ repos: ["openai/codex", "langchain-ai/langgraph", "OpenHands/OpenHands", "openai
 
 **보조 규칙**
 - **콜드 스타트·재전송:** OpenHands `HeldMessage` 큐에 **서버 측 idempotency key**를 함께 적용합니다. 클라이언트 큐는 메모리에 있으므로 탭을 닫으면 유실됩니다.
+- **이중 키 원장 (LLM `tool_call_id` 재생성 방어):** 워커 재개는 `run_id:tool_call_id`(`executionKey`)로 막을 수 있지만, LLM 턴 재시도에서는 모델이 **새 `tool_call_id`**를 발급합니다. 따라서 비즈니스 의미 키(`biz_key`)를 원장에 함께 인덱싱해야 중복 부수효과를 차단할 수 있습니다(검증: `labs/01-stream-tool-reliability/` `S3b`).
+- **분기 재시도(Divergent Retry) 보상 정책:** Attempt 1에서 도구 A가 이미 커밋됐는데 모델이 결과를 못 보고 Attempt 2에서 다른 도구 B를 호출하면 `tool_call_id`·`biz_key` dedupe가 모두 우회됩니다. 기본값은 **Replay-First**(Attempt 1의 `(tool_call, tool_result)`를 먼저 이력에 주입)로 두고, Attempt 1을 폐기해야 한다면 원장의 커밋 내역을 조회해 보상 가능한 작업은 **Compensate(Saga)**, 보상 불가능한 비가역 작업은 **Halt(HITL)**로 명시 처리합니다(검증: `S5`).
 - **중단·fork:** Codex `ForkSnapshot::Interrupted`는 실제 interrupt와 **동일한** `<turn_aborted>` 마커를 붙입니다. 모델이 미완료 도구 호출을 완료됨 또는 미실행으로 오해하는 것을 막습니다.
 
 ## 2. 오픈소스 검증 핵심 상수 & PR 교훈 (Quick Reference)
@@ -140,11 +142,13 @@ def assert_boot_config(cfg):
   - 모든 도구를 `read` / `idempotent-write` / `non-idempotent-write`로 분류했는가?
   - 자동 재시도는 `read`와 키를 지원하는 쓰기에만 허용하는가? (Codex PR #25147)
   - 실패 모드 방어: 응답 유실 후 재전송으로 인한 결제 2회, 티켓 중복
-- [ ] **원장 선기록(Ledger-before-Call)**
-  - 비가역 호출 *전에* `pending`을 영속 기록하는가?
-  - 재개 시 `pending`은 `unknown`으로 분류해 확인 조회부터 하는가?
+- [ ] **원장 선기록(Ledger-before-Call) & 분기 재시도 정책**
+  - 비가역 호출 *전에* `pending`을 디스크 원장에 영속 기록(fsync)하는가?
+  - `executionKey(run_id:tool_call_id)`와 `semanticKey(biz_key)`를 함께 인덱싱해 LLM의 `tool_call_id` 재생성에도 중복 실행이 0건인가?
+  - 재개 시 `done`이면 저장 결과를 **Replay**하고, `pending`은 `IDEMPOTENT_WRITE`만 서버 키로 회수하며 `UNSAFE_WRITE`는 `UNKNOWN_OUTCOME`으로 멈추는가?
+  - Attempt 2가 Attempt 1과 다른 도구를 요청(Divergent Retry)할 때 `replay-first` / `compensate` / `halt` 중 명시적 정책이 적용되는가?
   - 잠금 안에서 재확인하고 CAS(`replacing`)로 저장하는가?
-  - 실패 모드 방어: 체크포인트 재개로 인한 이중 실행, 다중 워커 경합, 늦은 응답의 덮어쓰기
+  - 실패 모드 방어: 체크포인트 재개로 인한 이중 실행, 다중 워커 경합, 늦은 응답의 덮어쓰기, 고아 부수효과(orphan side effects)
 - [ ] **격리 바닥(Least-Privilege Floor)**
   - 기본 프로필이 read-only이고 네트워크가 기본 차단인가?
   - grant는 권한만 바꾸고 경로·백엔드는 바꾸지 못하는가?
