@@ -8,7 +8,7 @@
 
 # How Agents Work
 
-**34개 실제 오픈소스 AI Agent 코드베이스와 Merged PR을 해부해 만든 한/영 웹 교과서, 19개 실전 플레이북, 기술 면접 100문 100답, 그리고 3-Arm Ablation으로 평가한 Agent Skill.**
+**34개 오픈소스 AI Agent 아키텍처 해부 교과서(19개 플레이북), 3-Arm Ablation 검증 Agent Skill, 그리고 `$0` 로컬 스트리밍·도구 실행 신뢰성 Chaos Lab (JSONL vs. SQLite).**
 
 <p>
   <a href="https://xnarin.github.io/how-agents-work/">
@@ -18,42 +18,38 @@
     <img src="https://img.shields.io/badge/분석_오픈소스-34개_레포-6366F1?style=for-the-badge&logo=github&logoColor=white" alt="34개 레포" />
   </a>
   <a href="./data/verify_report.json">
-    <img src="https://img.shields.io/badge/경로·라인_자동검사-2%2C629개_링크-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,629 링크 검사" />
+    <img src="https://img.shields.io/badge/퍼머링크_검사-2%2C629개-10B981?style=for-the-badge&logo=checkmarx&logoColor=white" alt="2,629개 링크 검사" />
   </a>
   <a href="https://github.com/Xnarin/how-agents-work/actions/workflows/ci.yml">
-    <img src="https://github.com/Xnarin/how-agents-work/actions/workflows/ci.yml/badge.svg" alt="CI Workflow" />
+    <img src="https://img.shields.io/github/actions/workflow/status/Xnarin/how-agents-work/ci.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI Workflow Status" />
   </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" />
   </a>
 </p>
 
-[English README](./README.md) · **한국어** · [웹 교과서 바로 열기](https://xnarin.github.io/how-agents-work/) · [A/B 벤치마크](./docs/benchmark.md)
+[English README](./README.md) · **한국어** · [웹 교과서 열기](https://xnarin.github.io/how-agents-work/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Dogfooding 리뷰](./docs/review-demo.md) · [v4 벤치마크](./docs/benchmark.md)
 
 </div>
 
 ---
 
-## 왜 만들었나요?
+## 한눈에 보기
 
-바이브 코딩으로 에이전트 프로토타입은 빠르게 만들 수 있지만, **프로덕션에서 터지는 문제들** — 컨텍스트 폭증, 무한 루프(Doom Loop), 오버플로우 복구 실패, 메모리 충돌, MCP 도구 90개 확장, 간접 프롬프트 인젝션 — 은 실제 설계 경험 없이는 판단 기준을 세우기 어렵습니다.
-
-**How Agents Work**는 추상적인 원론 대신 **34개 실존 오픈소스 AI Agent 팀이 실제 소스코드와 GitHub PR에서 내린 설계 결정**을 해부해 정리했습니다.
-
-> [!IMPORTANT]
-> **자동 검증 범위와 한계 (투명 공개):**
-> 1. **경로·라인·완결성 자동 검사 ([`harness/04_verify.mjs`](./harness/04_verify.mjs)):** 전체 145개 한/영 문서의 **2,629개 퍼머링크**(스킬 번들 19개 플레이북 내 **115개 링크** 포함)를 로컬에서 검사하고(`npm run verify`), CI에서는 외부 레포 클론 없이 가능한 문서 구조·코드 펜스·면접 문항·스킬 동기화를 검사합니다(`npm run verify:ci`). *단, 본문 설명과 코드 의미의 일치 여부까지 자동 검증하는 것은 아니므로 중요한 도입 전 원문을 함께 확인하세요.*
-> 2. **근거와 추론 구분:** 모든 문서에서 `[개발자 직접 근거]`(PR·Issue·주석)와 `[AI 코드 추론]`을 구분해 기록했습니다.
-> 3. **실행 가능한 회귀 테스트 (총 74건 통과):** Playbook 01 경계 조건 11건([`tests/test_playbook_01.py`](./tests/test_playbook_01.py)), 하네스 스트림·JSON·CRLF·재시도 테스트 13건(`npm run test:harness`), 단일 프로세스 Chaos Lab **9개 스위트 46건**(`npm run test:reliability` — 안전성 검증 45건 + JSONL 2인스턴스 한계 baseline 1건), **멀티프로세스 SQLite(`node:sqlite`) 신뢰성 테스트 4건**(`npm run test:multiprocess` — 5개 OS 프로세스 `fork()` 경합 + Point A/B/C 강제 종료 복구)을 제공합니다.
+| 축 | 구성 요소 | 핵심 검증 근거 |
+|---|---|---|
+| **1. 런타임 신뢰성 실험실**<br/>*(Case Study #1)* | `$0` 로컬 HTTP SSE 장애 주입 및 5-OS-프로세스(`fork()`) 경합 실험실 (JSONL vs. SQLite) | 중복 부수효과 `8 → 0`건 · 요청 충돌 `4/4` 감지 · Point A/B/C 강제 종료 복구 · [케이스 스터디](./docs/case-studies/01-stream-tool-reliability.md) |
+| **2. Agent Skill & Dogfooding** | 5개 의도별 모드(`Explain` · `Design` · `Review` · `Debug` · `Implement`) + Progressive Disclosure | 컨텍스트 부담 `~87%` 절감(`108.8K → ~14K`) · 자체 [`llm.mjs`](./harness/lib/llm.mjs) 실제 버그 수정 · [v4 Ablation](./docs/benchmark.md) |
+| **3. 34개 오픈소스 지식 베이스** | 한/영 웹 교과서(19챕터 · 41문제), 19개 플레이북, 면접 100문 100답, 34개 레포 카드 | 커밋 SHA 고정 퍼머링크 `2,629`개 경로·라인 검사 · `[개발자 직접 근거]` / `[AI 코드 추론]` 분리 |
 
 ---
 
 ## 빠른 시작
 
-### 1. 온라인 웹 교과서 열기 (설치 불필요)
-**[xnarin.github.io/how-agents-work](https://xnarin.github.io/how-agents-work/)** 에 접속해 `Ctrl+K`로 **19개 챕터 · 41개 문제 · 19개 플레이북 · 면접 100문 100답 · 34개 레포 카드**를 바로 검색하세요.
+### 1. 온라인 웹 교과서 열기 *(설치 불필요)*
+**[xnarin.github.io/how-agents-work](https://xnarin.github.io/how-agents-work/)** 에서 `Ctrl+K` (`Cmd+K`)로 **19개 챕터 · 41개 문제 · 19개 플레이북 · 면접 100문 100답 · 34개 레포 카드**를 바로 검색할 수 있습니다.
 
-### 2. Agent Skill 원클릭 설치 (Claude Code · Codex · Cursor · Antigravity)
+### 2. Agent Skill 원클릭 설치 *(Claude Code · Codex · Cursor · Antigravity)*
 ```bash
 # 전체 스킬 설치 (추천)
 npx skills add Xnarin/how-agents-work
@@ -65,95 +61,192 @@ npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 
 | 스킬 | 역할 | 컨텍스트 부담 ([Claude 토크나이저 실측](./evals/token_budget.json)) |
 |---|---|---|
-| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5개 의도별 모드(`Explain` · `Design` · **`Review`** · `Debug` · `Implement`) 지원 AI Agent 어드바이저 & 코드 리뷰어 | **평소 251토큰**(frontmatter) · **발동 시 ~8.1K**(1개) / **~14K**(2개; 171조합 중앙값 `13,935`, 실측 라우팅 14건 중앙값 `13,823`·평균 `14,134`, 200K의 ~7%) |
-| [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | 100문 100답 번들(`references/`) 기반 단독 설치 가능한 AI Agent 기술 면접 코치 | 선택 트랙 1개만 로드 |
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5개 모드 AI Agent 설계 어드바이저 & 코드 리뷰어 (19개 플레이북 번들) | **평소 251토큰** (frontmatter) · **~8.1K** (1개) · **~14K** (2개, 200K의 ~7%) |
+| [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | 100문 100답 번들(`references/`) 기반 단독 기술 면접 코치 | 선택 트랙 1개만 동적 로드 |
 
 > [!TIP]
-> **Progressive Disclosure & 언어 안내:**
-> - 19개 플레이북 전체를 한 번에 넣으면 **108.8K 토큰**이지만, 라우팅 시뮬레이션 발동 14건 모두 플레이북 2개를 선택해 실사용 부담은 **약 14K 토큰**(`SKILL.md` 2,516 tok + 플레이북 2개)으로 전체 대비 **약 87% 절감**됩니다. 설계 세션에서 스펙(`PLAN.md`)을 확정하고 구현은 새 세션에서 진행하면 구현 오버헤드는 **0**입니다.
-> - **플레이북 언어:** 19개 웹 교과서 챕터(41개 문제)는 한/영 모두 제공되지만, 스킬 번들의 19개 플레이북(`references/*.md`)은 현재 **한국어**로 작성되어 있어 영어 대비 토큰을 더 사용합니다(프런티어 모델은 교차 언어로 읽고 질문 언어로 답변합니다).
+> **Progressive Disclosure & 언어 안내:** 19개 플레이북 전체는 **108.8K 토큰**이지만, 발동 시 관련 2개만 로드해 평균 **~14.1K 토큰**으로 **약 87% 절감**됩니다. 웹 교과서 19개 챕터는 한/영 모두 제공되며, 스킬 번들 플레이북(`references/*.md`)은 현재 한국어 기준입니다(프런티어 모델은 교차 언어로 읽고 질문 언어로 답변).
 
-### 3. 로컬 실행
-```powershell
+### 3. 로컬 신뢰성 실험 & 테스트 실행 *(`$0`, API 키 불필요)*
+```bash
 git clone https://github.com/Xnarin/how-agents-work.git
 cd how-agents-work
 npm install
-npm run docs:dev
+
+npm run lab:reliability      # 결정적 장애 8시나리오 + 시드 100회 모의 장애 벤치마크 (~5초)
+npm run lab:multiprocess     # 5-OS-프로세스 JSONL vs. SQLite 비교 (12시나리오 · 10대 지표)
+npm run test:harness         # 하네스 스트림·JSON·CRLF·재시도 회귀 테스트 13건
+npm run test:reliability     # 단일 프로세스 Chaos Lab 테스트 46건 (9개 스위트)
+npm run test:multiprocess    # 멀티프로세스 SQLite 및 Point A/B/C 강제 종료 복구 테스트 4건
 ```
 
 ---
 
-## 실제 버그 포착 사례 — 자체 하네스 코드 Dogfooding 리뷰
+## 핵심 하이라이트: Case Study #1 — 스트리밍 & 도구 실행 신뢰성 Lab
 
-이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) · [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)에 `how-agents-work` 스킬(`Review` 모드)을 직접 실행해 **6개의 실제 결함**을 찾아냈고([전체 리뷰 리포트 보기](./docs/review-demo.md)), 핵심 결함을 **`harness/lib/llm.mjs`에 실제 반영하고 회귀 테스트([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `npm run test:harness`, 13/13 통과)까지 추가**했습니다:
+자체 하네스 Dogfooding 수정에 대한 외부 개발자 피드백(*"success = explicit stop reason + valid parse, never just 'the stream ended'"*)을 계기로, **API 비용 `$0` 로컬 HTTP SSE 장애 주입 실험실**([`labs/01-stream-tool-reliability/`](./labs/01-stream-tool-reliability/))을 구축하고 검증된 방어 패턴을 [Playbook 15](./docs/playbooks/15-reliability.md) · [Playbook 18](./docs/playbooks/18-streaming-and-production-gateway.md)에 역반영했습니다.
 
-| 스킬이 찾아낸 실제 버그 | 기존 코드 (Before) | 실제 적용 수정 (After, `harness/lib/llm.mjs`) | 참조 오픈소스 선례 |
+### 멀티프로세스 경합 비교: JSONL vs. SQLite
+*5개 OS 프로세스(`child_process.fork()` + 시작 배리어) · 독립 중앙 HTTP 모의 도구 서버 · 멱등/비멱등 도구 및 Point A/B/C 결정적 강제 종료를 포함한 12개 시나리오(총 `45`건 요청).*
+
+| 평가 지표 | JSONL (`DurableLedger`) | SQLite (`SqliteLedger`, `node:sqlite`) | 개선 결과 |
+|---|---:|---:|---|
+| **외부 호출 시도 (External Calls)** | `40`회 | **`17`회** | 불필요한 외부 호출 **`-57.5%`** |
+| **실제 부수효과** *(정상 기대치: 15)* | `27`건 | **`15`건** | 경합 중복 실행 제거 |
+| **중복 부수효과 (Duplicate Side Effects)** | `8`건 | **`0`건** | 5-프로세스 경합에서 **`8 → 0`** |
+| **요청 충돌 감지** *(주입: 4건)* | `0 / 4` | **`4 / 4`** | 동일 ID·다른 인자 즉시 차단 (`IDEMPOTENCY_CONFLICT`) |
+| **잘못된 결과 재사용 (Incorrect Replay)** | `0`건 | **`0`건** | 충돌 요청에 기존 성공 오재사용 0건 |
+| **정상 대조군 완료율** | `5 / 5` (100%) | **`5 / 5` (100%)** | 정상 트래픽 오차단 없음 |
+| **크래시 복구율 (Point A / B / C)** | `3 / 3` (100%) | **`3 / 3` (100%)** | IPC 동기화 기반 결정적 강제 종료 |
+| **수동 확인 중단** *(비멱등 Point B)* | `2`건 | **`2`건** | Fail-closed (`UNKNOWN_OUTCOME_HALT`) |
+| **총 실행 시간** | `9,871 ms` | **`9,452 ms`** | 동등한 실행 지연 |
+
+### 단일 프로세스 Chaos Lab 요약
+
+| 실험 스위트 | Naive 기준선 | Hardened 러너 | 검증 범위 |
 |---|---|---|---|
-| **Finding 4 — 중첩 코드 블록 JSON 파싱 실패** | JSON 문자열 안의 ```` ``` ````에서 정규식이 잘려 파싱 실패 | 문자열 내부 펜스를 무시하는 균형 중괄호 `extractJsonObject` 적용 → **중첩/래핑 JSON 통과** | `tests/test_llm_harness.mjs` 회귀 검증 |
-| **Finding 1 — 스트림 조용한 절단 & 스트림 중 오류 비용 누락** | `message_stop`·`stop_reason` 누락 시 잘린 텍스트를 성공 반환; 깨진 SSE JSON 무시; 스트림 중 `overloaded_error` 비용 누락 | `message_stop` + 명시적 `stop_reason` 검증(`STREAM_TRUNCATED` / `STREAM_NO_STOP_REASON`), 깨진 SSE JSON 거부, `id:` dedupe, 부분 사용량 비용 기록, idle/total 타임아웃 적용 | `browser-use` (\$1.84 청구 vs \$0.0074 기록 사고), OpenCode, Gemini CLI |
-| **Finding 5 — `retry-after` 무제한 대기 & 501 재시도** | 긴 `retry-after` 그대로 대기, 비재시도 501/505 재시도 | `retry-after` 60초 상한 + 지터, 501/505 제외 (`isRetryableStatus`, `computeRetryDelayMs`) | Vercel AI SDK, OpenCode |
+| **결정적 장애 시나리오 (`S1`–`S6`)** | `0 / 8` 통과 | **`8 / 8` 통과** | TCP 절단, JSON 절단, 커밋 전 크래시, ID 재발급, Divergent Retry, 중복 청크 |
+| **시드 장애 실험 (`100`회, `seed=42`)** | `100 / 100` 안전 조건 위반 | **`0 / 100` 안전 조건 위반** | 모의 단일 장애 `81`회 + 복합 장애 `19`회 *(실제 운영 장애율 아님)* |
+| **경계·회귀 테스트 (`test:reliability`)** | — | **`46`건 (`9`개 스위트)** | 이벤트 경계 전수 + 바이트 65표본 절단, `IDEMPOTENCY_CONFLICT`, WAL Torn-Write, Saga 사전 검사, JSONL 2인스턴스 한계 baseline |
 
----
+<details>
+<summary><strong>S1–S6 장애 시나리오 상세 표 펼치기</strong></summary>
 
-## Case Study #1 — 스트리밍 & 도구 실행 안정성 Chaos Lab ($0 로컬 장애 주입)
-
-외부 개발자 피드백(*"success = explicit stop reason + valid parse, never just 'the stream ended'"*)을 계기로, **API 비용 $0의 로컬 HTTP SSE 장애 주입 실험실**([`labs/01-stream-tool-reliability/`](./labs/01-stream-tool-reliability/) · [케이스 스터디 리포트](./docs/case-studies/01-stream-tool-reliability.md) · [실행 결과 JSON](./evals/reliability_lab_results.json))을 구축하고 Playbook 15·18과 스킬 레퍼런스에 역반영했습니다:
-
-```bash
-npm run lab:reliability    # 8개 결정적 시나리오(0/8 vs 8/8) + 시드 100회 모의 장애 실험(단일 81 + 복합 19, ~5초, $0)
-npm run test:reliability   # 9개 스위트 46개 독립 테스트 (IDEMPOTENCY_CONFLICT, 이벤트 경계 전수+바이트 표본 절단, JSONL 2인스턴스 한계 포함)
-npm run lab:multiprocess   # 동일 조건 5-OS-프로세스 fork()+배리어 비교: JSONL vs SQLite 12시나리오 10대 지표 ($0)
-npm run test:multiprocess  # SqliteLedger WAL/부분 UNIQUE/펜싱 + 5프로세스 경합 및 Point A/B/C 강제 종료 복구 테스트
-```
-
-| 시나리오 | 주입한 실제 장애 | Naive 구현 (`0/8`) | Hardened 아키텍처 (`8/8`) |
+| 시나리오 | 주입한 실제 장애 | Naive 기준선 (`0/8`) | Hardened 아키텍처 (`8/8`) |
 |---|---|---|---|
-| **S1** | 텍스트 중간 TCP 절단 & `stop_reason` 누락 | 잘린 텍스트를 최종 답변으로 저장 | 둘 다 거부(`STREAM_READ_ERROR` / `MISSING_STOP_REASON`), `savedFinalAnswer = null` |
+| **S1** | 텍스트 중간 TCP 절단 & `stop_reason` 누락 | 잘린 텍스트를 최종 답변으로 저장 | 거부(`STREAM_READ_ERROR` / `MISSING_STOP_REASON`), `savedFinalAnswer = null` |
 | **S2** | tool-call JSON 절단 (`amount: 50` vs `5000`) | 불완전 인자로 `charge_card(50)` 실행 | 실행 전 차단 (부수효과 `0`건) |
-| **S3a / S3b** | 도구 실행 후 커밋 전 크래시 (동일 ID vs **LLM 새 `tool_call_id` 발급**) | 이중 결제 (`2회`) — `tool_call_id`만 보는 원장도 새 ID에 뚫림 | 디스크 WAL `PENDING` + 이중 키(`executionKey` + `semanticKey`)로 `1회` 보장 |
+| **S3a / S3b** | 도구 실행 후 커밋 전 크래시 (동일 ID vs **새 `tool_call_id`**) | 이중 결제 (`2회`) — `tool_call_id` 단독 원장도 뚫림 | 디스크 WAL `PENDING` + 이중 키(`executionKey` + `semanticKey`)로 `1회` 보장 |
 | **S3c** | Two Generals 경계 (`UNSAFE_WRITE` 이메일 커밋 전 크래시) | 비멱등 이메일 자동 재시도 (`2통` 발송) | 자동 재실행 금지 (`UNKNOWN_OUTCOME_HALT`, 확인 조회 전환, `1통`) |
-| **S4** | 도구 실행·저장 완료, 모델 결과 미수신 | 재시도 시 티켓 도구 재실행 (`2개` 중복) | 원장 저장 결과 Replay (`REPLAYED_STORED_RESULT`, `1개` 생성) |
-| **S5** | Divergent Retry (Attempt 1: `A1` → Attempt 2: `B2`) | 고아 부수효과 (`[A1, B2]` 둘 다 활성) | 3종 정책 검증: `replay-first`(`A1`), `compensate`(`A1` 취소 후 `B2`), `halt` |
+| **S4** | 도구 실행·저장 완료, 모델 결과 미수신 | 재시도 시 티켓 도구 재실행 (`2개` 중복) | 원장 저장 결과 Replay (`REPLAYED_STORED_RESULT`, `1개`) |
+| **S5** | Divergent Retry (Attempt 1: `A1` → Attempt 2: `B2`) | 고아 부수효과 (`[A1, B2]` 둘 다 활성) | 3종 정책 검증: `replay-first`(`[A1]`), `compensate`(`A1` 취소 후 `B2`), `halt` |
 | **S6** | 재연결 후 중복·지연 SSE 청크 | 텍스트 중복 오염 & 도구 JSON 파싱 붕괴 | `event_id` 기준 중복 3건 drop, 원문 텍스트·JSON 보존 |
-| **시드 장애 실험 (`100`회, `seed=42`)** | 모의 단일 장애 81회 + 복합 장애 19회 *(실제 운영 장애율 아님)* | **100 / 100 안전 조건 위반** *(falseSaves=26, partialToolExec=13, dup=22, orphans=7, corrupted=32)* | 정의된 실험에서 **0 / 100 위반** (+ 이벤트 경계 전수·바이트 65개 표본 절단, `IDEMPOTENCY_CONFLICT`, WAL Torn-Write, Saga 사전 검사, 단일 프로세스 5-워커 경합 검증) |
-| **멀티프로세스 비교 (`5` OS 프로세스 × `12` 시나리오)** | `child_process.fork()` 배리어 + 중앙 HTTP 모의 도구 서버 + Point A/B/C 강제 종료 ([JSON 리포트](./evals/multiprocess_reliability_results.json) · [학습·면접 가이드](./docs/case-studies/01-stream-tool-reliability-study-guide.md)) | **JSONL (`DurableLedger`)**: 외부 호출 `40`회, **중복 부수효과 `8`건**, **충돌 감지 `0`건**(4건 누락), 정상 대조군 `5/5` | **SQLite (`SqliteLedger`, `node:sqlite`)**: 외부 호출 `17`회(-57.5%), **중복 부수효과 `0`건**, **충돌 감지 `4/4`건**, **오재사용 `0`건**, 정상 대조군 `5/5`, 복구 `3/3`, 수동 확인 `2`건 |
+
+</details>
+
+> **심화 문서:** [7단계 기술 케이스 스터디](./docs/case-studies/01-stream-tool-reliability.md) · [12개 CS 개념 학습·면접 가이드 & 5대 ADR](./docs/case-studies/01-stream-tool-reliability-study-guide.md) · [단일 프로세스 JSON](./evals/reliability_lab_results.json) · [멀티프로세스 JSON](./evals/multiprocess_reliability_results.json)
 
 ---
 
-## 스킬 정량 평가 (v4 — 현재 `SKILL.md` v2.1 재측정) & 코드 리뷰 데모
+## 실제 버그 포착 — 자체 하네스 Dogfooding 리뷰
 
-평가 조건과 한계, `SKILL.md` SHA-256 해시, 수정 전후(v3→v4) 변화까지 투명하게 공개합니다 ([상세 리포트](./docs/benchmark.md) · [v4 Ablation JSON](./evals/results_v4_ablation.json) · [이전 v3 JSON](./evals/results_v3_ablation.json) · [토크나이저 실측](./evals/token_budget.json) · [**실제 코드 리뷰 데모**](./docs/review-demo.md)):
+스킬을 외부에 공개하기 전, 이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) · [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)에 `Review` 모드를 실행해 **6개의 실제 결함**을 발견했고([전체 리포트](./docs/review-demo.md)), 핵심 런타임 결함을 `llm.mjs`에 직접 수정한 뒤 회귀 테스트([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `13/13` 통과)로 고정했습니다.
 
-1. **LLM 라우팅 시뮬레이션 (`18`케이스: 5개 모드 `Implement` 포함 Positive `14` + Negative `4`):**
-   - 발동 분류 **18/18** (Positive 14/14, Negative 4/4 — 부정 표본이 4건으로 작음) · 5개 모드 분류 **14/14 (100%)** · 필요 플레이북 전부 포함 **14/14 (100%)** · 정확 집합 일치 **9/14 (64.3%)** *(API 시뮬레이션 기준)*
-2. **v4 3-Arm Ablation (`N=6` Design 시나리오, 자체 라우팅, `max_tokens=32768`, 18/18 `end_turn`, Blind Judge `opus-5-5`, `SKILL.md` SHA-256 `1360c6b450a0...`):**
-   - **풀 스킬 v2.1 (Arm C) vs 기본 모델 (Arm A):** **6전 전승** · 총점 **30.17 → 35.25 (+5.08)** · **근거성 제외 3축에서도 25.33 → 26.83 (+1.50, 6/6 우세)** · `Independent Failure-Mode Review` 추가 및 고정 단어 수 제한 해제 후 엣지 케이스 방어력이 **-1.42(v3) → 0.00(8.83 vs 8.83)**으로 회복 · 퍼머링크 **0 → 28개** · PR 인용 **0 → 33회**.
-   - **풀 스킬 v2.1 (Arm C) vs 지침 단독 (Arm B):** **6전 전승** · 총점 **29.25 → 35.00 (+5.75)** · **근거성 제외 3축에서도 25.00 → 26.75 (+1.75)** — 프롬프트 문구보다 오픈소스 플레이북 데이터 자체의 기여가 크다는 점을 시사합니다.
-   - *(채점·해석 주의)* 쌍대 블라인드 심사가 `(Arm A vs Arm C)`와 `(Arm B vs Arm C)`를 각각 독립 채점하므로 Arm C 절대 평균이 `35.25`와 `35.00`으로 소폭 다릅니다. 또한 `N=6` 소표본·단일 심사 모델이며, Arm C 응답 길이(~15.3K자 vs ~10.0K자)가 길고 Arm C에만 GitHub 링크가 포함되어 완전한 블라인드는 아닙니다. v4 원문 응답 텍스트는 별도 저장되지 않았습니다(후속 실행은 `--save-outputs` 지원).
-3. **실제 프로젝트 `Review` 모드 데모 (Dogfooding):** 이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs)와 [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)를 스킬로 직접 리뷰한 원본 결과를 **[`docs/review-demo.md`](./docs/review-demo.md)**에서 확인할 수 있습니다.
+| 스킬이 포착한 결함 | 수정 전 (Before) | 실제 수정 (After, `harness/lib/llm.mjs`) | 오픈소스 선례 |
+|---|---|---|---|
+| **Finding 1 — 스트림 조용한 절단 & 비용 누락** | `message_stop`·`stop_reason` 누락 시 잘린 텍스트를 성공 반환; 스트림 중 오류 비용 누락 | `message_stop` + 명시적 `stop_reason` 필수, 깨진 SSE JSON 거부, `id:` dedupe, 부분 usage 기록, idle/total 타임아웃 | `browser-use` (`$1.84` 청구 vs `$0.0074` 기록), OpenCode, Gemini CLI |
+| **Finding 4 — 중첩 코드 블록 JSON 파싱 실패** | JSON 문자열 안의 ```` ``` ````에서 정규식이 잘려 파싱 실패 | 문자열 리터럴 내부 펜스를 무시하는 균형 중괄호 `extractJsonObject` 적용 | `tests/test_llm_harness.mjs` 회귀 검증 |
+| **Finding 5 — `retry-after` 무제한 대기 & 501 재시도** | 긴 `retry-after` 그대로 대기, 비재시도 501/505 재시도 | `retry-after` `60s` 상한 + 지터, 501/505 제외 (`isRetryableStatus`) | Vercel AI SDK, OpenCode |
 
 ---
 
-## 주요 오픈소스 해부 하이라이트
+## 스킬 정량 평가 (v4 — 현재 `SKILL.md` v2.1)
 
-- **Cline ([`PR #10651`](https://github.com/cline/cline/pull/10651), `CLINE-2503`):** `messages.json`은 불변 원본으로 유지하고 압축 컨텍스트만 Sidecar에 분리 저장. 오버플로우 복구(`overflowRecovery=true`) 시에는 **LLM 요약을 금지하고 결정론적 복구만 강제**합니다.
-- **OpenCode:** 컨텍스트 한계 `60,000` 토큰 전(`PRECOMPUTE_LEAD`)부터 백그라운드 사전 압축을 시작하고, 실패 시 `[0.85, 0.7, 0.5, 0.35]` 단계적 축소로 재시도합니다.
-- **Deep Agents:** 대용량 도구 결과 즉시 파일 오프로드 + 전체 요약 전에 오래된 도구 인자만 먼저 자르는 2단계 압축(`TruncateArgsSettings`) + 서브에이전트 `fork` 시 시스템 프롬프트를 건드리지 않아 **Prompt Cache 프리픽스 유지**.
-- **CrewAI ([`PR #4420`](https://github.com/crewAIInc/crewAI/pull/4420), [`PR #8142`](https://github.com/crewAIInc/crewAI/pull/8142)):** 4종 메모리를 통합 `Memory` + `ConsolidationFlow`(`threshold=0.85`)로 교체하고, 쓰기 경로에 **at-least-once**를 택해 중복 병합을 consolidation에 위임.
-- **Zep Graphiti vs Letta vs Mem0:** Bi-temporal 시간축 사실 무효화(`valid_at`/`invalid_at`) vs OS식 자기편집 메모리 vs 외부 추출 메모리 대결.
+평가 조건, v3→v4 개선 과정, 방법론적 한계까지 투명하게 공개합니다 ([상세 벤치마크](./docs/benchmark.md) · [v4 JSON](./evals/results_v4_ablation.json) · [v3 JSON](./evals/results_v3_ablation.json) · [토크나이저 실측](./evals/token_budget.json)).
+
+| 평가 항목 | 측정 결과 | 비고 |
+|---|---|---|
+| **Progressive Disclosure 토큰 절감** | `108.8K → ~14.1K tok` (**-87%**) | 상시 `251` tok · 라우팅 14건 중앙값 `13,823` / 평균 `14,134` (`claude-sonnet-4-6`) |
+| **LLM 라우팅 시뮬레이션 (`18`건)** | 발동 **`18/18`** · 모드 **`14/14`** · 포함률 **`14/14`** | 정확 집합 일치 `9/14` (나머지 5건은 연관 플레이북 1개 추가); API 시뮬레이션, 부정 표본 `4`건 |
+| **v4 Ablation: 풀 스킬(Arm C) vs 기본(Arm A)** | **`6/6` 전승** · `30.17 → 35.25` (**`+5.08`**) | 근거성 제외 3축: **`25.33 → 26.83 (+1.50, 6/6)`** · 퍼머링크 `0 → 28` · PR `0 → 33` |
+| **v4 Ablation: 풀 스킬(Arm C) vs 지침 단독(Arm B)** | **`6/6` 전승** · `29.25 → 35.00` (**`+5.75`**) | 근거성 제외 3축: **`25.00 → 26.75 (+1.75)`** — 플레이북 데이터 자체 기여 분리 |
+| **v3 → v4 엣지 케이스 방어력 회복** | **`-1.42` (v3) → `0.00` (v4)** (`8.83` vs `8.83`) | `SKILL.md` v2.1에 `Independent Failure-Mode Review` 추가 및 고정 단어 수 제한 해제 |
+
+<details>
+<summary><strong>평가 방법론 한계 & 해석 주의사항 펼치기</strong></summary>
+
+- `N=6` 소표본(`max_tokens=32768`, 18/18 `end_turn`), 단일 심사 모델(`opus-5-5`), `SKILL.md` SHA-256 `1360c6b450a0...` 기준입니다.
+- 쌍대 블라인드 심사가 `(Arm A vs Arm C)`와 `(Arm B vs Arm C)`를 각각 독립 채점하므로 Arm C 절대 평균이 `35.25`와 `35.00`으로 소폭 다릅니다.
+- Arm C 응답 길이가 더 길고(~15.3K자 vs ~10.0K자) Arm C에만 GitHub 퍼머링크가 포함되므로 완전한 블라인드나 길이 편향 배제는 어렵습니다. v4 원문 응답 텍스트는 별도 저장되지 않았습니다(후속 실행은 `--save-outputs` 지원).
+
+</details>
 
 ---
 
-## 전체 목차 바로가기
+## 34개 오픈소스 지식 베이스
 
--  [**Case Study #1: 스트리밍·도구 실행 안정성 Lab (JSONL vs SQLite)**](./docs/case-studies/01-stream-tool-reliability.md)
--  [**Case Study #1 학습·면접 가이드 (12개 CS 개념 + 5대 설계 결정)**](./docs/case-studies/01-stream-tool-reliability-study-guide.md)
--  [**한국어판 19개 챕터 전체 목차 (41개 문제)**](./docs/README.md)
--  [**English Edition TOC (41 Problems)**](./docs/en/README.md)
--  [**19개 챕터 실전 플레이북 & 코드 레시피**](./docs/playbooks/README.md)
--  [**AI Agent 엔지니어 기술 면접 100문 100답**](./docs/interview/README.md)
--  [**34개 오픈소스 아키텍처 카드**](./docs/repos/opencode.md)
--  [**Skill OFF vs ON 블라인드 벤치마크 리포트**](./docs/benchmark.md)
+### 주요 오픈소스 해부 하이라이트
+- **Cline ([`PR #10651`](https://github.com/cline/cline/pull/10651)):** `messages.json`은 불변 원본으로 두고 압축 컨텍스트만 Sidecar로 분리. 오버플로우 복구(`overflowRecovery=true`) 중에는 **LLM 요약을 금지**해 재귀 장애를 차단.
+- **OpenCode:** 컨텍스트 한계 `60,000` 토큰 전(`PRECOMPUTE_LEAD`)부터 백그라운드 사전 압축을 시작하고 실패 시 `[0.85, 0.7, 0.5, 0.35]`로 단계적 축소.
+- **Deep Agents:** 대용량 도구 결과 파일 오프로드 + 오래된 도구 인자 우선 절단(`TruncateArgsSettings`) + 서브에이전트 `fork` 시 시스템 프롬프트 보존으로 **Prompt Cache 프리픽스 유지**.
+- **CrewAI ([`PR #4420`](https://github.com/crewAIInc/crewAI/pull/4420), [`PR #8142`](https://github.com/crewAIInc/crewAI/pull/8142)):** 4종 메모리를 통합 `Memory` + `ConsolidationFlow`(`threshold=0.85`)로 교체하고, 쓰기 경로는 **at-least-once**로 두어 중복 병합을 consolidation에 위임.
+- **Zep Graphiti vs. Letta vs. Mem0:** Bi-temporal 시간축 사실 무효화(`valid_at`/`invalid_at`) vs. OS식 자기편집 메모리 블록 vs. 외부 사실 추출 비교.
+
+<details>
+<summary><strong>19개 챕터 · 41개 프로덕션 문제 목차 펼치기</strong></summary>
+
+| # | 챕터 | 핵심 문제 | 플레이북 |
+|---|---|---|---|
+| 01 | **컨텍스트 엔지니어링** | 도구 출력 오프로드, 장기 압축, RepoMap/DOM 주입 | [Playbook](./docs/playbooks/01-context-engineering.md) |
+| 02 | **메모리** | 사실 추출·충돌 해소, 스코핑·망각 정책 | [Playbook](./docs/playbooks/02-memory.md) |
+| 03 | **플래닝** | 실패 시 동적 재계획, 태스크 분해·진행 추적 | [Playbook](./docs/playbooks/03-planning.md) |
+| 04 | **도구 호출** | 90+ 도구/MCP 스케일링, 깨진 JSON 재시도, ACI 설계 | [Playbook](./docs/playbooks/04-tool-calling.md) |
+| 05 | **에러 복구** | 인프라 vs 로직 실패 분류, 롤백·자가 수정 | [Playbook](./docs/playbooks/05-error-recovery.md) |
+| 06 | **루프 제어** | Doom-loop/진동 감지, 다축 예산 종료 | [Playbook](./docs/playbooks/06-loop-control.md) |
+| 07 | **상태 관리** | 영속 체크포인트·재개, 타임트래블 분기·리플레이 | [Playbook](./docs/playbooks/07-state-management.md) |
+| 08 | **멀티 에이전트** | 핸드오프, 슈퍼바이저-워커 위임, 서브에이전트 격리·캐시 공유 | [Playbook](./docs/playbooks/08-multi-agent.md) |
+| 09 | **Human in the Loop** | 위험 등급별 승인 정책, 인터럽트·편집·재개 | [Playbook](./docs/playbooks/09-human-in-the-loop.md) |
+| 10 | **RAG** | 교정 검색·쿼리 재작성, 하이브리드 그래프 RAG·인용 | [Playbook](./docs/playbooks/10-rag.md) |
+| 11 | **평가 (Evaluation)** | 궤적·도구 채점, LLM-as-a-Judge CI 회귀 | [Playbook](./docs/playbooks/11-evaluation.md) |
+| 12 | **관측성 (Observability)** | OpenTelemetry 분산 추적, 운영 장애 트리아지 | [Playbook](./docs/playbooks/12-observability.md) |
+| 13 | **비용 최적화** | 프롬프트 캐시 프리픽스 안정성, 모델 라우팅·비용 장부 | [Playbook](./docs/playbooks/13-cost-optimization.md) |
+| 14 | **동시성 (Concurrency)** | 병렬 도구 순서 보장, 공유 상태·파일 경합 방지 | [Playbook](./docs/playbooks/14-concurrency.md) |
+| 15 | **신뢰성 (Reliability)** | 재시도·재개 시 멱등성, 샌드박싱·안전 경계 | [Playbook](./docs/playbooks/15-reliability.md) |
+| 16 | **MCP & 도구 생태계** | 프로토콜 수명주기·전송 계층, Skills · Hooks · Elicitation | [Playbook](./docs/playbooks/16-mcp-and-tool-ecosystem.md) |
+| 17 | **보안 & 가드레일** | 간접 프롬프트 인젝션 방어, 병렬 프로그래밍 레일 | [Playbook](./docs/playbooks/17-security-and-guardrails.md) |
+| 18 | **스트리밍 & 게이트웨이** | 다단계 도구 스트리밍·중단 UX, 게이트웨이 폴백·예산 | [Playbook](./docs/playbooks/18-streaming-and-production-gateway.md) |
+| 19 | **차세대 메모리** | 자기편집 OS 메모리(Letta) vs Mem0 vs Mastra, 시간 그래프(Graphiti) | [Playbook](./docs/playbooks/19-next-gen-agent-memory.md) |
+
+</details>
+
+<details>
+<summary><strong>분석한 34개 오픈소스 저장소 목록 펼치기</strong></summary>
+
+- **코딩 에이전트 (6):** OpenCode · OpenAI Codex CLI · Cline · Aider · SWE-agent · Google Gemini CLI
+- **범용 · 웹 에이전트 (3):** OpenHands · OpenManus · Browser Use
+- **프레임워크 · SDK (11):** LangGraph · CrewAI · AutoGen · OpenAI Agents SDK · PydanticAI · Deep Agents · Google ADK · Claude Agent SDK · Vercel AI SDK · Mastra · Dify
+- **리서치 · RAG (5):** GPT Researcher · Open Deep Research · LightRAG · RAGFlow · Microsoft GraphRAG
+- **메모리 전문 (3):** Letta (`letta-code`) · Zep Graphiti · Mem0
+- **프로토콜 · 보안 · 게이트웨이 (3):** MCP Python SDK · NVIDIA NeMo Guardrails · LiteLLM
+- **관측성 · 평가 (3):** Langfuse · Arize Phoenix · DeepEval
+
+</details>
+
+### 문서 바로가기
+- [한국어 19개 챕터 전체 목차 (41개 문제)](./docs/README.md) · [English Edition TOC](./docs/en/README.md)
+- [19개 실전 플레이북 & 코드 레시피](./docs/playbooks/README.md) · [기술 면접 100문 100답](./docs/interview/README.md) · [34개 레포 아키텍처 카드](./docs/repos/opencode.md)
+
+---
+
+## 파이프라인 구조 & 검증 범위
+
+```mermaid
+flowchart LR
+  A["01_collect.mjs (무료)<br/>Shallow Clone + SHA 고정<br/>라인 번호 슬라이싱"] --> B["02_pass1 / 03_pass2<br/>34개 레포 · 170 메커니즘<br/>19챕터 · 19플레이북"]
+  B --> C["04_verify.mjs (무료)<br/>2,629 / 2,629 퍼머링크<br/>구조·스킬 동기화 검사"]
+  C --> D["Agent Skill + Dogfooding<br/>llm.mjs 실제 버그 수정<br/>v4 3-Arm Ablation"]
+  D --> E["Case Study #1 Chaos Lab<br/>SSE 절단 + 5-프로세스 SQLite<br/>자동 테스트 74건"]
+  E -. "검증 패턴 역반영" .-> B
+```
+
+### 검증 명령어 (`74`건 자동 테스트)
+
+| 명령어 | 검증 내용 | 비용 |
+|---|---|---|
+| `npm run test:harness` | `llm.mjs` 스트림·JSON·CRLF·재시도 회귀 테스트 13건 | `$0` |
+| `npm run test:reliability` | 단일 프로세스 Chaos Lab 9개 스위트 46건 | `$0` |
+| `npm run test:multiprocess` | SQLite 및 5-프로세스 경합·Point A/B/C 강제 종료 복구 4건 | `$0` |
+| `python tests/test_playbook_01.py` | Playbook 01 Python 경계 조건 11건 *(CI에서 자동 실행)* | `$0` |
+| `npm run verify:ci` | 외부 클론 없이 문서 구조·코드 펜스·면접 문항·스킬 동기화 검사 | `$0` |
+| `npm run verify` | 로컬 클론 기준 `2,629`개 퍼머링크 경로·라인 범위 전체 검사 | `$0` |
+| `npm run docs:dev` / `npm run docs:build` | VitePress 웹 교과서 로컬 실행 / 빌드 | `$0` |
+| `npm run eval:skill` | v4 라우팅 & 3-Arm Ablation 재실행 *(ANTHROPIC_API_KEY 필요)* | `~$3–4` |
+
+> [!NOTE]
+> **검증 범위와 한계 (투명 공개):**
+> - **퍼머링크 검사 (`04_verify.mjs`):** 145개 한/영 문서의 `2,629`개 링크(스킬 번들 내 `115`개 포함)의 파일 존재·라인 범위·코드 펜스·스킬 동기화를 검사합니다. 본문 해석과 코드 의미의 일치 여부까지 자동 검증하는 것은 아닙니다.
+> - **근거와 추론 구분:** 모든 챕터에서 `[개발자 직접 근거]`(PR·Issue·주석)와 `[AI 코드 추론]`을 명시적으로 분리했습니다.
+> - **신뢰성 적용 범위:** `SqliteLedger`는 **단일 호스트 멀티프로세스** 경합을 해결하며, 멀티노드 분산 환경에서는 네트워크 DB(`PostgresLedger`) 교체가 필요합니다. 외부 비멱등 API는 공급자 지원 없이는 종단간 Exactly-once를 달성할 수 없습니다(Two Generals 한계).
 
 ---
 

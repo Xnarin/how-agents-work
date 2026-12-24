@@ -9,3 +9,6 @@ docs/.vitepress/cache/
 docs/.vitepress/.temp/
 .DS_Store
 Thumbs.db
+
+# Personal local study textbooks (keep local only)
+docs/public/study-textbook*.html
