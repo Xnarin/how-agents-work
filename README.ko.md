@@ -146,6 +146,8 @@ npm run test:multiprocess  # SqliteLedger WAL/부분 UNIQUE/펜싱 + 5프로세�
 
 ## 전체 목차 바로가기
 
+-  [**Case Study #1: 스트리밍·도구 실행 안정성 Lab (JSONL vs SQLite)**](./docs/case-studies/01-stream-tool-reliability.md)
+-  [**Case Study #1 학습·면접 가이드 (12개 CS 개념 + 5대 설계 결정)**](./docs/case-studies/01-stream-tool-reliability-study-guide.md)
 -  [**한국어판 19개 챕터 전체 목차 (41개 문제)**](./docs/README.md)
 -  [**English Edition TOC (41 Problems)**](./docs/en/README.md)
 -  [**19개 챕터 실전 플레이북 & 코드 레시피**](./docs/playbooks/README.md)

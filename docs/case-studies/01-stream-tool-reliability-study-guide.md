@@ -8,17 +8,19 @@ title: "Case Study #1 학습 및 면접 대비 가이드 — 12가지 핵심 CS�
 
 ---
 
-## 먼저 구분해 두기: AI가 구현한 판단 vs 내가 직접 검토·결정해야 할 판단
+## 먼저 구분해 두기: AI 초기 구현 vs 최종 확정한 나의 설계 결정 (ADR 5건)
 
-포트폴리오 면접에서 가장 위험한 상황은 *"AI가 짜준 정책을 왜 그렇게 정했는지 모르고 외워 말하는 것"*입니다. 아래 표를 기준으로 **내 언어로 설명할 수 있게 직접 판단을 점검**하세요.
+포트폴리오 면접에서 가장 중요한 점은 *"왜 이렇게 정했는가"*를 자신의 기준으로 설명하는 것입니다. 아래 5건은 AI가 제안·구현한 기본값을 직접 검토한 뒤 확정한 최종 설계 판단입니다.
 
-| 영역 | AI가 구현한 기본값 | 내가 직접 검토하고 결정해야 할 질문 |
-|---|---|---|
-| **`FAILED` 상태의 동일 `executionKey` 정책** | 동일 ID + 다른 인자는 `IDEMPOTENCY_CONFLICT`로 거부, 새 `tool_call_id`만 허용 | *"감사 이력 불변성보다 호출자 편의성을 우선해서 `FAILED`는 덮어쓰기를 허용할 것인가?"* — 내 서비스의 감사·규제 요구에 따라 답이 달라집니다. |
-| **Point A(`PENDING` 후 HTTP 전 크래시)의 `UNSAFE_WRITE` 처리** | `UNKNOWN_OUTCOME_HALT`로 중단 (보수적 Fail-closed) | *"이메일 한 통 중복 발송의 비용 vs 수동 확인 지연 비용 중 무엇이 더 큰가?"* — 마케팅 알림이라면 재실행을 택할 수 있고, 송금·계약 확정이라면 반드시 중단해야 합니다. |
-| **Divergent Retry 기본 정책** | `replay-first` 기본, 대안으로 `compensate` / `halt` 제공 | *"우리 도메인 도구가 취소 API(보상)를 제공하는가? 모델에게 Attempt 1 결과를 주입했을 때 프롬프트 오염이나 혼란은 없는가?"* |
-| **SQLite 선택 vs Postgres/Redis** | 로컬 재현성과 단일 호스트 멀티프로세스 검증을 위해 `node:sqlite` 선택 | *"실제 배포가 단일 서버인지, Auto Scaling 멀티 컨테이너인지?"* — 멀티 노드라면 SQLite를 그대로 쓸 수 없고 공유 DB로 넘어가야 합니다. |
-| **비동기 대기(`IN_FLIGHT_WAIT`) 타임아웃** | 15ms × 80회(약 1.2초) 폴링 후 `IN_FLIGHT_TIMEOUT_HALT` | *"실제 외부 도구 p99 응답 시간이 5초라면 폴링/리스 시간을 얼마로 잡을 것인가?"* — 도구 SLA에 맞춰 튜닝해야 합니다. |
+| # | 설계 항목 | Lab 현재 구현 (기본값) | 최종 확정한 나의 판단 (ADR) | 면접용 핵심 근거 & 예상 꼬리 질문 대비 |
+|---|---|---|---|---|
+| **1** | **`FAILED` 상태의 동일 `executionKey` 재사용** | 동일 ID + 다른 인자는 `IDEMPOTENCY_CONFLICT` 거부, 새 `tool_call_id`만 허용 | **현재 정책 유지 (거부)** — 실패 기록이 지워지면 추적이 불가능하며, 결제는 예민한 도메인 | **근거:** 실패 시도도 사기 탐지·CS·회계 감사 이력이므로 `executionKey`는 불변 단위로 보존.<br>**꼬리 질문:** 반복 충돌 시? → 4xx 클라이언트 버그 메트릭/알람으로 분리하고 자동 재시도 금지. |
+| **2** | **Point A(`PENDING` 후 HTTP 전 크래시)의 비멱등 도구** | `UNSAFE_WRITE` 전체를 `UNKNOWN_OUTCOME_HALT`로 중단 | **도메인 리스크별 2단 분리** — 송금·계약은 중단(`STRICT`), **단순 알림 이메일은 재발송 허용(`BEST_EFFORT`)** | **근거:** 단순 알림은 중복 1통 비용보다 수동 확인 지연·누락 비용이 크므로 At-least-once가 합리적.<br>**꼬리 질문:** 장애 루프로 100통 발송 방지? → 도구별 `maxAttempts` 상한 + 단기(예: 5분) 수신자·제목 중복 윈도우 적용. |
+| **3** | **동일 주문의 합법적 추가 결제 (`semanticKey` 범위)** | `{ orderId, amount }` 기준이라 동일 금액 추가 결제까지 차단 가능 | **추가 결제도 별도 의도 단위로 분리 추적** (`paymentIntentId` / `lineItemId` 포함) | **근거:** 재시도와 합법적 추가 결제를 구분해야 추적과 감사가 명확함.<br>**꼬리 질문:** LLM이 `paymentIntentId`를 매번 새로 생성하면? → LLM이 아닌 주문 서비스/오케스트레이터가 비즈니스 단계별로 결정적 발급. |
+| **4** | **Divergent Retry (Attempt 1 `A1` → Attempt 2 `B2`)** | `replay-first` 기본 + 옵션 `compensate` / `halt` | **`replay-first` 기본 유지** | **근거:** 보상 API가 없는 도구가 많고 취소 자체의 실패 리스크가 크므로, 완료 사실을 컨텍스트에 먼저 주입해 모델이 자연 수렴하게 유도. |
+| **5** | **SQLite vs 다중 서버 확장** | 단일 호스트 멀티프로세스용 `SqliteLedger` (`node:sqlite`) | **동일 원장 인터페이스로 Postgres 전환 가능 구조 유지** | **근거:** 로컬 검증은 외부 인프라 없이 SQLite로 수행하고, 오토스케일링 멀티 컨테이너 배포 시 동일 인터페이스(`claimExecution` / `completePending`)의 `PostgresLedger`(`INSERT ... ON CONFLICT` + `FOR UPDATE` + `fencing_token`)로 교체. |
+
+*(참고: Lab의 기본 테스트 코드는 보수적 Fail-closed 기준선을 유지하며, #2의 `BEST_EFFORT` 알림 분리, #3의 `paymentIntentId` 확장, #5의 `PostgresLedger` 어댑터는 실제 서비스 도메인 요구에 맞춘 후속 확장 설계로 구분해 관리합니다.)*
 
 ---
 

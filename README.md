@@ -118,7 +118,7 @@ npm run test:multiprocess  # SqliteLedger WAL/partial-UNIQUE/fencing + 5-process
 | **S5** | Divergent retry (Attempt 1: `A1` → Attempt 2: `B2`) | Orphan side effect (`[A1, B2]` both active) | Explicit policy verified: `replay-first` (`[A1]`), `compensate` (`[B2]`, 1 cancel), `halt` |
 | **S6** | Duplicate / late SSE chunks after reconnect | Corrupted text & broken tool JSON | Dropped 3 duplicate/late chunks by `event_id`; intact text & JSON |
 | **Seeded Fault Benchmark (`100` runs, `seed=42`)** | Simulated 81 single-fault + 19 compound-fault runs *(not a production failure rate)* | **100 / 100 invariant violations** *(falseSaves=26, partialToolExec=13, dup=22, orphans=7, corrupted=32)* | **0 / 100 invariant violations** in defined benchmark (+ event-boundary exhaustive & 65 sampled byte cuts, `IDEMPOTENCY_CONFLICT`, WAL torn-write, Saga pre-flight check, in-process 5-worker race) |
-| **Multi-Process Benchmark (`5` OS processes × `12` scenarios)** | `child_process.fork()` barrier + independent HTTP tool server + Point A/B/C OS hard kills ([JSON report](./evals/multiprocess_reliability_results.json)) | **JSONL (`DurableLedger`)**: `40` ext calls, **`8` duplicate side effects**, **`0` conflicts detected** (missed 4/4), normal control `5/5` | **SQLite (`SqliteLedger`, `node:sqlite`)**: `17` ext calls (-57.5%), **`0` duplicate side effects**, **`4/4` conflicts detected**, **`0` incorrect replays**, normal control `5/5`, recovery `3/3`, manual reconciliation `2` |
+| **Multi-Process Benchmark (`5` OS processes × `12` scenarios)** | `child_process.fork()` barrier + independent HTTP tool server + Point A/B/C OS hard kills ([JSON report](./evals/multiprocess_reliability_results.json) · [12-concept CS study guide (KO)](./docs/case-studies/01-stream-tool-reliability-study-guide.md)) | **JSONL (`DurableLedger`)**: `40` ext calls, **`8` duplicate side effects**, **`0` conflicts detected** (missed 4/4), normal control `5/5` | **SQLite (`SqliteLedger`, `node:sqlite`)**: `17` ext calls (-57.5%), **`0` duplicate side effects**, **`4/4` conflicts detected**, **`0` incorrect replays**, normal control `5/5`, recovery `3/3`, manual reconciliation `2` |
 
 ---
 
@@ -213,10 +213,13 @@ flowchart LR
 All pipeline scripts live in [`harness/`](./harness/) (zero-dependency Node.js ESM) so anyone can extend this textbook to new open-source repositories or re-verify every citation:
 
 ```bash
-npm run verify        # Check all 2,629 permalinks & code fences against local clones (free)
-npm run test:harness  # Run 8 harness JSON/stream/retry regression tests (free)
-npm run eval:skill    # Re-run v4 routing & 3-Arm Ablation (requires ANTHROPIC_API_KEY; incurs ~$3–4 API cost)
-npm run docs:build    # Build static VitePress site
+npm run verify             # Check all 2,629 permalinks & code fences against local clones (free)
+npm run verify:ci          # CI-safe document structure, code-fence & skill-sync check (free)
+npm run test:harness       # Run 13 harness JSON/stream/CRLF/retry regression tests (free)
+npm run test:reliability   # Run 46 single-process Chaos Lab tests across 9 suites (free)
+npm run test:multiprocess  # Run 5-OS-process JSONL vs. SQLite & Point A/B/C hard-kill tests (free)
+npm run eval:skill         # Re-run v4 routing & 3-Arm Ablation (requires ANTHROPIC_API_KEY; incurs ~$3–4 API cost)
+npm run docs:build         # Build static VitePress site
 ```
 
 ---

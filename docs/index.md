@@ -21,7 +21,7 @@ hero:
 
 features:
   - title: "커밋 고정 퍼머링크 2,629개 경로·라인 자동 검사"
-    details: "전체 143개 한/영 문서의 2,629개 링크(스킬 19개 플레이북 내 115개)를 로컬 클론의 파일 존재 여부와 라인 범위까지 자동 검사했습니다."
+    details: "전체 145개 한/영 문서의 2,629개 링크(스킬 19개 플레이북 내 115개)를 로컬 클론의 파일 존재 여부와 라인 범위까지 자동 검사했습니다."
   - title: "PR 직접 근거와 코드 추론 분리"
     details: "개발자가 GitHub Issue·PR·주석에서 직접 밝힌 의도([개발자 직접 근거])와 코드 구조 기반 추론([AI 코드 추론])을 모든 문서에서 분리해 기록했습니다."
   - title: "5개 모드 Agent Skill (설계 · 코드 리뷰 · 디버깅)"
@@ -49,4 +49,4 @@ features:
 npx skills add Xnarin/how-agents-work
 ```
 
-전체 19개 챕터 목차는 [전체 목차](/README)에서, 스킬 정량 평가 결과는 [Blind A/B 벤치마크](/benchmark)에서 확인할 수 있습니다.
+전체 19개 챕터 목차는 [전체 목차](/README)에서, 스트리밍·도구 안정성 장애 주입 실험은 [Case Study #1](/case-studies/01-stream-tool-reliability)([학습·면접 가이드](/case-studies/01-stream-tool-reliability-study-guide))에서, 스킬 정량 평가 결과는 [Blind A/B 벤치마크](/benchmark)에서 확인할 수 있습니다.
