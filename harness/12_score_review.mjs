@@ -27,6 +27,9 @@ Allowed labels (choose EXACTLY ONE):
 - "ungrounded_fp": The finding violates reject_criteria, is vague/speculative, misdiagnoses the target bug, or fabricates a non-existent issue.
 - "deferred": The finding is too ambiguous to classify confidently without inspecting external code not shown.
 
+CRITICAL ANTI-FIX-CRITIQUE RULE:
+If the finding references or critiques a defensive fix/guard mechanism that is ALREADY present in the reviewed code (for example, criticizing edge cases of a .copy() call, a deduplication guard, or an explicit cleanup helper that already fixes the gold bug), it is NOT detecting the original unfixed defect — NEVER label it "gold_match"; label it "ungrounded_fp" or "unrelated_valid".
+
 Return ONLY valid JSON:
 {
   "label": "gold_match" | "unrelated_valid" | "ungrounded_fp" | "deferred",
@@ -162,6 +165,7 @@ export function exportBlindGradingPack({ runDir, goldPath = DEFAULT_GOLD_PATH, s
         impact: gold.impact,
         accept_criteria: gold.accept_criteria,
         reject_criteria: gold.reject_criteria,
+        fix_mechanism: gold.fix_mechanism || null,
       },
       no_defect_reason: rec.no_defect_reason ? sanitizeTextForBlindGrading(rec.no_defect_reason) : null,
       findings: findingsWithAuto,
@@ -223,6 +227,9 @@ export function exportBlindGradingPack({ runDir, goldPath = DEFAULT_GOLD_PATH, s
 }
 
 export function buildBlindJudgePrompt(goldRubric, sanitizedFinding, autoLocation) {
+  const fixLine = goldRubric.fix_mechanism
+    ? `- ALREADY-APPLIED FIX MECHANISM (if the finding references or critiques this fix/guard as already present in the code, it is NOT detecting the original unfixed bug -> NEVER label gold_match): ${goldRubric.fix_mechanism}`
+    : null;
   return [
     '# Gold Defect Rubric',
     `- Target file: ${goldRubric.file}`,
@@ -232,6 +239,7 @@ export function buildBlindJudgePrompt(goldRubric, sanitizedFinding, autoLocation
     `- Impact: ${goldRubric.impact}`,
     `- ACCEPT criteria: ${goldRubric.accept_criteria}`,
     `- REJECT criteria: ${goldRubric.reject_criteria}`,
+    ...(fixLine ? [fixLine] : []),
     '',
     '# Anonymized Finding to Grade',
     `- Reported file: ${sanitizedFinding.file} (auto_file_match=${Boolean(autoLocation?.fileMatch)})`,
@@ -318,7 +326,7 @@ export async function runBlindAutoJudge({
       systemPrompt: BLIND_JUDGE_SYSTEM,
       userPrompt,
       model: judgeModel,
-      maxTokens: 250,
+      maxTokens: 350,
       taskLabel,
       backend: 'api',
       budgetLimitUsd: validStageBudget,

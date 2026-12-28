@@ -109,6 +109,12 @@ test('Response format validator: enforces max 3 findings, required fields, and a
 
   const brokenJson = validateReviewResponse('Not valid JSON at all');
   assert.equal(brokenJson.formatValid, false);
+
+  // Truncated at max_tokens must ALWAYS fail even if an inner object looks parseable
+  const truncatedInner = '{"findings": [{"file": "a.py", "function": "f", "root_cause": "ok"}, {"file": "b.py", "function":';
+  const truncRes = validateReviewResponse(truncatedInner, 'max_tokens');
+  assert.equal(truncRes.formatValid, false);
+  assert.match(truncRes.formatError, /TRUNCATED_AT_MAX_TOKENS/);
 });
 
 test('Location matcher: normalizes file paths and nested/class method names accurately', () => {
@@ -167,21 +173,55 @@ test('Exact two-sided McNemar test & Wilson CI95 match analytical reference valu
   assert.ok(ci.high > 0.75 && ci.high < 0.95);
 });
 
-test('Manifest & gold consistency: all 5 pilot cases have valid schema, zero overlap, and matching gold entries', () => {
-  const manifest = readJsonl(DEFAULT_MANIFEST_PATH).filter((m) => m.stage === 'pilot' && m.status === 'selected');
-  const gold = readJsonl(DEFAULT_GOLD_PATH).filter((g) => g.stage === 'pilot');
-  assert.equal(manifest.length, 5, 'expected 5 selected pilot PRs');
-  assert.equal(gold.length, 5, 'expected 5 pilot gold rubrics');
+test('Manifest & gold consistency: 5 pilot + 20 main + 20 holdout = 45 cases satisfy all protocol invariants', () => {
+  const allManifest = readJsonl(DEFAULT_MANIFEST_PATH);
+  const allGold = readJsonl(DEFAULT_GOLD_PATH);
+  const selected = allManifest.filter((m) => m.status === 'selected');
+  const rejected = allManifest.filter((m) => m.status === 'rejected');
 
-  const goldIds = new Set(gold.map((g) => g.id));
-  for (const m of manifest) {
-    assert.ok(goldIds.has(m.id), `missing gold entry for ${m.id}`);
-    assert.equal(m.outside_34_repos, true);
-    assert.equal(m.kb_overlap_checked, true);
-    assert.equal(m.kb_overlap_hits, 0);
-    assert.ok(m.before_sha && m.after_sha && m.before_sha !== m.after_sha);
-    assert.ok(m.license);
-    assert.ok(Array.isArray(m.files) && m.files.length >= 1);
+  assert.equal(selected.length, 45, 'expected 45 selected PRs (5 pilot + 20 main + 20 holdout)');
+  assert.equal(allGold.length, 45, 'expected 45 gold rubrics');
+  assert.ok(rejected.length >= 20, `expected rejected candidate audit trail, got ${rejected.length}`);
+
+  const goldById = new Map(allGold.map((g) => [g.id, g]));
+  const seenPrKeys = new Set();
+
+  for (const [stage, expectedCount, minOutsideRatio, minAgentRatio, maxPerRepo] of [
+    ['pilot', 5, 1.0, 0.2, 1],
+    ['main', 20, 0.5, 0.5, 3],
+    ['holdout', 20, 0.5, 0.5, 3],
+  ]) {
+    const stageItems = selected.filter((m) => m.stage === stage);
+    assert.equal(stageItems.length, expectedCount, `expected ${expectedCount} selected PRs in stage=${stage}`);
+    const outsideCount = stageItems.filter((m) => m.outside_34_repos === true).length;
+    const agentCount = stageItems.filter((m) => m.domain_type === 'agent_runtime').length;
+    assert.ok(
+      outsideCount / stageItems.length >= minOutsideRatio,
+      `stage=${stage} outside34 ratio ${outsideCount}/${stageItems.length} < ${minOutsideRatio}`
+    );
+    assert.ok(
+      agentCount / stageItems.length >= minAgentRatio,
+      `stage=${stage} agent_runtime ratio ${agentCount}/${stageItems.length} < ${minAgentRatio}`
+    );
+
+    const repoCounts = {};
+    for (const m of stageItems) {
+      const prKey = `${m.repo}#${m.pr_number}`;
+      assert.equal(seenPrKeys.has(prKey), false, `duplicate PR across stages: ${prKey}`);
+      seenPrKeys.add(prKey);
+      repoCounts[m.repo] = (repoCounts[m.repo] || 0) + 1;
+      assert.ok(repoCounts[m.repo] <= maxPerRepo, `repo cap exceeded in stage=${stage}: ${m.repo} (${repoCounts[m.repo]})`);
+
+      const g = goldById.get(m.id);
+      assert.ok(g, `missing gold entry for ${m.id}`);
+      assert.equal(g.stage, stage);
+      assert.ok(g.fix_mechanism && g.fix_mechanism.length > 4, `missing fix_mechanism for ${m.id}`);
+      assert.equal(m.kb_overlap_checked, true);
+      assert.equal(m.kb_overlap_hits, 0);
+      assert.ok(m.before_sha && m.after_sha && m.before_sha !== m.after_sha);
+      assert.ok(m.license && m.license !== 'NOASSERTION', `unresolved license for ${m.id}: ${m.license}`);
+      assert.ok(Array.isArray(m.files) && m.files.length >= 1);
+    }
   }
 });
 

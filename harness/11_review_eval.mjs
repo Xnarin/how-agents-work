@@ -60,7 +60,7 @@ Rules:
 1. Report AT MOST ${MAX_FINDINGS_PER_REVIEW} findings.
 2. If you do not find a concrete, well-evidenced defect in the provided code, return an empty array ("findings": []). Do NOT invent speculative issues.
 3. Focus strictly on concrete root causes visible in the code provided — include the exact file path and function/method name.
-4. Keep your entire response concise (strictly under ${MAX_REVIEW_OUTPUT_TOKENS} tokens) and output ONLY valid JSON matching this schema:
+4. Keep EVERY text field strictly concise (1-2 short sentences, <= 35 words per field; no prose outside JSON) so the complete JSON always finishes well within ${MAX_REVIEW_OUTPUT_TOKENS} tokens without truncation. Output ONLY valid JSON matching this schema:
 {
   "findings": [
     {
@@ -236,7 +236,15 @@ export function assertNoMetadataLeakage({ systemPrompt, userPrompt, manifestEntr
   }
 }
 
-export function validateReviewResponse(rawText) {
+export function validateReviewResponse(rawText, stopReason = null) {
+  if (stopReason === 'max_tokens') {
+    return {
+      formatValid: false,
+      formatError: 'TRUNCATED_AT_MAX_TOKENS: 출력 토큰 상한(max_tokens)에 도달해 JSON이 중간 절단되었습니다.',
+      findings: [],
+      noDefectReason: null,
+    };
+  }
   let parsed;
   try {
     parsed = extractJsonObject(rawText);
@@ -610,7 +618,7 @@ export async function runReviewEvaluation({
           taskLabel: `review-${arm}:${unit.manifest.id}:${unit.variant}`,
           meta: { kind: 'review', manifest: unit.manifest, gold: unit.gold, variant: unit.variant, arm, routedRefs },
         });
-        const validated = validateReviewResponse(revRes.text);
+        const validated = validateReviewResponse(revRes.text, revRes.stopReason);
         const rec = {
           run_id: effectiveRunId,
           stage,
