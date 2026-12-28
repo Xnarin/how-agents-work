@@ -17,7 +17,7 @@ title: "Case Study #2 — Code Review Skill Evaluation (45 Real Open-Source Fix 
 - 기존 Dogfooding(`docs/review-demo.md`)의 결함 6건 발견 역시 지식 4개를 사람이 직접 지정한 집중 감사 결과였으므로, **자동 라우팅을 포함한 일반적 코드 검토 효과**는 미검증 상태였습니다.
 
 ### 사전 등록 프로토콜(Pre-Registered Protocol)
-모든 유료 API 호출 전에 [`evals/review/protocol.md`](https://github.com/Xnarin/how-agents-work/blob/feat/review-evaluation/evals/review/protocol.md)에 평가 규모, 실험군, 합격·중단 기준, 예산 상한을 고정하고 Git 이력(`1a35fef`, `44efd17`)에 먼저 잠갔습니다.
+모든 유료 API 호출 전에 [`evals/review/protocol.md`](https://github.com/Xnarin/how-agents-work/blob/main/evals/review/protocol.md)에 평가 규모, 실험군, 합격·중단 기준, 예산 상한을 고정하고 Git 이력(`1a35fef`, `44efd17`)에 먼저 잠갔습니다.
 
 | 실험군 | 제공 컨텍스트 | 분리 측정하는 효과 |
 |---|---|---|
@@ -35,7 +35,7 @@ title: "Case Study #2 — Code Review Skill Evaluation (45 Real Open-Source Fix 
 
 ## 2. 데이터셋 구축 (`5 + 20 + 20 = 45` PRs, 탈락 후보 `80`건 전수 기록)
 
-외부 오픈소스 원문 코드는 로컬 `.cache/`(gitignored)에만 보관해 저장소에 커밋하지 않으며, 선정·탈락 근거와 라이선스, SHA, 슬라이스 범위는 [`evals/review/manifest.jsonl`](https://github.com/Xnarin/how-agents-work/blob/feat/review-evaluation/evals/review/manifest.jsonl)과 사전 고정 정답표 [`evals/review/gold.jsonl`](https://github.com/Xnarin/how-agents-work/blob/feat/review-evaluation/evals/review/gold.jsonl)에 기록했습니다.
+외부 오픈소스 원문 코드는 로컬 `.cache/`(gitignored)에만 보관해 저장소에 커밋하지 않으며, 선정·탈락 근거와 라이선스, SHA, 슬라이스 범위는 [`evals/review/manifest.jsonl`](https://github.com/Xnarin/how-agents-work/blob/main/evals/review/manifest.jsonl)과 사전 고정 정답표 [`evals/review/gold.jsonl`](https://github.com/Xnarin/how-agents-work/blob/main/evals/review/gold.jsonl)에 기록했습니다.
 
 | 단계 | PR 수 | 고유 저장소 | 저장소당 최대 | 기존 34개 외부 비율 | `agent_runtime` 비율 | 기존 KB 중복 | 목적 |
 |---|---:|---:|---:|---:|---:|---:|---|
