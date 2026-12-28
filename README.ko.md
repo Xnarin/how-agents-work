@@ -8,7 +8,7 @@
 
 # How Agents Work
 
-**34개 오픈소스 AI Agent 아키텍처 해부 교과서(19개 플레이북), 3-Arm Ablation 검증 Agent Skill, 그리고 `$0` 로컬 스트리밍·도구 실행 신뢰성 Chaos Lab (JSONL vs. SQLite).**
+**34개 오픈소스 AI Agent 아키텍처 해부 교과서(19개 플레이북), `$0` 스트리밍·도구 신뢰성 Chaos Lab (JSONL vs. SQLite), 그리고 사전 등록 45개 실제 OSS 수정 PR 기반 코드 리뷰 스킬 평가 벤치마크.**
 
 <p>
   <a href="https://xnarin.github.io/how-agents-work/">
@@ -130,9 +130,30 @@ npm run test:multiprocess    # 멀티프로세스 SQLite 및 Point A/B/C 강제 
 
 ---
 
+## 핵심 하이라이트: Case Study #2 — 45개 오픈소스 수정 PR 코드 리뷰 스킬 평가
+
+기존 v4 설계 평가(`N=6`)의 한계를 보완하고 `how-agents-work` 플레이북이 **실제 오픈소스 버그 탐지**에 도움이 되는지 검증하기 위해, **실제 병합된 OSS 수정 PR 45건**(`Pilot 5 + Main 20 + Holdout 20`, 탈락 후보 `80`건 로그 포함)으로 수정 전/후 짝지은 벤치마크를 사전 등록([`protocol.md`](./evals/review/protocol.md))하고 원자적 SQLite 예산 가드([`budget.mjs`](./harness/lib/budget.mjs))와 **하이브리드 블라인드 채점**(`claude-haiku-4-5` 2-pass + Pilot 인간 캘리브레이션 `98.15%`, `κ = 0.9615`) 아래 평가했습니다.
+
+### 단계별 실측 결과 (`claude-sonnet-4-6`, [`summary.json`](./evals/review/summary.json))
+
+| 단계 | 규모 | 비교 실험군 | 결함 탐지율 (Pre-Fix) | 라우팅 적중 (Any) | 평균 비용 / 리뷰 | 사전 Gate 판정 |
+|---|---:|---|---:|---:|---:|---|
+| **1. Pilot** | `5` PR (`30`리뷰) | `A` / `B` / `C` | `40%` / `40%` / `40%` | `100%` (`5/5`) | `$0.014` / `$0.018` / `$0.057` | **PASSED** (형식 `100%`, `κ=0.9615`) |
+| **2. Main** | `20` PR (`120`리뷰) | `A` / `B` / `C` | `15%` / `20%` / `20%` | `55%` (`11/20`) | `$0.017` / `$0.017` / `$0.043` | **NOT PASSED** (`+5%p` vs A, `p=1.0`) |
+| **3. Holdout** *(1회 개선)* | `20` PR (`120`리뷰) | `A` / `C_before` / `C_after` | `5%` / `0%` / `5%` | `30% → 60%` (**2배**) | `$0.013` / `$0.037` / `$0.038` | **NOT PASSED** (`+5%p` vs `C_before`, `p=1.0`) |
+
+### 핵심 실증 발견 *(정직한 한계 규명 + 엔지니어링 인사이트)*
+- **Main+Holdout 40건 합산:** 설계 지식 제공(`C`)의 탐지율 증분은 **`+2.5%p`**(`10.0% → 12.5%`, 모든 McNemar `p = 1.0`), 비용은 **`2.74배`**에 그쳤습니다. 거시 아키텍처 설계 지식은 설계 QA(`v4`)에서는 강하지만, 단일 파일의 미세 구현 결함(`shlex.quote`, `.splitlines()`, `max_length <= 0` 및 `351`건의 `unrelated_valid` 슬롯 경쟁)에서는 한계가 뚜렷함을 규명했습니다.
+- **1회 라우팅 개선과 Prompt Cache 비용 역설:** Main에서 드러난 `15-reliability.md` 편향(`95%`)과 3장 예제 코드 비대화를 제거하자 Holdout 라우팅 적중률이 **2배(`30% → 60%`)**, 총 입력 토큰 **`-22.3%`**, `p95` 지연 **`-11.7%`** 개선되었으나, 9개 플레이북으로 분산되며 **Prompt Cache 읽기 토큰이 `-48.7%`(`293.9K → 150.9K`) 감소**해 평균 비용(`$0.0372 → $0.0382`)은 유지되는 [Chapter 13](./docs/playbooks/13-cost-optimization.md)의 캐시 역설을 실측 재현했습니다.
+- **평가 파이프라인 자체 결함 적발·수정:** Pilot 절단(`90% → 100%`), `#44` anti-fix 오판, Main 블라인드 채점기의 `"ALREADY-APPLIED"` 문구 버그(`before` 정답 4건 복구)를 모두 수정·테스트 고정했고, 총 **`2,014/2,014`회 호출을 `$11.71`**(상한 `$25.00`, `HELD_UNCERTAIN 0건`)로 완주했습니다.
+
+> **심화 문서:** [Case Study #2 전체 보고서](./docs/case-studies/02-review-evaluation.md) · [사전 등록 프로토콜](./evals/review/protocol.md) · [45 PR 매니페스트 & 탈락 80건 로그](./evals/review/manifest.jsonl) · [집계 요약 JSON](./evals/review/summary.json)
+
+---
+
 ## 실제 버그 포착 — 자체 하네스 Dogfooding 리뷰
 
-스킬을 외부에 공개하기 전, 이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) · [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)에 `Review` 모드를 실행해 **6개의 실제 결함**을 발견했고([전체 리포트](./docs/review-demo.md)), 핵심 런타임 결함을 `llm.mjs`에 직접 수정한 뒤 회귀 테스트([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `13/13` 통과)로 고정했습니다.
+스킬을 외부에 공개하기 전, 이 저장소 자체의 [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) · [`harness/02_pass1.mjs`](./harness/02_pass1.mjs)에 `Review` 모드를 실행해 **6개의 실제 결함**을 발견했고([전체 리포트](./docs/review-demo.md)), 핵심 런타임 결함을 `llm.mjs`에 직접 수정한 뒤 SQLite 원자적 예산 가드와 함께 회귀 테스트([`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs), `18/18` 통과)로 고정했습니다.
 
 | 스킬이 포착한 결함 | 수정 전 (Before) | 실제 수정 (After, `harness/lib/llm.mjs`) | 오픈소스 선례 |
 |---|---|---|---|
@@ -227,28 +248,32 @@ flowchart LR
   A["01_collect.mjs (무료)<br/>Shallow Clone + SHA 고정<br/>라인 번호 슬라이싱"] --> B["02_pass1 / 03_pass2<br/>34개 레포 · 170 메커니즘<br/>19챕터 · 19플레이북"]
   B --> C["04_verify.mjs (무료)<br/>2,629 / 2,629 퍼머링크<br/>구조·스킬 동기화 검사"]
   C --> D["Agent Skill + Dogfooding<br/>llm.mjs 실제 버그 수정<br/>v4 3-Arm Ablation"]
-  D --> E["Case Study #1 Chaos Lab<br/>SSE 절단 + 5-프로세스 SQLite<br/>자동 테스트 74건"]
+  D --> E["Case Study #1 Chaos Lab<br/>SSE 절단 + 5-프로세스 SQLite<br/>자동 테스트 89건"]
+  D --> F["Case Study #2 코드 리뷰 평가<br/>실제 OSS PR 45건 (5+20+20)<br/>SQLite 예산 가드 & 블라인드 감사"]
   E -. "검증 패턴 역반영" .-> B
 ```
 
-### 검증 명령어 (`74`건 자동 테스트)
+### 검증 명령어 (`89`건 자동 테스트)
 
 | 명령어 | 검증 내용 | 비용 |
 |---|---|---|
-| `npm run test:harness` | `llm.mjs` 스트림·JSON·CRLF·재시도 회귀 테스트 13건 | `$0` |
+| `npm run test:harness` | `llm.mjs` 스트림·JSON·CRLF·재시도 및 SQLite 예산 가드 18건 | `$0` |
+| `npm run test:review` | 45 PR 평가 누출 차단·위치 대조·익명화·McNemar/κ·라우터 10건 | `$0` |
 | `npm run test:reliability` | 단일 프로세스 Chaos Lab 9개 스위트 46건 | `$0` |
 | `npm run test:multiprocess` | SQLite 및 5-프로세스 경합·Point A/B/C 강제 종료 복구 4건 | `$0` |
 | `python tests/test_playbook_01.py` | Playbook 01 Python 경계 조건 11건 *(CI에서 자동 실행)* | `$0` |
-| `npm run verify:ci` | 외부 클론 없이 문서 구조·코드 펜스·면접 문항·스킬 동기화 검사 | `$0` |
+| `npm run verify:ci` | 외부 클론 없이 문서 구조(`146`개)·코드 펜스·면접 문항·스킬 동기화 검사 | `$0` |
 | `npm run verify` | 로컬 클론 기준 `2,629`개 퍼머링크 경로·라인 범위 전체 검사 | `$0` |
 | `npm run docs:dev` / `npm run docs:build` | VitePress 웹 교과서 로컬 실행 / 빌드 | `$0` |
+| `npm run eval:review:dry` | 45 PR 코드 리뷰 벤치마크 누출 검사 및 비용 추정 드라이런 | `$0` |
 | `npm run eval:skill` | v4 라우팅 & 3-Arm Ablation 재실행 *(ANTHROPIC_API_KEY 필요)* | `~$3–4` |
 
 > [!NOTE]
 > **검증 범위와 한계 (투명 공개):**
-> - **퍼머링크 검사 (`04_verify.mjs`):** 145개 한/영 문서의 `2,629`개 링크(스킬 번들 내 `115`개 포함)의 파일 존재·라인 범위·코드 펜스·스킬 동기화를 검사합니다. 본문 해석과 코드 의미의 일치 여부까지 자동 검증하는 것은 아닙니다.
+> - **퍼머링크 검사 (`04_verify.mjs`):** 146개 한/영 문서의 `2,629`개 링크(스킬 번들 내 `115`개 포함)의 파일 존재·라인 범위·코드 펜스·스킬 동기화를 검사합니다. 본문 해석과 코드 의미의 일치 여부까지 자동 검증하는 것은 아닙니다.
 > - **근거와 추론 구분:** 모든 챕터에서 `[개발자 직접 근거]`(PR·Issue·주석)와 `[AI 코드 추론]`을 명시적으로 분리했습니다.
 > - **신뢰성 적용 범위:** `SqliteLedger`는 **단일 호스트 멀티프로세스** 경합을 해결하며, 멀티노드 분산 환경에서는 네트워크 DB(`PostgresLedger`) 교체가 필요합니다. 외부 비멱등 API는 공급자 지원 없이는 종단간 Exactly-once를 달성할 수 없습니다(Two Generals 한계).
+> - **코드 리뷰 평가 범위:** 단계당 `N=20`(`main`/`holdout`) 탐색적 평가이며, 단일 파일 스냅샷 기반 하이브리드 블라인드 채점(2-pass `claude-haiku-4-5`, Pilot 인간 캘리브레이션 `κ=0.9615` + `gold_match`/`exactLocationMatch` 감사) 기준입니다. 외부 원문 코드(`.cache/`)와 실행 로그는 gitignore되어 저장소에 커밋하지 않습니다.
 
 ---
 

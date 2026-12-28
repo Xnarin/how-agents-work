@@ -8,7 +8,7 @@
 
 # How Agents Work
 
-**Open-source AI agent architecture textbook (34 repos · 19 playbooks), ablation-evaluated Agent Skill, and a `$0` local Stream & Tool-Call Reliability Chaos Lab (JSONL vs. SQLite).**
+**Open-source AI agent architecture textbook (34 repos · 19 playbooks), a `$0` Stream & Tool-Call Reliability Lab (JSONL vs. SQLite), and a pre-registered 45-PR Code Review Skill Evaluation benchmark.**
 
 <p>
   <a href="https://xnarin.github.io/how-agents-work/en/">
@@ -130,9 +130,30 @@ Prompted by external developer feedback on our Dogfooding stream fix — *"succe
 
 ---
 
+## Featured: Case Study #2 — 45-PR Code Review Skill Evaluation
+
+To test whether `how-agents-work`'s 19 design playbooks genuinely improve **real open-source bug detection** (beyond `N=6` open-ended design QA), we pre-registered a **3-stage paired pre/post benchmark of `45` real merged OSS fix PRs** (`5` Pilot + `20` Main + `20` Holdout, plus `80` rejected candidates logged in [`manifest.jsonl`](./evals/review/manifest.jsonl)) under strict anti-leakage controls, an atomic `node:sqlite` budget guard ([`budget.mjs`](./harness/lib/budget.mjs)), and **hybrid blind rubric judging** (`claude-haiku-4-5` 2-pass + Pilot human calibration `98.15%`, `κ = 0.9615`).
+
+### Stage-by-Stage Measured Results (`claude-sonnet-4-6`, [`summary.json`](./evals/review/summary.json))
+
+| Stage | Scale | Arms Compared | Pre-Fix Detection | Routing Hit (Any) | Mean Cost / Review | Pre-Registered Gate |
+|---|---:|---|---:|---:|---:|---|
+| **1. Pilot** | `5` PRs (`30` rev) | `A` / `B` / `C` | `40%` / `40%` / `40%` | `100%` (`5/5`) | `$0.014` / `$0.018` / `$0.057` | **PASSED** (`100%` format, `κ=0.9615`) |
+| **2. Main** | `20` PRs (`120` rev) | `A` / `B` / `C` | `15%` / `20%` / `20%` | `55%` (`11/20`) | `$0.017` / `$0.017` / `$0.043` | **NOT PASSED** (`+5%p` vs A, `p=1.0`) |
+| **3. Holdout** *(1-shot fix)* | `20` PRs (`120` rev) | `A` / `C_before` / `C_after` | `5%` / `0%` / `5%` | `30% → 60%` (**2×**) | `$0.013` / `$0.037` / `$0.038` | **NOT PASSED** (`+5%p` vs `C_before`, `p=1.0`) |
+
+### Key Empirical Findings *(Honest Null Result + Engineering Insights)*
+- **Combined Main + Holdout (`N=40`):** Selective playbook injection yielded **`+2.5%p`** detection (`10.0% → 12.5%`, all paired McNemar `p = 1.0`) at **`2.74×` cost** — demonstrating where macro architecture playbooks help (Design QA) vs. where they fail to lift single-file micro-bug hunting (`shlex.quote`, `.splitlines()`, `max_length <= 0`, `351` competing `unrelated_valid` findings).
+- **1-Shot Routing Fix & Prompt-Cache Trade-Off:** Removing the literal `"15-reliability.md"` router anchor (`95%` Main collapse) + stripping Section 3 toy code (`extractReviewLens`) **doubled Holdout routing accuracy (`30% → 60%`)**, cut total input tokens **`-22.3%`**, and reduced `p95` latency **`-11.7%`** — yet USD cost stayed flat (`$0.0372 → $0.0382`) because diversifying across 9 playbooks cut prompt-cache read tokens **`-48.7%`** (`293.9K → 150.9K`), empirically reproducing [Chapter 13](./docs/playbooks/13-cost-optimization.md).
+- **Eval Pipeline Self-Audit:** Caught and fixed 3 evaluation-harness bugs across stages (Pilot `max_tokens` truncation, Pilot `#44` anti-fix FP, and Main `"ALREADY-APPLIED"` judge wording that hid 4 true positives), settling **`2,014 / 2,014` live calls** for **`$11.71`** under the `$25.00` global hard cap (`0` uncertain holds).
+
+> **Deep Dives:** [Full Case Study #2 Report (KO)](./docs/case-studies/02-review-evaluation.md) · [Pre-Registered Protocol](./evals/review/protocol.md) · [45-PR Manifest & 80 Rejected Log](./evals/review/manifest.jsonl) · [Aggregate Summary JSON](./evals/review/summary.json)
+
+---
+
 ## Dogfooding — Catching Real Bugs in This Repo's Own Harness
 
-Before publishing the skill, we ran `how-agents-work` (`Review` mode) on this repository's own [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) & [`harness/02_pass1.mjs`](./harness/02_pass1.mjs), found **6 concrete defects** ([full report](./docs/review-demo.md)), fixed the core runtime bugs directly in `llm.mjs`, and locked them with [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs) (`13/13` passing):
+Before publishing the skill, we ran `how-agents-work` (`Review` mode) on this repository's own [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) & [`harness/02_pass1.mjs`](./harness/02_pass1.mjs), found **6 concrete defects** ([full report](./docs/review-demo.md)), fixed the core runtime bugs directly in `llm.mjs`, and locked them alongside atomic SQLite budget guards in [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs) (`18/18` passing):
 
 | Finding | Before (Buggy Harness) | After (Fixed in `harness/lib/llm.mjs`) | OSS Precedent |
 |---|---|---|---|
@@ -230,28 +251,32 @@ flowchart LR
   A["01_collect.mjs (Free)<br/>Shallow Clone + Pin SHA<br/>Line-Numbered Slicing"] --> B["02_pass1 / 03_pass2<br/>34 Repos · 170 Mechanisms<br/>19 Chapters · 19 Playbooks"]
   B --> C["04_verify.mjs (Free)<br/>2,629 / 2,629 Permalinks<br/>Structure & Skill Sync"]
   C --> D["Agent Skill + Dogfooding<br/>Fixed llm.mjs Bugs<br/>v4 3-Arm Ablation"]
-  D --> E["Case Study #1 Chaos Lab<br/>SSE Faults + 5-Proc SQLite<br/>74 Automated Tests"]
+  D --> E["Case Study #1 Chaos Lab<br/>SSE Faults + 5-Proc SQLite<br/>89 Automated Tests"]
+  D --> F["Case Study #2 Review Eval<br/>45 Real OSS PRs (5+20+20)<br/>SQLite Budget Guard & Audit"]
   E -. "Hardened patterns fed back" .-> B
 ```
 
-### Verification Commands (`74` Automated Tests)
+### Verification Commands (`89` Automated Tests)
 
 | Command | What It Checks | Cost |
 |---|---|---|
-| `npm run test:harness` | 13 `llm.mjs` stream, JSON, CRLF, and retry tests | `$0` |
+| `npm run test:harness` | 18 `llm.mjs` stream, JSON, CRLF, retry & SQLite budget-guard tests | `$0` |
+| `npm run test:review` | 10 45-PR review eval leakage, location, blinding, McNemar/κ & router tests | `$0` |
 | `npm run test:reliability` | 46 single-process Chaos Lab tests across 9 suites | `$0` |
 | `npm run test:multiprocess` | 4 SQLite & 5-process contention / Point A·B·C hard-kill tests | `$0` |
 | `python tests/test_playbook_01.py` | 11 Playbook-01 Python context edge-case tests *(runs in CI)* | `$0` |
-| `npm run verify:ci` | CI-safe doc structure, code-fence, interview-count, and skill-sync checks | `$0` |
+| `npm run verify:ci` | CI-safe doc structure (`146` docs), code-fence, interview-count & skill-sync checks | `$0` |
 | `npm run verify` | Full local check of all `2,629` SHA-pinned permalinks against cloned repos | `$0` |
 | `npm run docs:dev` / `npm run docs:build` | Run or build the VitePress searchable textbook | `$0` |
+| `npm run eval:review:dry` | Dry-run leakage check & cost estimate for the 45-PR review benchmark | `$0` |
 | `npm run eval:skill` | Re-run v4 routing & 3-Arm Ablation *(requires `ANTHROPIC_API_KEY`)* | `~$3–4` |
 
 > [!NOTE]
 > **Verification Scope & Honest Limits:**
-> - **Permalinks (`04_verify.mjs`):** Validates file existence, line-range bounds, code fences, and playbook-to-skill sync across 145 docs (`2,629` links total, `115` inside skill playbooks) — it does **not** automatically verify semantic equivalence between prose claims and code behavior.
+> - **Permalinks (`04_verify.mjs`):** Validates file existence, line-range bounds, code fences, and playbook-to-skill sync across 146 docs (`2,629` links total, `115` inside skill playbooks) — it does **not** automatically verify semantic equivalence between prose claims and code behavior.
 > - **Evidence vs. Inference:** All chapters explicitly separate `[Developer Evidence]` (PRs/issues/comments) from `[AI Code Inference]`.
 > - **Reliability Scope:** `SqliteLedger` solves **single-host multi-process** contention (`node:sqlite` WAL + `BEGIN IMMEDIATE`); multi-node deployments require a network DB (`PostgresLedger`). Non-idempotent external APIs cannot achieve true end-to-end exactly-once delivery without provider support (Two Generals boundary).
+> - **Code Review Eval Scope:** `N=20` per stage (`main`/`holdout`) is an exploratory evaluation using hybrid blind judging (2-pass `claude-haiku-4-5` calibrated against Pilot human audit `κ=0.9615`, plus full `gold_match`/`exactLocationMatch` audit) on single-file snapshots; external `.cache/` source files and raw run logs are gitignored and never committed.
 
 ---
 
