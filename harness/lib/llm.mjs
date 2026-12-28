@@ -3,40 +3,32 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { COST_LEDGER_PATH, ensureDir } from './env.mjs';
+import {
+  BudgetError,
+  DEFAULT_BUDGET_DB_PATH,
+  REGISTERED_MODEL_PRICING,
+  SqliteBudgetGuard,
+  estimateStrictCostUsd,
+  estimateWorstCaseCostUsd,
+  getStrictModelPricing,
+  validateBudgetLimit,
+} from './budget.mjs';
+
+export { BudgetError, REGISTERED_MODEL_PRICING, SqliteBudgetGuard, getStrictModelPricing, validateBudgetLimit };
 
 const GLOBAL_USAGE_LEDGER = path.join(os.homedir(), '.claude_usage.jsonl');
 const PROJECT_NAME = process.env.USAGE_PROJECT_NAME || 'Gitself';
 
-// USD per 1M tokens (aligned with ~/tools/claude_usage.py; cache write 1.25x, cache read 0.1x)
-const MODEL_PRICING = {
-  'claude-fable-5-2': { input: 8.0, output: 40.0 },
-  'claude-opus-5-5': { input: 4.0, output: 20.0 },
-  'claude-opus-5': { input: 5.0, output: 25.0 },
-  'claude-sonnet-5-5': { input: 2.0, output: 10.0 },
-  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
-  'claude-opus-4-6': { input: 15.0, output: 75.0 },
-  'claude-opus-4-5': { input: 15.0, output: 75.0 },
-  'claude-sonnet-4-6': { input: 3.0, output: 15.0 },
-  'claude-sonnet-4-5': { input: 3.0, output: 15.0 },
-  'claude-sonnet-4-20250514': { input: 3.0, output: 15.0 },
-  'claude-haiku-4-5': { input: 1.0, output: 5.0 },
-};
-
-function getPricing(model) {
-  if (MODEL_PRICING[model]) return MODEL_PRICING[model];
-  const lower = String(model || '').toLowerCase();
-  if (lower.includes('opus')) return { input: 15.0, output: 75.0 };
-  if (lower.includes('haiku')) return { input: 1.0, output: 5.0 };
-  return { input: 3.0, output: 15.0 };
+let defaultBudgetGuard = null;
+function getDefaultBudgetGuard() {
+  if (!defaultBudgetGuard) {
+    defaultBudgetGuard = new SqliteBudgetGuard(DEFAULT_BUDGET_DB_PATH);
+  }
+  return defaultBudgetGuard;
 }
 
 export function estimateCostUsd(model, usage = {}) {
-  const price = getPricing(model);
-  const input = (usage.input_tokens || 0) * (price.input / 1_000_000);
-  const cacheWrite = (usage.cache_creation_input_tokens || 0) * ((price.input * 1.25) / 1_000_000);
-  const cacheRead = (usage.cache_read_input_tokens || 0) * ((price.input * 0.1) / 1_000_000);
-  const output = (usage.output_tokens || 0) * (price.output / 1_000_000);
-  return Number((input + cacheWrite + cacheRead + output).toFixed(6));
+  return estimateStrictCostUsd(model, usage);
 }
 
 export function getTotalSpentUsd() {
@@ -300,30 +292,53 @@ export async function consumeAnthropicStream(res, fallbackModel, { idleTimeoutMs
   return { text, usage, stopReason, actualModel };
 }
 
-async function callAnthropicApi({
+export async function callAnthropicApi({
   systemPrompt,
   userPrompt,
   model,
   maxTokens,
-  taskLabel,
+  taskLabel = 'llm-call',
   budgetLimitUsd,
+  budgetGuard = null,
+  budgetScope = 'default',
+  globalBudgetScope = null,
+  globalBudgetLimitUsd = null,
+  maxRetries = 5,
   idleTimeoutMs = 120_000,
   totalTimeoutMs = 15 * 60_000,
+  temperature = undefined,
+  apiKey = process.env.ANTHROPIC_API_KEY,
+  fetchImpl = globalThis.fetch,
+  sleepImpl = sleep,
+  skipCostLedger = false,
 }) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  // Fail-closed validation BEFORE any network call or reservation
+  const validatedBudgetUsd = validateBudgetLimit(budgetLimitUsd, 'budgetLimitUsd');
+  const validatedGlobalBudgetUsd =
+    globalBudgetScope || (globalBudgetLimitUsd !== null && globalBudgetLimitUsd !== undefined)
+      ? validateBudgetLimit(globalBudgetLimitUsd, 'globalBudgetLimitUsd')
+      : null;
+  getStrictModelPricing(model, budgetGuard?.customPricing || null);
+
   if (!apiKey) {
     throw new Error('ANTHROPIC_API_KEY가 설정되지 않았습니다. .env 파일을 생성하거나 --backend claude-cli 옵션을 사용하세요.');
   }
 
-  const spent = getTotalSpentUsd();
-  if (budgetLimitUsd > 0 && spent >= budgetLimitUsd) {
-    throw new Error(`예산 상한($${budgetLimitUsd}) 도달: 현재 누적 $${spent.toFixed(2)}. 안전을 위해 중단합니다.`);
-  }
+  const guard = budgetGuard || getDefaultBudgetGuard();
+  const worstCaseUsd = estimateWorstCaseCostUsd({
+    model,
+    systemPrompt,
+    userPrompt,
+    maxTokens,
+    cacheWrite: true,
+    customPricing: guard.customPricing || null,
+  });
 
   const body = {
     model,
     max_tokens: maxTokens,
     stream: true,
+    ...(temperature !== undefined ? { temperature } : {}),
     system: [
       {
         type: 'text',
@@ -339,14 +354,26 @@ async function callAnthropicApi({
     ],
   };
 
-  const maxRetries = 5;
+  const callStartMs = Date.now();
   let lastError = null;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    // Atomically reserve worst-case cost in SQLite BEFORE EVERY attempt (including retries)
+    const reservation = guard.reserve({
+      scope: budgetScope,
+      limitUsd: validatedBudgetUsd,
+      globalScope: globalBudgetScope,
+      globalLimitUsd: validatedGlobalBudgetUsd,
+      taskLabel,
+      model,
+      attempt,
+      worstCaseUsd,
+    });
+
     const controller = new AbortController();
     const totalTimer = setTimeout(() => controller.abort(new Error(`total timeout (${totalTimeoutMs}ms)`)), totalTimeoutMs);
 
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -359,45 +386,79 @@ async function callAnthropicApi({
 
       if (res.ok) {
         const { text, usage, stopReason, actualModel } = await consumeAnthropicStream(res, model, { idleTimeoutMs });
-        const costUsd = estimateCostUsd(actualModel, usage);
-        recordCost({
-          backend: 'api',
-          taskLabel,
-          model: actualModel,
-          inputTokens: usage.input_tokens || 0,
-          cacheWriteTokens: usage.cache_creation_input_tokens || 0,
-          cacheReadTokens: usage.cache_read_input_tokens || 0,
-          outputTokens: usage.output_tokens || 0,
-          costUsd,
+        const pricingTable = guard.customPricing || REGISTERED_MODEL_PRICING;
+        const pricingModel = pricingTable[actualModel] ? actualModel : model;
+        const costUsd = estimateStrictCostUsd(pricingModel, usage, guard.customPricing || null);
+        guard.settle(reservation.reservationId, {
+          actualCostUsd: costUsd,
+          usage,
+          reason: 'completed',
         });
-        return { text, usage, costUsd, stopReason };
+        if (!skipCostLedger) {
+          recordCost({
+            backend: 'api',
+            taskLabel,
+            model: actualModel,
+            inputTokens: usage.input_tokens || 0,
+            cacheWriteTokens: usage.cache_creation_input_tokens || 0,
+            cacheReadTokens: usage.cache_read_input_tokens || 0,
+            outputTokens: usage.output_tokens || 0,
+            costUsd,
+          });
+        }
+        return {
+          text,
+          usage,
+          costUsd,
+          stopReason,
+          actualModel,
+          latencyMs: Date.now() - callStartMs,
+          attempts: attempt,
+        };
       }
 
       const errText = await res.text();
+      // Confirmed HTTP error response from Anthropic before stream generation -> settle at $0
+      guard.settle(reservation.reservationId, {
+        actualCostUsd: 0,
+        reason: `http_${res.status}`,
+      });
       lastError = new Error(`Anthropic API 오류 (${res.status}): ${errText.slice(0, 600)}`);
       if (!isRetryableStatus(res.status) || attempt === maxRetries) {
         throw lastError;
       }
       const delayMs = computeRetryDelayMs(attempt, res.headers);
       console.warn(`[retry ${attempt}/${maxRetries}] ${taskLabel} (${res.status}) — ${(delayMs / 1000).toFixed(1)}초 후 재시도`);
-      await sleep(delayMs);
+      await sleepImpl(delayMs);
     } catch (err) {
-      // Record partial stream billing even when a stream fails mid-way after message_start
-      if (err instanceof StreamError && err.usage && (err.usage.input_tokens > 0 || err.usage.output_tokens > 0)) {
-        const billedModel = err.actualModel || model;
-        const partialCost = estimateCostUsd(billedModel, err.usage);
-        recordCost({
-          backend: 'api',
-          taskLabel: `${taskLabel}:partial-error`,
-          model: billedModel,
-          inputTokens: err.usage.input_tokens || 0,
-          cacheWriteTokens: err.usage.cache_creation_input_tokens || 0,
-          cacheReadTokens: err.usage.cache_read_input_tokens || 0,
-          outputTokens: err.usage.output_tokens || 0,
-          costUsd: partialCost,
-          partial: true,
-        });
+      if (err instanceof BudgetError) {
+        throw err;
       }
+      // Billing is uncertain on abort / timeout / transport error / mid-stream cut -> hold reservation!
+      let partialCost = null;
+      if (err instanceof StreamError && err.usage && (err.usage.input_tokens > 0 || err.usage.output_tokens > 0)) {
+        const pricingTable = guard.customPricing || REGISTERED_MODEL_PRICING;
+        const billedModel = pricingTable[err.actualModel] ? err.actualModel : model;
+        partialCost = estimateStrictCostUsd(billedModel, err.usage, guard.customPricing || null);
+        if (!skipCostLedger) {
+          recordCost({
+            backend: 'api',
+            taskLabel: `${taskLabel}:partial-error`,
+            model: err.actualModel || model,
+            inputTokens: err.usage.input_tokens || 0,
+            cacheWriteTokens: err.usage.cache_creation_input_tokens || 0,
+            cacheReadTokens: err.usage.cache_read_input_tokens || 0,
+            outputTokens: err.usage.output_tokens || 0,
+            costUsd: partialCost,
+            partial: true,
+          });
+        }
+      }
+      guard.holdUncertain(reservation.reservationId, {
+        partialCostUsd: partialCost,
+        usage: err instanceof StreamError ? err.usage : null,
+        reason: err?.code || err?.name || 'uncertain_error',
+      });
       lastError = err;
       const isRetryableErr =
         (err instanceof StreamError && err.retryable) ||
@@ -410,7 +471,7 @@ async function callAnthropicApi({
       console.warn(
         `[retry ${attempt}/${maxRetries}] ${taskLabel} (${err.code || err.name}) — ${(delayMs / 1000).toFixed(1)}초 후 재시도`
       );
-      await sleep(delayMs);
+      await sleepImpl(delayMs);
     } finally {
       clearTimeout(totalTimer);
     }
@@ -474,12 +535,43 @@ export async function callClaude({
   maxTokens = 8192,
   taskLabel = 'llm-call',
   backend = process.env.LLM_BACKEND || 'api',
-  budgetLimitUsd = Number(process.env.BUDGET_LIMIT_USD || 95),
+  budgetLimitUsd = process.env.BUDGET_LIMIT_USD,
+  budgetGuard = null,
+  budgetScope = 'default',
+  globalBudgetScope = null,
+  globalBudgetLimitUsd = null,
+  temperature = undefined,
+  maxRetries = 5,
+  idleTimeoutMs = 120_000,
+  totalTimeoutMs = 15 * 60_000,
+  apiKey = process.env.ANTHROPIC_API_KEY,
+  fetchImpl = globalThis.fetch,
+  sleepImpl = sleep,
+  skipCostLedger = false,
 }) {
   if (backend === 'claude-cli') {
     return callClaudeCli({ systemPrompt, userPrompt, model, taskLabel });
   }
-  return callAnthropicApi({ systemPrompt, userPrompt, model, maxTokens, taskLabel, budgetLimitUsd });
+  return callAnthropicApi({
+    systemPrompt,
+    userPrompt,
+    model,
+    maxTokens,
+    taskLabel,
+    budgetLimitUsd,
+    budgetGuard,
+    budgetScope,
+    globalBudgetScope,
+    globalBudgetLimitUsd,
+    temperature,
+    maxRetries,
+    idleTimeoutMs,
+    totalTimeoutMs,
+    apiKey,
+    fetchImpl,
+    sleepImpl,
+    skipCostLedger,
+  });
 }
 
 export function extractJsonObject(rawText) {

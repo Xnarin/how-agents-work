@@ -36,8 +36,11 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      - name: Run LLM harness regression tests
+      - name: Run LLM harness & budget guard regression tests
         run: npm run test:harness
+
+      - name: Run Code Review Evaluation harness & leakage tests
+        run: npm run test:review
 
       - name: Run Stream & Tool Reliability Lab tests
         run: npm run test:reliability

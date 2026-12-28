@@ -12,3 +12,8 @@ Thumbs.db
 
 # Personal local study textbooks (keep local only)
 docs/public/study-textbook*.html
+
+# Review evaluation local code cache & runtime SQLite budget DB (do not commit)
+evals/review/.cache/
+evals/review/runs/
+data/budget*.sqlite*
