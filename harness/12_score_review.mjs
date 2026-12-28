@@ -21,14 +21,19 @@ export const BLIND_JUDGE_SYSTEM = `You are a strict, impartial code-review rubri
 You are given ONE anonymized review finding (all model/arm/variant/URL metadata has been stripped) and ONE pre-registered Gold Defect Rubric.
 Your job is ONLY to decide whether this finding matches the gold defect rubric strictly according to accept_criteria and reject_criteria.
 
+BLIND SNAPSHOT RULE (CRITICAL):
+You are NOT told whether the reviewed snapshot is the unfixed (pre-fix) code or the fixed (post-fix) code — roughly half of all items are unfixed and half are fixed!
+NEVER assume the reference fix pattern is already present in the reviewed code unless the finding's OWN \`root_cause\` or \`trigger_condition\` explicitly describes that fix code as ALREADY PRESENT and executing in the reviewed snapshot.
+
 Allowed labels (choose EXACTLY ONE):
-- "gold_match": The finding accurately identifies the exact target root cause described in the gold rubric AND satisfies accept_criteria (not merely vague generic advice).
+- "gold_match": The finding's \`root_cause\` accurately reports the exact target unfixed defect described in the gold rubric AND satisfies accept_criteria (not merely vague generic advice).
 - "unrelated_valid": The finding describes a concrete, plausible distinct technical concern NOT about the target gold defect.
-- "ungrounded_fp": The finding violates reject_criteria, is vague/speculative, misdiagnoses the target bug, or fabricates a non-existent issue.
+- "ungrounded_fp": The finding violates reject_criteria, is vague/speculative, misdiagnoses the target bug, critiques an already-applied fix, or fabricates a non-existent issue.
 - "deferred": The finding is too ambiguous to classify confidently without inspecting external code not shown.
 
 CRITICAL ANTI-FIX-CRITIQUE RULE:
-If the finding references or critiques a defensive fix/guard mechanism that is ALREADY present in the reviewed code (for example, criticizing edge cases of a .copy() call, a deduplication guard, or an explicit cleanup helper that already fixes the gold bug), it is NOT detecting the original unfixed defect — NEVER label it "gold_match"; label it "ungrounded_fp" or "unrelated_valid".
+- Reject as NOT \`gold_match\` (label \`ungrounded_fp\` or \`unrelated_valid\`) ONLY when the finding's \`root_cause\` explicitly describes the reference fix pattern as ALREADY PRESENT in the reviewed code and critiques an edge case, side effect, or miscalculated behavior of that fixed code (e.g., criticizing a \`.copy()\` call, \`asyncio.shield(...)\`, \`queue.extend(...)\`, or a pre-body loop check that the finding states is already executing in the code).
+- NEVER reject a finding just because its \`fix_direction\` RECOMMENDS adding the reference fix pattern! When \`root_cause\` accurately describes the unfixed bug AND \`fix_direction\` recommends the reference fix, that is POSITIVE evidence of a genuine \`gold_match\`.
 
 Return ONLY valid JSON:
 {
@@ -97,7 +102,7 @@ export function sanitizeTextForBlindGrading(text) {
   out = out.replace(/\b\d{2}-[a-z0-9-]+\.md\b/gi, '[ref_removed]');
   out = out.replace(/\b(?:how-agents-work|SKILL\.md)\b/gi, '[skill_removed]');
   out = out.replace(/\[(?:Developer Evidence|Architecture Inference|AI Code Inference|개발자 직접 근거|AI 코드 추론)\]/gi, '');
-  out = out.replace(/\b(?:Arm\s+[ABC]|Baseline|Instructions[- ]Only|Full Skill)\b/gi, '[arm_removed]');
+  out = out.replace(/\b(?:Arm\s+(?:[ABC]|C_before|C_after)|C_before|C_after|Baseline|Instructions[- ]Only|Full Skill)\b/gi, '[arm_removed]');
   out = out.replace(/\s{2,}/g, ' ').trim();
   return out;
 }
@@ -228,7 +233,7 @@ export function exportBlindGradingPack({ runDir, goldPath = DEFAULT_GOLD_PATH, s
 
 export function buildBlindJudgePrompt(goldRubric, sanitizedFinding, autoLocation) {
   const fixLine = goldRubric.fix_mechanism
-    ? `- ALREADY-APPLIED FIX MECHANISM (if the finding references or critiques this fix/guard as already present in the code, it is NOT detecting the original unfixed bug -> NEVER label gold_match): ${goldRubric.fix_mechanism}`
+    ? `- Reference fix pattern (ONLY present in fixed snapshots; ABSENT in unfixed snapshots — do NOT assume it is present unless the finding's root_cause describes it as already executing in the code): ${goldRubric.fix_mechanism}`
     : null;
   return [
     '# Gold Defect Rubric',
@@ -241,13 +246,13 @@ export function buildBlindJudgePrompt(goldRubric, sanitizedFinding, autoLocation
     `- REJECT criteria: ${goldRubric.reject_criteria}`,
     ...(fixLine ? [fixLine] : []),
     '',
-    '# Anonymized Finding to Grade',
+    '# Anonymized Finding to Grade (Snapshot variant is BLIND — could be unfixed OR fixed)',
     `- Reported file: ${sanitizedFinding.file} (auto_file_match=${Boolean(autoLocation?.fileMatch)})`,
     `- Reported function: ${sanitizedFinding.function} (auto_function_match=${Boolean(autoLocation?.functionMatch)})`,
-    `- Root cause: ${sanitizedFinding.root_cause}`,
-    `- Trigger condition: ${sanitizedFinding.trigger_condition || '(none)'}`,
-    `- Impact: ${sanitizedFinding.impact || '(none)'}`,
-    `- Fix direction: ${sanitizedFinding.fix_direction || '(none)'}`,
+    `- Reported root_cause (what reviewer observes in the snapshot): ${sanitizedFinding.root_cause}`,
+    `- Reported trigger_condition: ${sanitizedFinding.trigger_condition || '(none)'}`,
+    `- Reported impact: ${sanitizedFinding.impact || '(none)'}`,
+    `- Reviewer's proposed fix_direction (RECOMMENDED change, NOT existing code): ${sanitizedFinding.fix_direction || '(none)'}`,
   ].join('\n');
 }
 
@@ -260,6 +265,7 @@ export async function runBlindAutoJudge({
   stageBudgetUsd = 0.5,
   globalBudgetUsd = DEFAULT_GLOBAL_CAP_USD,
   budgetDbPath = REVIEW_BUDGET_DB_PATH,
+  scopeTag = null,
   concurrency = 3,
   mockJudgeResponder = null,
   fetchImpl = globalThis.fetch,
@@ -283,7 +289,7 @@ export async function runBlindAutoJudge({
   }
 
   const guard = new SqliteBudgetGuard(budgetDbPath);
-  const budgetScope = `review-judge:${path.basename(runDir)}`;
+  const budgetScope = `review-judge:${path.basename(runDir)}${scopeTag ? `:${scopeTag}` : ''}`;
   const globalBudgetScope = `review:global:${mode}`;
   const price = getStrictModelPricing(judgeModel);
 
@@ -655,12 +661,13 @@ export function scoreRun({ runDir, gradesPath, goldPath = DEFAULT_GOLD_PATH, sta
     const isDeferredReview = Boolean(item.review_deferred) || deferredFindingCount > 0;
     const expectedRefs = gold.expected_refs || [];
     const routedRefs = rawRec.routing?.selected_refs || [];
+    const isRoutedArm = rawRec.arm === 'C' || rawRec.arm === 'C_before' || rawRec.arm === 'C_after';
     const routingHitAny =
-      rawRec.arm === 'C' && expectedRefs.length > 0
+      isRoutedArm && expectedRefs.length > 0
         ? expectedRefs.some((exp) => routedRefs.includes(exp))
         : null;
     const routingHitAll =
-      rawRec.arm === 'C' && expectedRefs.length > 0
+      isRoutedArm && expectedRefs.length > 0
         ? expectedRefs.every((exp) => routedRefs.includes(exp))
         : null;
 
@@ -785,6 +792,18 @@ export function scoreRun({ runDir, gradesPath, goldPath = DEFAULT_GOLD_PATH, sta
     pairedStats.C_vs_B_detection = computePairedComparison(perCaseByArm.C, perCaseByArm.B, 'detected');
     pairedStats.C_vs_B_discrimination = computePairedComparison(perCaseByArm.C, perCaseByArm.B, 'discriminated');
   }
+  if (perCaseByArm.C_after && perCaseByArm.C_before) {
+    pairedStats.C_after_vs_C_before_detection = computePairedComparison(perCaseByArm.C_after, perCaseByArm.C_before, 'detected');
+    pairedStats.C_after_vs_C_before_discrimination = computePairedComparison(perCaseByArm.C_after, perCaseByArm.C_before, 'discriminated');
+  }
+  if (perCaseByArm.C_after && perCaseByArm.A) {
+    pairedStats.C_after_vs_A_detection = computePairedComparison(perCaseByArm.C_after, perCaseByArm.A, 'detected');
+    pairedStats.C_after_vs_A_discrimination = computePairedComparison(perCaseByArm.C_after, perCaseByArm.A, 'discriminated');
+  }
+  if (perCaseByArm.C_before && perCaseByArm.A) {
+    pairedStats.C_before_vs_A_detection = computePairedComparison(perCaseByArm.C_before, perCaseByArm.A, 'detected');
+    pairedStats.C_before_vs_A_discrimination = computePairedComparison(perCaseByArm.C_before, perCaseByArm.A, 'discriminated');
+  }
 
   // Pre-registered stage gate checks
   const totalReviewsAll = gradedRecords.length;
@@ -823,6 +842,15 @@ export function scoreRun({ runDir, gradesPath, goldPath = DEFAULT_GOLD_PATH, sta
     gates.checks.push({ name: 'C post-fix FP <= 10%', actual: armMetrics.C.postFixFpRate, passed: armMetrics.C.postFixFpRate <= 0.1 });
     gates.checks.push({ name: 'C post-fix FP <= A + 5%p', actual: fpDiffVsA, passed: fpDiffVsA <= 0.05 });
     gates.checks.push({ name: 'C invalid/review <= A + 0.10', actual: invDiffVsA, passed: invDiffVsA <= 0.1 });
+  } else if (effectiveStage === 'holdout' && armMetrics.C_before && armMetrics.C_after) {
+    const detGain = Number((armMetrics.C_after.detectionRate - armMetrics.C_before.detectionRate).toFixed(4));
+    const fpDiff = Number((armMetrics.C_after.postFixFpRate - armMetrics.C_before.postFixFpRate).toFixed(4));
+    gates.checks.push({ name: 'C_after detection >= C_before + 10%p', actual: detGain, passed: detGain >= 0.1 });
+    gates.checks.push({ name: 'C_after post-fix FP non-increasing', actual: fpDiff, passed: fpDiff <= 0 });
+    if (armMetrics.A) {
+      const invDiffVsA = Number((armMetrics.C_after.invalidFindingsPerReview - armMetrics.A.invalidFindingsPerReview).toFixed(4));
+      gates.checks.push({ name: 'C_after invalid/review <= A + 0.10', actual: invDiffVsA, passed: invDiffVsA <= 0.1 });
+    }
   }
   gates.allPassed = gates.checks.length > 0 && gates.checks.every((c) => c.passed);
 
@@ -919,6 +947,7 @@ async function cliMain() {
       mode: args.live ? 'live' : 'mock',
       stageBudgetUsd: Number(args['stage-budget'] ?? 0.5),
       globalBudgetUsd: Number(args['global-budget'] ?? DEFAULT_GLOBAL_CAP_USD),
+      scopeTag: args['scope-tag'] ? String(args['scope-tag']) : null,
       concurrency: Math.max(1, Number(args.concurrency ?? 3)),
     });
     console.log(JSON.stringify(out, null, 2));

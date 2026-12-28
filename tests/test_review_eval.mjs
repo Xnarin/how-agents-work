@@ -7,14 +7,20 @@ import {
   DEFAULT_GOLD_PATH,
   DEFAULT_MANIFEST_PATH,
   LeakageError,
+  REVIEW_ROUTER_SYSTEM_V2,
   assertNoMetadataLeakage,
   buildArmSystemPrompt,
   buildUserReviewPrompt,
+  extractReviewLens,
+  extractReviewSkillInstructions,
+  normalizeArmName,
   readJsonl,
   runReviewEvaluation,
   validateReviewResponse,
 } from '../harness/11_review_eval.mjs';
 import {
+  BLIND_JUDGE_SYSTEM,
+  buildBlindJudgePrompt,
   calibrateHumanVsJudge,
   computeCohensKappa,
   exactMcNemarTest,
@@ -526,4 +532,81 @@ test('Cohen kappa calculation matches exact analytical values', () => {
   const k = computeCohensKappa(a, b, ['gold_match', 'other']);
   assert.equal(k.agreement, 0.8);
   assert.equal(k.kappa, 0.6);
+});
+
+test('Blind judge prompt avoids ALREADY-APPLIED false-negative bias and separates proposed fix_direction', () => {
+  const prompt = buildBlindJudgePrompt(
+    {
+      file: 'tools/base.py',
+      function: 'BaseTool.args',
+      root_cause: 'Unconditionally indexes json_schema["properties"]',
+      trigger_condition: 'Schema has no properties key',
+      impact: 'Raises KeyError',
+      accept_criteria: 'Points out KeyError on missing properties key',
+      reject_criteria: 'Generic typing remark',
+      fix_mechanism: 'json_schema.get("properties", {})',
+    },
+    {
+      file: 'tools/base.py',
+      function: 'args',
+      root_cause: 'json_schema["properties"] raises KeyError when absent',
+      trigger_condition: 'Empty schema',
+      impact: 'Crash',
+      fix_direction: 'Use json_schema.get("properties", {})',
+    },
+    { fileMatch: true, functionMatch: true }
+  );
+  assert.doesNotMatch(prompt, /ALREADY-APPLIED FIX MECHANISM/);
+  assert.match(prompt, /Reference fix pattern \(ONLY present in fixed snapshots/);
+  assert.match(prompt, /proposed fix_direction \(RECOMMENDED change, NOT existing code\)/);
+  assert.match(BLIND_JUDGE_SYSTEM, /BLIND SNAPSHOT RULE/);
+  assert.match(BLIND_JUDGE_SYSTEM, /NEVER reject a finding just because its `fix_direction` RECOMMENDS/);
+});
+
+test('Stage 3 C_after improvements: unbiased router v2, Section 3 playbook distillation, and arm normalization', () => {
+  assert.equal(normalizeArmName('c_before'), 'C_before');
+  assert.equal(normalizeArmName('C_AFTER'), 'C_after');
+  assert.equal(normalizeArmName('a'), 'A');
+
+  // Router v2 must NOT anchor on 15-reliability.md inside its JSON output example
+  const jsonExample = REVIEW_ROUTER_SYSTEM_V2.slice(REVIEW_ROUTER_SYSTEM_V2.indexOf('Return ONLY valid JSON:'));
+  assert.doesNotMatch(jsonExample, /15-reliability\.md/);
+  assert.match(REVIEW_ROUTER_SYSTEM_V2, /ANTI-DEFAULT RULE/);
+
+  // extractReviewLens strips Section 3 toy code while preserving Sections 1, 2, 4
+  const samplePlaybook = [
+    '---',
+    'chapter: "04"',
+    '---',
+    '# Chapter 04',
+    '> Core principle',
+    '## 1. If-Then Decision Matrix',
+    '| A | B |',
+    '## 2. Quick Reference',
+    '- PR trap 1',
+    '## 3. Minimal Reference Pattern',
+    '```python',
+    'def toy_example(): pass',
+    '```',
+    '## 4. Ship Checklist',
+    '- [ ] Check schema size',
+  ].join('\n');
+  const distilled = extractReviewLens(samplePlaybook);
+  assert.match(distilled, /## 1\. If-Then Decision Matrix/);
+  assert.match(distilled, /## 2\. Quick Reference/);
+  assert.doesNotMatch(distilled, /toy_example/);
+  assert.match(distilled, /## 4\. Ship Checklist/);
+
+  // extractReviewSkillInstructions removes conflicting Step 1 / Step 2 templates
+  const skillSample = '# Title\n## Core Principles\nKeep accurate.\n## Step 1: Classify\nMarkdown template\n## Step 2: Table\n| a | b |';
+  const compactSkill = extractReviewSkillInstructions(skillSample);
+  assert.match(compactSkill, /Core Principles/);
+  assert.doesNotMatch(compactSkill, /Markdown template/);
+
+  // buildArmSystemPrompt for C_after uses distilled lens & shrinks prompt vs C_before
+  const cBefore = buildArmSystemPrompt({ arm: 'C_before', skillMd: skillSample, loadedPlaybooks: [{ name: '04-tool-calling.md', content: samplePlaybook }] });
+  const cAfter = buildArmSystemPrompt({ arm: 'C_after', skillMd: skillSample, loadedPlaybooks: [{ name: '04-tool-calling.md', content: samplePlaybook }] });
+  assert.match(cBefore, /toy_example/);
+  assert.doesNotMatch(cAfter, /toy_example/);
+  assert.match(cAfter, /Line-by-Line Defect Audit FIRST/);
 });

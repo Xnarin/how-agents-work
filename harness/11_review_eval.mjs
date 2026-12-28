@@ -86,6 +86,102 @@ Return ONLY valid JSON:
   "selected_refs": ["15-reliability.md"]
 }`;
 
+export const REVIEW_ROUTER_SYSTEM_V2 = `You are a precision domain router selecting AT MOST ${MAX_ROUTED_PLAYBOOKS} design-knowledge playbooks from references/ for a source-code defect review.
+Read the routing table below and inspect the concrete symbols, imports, data structures, and control flow in the provided code snapshot.
+
+Strict Routing Rules:
+1. Match CONCRETE domain mechanics visible in the code — do NOT pick generic playbooks by default:
+   - Tool definitions, JSON schemas, \`tool_calls\`/\`tool_call_results\`, argument parsing/validation -> \`04-tool-calling.md\`
+   - MCP servers/clients/providers/transports, skills/frontmatter, hooks -> \`16-mcp-and-tool-ecosystem.md\`
+   - Token usage tracking, cost/budget/spend limiters, prompt caching, model routing -> \`13-cost-optimization.md\`
+   - Streaming chunks, SSE/WebSocket lifecycles, disconnect/abort/cancel, LLM gateway -> \`18-streaming-and-production-gateway.md\`
+   - Asyncio futures/tasks/events/locks/readers/writers, parallel race conditions -> \`14-concurrency.md\`
+   - Shell/command execution, escaping, sandboxing, guardrails, prompt injection, permissions -> \`17-security-and-guardrails.md\`
+   - Exception isolation, retry/backoff loops, fallback/rollback recovery -> \`05-error-recovery.md\`
+   - Multi-agent graphs, handoffs, subagents, delegation -> \`08-multi-agent.md\`
+   - Checkpoints, session transcripts, state serialization/persistence/fork -> \`07-state-management.md\`
+   - Loop iteration caps, max_turns, termination/doom-loop guards -> \`06-loop-control.md\`
+   - Logging, telemetry, tracing, monitor queues -> \`12-observability.md\`
+   - Context compaction/truncation/offloading -> \`01-context-engineering.md\`
+   - Long-term memory/forgetting/temporal graphs -> \`02-memory.md\` or \`19-next-gen-agent-memory.md\`
+   - HITL approval gates/interrupts -> \`09-human-in-the-loop.md\`
+2. ANTI-DEFAULT RULE: Select \`15-reliability.md\` ONLY when the code explicitly implements idempotency keys/ledgers, duplicate side-effect prevention, retry-vs-write safety, or sandbox permission boundaries. NEVER use \`15-reliability.md\` as a generic fallback.
+3. If no playbook in the table directly matches the code's domain mechanics, return \`"selected_refs": []\` and \`"should_trigger": false\`.
+
+Return ONLY valid JSON:
+{
+  "should_trigger": true | false,
+  "mode": "Review" | "None",
+  "selected_refs": ["<matching-filename-from-table>.md"]
+}`;
+
+export function normalizeArmName(raw) {
+  const s = String(raw || '').trim();
+  const lower = s.toLowerCase();
+  if (lower === 'a') return 'A';
+  if (lower === 'b') return 'B';
+  if (lower === 'c') return 'C';
+  if (lower === 'c_before') return 'C_before';
+  if (lower === 'c_after') return 'C_after';
+  return s.toUpperCase();
+}
+
+export function isRoutedArm(arm) {
+  return arm === 'C' || arm === 'C_before' || arm === 'C_after';
+}
+
+/**
+ * Distill a playbook for Review Mode by stripping Section 3 ("Minimal Reference Pattern"
+ * toy code recipes intended for Design/Implement mode) while preserving:
+ *  - Core principle summary
+ *  - Section 1: Decision Matrix & Anti-Patterns
+ *  - Section 2: Open-Source Constants & PR Traps
+ *  - Section 4: Ship Checklist
+ */
+export function extractReviewLens(playbookMarkdown) {
+  const text = String(playbookMarkdown || '').replace(/^---[\s\S]*?---\s*/, '');
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  let skippingSection3 = false;
+  for (const line of lines) {
+    if (/^##\s+3\./.test(line)) {
+      skippingSection3 = true;
+      continue;
+    }
+    if (skippingSection3 && /^##\s+\d+\./.test(line)) {
+      skippingSection3 = false;
+    }
+    if (!skippingSection3) {
+      out.push(line);
+    }
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/**
+ * Extract only the compact Review-relevant rules from SKILL.md (dropping Explain/Design/Debug/Implement
+ * mode specs and the conflicting Markdown review template so JSON review precision is preserved).
+ */
+export function extractReviewSkillInstructions(skillMd) {
+  const lines = String(skillMd || '').split(/\r?\n/);
+  const out = [];
+  let skipping = false;
+  for (const line of lines) {
+    if (/^##\s+Step 1:/i.test(line)) {
+      skipping = true;
+      continue;
+    }
+    if (/^##\s+Step 2:/i.test(line)) {
+      skipping = true;
+      continue;
+    }
+    if (!skipping) {
+      out.push(line);
+    }
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 export function readJsonl(filePath) {
   if (!fs.existsSync(filePath)) return [];
   const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
@@ -163,7 +259,7 @@ export function buildArmSystemPrompt({ arm, skillMd, loadedPlaybooks = [] }) {
       skillMd,
     ].join('\n');
   }
-  if (arm === 'C') {
+  if (arm === 'C' || arm === 'C_before') {
     const refsSection =
       loadedPlaybooks.length > 0
         ? loadedPlaybooks
@@ -179,6 +275,30 @@ export function buildArmSystemPrompt({ arm, skillMd, loadedPlaybooks = [] }) {
       'Use the instructions and selected playbooks below as candidate failure-mode lenses while strictly returning ONLY the JSON schema above (max 3 findings, under 1,000 tokens). Do not fabricate issues if the code is already safe.',
       '',
       skillMd,
+      '',
+      '---',
+      refsSection,
+    ].join('\n');
+  }
+  if (arm === 'C_after') {
+    const distilledSkill = extractReviewSkillInstructions(skillMd);
+    const refsSection =
+      loadedPlaybooks.length > 0
+        ? loadedPlaybooks
+            .slice(0, MAX_ROUTED_PLAYBOOKS)
+            .map((p) => `### DISTILLED FAILURE-MODE LENS: references/${p.name}\n${extractReviewLens(p.content)}`)
+            .join('\n\n')
+        : '(Router selected 0 playbooks for this snapshot; rely strictly on line-by-line first-principles review.)';
+    return [
+      COMMON_REVIEW_SYSTEM,
+      '',
+      '---',
+      '# Focused Two-Pass Code Review Protocol (Distilled Knowledge Lens)',
+      'Follow this strict two-pass order while returning ONLY the JSON schema above (max 3 findings, under 1,000 tokens):',
+      '1. **Line-by-Line Defect Audit FIRST:** Trace the exact control flow, conditionals (boolean `or`/`and`, truthiness vs `is not None`, off-by-one bounds), dict/schema key access, string/shell/encoding parsing, exception isolation, cancellation/shielding/resource cleanup, and state mutation ordering in the provided snapshot. Never let background docs distract you from a concrete bug in the code itself.',
+      '2. **Domain Failure-Mode Cross-Check SECOND:** Consult the distilled open-source anti-patterns, PR traps, and ship checklist below strictly as additional hypotheses for domain-specific bugs (tool-call matching, schema edge cases, streaming teardown, budget/session consistency, handoff traversal, guardrails). Ignore any playbook item that does not clearly apply to this snapshot, and return `"findings": []` if the code is already safe.',
+      '',
+      distilledSkill,
       '',
       '---',
       refsSection,
@@ -405,14 +525,16 @@ export async function runReviewEvaluation({
   let totalEstimatedTypicalUsd = 0;
   const price = getStrictModelPricing(model);
 
+  const routedArms = arms.filter(isRoutedArm);
   for (const unit of units) {
     const codeFiles = loadCachedCodeFiles(unit.manifest, unit.variant, cacheDir);
     const userPrompt = buildUserReviewPrompt(codeFiles);
     const codeBytes = Buffer.byteLength(userPrompt, 'utf8');
     const approxCodeTokens = Math.ceil(codeBytes / 3.5);
 
-    if (arms.includes('C')) {
-      const routerSys = `${REVIEW_ROUTER_SYSTEM}\n\n---\n${skillMd}`;
+    for (const rArm of routedArms) {
+      const routerPromptBase = rArm === 'C_after' ? REVIEW_ROUTER_SYSTEM_V2 : REVIEW_ROUTER_SYSTEM;
+      const routerSys = `${routerPromptBase}\n\n---\n${skillMd}`;
       assertNoMetadataLeakage({ systemPrompt: routerSys, userPrompt, manifestEntry: unit.manifest, goldEntry: unit.gold });
       const routeWorst = estimateWorstCaseCostUsd({
         model,
@@ -425,13 +547,12 @@ export async function runReviewEvaluation({
     }
 
     for (const arm of arms) {
-      const sampleRefs =
-        arm === 'C'
-          ? (unit.gold.expected_refs || [])
-              .slice(0, MAX_ROUTED_PLAYBOOKS)
-              .filter((r) => availablePlaybooks.has(r))
-              .map((name) => ({ name, content: fs.readFileSync(path.join(refsDir, name), 'utf8') }))
-          : [];
+      const sampleRefs = isRoutedArm(arm)
+        ? (unit.gold.expected_refs || [])
+            .slice(0, MAX_ROUTED_PLAYBOOKS)
+            .filter((r) => availablePlaybooks.has(r))
+            .map((name) => ({ name, content: fs.readFileSync(path.join(refsDir, name), 'utf8') }))
+        : [];
       const sys = buildArmSystemPrompt({ arm, skillMd, loadedPlaybooks: sampleRefs });
       assertNoMetadataLeakage({ systemPrompt: sys, userPrompt, manifestEntry: unit.manifest, goldEntry: unit.gold });
       const reviewWorst = estimateWorstCaseCostUsd({
@@ -446,7 +567,9 @@ export async function runReviewEvaluation({
           ? 280 + approxCodeTokens
           : arm === 'B'
             ? 2800 + approxCodeTokens
-            : 14134 + approxCodeTokens;
+            : arm === 'C_after'
+              ? 8800 + approxCodeTokens
+              : 14134 + approxCodeTokens;
       totalEstimatedTypicalUsd += (expectedInTok * price.input + 750 * price.output) / 1_000_000;
     }
 
@@ -459,7 +582,7 @@ export async function runReviewEvaluation({
     });
   }
 
-  const expectedCalls = units.length * (arms.length + (arms.includes('C') ? 1 : 0));
+  const expectedCalls = units.length * (arms.length + routedArms.length);
 
   if (mode === 'dry-run') {
     return {
@@ -563,51 +686,57 @@ export async function runReviewEvaluation({
       const userPrompt = buildUserReviewPrompt(codeFiles);
       const unitRecords = [];
 
-      // Arm C routing step (fresh independent call seeing ONLY SKILL.md + code snapshot)
-      let routedRefs = [];
-      let routeRecord = null;
-      if (arms.includes('C')) {
-        const routerSys = `${REVIEW_ROUTER_SYSTEM}\n\n---\n${skillMd}`;
+      // Per-routed-arm routing step (independent fresh call per routed arm: C, C_before, C_after)
+      const routedByArm = new Map();
+      for (const rArm of routedArms) {
+        const routerPromptBase = rArm === 'C_after' ? REVIEW_ROUTER_SYSTEM_V2 : REVIEW_ROUTER_SYSTEM;
+        const routerSys = `${routerPromptBase}\n\n---\n${skillMd}`;
         assertNoMetadataLeakage({ systemPrompt: routerSys, userPrompt, manifestEntry: unit.manifest, goldEntry: unit.gold });
         const routeRes = await invokeLlm({
           systemPrompt: routerSys,
           userPrompt,
           maxTokens: MAX_ROUTING_OUTPUT_TOKENS,
-          taskLabel: `review-route:${unit.manifest.id}:${unit.variant}`,
-          meta: { kind: 'route', manifest: unit.manifest, gold: unit.gold, variant: unit.variant, arm: 'C' },
+          taskLabel: `review-route-${rArm}:${unit.manifest.id}:${unit.variant}`,
+          meta: { kind: 'route', manifest: unit.manifest, gold: unit.gold, variant: unit.variant, arm: rArm },
         });
         let parsedRoute = null;
         let routeFormatValid = false;
+        let selectedRefs = [];
         try {
           parsedRoute = extractJsonObject(routeRes.text);
           if (parsedRoute && Array.isArray(parsedRoute.selected_refs)) {
-            routedRefs = [...new Set(parsedRoute.selected_refs.map((r) => path.basename(String(r))))]
+            selectedRefs = [...new Set(parsedRoute.selected_refs.map((r) => path.basename(String(r))))]
               .filter((r) => availablePlaybooks.has(r))
               .slice(0, MAX_ROUTED_PLAYBOOKS);
             routeFormatValid = true;
           }
         } catch {
-          routedRefs = [];
+          selectedRefs = [];
         }
-        routeRecord = {
-          selected_refs: routedRefs,
-          raw_trigger: parsedRoute?.should_trigger ?? null,
-          raw_mode: parsedRoute?.mode ?? null,
-          format_valid: routeFormatValid,
-          cost_usd: routeRes.costUsd,
-          latency_ms: routeRes.latencyMs,
-          usage: routeRes.usage,
-          stop_reason: routeRes.stopReason,
-        };
+        routedByArm.set(rArm, {
+          refs: selectedRefs,
+          record: {
+            selected_refs: selectedRefs,
+            raw_trigger: parsedRoute?.should_trigger ?? null,
+            raw_mode: parsedRoute?.mode ?? null,
+            format_valid: routeFormatValid,
+            cost_usd: routeRes.costUsd,
+            latency_ms: routeRes.latencyMs,
+            usage: routeRes.usage,
+            stop_reason: routeRes.stopReason,
+          },
+        });
       }
 
       // Shuffle arms per unit as well
       const shuffledArms = seededShuffle(arms, seed + orderIdx * 31);
       for (const arm of shuffledArms) {
-        const loadedPlaybooks =
-          arm === 'C'
-            ? routedRefs.map((name) => ({ name, content: fs.readFileSync(path.join(refsDir, name), 'utf8') }))
-            : [];
+        const armRoute = isRoutedArm(arm) ? routedByArm.get(arm) : null;
+        const routedRefs = armRoute ? armRoute.refs : [];
+        const routeRecord = armRoute ? armRoute.record : null;
+        const loadedPlaybooks = isRoutedArm(arm)
+          ? routedRefs.map((name) => ({ name, content: fs.readFileSync(path.join(refsDir, name), 'utf8') }))
+          : [];
         const sys = buildArmSystemPrompt({ arm, skillMd, loadedPlaybooks });
         assertNoMetadataLeakage({ systemPrompt: sys, userPrompt, manifestEntry: unit.manifest, goldEntry: unit.gold });
 
@@ -637,12 +766,12 @@ export async function runReviewEvaluation({
           raw_text: revRes.text,
           usage: revRes.usage,
           review_cost_usd: revRes.costUsd,
-          routing_cost_usd: arm === 'C' && routeRecord ? routeRecord.cost_usd : 0,
-          total_cost_usd: Number((revRes.costUsd + (arm === 'C' && routeRecord ? routeRecord.cost_usd : 0)).toFixed(6)),
+          routing_cost_usd: routeRecord ? routeRecord.cost_usd : 0,
+          total_cost_usd: Number((revRes.costUsd + (routeRecord ? routeRecord.cost_usd : 0)).toFixed(6)),
           review_latency_ms: revRes.latencyMs,
-          routing_latency_ms: arm === 'C' && routeRecord ? routeRecord.latency_ms : 0,
-          total_latency_ms: revRes.latencyMs + (arm === 'C' && routeRecord ? routeRecord.latency_ms : 0),
-          routing: arm === 'C' ? routeRecord : null,
+          routing_latency_ms: routeRecord ? routeRecord.latency_ms : 0,
+          total_latency_ms: revRes.latencyMs + (routeRecord ? routeRecord.latency_ms : 0),
+          routing: routeRecord,
           recorded_at: new Date().toISOString(),
         };
         fs.appendFileSync(resultsJsonlPath, JSON.stringify(rec) + '\n', 'utf8');
@@ -703,7 +832,7 @@ async function cliMain() {
   const stage = String(args.stage || 'pilot');
   const mode = args.live ? 'live' : args.mock ? 'mock' : 'dry-run';
   const model = String(args.model || 'claude-sonnet-4-6');
-  const arms = args.arms ? String(args.arms).split(',').map((s) => s.trim().toUpperCase()) : ['A', 'B', 'C'];
+  const arms = args.arms ? String(args.arms).split(',').map(normalizeArmName) : ['A', 'B', 'C'];
   const seed = Number(args.seed ?? 42);
   const concurrency = Math.max(1, Number(args.concurrency ?? 2));
   const stageBudgetUsd = args['stage-budget'] !== undefined ? Number(args['stage-budget']) : STAGE_DEFAULT_CAPS[stage] ?? 3.0;
