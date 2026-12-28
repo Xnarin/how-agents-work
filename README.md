@@ -28,7 +28,7 @@
   </a>
 </p>
 
-**English** · [한국어 README](./README.ko.md) · [Web Textbook (EN)](https://xnarin.github.io/how-agents-work/en/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Dogfooding Review](./docs/review-demo.md) · [v4 Benchmark](./docs/benchmark.md)
+**English** · [한국어 README](./README.ko.md) · [Web Textbook (EN)](https://xnarin.github.io/how-agents-work/en/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2 (45-PR Eval)](./docs/case-studies/02-review-evaluation.md) · [Dogfooding Review](./docs/review-demo.md) · [v4 Benchmark](./docs/benchmark.md)
 
 </div>
 
@@ -39,8 +39,9 @@
 | Pillar | What's Inside | Key Proof & Artifacts |
 |---|---|---|
 | **1. Runtime Reliability Lab**<br/>*(Case Study #1)* | `$0` local HTTP SSE fault injection & 5-OS-process `child_process.fork()` contention lab comparing JSONL vs. SQLite (`node:sqlite`) | `8 → 0` duplicate side effects · `4/4` payload conflicts detected · Point A/B/C hard-kill recovery · [Case Study](./docs/case-studies/01-stream-tool-reliability.md) |
-| **2. Agent Skill & Dogfooding** | 5-mode advisor & code reviewer (`Explain` · `Design` · `Review` · `Debug` · `Implement`) with Progressive Disclosure | `~87%` token reduction (`108.8K → ~14K`) · Fixed 4 real bugs in this repo's own [`llm.mjs`](./harness/lib/llm.mjs) · [v4 Ablation](./docs/benchmark.md) |
-| **3. 34-Repo Knowledge Base** | Bilingual web textbook (19 chapters · 41 problems), 19 code playbooks, 100 interview Q&As, 34 repo cards | `2,629` commit-pinned permalinks path/line checked · `[Developer Evidence]` vs. `[AI Code Inference]` separated |
+| **2. 45-PR Code Review Eval**<br/>*(Case Study #2)* | Pre-registered `5+20+20` real merged OSS fix-PR benchmark (`80` rejected logged) with atomic SQLite budget guard & blind hybrid judging | Pilot calibration `κ=0.96` · Main+Holdout (`N=40`): `+2.5%p` detection at `2.74×` cost (honest null result + cache trade-off) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) |
+| **3. Agent Skill & Dogfooding** | 5-mode advisor & code reviewer (`Explain` · `Design` · `Review` · `Debug` · `Implement`) with Progressive Disclosure | `~87%` token reduction (`108.8K → ~14K`) · Fixed 4 real bugs in this repo's own [`llm.mjs`](./harness/lib/llm.mjs) · [v4 Ablation](./docs/benchmark.md) |
+| **4. 34-Repo Knowledge Base** | Bilingual web textbook (19 chapters · 41 problems), 19 code playbooks, 100 interview Q&As, 34 repo cards | `2,629` commit-pinned permalinks path/line checked · `[Developer Evidence]` vs. `[AI Code Inference]` separated |
 
 ---
 
@@ -75,7 +76,8 @@ npm install
 
 npm run lab:reliability      # 8 deterministic SSE/tool fault scenarios + 100-run seeded benchmark (~5s)
 npm run lab:multiprocess     # 5-OS-process JSONL vs. SQLite benchmark (12 scenarios, 10 metrics)
-npm run test:harness         # 13 harness stream/JSON/CRLF/retry regression tests
+npm run test:harness         # 18 harness stream/JSON/CRLF/retry & SQLite budget-guard tests
+npm run test:review          # 10 45-PR review eval leakage, scoring, McNemar/kappa & router tests
 npm run test:reliability     # 46 single-process Chaos Lab tests (9 suites)
 npm run test:multiprocess    # 4 multi-process SQLite & Point A/B/C hard-kill recovery tests
 ```

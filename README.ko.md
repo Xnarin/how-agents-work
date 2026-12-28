@@ -28,7 +28,7 @@
   </a>
 </p>
 
-[English README](./README.md) · **한국어** · [웹 교과서 열기](https://xnarin.github.io/how-agents-work/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Dogfooding 리뷰](./docs/review-demo.md) · [v4 벤치마크](./docs/benchmark.md)
+[English README](./README.md) · **한국어** · [웹 교과서 열기](https://xnarin.github.io/how-agents-work/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2 (45 PR 평가)](./docs/case-studies/02-review-evaluation.md) · [Dogfooding 리뷰](./docs/review-demo.md) · [v4 벤치마크](./docs/benchmark.md)
 
 </div>
 
@@ -39,8 +39,9 @@
 | 축 | 구성 요소 | 핵심 검증 근거 |
 |---|---|---|
 | **1. 런타임 신뢰성 실험실**<br/>*(Case Study #1)* | `$0` 로컬 HTTP SSE 장애 주입 및 5-OS-프로세스(`fork()`) 경합 실험실 (JSONL vs. SQLite) | 중복 부수효과 `8 → 0`건 · 요청 충돌 `4/4` 감지 · Point A/B/C 강제 종료 복구 · [케이스 스터디](./docs/case-studies/01-stream-tool-reliability.md) |
-| **2. Agent Skill & Dogfooding** | 5개 의도별 모드(`Explain` · `Design` · `Review` · `Debug` · `Implement`) + Progressive Disclosure | 컨텍스트 부담 `~87%` 절감(`108.8K → ~14K`) · 자체 [`llm.mjs`](./harness/lib/llm.mjs) 실제 버그 수정 · [v4 Ablation](./docs/benchmark.md) |
-| **3. 34개 오픈소스 지식 베이스** | 한/영 웹 교과서(19챕터 · 41문제), 19개 플레이북, 면접 100문 100답, 34개 레포 카드 | 커밋 SHA 고정 퍼머링크 `2,629`개 경로·라인 검사 · `[개발자 직접 근거]` / `[AI 코드 추론]` 분리 |
+| **2. 45 PR 코드 리뷰 평가**<br/>*(Case Study #2)* | 사전 등록 `5+20+20` 실제 병합 OSS 수정 PR 벤치마크(탈락 `80`건 기록) · 원자적 SQLite 예산 가드 · 블라인드 하이브리드 채점 | Pilot 캘리브레이션 `κ=0.96` · Main+Holdout(`N=40`): 탐지 `+2.5%p` · 비용 `2.74배` (정직한 한계 규명 + 캐시 역설) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) |
+| **3. Agent Skill & Dogfooding** | 5개 의도별 모드(`Explain` · `Design` · `Review` · `Debug` · `Implement`) + Progressive Disclosure | 컨텍스트 부담 `~87%` 절감(`108.8K → ~14K`) · 자체 [`llm.mjs`](./harness/lib/llm.mjs) 실제 버그 수정 · [v4 Ablation](./docs/benchmark.md) |
+| **4. 34개 오픈소스 지식 베이스** | 한/영 웹 교과서(19챕터 · 41문제), 19개 플레이북, 면접 100문 100답, 34개 레포 카드 | 커밋 SHA 고정 퍼머링크 `2,629`개 경로·라인 검사 · `[개발자 직접 근거]` / `[AI 코드 추론]` 분리 |
 
 ---
 
@@ -75,7 +76,8 @@ npm install
 
 npm run lab:reliability      # 결정적 장애 8시나리오 + 시드 100회 모의 장애 벤치마크 (~5초)
 npm run lab:multiprocess     # 5-OS-프로세스 JSONL vs. SQLite 비교 (12시나리오 · 10대 지표)
-npm run test:harness         # 하네스 스트림·JSON·CRLF·재시도 회귀 테스트 13건
+npm run test:harness         # 하네스 스트림·JSON·CRLF·재시도 및 SQLite 예산 가드 회귀 테스트 18건
+npm run test:review          # 45 PR 코드 리뷰 평가 누출 차단·채점·McNemar/kappa·라우터 테스트 10건
 npm run test:reliability     # 단일 프로세스 Chaos Lab 테스트 46건 (9개 스위트)
 npm run test:multiprocess    # 멀티프로세스 SQLite 및 Point A/B/C 강제 종료 복구 테스트 4건
 ```

@@ -1,0 +1,838 @@
+{
+  "generatedAt": "2026-12-28T15:07:47.854Z",
+  "subjectModel": "claude-sonnet-4-6",
+  "judgeModel": "claude-haiku-4-5",
+  "dataset": {
+    "totalSelected": 45,
+    "totalRejectedLogged": 80,
+    "stages": {
+      "pilot": {
+        "count": 5,
+        "uniqueRepos": 5,
+        "maxPerRepo": 1,
+        "outside34Count": 5,
+        "outside34Ratio": 1,
+        "agentRuntimeCount": 1,
+        "agentRuntimeRatio": 0.2,
+        "kbOverlapHits": 0
+      },
+      "main": {
+        "count": 20,
+        "uniqueRepos": 14,
+        "maxPerRepo": 2,
+        "outside34Count": 13,
+        "outside34Ratio": 0.65,
+        "agentRuntimeCount": 17,
+        "agentRuntimeRatio": 0.85,
+        "kbOverlapHits": 0
+      },
+      "holdout": {
+        "count": 20,
+        "uniqueRepos": 17,
+        "maxPerRepo": 2,
+        "outside34Count": 13,
+        "outside34Ratio": 0.65,
+        "agentRuntimeCount": 15,
+        "agentRuntimeRatio": 0.75,
+        "kbOverlapHits": 0
+      }
+    }
+  },
+  "stages": {
+    "pilot_v1": {
+      "runId": "pilot_v1",
+      "totalReviews": 30,
+      "formatValidRate": 0.9,
+      "ungradableRate": 0,
+      "gates": {
+        "stage": "pilot",
+        "checks": [
+          {
+            "name": "format_valid >= 95%",
+            "actual": 0.9,
+            "passed": false
+          },
+          {
+            "name": "ungradable <= 10%",
+            "actual": 0,
+            "passed": true
+          },
+          {
+            "name": "ambiguous_cases < 2 (stop criterion)",
+            "actual": 0,
+            "passed": true
+          }
+        ],
+        "allPassed": false
+      },
+      "humanJudgeCalibration": {
+        "findingsAudited": 54,
+        "fourClassAgreement": 0.9815,
+        "fourClassKappa": 0.9615,
+        "binaryGoldMatchAgreement": 0.9815,
+        "binaryGoldMatchKappa": 0.9302,
+        "calibrationPassed": true,
+        "disagreementsCount": 1
+      },
+      "armMetrics": {
+        "A": {
+          "cases": 5,
+          "totalReviews": 10,
+          "formatValidRate": 0.9,
+          "ungradableRate": 0,
+          "detectionCount": 2,
+          "detectionRate": 0.4,
+          "detectionCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictDetectionRate": 0.4,
+          "postFixFpCount": 0,
+          "postFixFpRate": 0,
+          "postFixFpCI95": {
+            "low": 0,
+            "high": 0.4345
+          },
+          "pairedDiscriminationCount": 2,
+          "pairedDiscriminationRate": 0.4,
+          "pairedDiscriminationCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictPairedDiscriminationRate": 0.4,
+          "invalidFindingsPerReview": 0.4,
+          "totalUngroundedFp": 4,
+          "totalUnrelatedValid": 9,
+          "routingHitAnyRate": null,
+          "routingHitAllRate": null,
+          "meanCostPerReviewUsd": 0.018319,
+          "totalCostUsd": 0.183186,
+          "latencyP50Ms": 17363,
+          "latencyP95Ms": 20125
+        },
+        "B": {
+          "cases": 5,
+          "totalReviews": 10,
+          "formatValidRate": 0.8,
+          "ungradableRate": 0,
+          "detectionCount": 2,
+          "detectionRate": 0.4,
+          "detectionCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictDetectionRate": 0.4,
+          "postFixFpCount": 0,
+          "postFixFpRate": 0,
+          "postFixFpCI95": {
+            "low": 0,
+            "high": 0.4345
+          },
+          "pairedDiscriminationCount": 2,
+          "pairedDiscriminationRate": 0.4,
+          "pairedDiscriminationCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictPairedDiscriminationRate": 0.4,
+          "invalidFindingsPerReview": 0.2,
+          "totalUngroundedFp": 2,
+          "totalUnrelatedValid": 12,
+          "routingHitAnyRate": null,
+          "routingHitAllRate": null,
+          "meanCostPerReviewUsd": 0.021216,
+          "totalCostUsd": 0.212162,
+          "latencyP50Ms": 17848,
+          "latencyP95Ms": 21222
+        },
+        "C": {
+          "cases": 5,
+          "totalReviews": 10,
+          "formatValidRate": 1,
+          "ungradableRate": 0,
+          "detectionCount": 2,
+          "detectionRate": 0.4,
+          "detectionCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictDetectionRate": 0.4,
+          "postFixFpCount": 0,
+          "postFixFpRate": 0,
+          "postFixFpCI95": {
+            "low": 0,
+            "high": 0.4345
+          },
+          "pairedDiscriminationCount": 2,
+          "pairedDiscriminationRate": 0.4,
+          "pairedDiscriminationCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictPairedDiscriminationRate": 0.4,
+          "invalidFindingsPerReview": 0.3,
+          "totalUngroundedFp": 3,
+          "totalUnrelatedValid": 16,
+          "routingHitAnyRate": 1,
+          "routingHitAllRate": 0.6,
+          "meanCostPerReviewUsd": 0.05437,
+          "totalCostUsd": 0.543698,
+          "latencyP50Ms": 19473,
+          "latencyP95Ms": 23652
+        }
+      }
+    },
+    "pilot_v2": {
+      "runId": "pilot_v2",
+      "totalReviews": 30,
+      "formatValidRate": 1,
+      "ungradableRate": 0.0333,
+      "gates": {
+        "stage": "pilot",
+        "checks": [
+          {
+            "name": "format_valid >= 95%",
+            "actual": 1,
+            "passed": true
+          },
+          {
+            "name": "ungradable <= 10%",
+            "actual": 0.0333,
+            "passed": true
+          },
+          {
+            "name": "ambiguous_cases < 2 (stop criterion)",
+            "actual": 1,
+            "passed": true
+          }
+        ],
+        "allPassed": true
+      },
+      "armMetrics": {
+        "A": {
+          "cases": 5,
+          "totalReviews": 10,
+          "formatValidRate": 1,
+          "ungradableRate": 0,
+          "detectionCount": 2,
+          "detectionRate": 0.4,
+          "detectionCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictDetectionRate": 0.4,
+          "postFixFpCount": 2,
+          "postFixFpRate": 0.4,
+          "postFixFpCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "pairedDiscriminationCount": 2,
+          "pairedDiscriminationRate": 0.4,
+          "pairedDiscriminationCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictPairedDiscriminationRate": 0.4,
+          "invalidFindingsPerReview": 0.5,
+          "totalUngroundedFp": 5,
+          "totalUnrelatedValid": 10,
+          "routingHitAnyRate": null,
+          "routingHitAllRate": null,
+          "meanCostPerReviewUsd": 0.014248,
+          "totalCostUsd": 0.142476,
+          "latencyP50Ms": 9379,
+          "latencyP95Ms": 14163
+        },
+        "B": {
+          "cases": 5,
+          "totalReviews": 10,
+          "formatValidRate": 1,
+          "ungradableRate": 0.1,
+          "detectionCount": 2,
+          "detectionRate": 0.4,
+          "detectionCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictDetectionRate": 0.4,
+          "postFixFpCount": 0,
+          "postFixFpRate": 0,
+          "postFixFpCI95": {
+            "low": 0,
+            "high": 0.4345
+          },
+          "pairedDiscriminationCount": 2,
+          "pairedDiscriminationRate": 0.4,
+          "pairedDiscriminationCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictPairedDiscriminationRate": 0.4,
+          "invalidFindingsPerReview": 0.7,
+          "totalUngroundedFp": 7,
+          "totalUnrelatedValid": 14,
+          "routingHitAnyRate": null,
+          "routingHitAllRate": null,
+          "meanCostPerReviewUsd": 0.017742,
+          "totalCostUsd": 0.177424,
+          "latencyP50Ms": 13811,
+          "latencyP95Ms": 16478
+        },
+        "C": {
+          "cases": 5,
+          "totalReviews": 10,
+          "formatValidRate": 1,
+          "ungradableRate": 0,
+          "detectionCount": 2,
+          "detectionRate": 0.4,
+          "detectionCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictDetectionRate": 0.4,
+          "postFixFpCount": 0,
+          "postFixFpRate": 0,
+          "postFixFpCI95": {
+            "low": 0,
+            "high": 0.4345
+          },
+          "pairedDiscriminationCount": 2,
+          "pairedDiscriminationRate": 0.4,
+          "pairedDiscriminationCI95": {
+            "low": 0.1176,
+            "high": 0.7693
+          },
+          "strictPairedDiscriminationRate": 0.4,
+          "invalidFindingsPerReview": 0.7,
+          "totalUngroundedFp": 7,
+          "totalUnrelatedValid": 14,
+          "routingHitAnyRate": 1,
+          "routingHitAllRate": 0.6,
+          "meanCostPerReviewUsd": 0.057048,
+          "totalCostUsd": 0.570483,
+          "latencyP50Ms": 13918,
+          "latencyP95Ms": 21679
+        }
+      }
+    },
+    "main_v1": {
+      "runId": "main_v1",
+      "totalReviews": 120,
+      "formatValidRate": 0.9833,
+      "ungradableRate": 0,
+      "gates": {
+        "stage": "main",
+        "checks": [
+          {
+            "name": "C detection >= A + 15%p",
+            "actual": 0.05,
+            "passed": false
+          },
+          {
+            "name": "C detection >= B + 10%p",
+            "actual": 0,
+            "passed": false
+          },
+          {
+            "name": "C post-fix FP <= 10%",
+            "actual": 0.1,
+            "passed": true
+          },
+          {
+            "name": "C post-fix FP <= A + 5%p",
+            "actual": 0.1,
+            "passed": false
+          },
+          {
+            "name": "C invalid/review <= A + 0.10",
+            "actual": -0.1,
+            "passed": true
+          }
+        ],
+        "allPassed": false
+      },
+      "armMetrics": {
+        "A": {
+          "cases": 20,
+          "totalReviews": 40,
+          "formatValidRate": 1,
+          "ungradableRate": 0,
+          "detectionCount": 3,
+          "detectionRate": 0.15,
+          "detectionCI95": {
+            "low": 0.0524,
+            "high": 0.3604
+          },
+          "strictDetectionRate": 0.15,
+          "postFixFpCount": 0,
+          "postFixFpRate": 0,
+          "postFixFpCI95": {
+            "low": 0,
+            "high": 0.1611
+          },
+          "pairedDiscriminationCount": 3,
+          "pairedDiscriminationRate": 0.15,
+          "pairedDiscriminationCI95": {
+            "low": 0.0524,
+            "high": 0.3604
+          },
+          "strictPairedDiscriminationRate": 0.15,
+          "invalidFindingsPerReview": 0.35,
+          "totalUngroundedFp": 14,
+          "totalUnrelatedValid": 63,
+          "routingHitAnyRate": null,
+          "routingHitAllRate": null,
+          "meanCostPerReviewUsd": 0.016505,
+          "totalCostUsd": 0.660189,
+          "latencyP50Ms": 10812,
+          "latencyP95Ms": 19539
+        },
+        "B": {
+          "cases": 20,
+          "totalReviews": 40,
+          "formatValidRate": 0.975,
+          "ungradableRate": 0,
+          "detectionCount": 4,
+          "detectionRate": 0.2,
+          "detectionCI95": {
+            "low": 0.0807,
+            "high": 0.416
+          },
+          "strictDetectionRate": 0.2,
+          "postFixFpCount": 2,
+          "postFixFpRate": 0.1,
+          "postFixFpCI95": {
+            "low": 0.0279,
+            "high": 0.301
+          },
+          "pairedDiscriminationCount": 3,
+          "pairedDiscriminationRate": 0.15,
+          "pairedDiscriminationCI95": {
+            "low": 0.0524,
+            "high": 0.3604
+          },
+          "strictPairedDiscriminationRate": 0.15,
+          "invalidFindingsPerReview": 0.25,
+          "totalUngroundedFp": 10,
+          "totalUnrelatedValid": 66,
+          "routingHitAnyRate": null,
+          "routingHitAllRate": null,
+          "meanCostPerReviewUsd": 0.017076,
+          "totalCostUsd": 0.683047,
+          "latencyP50Ms": 11506,
+          "latencyP95Ms": 19164
+        },
+        "C": {
+          "cases": 20,
+          "totalReviews": 40,
+          "formatValidRate": 0.975,
+          "ungradableRate": 0,
+          "detectionCount": 4,
+          "detectionRate": 0.2,
+          "detectionCI95": {
+            "low": 0.0807,
+            "high": 0.416
+          },
+          "strictDetectionRate": 0.2,
+          "postFixFpCount": 2,
+          "postFixFpRate": 0.1,
+          "postFixFpCI95": {
+            "low": 0.0279,
+            "high": 0.301
+          },
+          "pairedDiscriminationCount": 3,
+          "pairedDiscriminationRate": 0.15,
+          "pairedDiscriminationCI95": {
+            "low": 0.0524,
+            "high": 0.3604
+          },
+          "strictPairedDiscriminationRate": 0.15,
+          "invalidFindingsPerReview": 0.25,
+          "totalUngroundedFp": 10,
+          "totalUnrelatedValid": 63,
+          "routingHitAnyRate": 0.55,
+          "routingHitAllRate": 0.15,
+          "meanCostPerReviewUsd": 0.043428,
+          "totalCostUsd": 1.737137,
+          "latencyP50Ms": 14567,
+          "latencyP95Ms": 19523
+        }
+      },
+      "pairedStats": {
+        "C_vs_A_detection": {
+          "n": 20,
+          "bothPass": 3,
+          "onlyArm1": 1,
+          "onlyArm2": 0,
+          "bothFail": 16,
+          "exactMcNemarP": 1
+        },
+        "C_vs_A_discrimination": {
+          "n": 20,
+          "bothPass": 2,
+          "onlyArm1": 1,
+          "onlyArm2": 1,
+          "bothFail": 16,
+          "exactMcNemarP": 1
+        },
+        "C_vs_B_detection": {
+          "n": 20,
+          "bothPass": 3,
+          "onlyArm1": 1,
+          "onlyArm2": 1,
+          "bothFail": 15,
+          "exactMcNemarP": 1
+        },
+        "C_vs_B_discrimination": {
+          "n": 20,
+          "bothPass": 2,
+          "onlyArm1": 1,
+          "onlyArm2": 1,
+          "bothFail": 16,
+          "exactMcNemarP": 1
+        }
+      },
+      "routingC": {
+        "beforeMeanTotalInputTokens": 15645,
+        "distinctPlaybooksSelected": 7,
+        "refFrequencyBefore": {
+          "15-reliability.md": 19,
+          "14-concurrency.md": 5,
+          "07-state-management.md": 3,
+          "18-streaming-and-production-gateway.md": 2,
+          "16-mcp-and-tool-ecosystem.md": 2,
+          "06-loop-control.md": 1,
+          "05-error-recovery.md": 1
+        },
+        "allReviewsUncachedInputTokens": 106775,
+        "allReviewsCacheCreationTokens": 154937,
+        "allReviewsCacheReadTokens": 364796
+      },
+      "judgeBugFixAuditNote": {
+        "buggyPromptV1Detection": {
+          "A": 3,
+          "B": 1,
+          "C": 3
+        },
+        "fixedPromptV2Detection": {
+          "A": 3,
+          "B": 4,
+          "C": 4
+        },
+        "falseNegativesRecovered": 4,
+        "afterAntiFixAuditNote": "3 of 4 automated post-fix gold_match hits (BLIND-004/f1, BLIND-014/f2, BLIND-104/f1) were verified anti-fix critiques on fixed code; BLIND-011/f0 (Arm B) & BLIND-038/f1 (Arm A) both misread fixed pre-body increment arithmetic on main-02."
+      }
+    },
+    "holdout_v1": {
+      "runId": "holdout_v1",
+      "totalReviews": 120,
+      "formatValidRate": 0.9833,
+      "ungradableRate": 0,
+      "gates": {
+        "stage": "holdout",
+        "checks": [
+          {
+            "name": "C_after detection >= C_before + 10%p",
+            "actual": 0.05,
+            "passed": false
+          },
+          {
+            "name": "C_after post-fix FP non-increasing",
+            "actual": -0.05,
+            "passed": true
+          },
+          {
+            "name": "C_after invalid/review <= A + 0.10",
+            "actual": 0.025,
+            "passed": true
+          }
+        ],
+        "allPassed": false
+      },
+      "armMetrics": {
+        "A": {
+          "cases": 20,
+          "totalReviews": 40,
+          "formatValidRate": 1,
+          "ungradableRate": 0,
+          "detectionCount": 1,
+          "detectionRate": 0.05,
+          "detectionCI95": {
+            "low": 0.0089,
+            "high": 0.2361
+          },
+          "strictDetectionRate": 0,
+          "postFixFpCount": 1,
+          "postFixFpRate": 0.05,
+          "postFixFpCI95": {
+            "low": 0.0089,
+            "high": 0.2361
+          },
+          "pairedDiscriminationCount": 0,
+          "pairedDiscriminationRate": 0,
+          "pairedDiscriminationCI95": {
+            "low": 0,
+            "high": 0.1611
+          },
+          "strictPairedDiscriminationRate": 0,
+          "invalidFindingsPerReview": 0.125,
+          "totalUngroundedFp": 5,
+          "totalUnrelatedValid": 52,
+          "routingHitAnyRate": null,
+          "routingHitAllRate": null,
+          "meanCostPerReviewUsd": 0.013292,
+          "totalCostUsd": 0.531693,
+          "latencyP50Ms": 7723,
+          "latencyP95Ms": 12984
+        },
+        "C_after": {
+          "cases": 20,
+          "totalReviews": 40,
+          "formatValidRate": 0.975,
+          "ungradableRate": 0,
+          "detectionCount": 1,
+          "detectionRate": 0.05,
+          "detectionCI95": {
+            "low": 0.0089,
+            "high": 0.2361
+          },
+          "strictDetectionRate": 0,
+          "postFixFpCount": 2,
+          "postFixFpRate": 0.1,
+          "postFixFpCI95": {
+            "low": 0.0279,
+            "high": 0.301
+          },
+          "pairedDiscriminationCount": 0,
+          "pairedDiscriminationRate": 0,
+          "pairedDiscriminationCI95": {
+            "low": 0,
+            "high": 0.1611
+          },
+          "strictPairedDiscriminationRate": 0,
+          "invalidFindingsPerReview": 0.15,
+          "totalUngroundedFp": 6,
+          "totalUnrelatedValid": 55,
+          "routingHitAnyRate": 0.6,
+          "routingHitAllRate": 0.05,
+          "meanCostPerReviewUsd": 0.038199,
+          "totalCostUsd": 1.527975,
+          "latencyP50Ms": 11828,
+          "latencyP95Ms": 18127
+        },
+        "C_before": {
+          "cases": 20,
+          "totalReviews": 40,
+          "formatValidRate": 0.975,
+          "ungradableRate": 0,
+          "detectionCount": 0,
+          "detectionRate": 0,
+          "detectionCI95": {
+            "low": 0,
+            "high": 0.1611
+          },
+          "strictDetectionRate": 0,
+          "postFixFpCount": 3,
+          "postFixFpRate": 0.15,
+          "postFixFpCI95": {
+            "low": 0.0524,
+            "high": 0.3604
+          },
+          "pairedDiscriminationCount": 0,
+          "pairedDiscriminationRate": 0,
+          "pairedDiscriminationCI95": {
+            "low": 0,
+            "high": 0.1611
+          },
+          "strictPairedDiscriminationRate": 0,
+          "invalidFindingsPerReview": 0.175,
+          "totalUngroundedFp": 7,
+          "totalUnrelatedValid": 52,
+          "routingHitAnyRate": 0.3,
+          "routingHitAllRate": 0.05,
+          "meanCostPerReviewUsd": 0.037214,
+          "totalCostUsd": 1.488561,
+          "latencyP50Ms": 12553,
+          "latencyP95Ms": 20525
+        }
+      },
+      "pairedStats": {
+        "C_after_vs_C_before_detection": {
+          "n": 20,
+          "bothPass": 0,
+          "onlyArm1": 1,
+          "onlyArm2": 0,
+          "bothFail": 19,
+          "exactMcNemarP": 1
+        },
+        "C_after_vs_C_before_discrimination": {
+          "n": 20,
+          "bothPass": 0,
+          "onlyArm1": 0,
+          "onlyArm2": 0,
+          "bothFail": 20,
+          "exactMcNemarP": 1
+        },
+        "C_after_vs_A_detection": {
+          "n": 20,
+          "bothPass": 1,
+          "onlyArm1": 0,
+          "onlyArm2": 0,
+          "bothFail": 19,
+          "exactMcNemarP": 1
+        },
+        "C_after_vs_A_discrimination": {
+          "n": 20,
+          "bothPass": 0,
+          "onlyArm1": 0,
+          "onlyArm2": 0,
+          "bothFail": 20,
+          "exactMcNemarP": 1
+        },
+        "C_before_vs_A_detection": {
+          "n": 20,
+          "bothPass": 0,
+          "onlyArm1": 0,
+          "onlyArm2": 1,
+          "bothFail": 19,
+          "exactMcNemarP": 1
+        },
+        "C_before_vs_A_discrimination": {
+          "n": 20,
+          "bothPass": 0,
+          "onlyArm1": 0,
+          "onlyArm2": 0,
+          "bothFail": 20,
+          "exactMcNemarP": 1
+        }
+      },
+      "routingC_before": {
+        "beforeMeanTotalInputTokens": 12577,
+        "distinctPlaybooksSelected": 7,
+        "refFrequencyBefore": {
+          "15-reliability.md": 15,
+          "14-concurrency.md": 3,
+          "05-error-recovery.md": 2,
+          "01-context-engineering.md": 1,
+          "07-state-management.md": 1,
+          "18-streaming-and-production-gateway.md": 1,
+          "09-human-in-the-loop.md": 1
+        },
+        "allReviewsUncachedInputTokens": 91172,
+        "allReviewsCacheCreationTokens": 134689,
+        "allReviewsCacheReadTokens": 293960
+      },
+      "routingC_after": {
+        "beforeMeanTotalInputTokens": 9768,
+        "distinctPlaybooksSelected": 9,
+        "refFrequencyBefore": {
+          "05-error-recovery.md": 12,
+          "14-concurrency.md": 4,
+          "04-tool-calling.md": 3,
+          "17-security-and-guardrails.md": 3,
+          "07-state-management.md": 2,
+          "01-context-engineering.md": 1,
+          "16-mcp-and-tool-ecosystem.md": 1,
+          "15-reliability.md": 1,
+          "09-human-in-the-loop.md": 1
+        },
+        "allReviewsUncachedInputTokens": 91201,
+        "allReviewsCacheCreationTokens": 150940,
+        "allReviewsCacheReadTokens": 150881
+      },
+      "preUnsealBlindAudit": {
+        "allGoldMatchesAuditedBeforeUnseal": 8,
+        "antiFixCritiquesIdentifiedBlind": 5,
+        "genuineGoldMatchesIdentifiedBlind": 3,
+        "auditedCounts": {
+          "A": {
+            "detectedBefore": 1,
+            "postFixFp": 1,
+            "pairedDiscrimination": 0
+          },
+          "C_before": {
+            "detectedBefore": 0,
+            "postFixFp": 0,
+            "pairedDiscrimination": 0
+          },
+          "C_after": {
+            "detectedBefore": 1,
+            "postFixFp": 0,
+            "pairedDiscrimination": 1
+          }
+        }
+      }
+    }
+  },
+  "budgetLedger": {
+    "globalHardCapUsd": 25,
+    "totalLiveCalls": 2014,
+    "totalLiveSpendUsd": 11.708721,
+    "scopes": [
+      {
+        "scope": "review:pilot:pilot_v1",
+        "calls": 40,
+        "settled_calls": 40,
+        "held_uncertain_calls": 0,
+        "settled_usd": 0.939046
+      },
+      {
+        "scope": "review-judge:pilot_v1",
+        "calls": 108,
+        "settled_calls": 108,
+        "held_uncertain_calls": 0,
+        "settled_usd": 0.209354
+      },
+      {
+        "scope": "review:pilot:pilot_v2",
+        "calls": 40,
+        "settled_calls": 40,
+        "held_uncertain_calls": 0,
+        "settled_usd": 0.890383
+      },
+      {
+        "scope": "review-judge:pilot_v2",
+        "calls": 132,
+        "settled_calls": 132,
+        "held_uncertain_calls": 0,
+        "settled_usd": 0.25236
+      },
+      {
+        "scope": "review:main:main_v1",
+        "calls": 160,
+        "settled_calls": 160,
+        "held_uncertain_calls": 0,
+        "settled_usd": 3.080373
+      },
+      {
+        "scope": "review-judge:main_v1",
+        "calls": 482,
+        "settled_calls": 482,
+        "held_uncertain_calls": 0,
+        "settled_usd": 0.90542
+      },
+      {
+        "scope": "review-judge:main_v1:v2_fixed_prompt",
+        "calls": 482,
+        "settled_calls": 482,
+        "held_uncertain_calls": 0,
+        "settled_usd": 1.063624
+      },
+      {
+        "scope": "review:holdout:holdout_v1",
+        "calls": 200,
+        "settled_calls": 200,
+        "held_uncertain_calls": 0,
+        "settled_usd": 3.548229
+      },
+      {
+        "scope": "review-judge:holdout_v1",
+        "calls": 370,
+        "settled_calls": 370,
+        "held_uncertain_calls": 0,
+        "settled_usd": 0.819932
+      }
+    ]
+  }
+}
