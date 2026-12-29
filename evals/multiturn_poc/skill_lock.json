@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "multiturn-poc-skill-lock-1",
+  "lockedAt": "2026-12-29T08:09:44.910Z",
+  "lockedBeforeOssTaskSelection": true,
+  "lockedBeforeLiveApiCalls": true,
+  "parity": {
+    "S": {
+      "sha256": "ade4e8797bb53570f17d7ef554364e0c68f2f36913ebd0e44cd36b957903cee5",
+      "bytes": 4986,
+      "words": 715,
+      "lines": 49
+    },
+    "G": {
+      "sha256": "baf9bf9783cc0f8bb9ab19264ab576a7a81da65c764559bdd6a2b82cd78c312e",
+      "bytes": 5118,
+      "words": 711,
+      "lines": 49
+    },
+    "wordDiffRatio": 0.0056,
+    "byteDiffRatio": 0.0258,
+    "leakedDomainTerms": [],
+    "parityOk": true
+  },
+  "files": {
+    "evals/multiturn_poc/protocol.md": {
+      "sha256": "e4a797163194baa6e7cca3c400e165b7070b4f8cc6f6d4f66881bcacdd10d72d",
+      "bytes": 11277,
+      "words": 1452,
+      "lines": 103
+    },
+    "evals/multiturn_poc/skill_base.md": {
+      "sha256": "71addffb2db66175d61b3c79ad660d71c7c1f1ea620e5f8646170db002a77330",
+      "bytes": 1247,
+      "words": 201,
+      "lines": 23
+    },
+    "evals/multiturn_poc/skill_generic_tdd.md": {
+      "sha256": "baf9bf9783cc0f8bb9ab19264ab576a7a81da65c764559bdd6a2b82cd78c312e",
+      "bytes": 5118,
+      "words": 711,
+      "lines": 49
+    },
+    "evals/multiturn_poc/skill_agent_domain.md": {
+      "sha256": "ade4e8797bb53570f17d7ef554364e0c68f2f36913ebd0e44cd36b957903cee5",
+      "bytes": 4986,
+      "words": 715,
+      "lines": 49
+    },
+    "evals/multiturn_poc/skill_provenance.json": {
+      "sha256": "d0913c5b836fbd4f54f1300a8ef7d2427059fc418bece2afff6607eb6e89c23e",
+      "bytes": 1663,
+      "words": 66,
+      "lines": 34
+    },
+    "evals/multiturn_poc/tools_schema.mjs": {
+      "sha256": "34d715c176721bee47ee82ce2d863e6ab8382097bfa70077c09747ed8f2cf85a",
+      "bytes": 6524,
+      "words": 681,
+      "lines": 208
+    },
+    "evals/multiturn_poc/scoring_rules.mjs": {
+      "sha256": "9c7a1af398233acbee18a3e077bac1f56d01dcf10cb02dc564d81afb45665086",
+      "bytes": 15630,
+      "words": 1652,
+      "lines": 420
+    }
+  }
+}

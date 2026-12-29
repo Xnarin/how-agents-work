@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "multiturn-poc-provenance-1",
+  "note": "Every domain contract section in S (skill_agent_domain.md) is distilled exclusively from the existing 19 repository playbooks prior to searching or selecting any OSS evaluation task.",
+  "sections": {
+    "A_streaming_completion_framing_and_teardown": [
+      "skills/how-agents-work/references/01-context-engineering.md",
+      "skills/how-agents-work/references/18-streaming-and-production-gateway.md"
+    ],
+    "B_execution_retries_error_classification_and_idempotency": [
+      "skills/how-agents-work/references/04-tool-calling.md",
+      "skills/how-agents-work/references/05-error-recovery.md",
+      "skills/how-agents-work/references/15-reliability.md"
+    ],
+    "C_async_concurrency_cancellation_and_multi_task_isolation": [
+      "skills/how-agents-work/references/08-multi-agent.md",
+      "skills/how-agents-work/references/14-concurrency.md"
+    ],
+    "D_state_management_checkpointing_and_replay_hygiene": [
+      "skills/how-agents-work/references/01-context-engineering.md",
+      "skills/how-agents-work/references/07-state-management.md",
+      "skills/how-agents-work/references/13-cost-optimization.md"
+    ],
+    "E_permissions_validation_and_boundary_isolation": [
+      "skills/how-agents-work/references/08-multi-agent.md",
+      "skills/how-agents-work/references/09-human-in-the-loop.md",
+      "skills/how-agents-work/references/17-security-and-guardrails.md"
+    ],
+    "F_loop_bounds_timeouts_and_resource_budget_accounting": [
+      "skills/how-agents-work/references/06-loop-control.md",
+      "skills/how-agents-work/references/13-cost-optimization.md"
+    ]
+  }
+}
