@@ -142,9 +142,9 @@ title: "Case Study #2 — Code Review Skill Evaluation (45 Real Open-Source Fix 
   - 예: `shlex.quote` 누락(`main-01`), `if components else None` 빈 컬렉션 진리값 오류(`main-03`), `.splitlines()`의 유니코드 줄 구분자 U+2028 분할(`main-17`), `max_length <= 0` 음수 슬라이싱(`holdout-01`), `verify_tls=False`일 때 `load_cert_chain` 분기 누락(`holdout-11`), `httpx2.HTTPStatusError` 예외 타입 누락(`holdout-14`), `status --json` 후 `return` 누락(`holdout-13`).
 - 반대로 `main-07` (`tool_call_results` 순서 불일치 매칭)처럼 **에이전트 런타임 계약 자체의 버그**에서는 Arm C가 Arm A·B를 단독으로 앞섰지만, 전체 실제 버그 분포에서 이런 유형의 비중은 소수였습니다.
 
-### 발견 3. 사전 선택 슬라이스의 증거 한계와 슬롯 경쟁 가설 반증 (`$0` 사후 감사, [`phase0_audit.md`](https://github.com/Xnarin/how-agents-work/blob/feat/agent-review-v3/evals/review_v3/phase0_audit.md))
+### 발견 3. 사전 선택 슬라이스의 증거 한계와 슬롯 포화 가설 점검 (`$0` 사후 감사, [`phase0_audit.md`](https://github.com/Xnarin/how-agents-work/blob/feat/agent-review-v3/evals/review_v3/phase0_audit.md))
 - **입력 범위 실측:** Main+Holdout 40건 중 **7건만 파일 전체**, 나머지 **33건은 `before_slices`로 수정 부근을 사전 발췌한 코드 범위**(`2%–71%`)였습니다. 즉 2차 실험은 순수 전체 파일 리뷰가 아니라 *사전 선택된 단일 파일 코드 범위(부분적 위치 힌트 포함)* 기준의 관측입니다.
-- **슬롯 경쟁 가설 반증:** Main+Holdout 240개 리뷰에서 판정기가 개연성 있는 비목표 우려(`unrelated_valid`)로 분류한 출력은 `351`회(중복 제거 시 고유 `(case, fn)` `107`건 — 검증된 실버그가 아닌 판정기 기준 `plausible` 우려)였습니다. 그러나 수정 전 미탐 리뷰에서 3개 슬롯이 모두 찬 비율 **`P(3 slots full | gold missed)`은 `14/103 (13.6%)`**에 불과했고, **`86.4% (89/103)`는 빈 슬롯이 남아 있었는데도 목표 버그를 보고하지 못했습니다.** 즉 최대 3건 상한이 주원인이 아니었습니다.
+- **슬롯 포화 가설 점검:** Main+Holdout 240개 리뷰에서 판정기가 개연성 있는 비목표 우려(`unrelated_valid`)로 분류한 출력은 `351`회(중복 제거 시 고유 `(case, fn)` `107`건 — 검증된 실버그가 아닌 판정기 기준 `plausible` 우려)였습니다. 그러나 수정 전 미탐 리뷰에서 3개 슬롯이 모두 찬 비율 **`P(3 slots full | gold missed)`은 `14/103 (13.6%)`**에 불과했고, **`86.4% (89/103)`는 빈 슬롯이 남아 있었는데도 목표 버그를 보고하지 못했습니다.** 즉 3칸 슬롯 포화가 미탐의 **주요 실패 원인이라는 가설은 지지되지 않았습니다** *(13.6%에서 3칸이 찬 사실과 빈 슬롯 상태에서의 주의력 분산 가능성은 별도 한계로 남음)*.
 - **3축 커버리지 분해 (`Domain × Observability × Knowledge Coverage`):**
   - **`26/40 (65.0%)`**: 19개 플레이북에 해당 결함을 짚는 구체 규칙 자체가 부재(`absent`)
   - **`9/40 (22.5%)`**: 플레이북에 규칙/원칙은 있으나(`exact`/`partial`), 제공된 단일 파일 슬라이스 밖에 호출부·소비부 코드가 있어 위반 입증 불가(`cross_file`/`external` — 예: `main-14`, `main-19`, `main-20`, `holdout-20`)
@@ -182,7 +182,7 @@ title: "Case Study #2 — Code Review Skill Evaluation (45 Real Open-Source Fix 
 
 > 실제 오픈소스 병합 PR **45건**(`Pilot 5 + Main 20 + Holdout 20`, 탈락 후보 `80`건 로그 포함)을 기반으로 수정 전/후 짝지은 코드 리뷰 평가 체계를 구축하고, 기본 모델(`A`)·검토 지침(`B`)·설계 지식 선택 제공(`C`) 조건을 원자적 SQLite 예산 가드(`2,014`회 호출, 총 `` `$11.71` ``) 아래 비교했습니다.
 >
-> Main(`C` vs `A`: `+5.0%p`, `p = 1.0`, 비용 `2.63×`)과 Holdout(`C_after` vs `A`: `0.0%p`, `C_after` vs `C_before`: `+5.0%p`, `p = 1.0`, 비용 `2.87×`) 모두 사전 등록 합격 기준을 통과하지 못했습니다 *(서로 다른 버전인 Main `C`와 Holdout `C_after`의 단순 합산 기술통계는 `10.0% → 12.5%`, `+2.5%p`, `2.74×`)*. Main 실패 분석으로 라우터 편향(`95%`)과 채점기 프롬프트 결함(`before` 거짓 음성 4건)을 교정해 Holdout 라우팅 적중률을 **`30% → 60%`**로 2배 개선하고 입력 토큰을 **`-22.3%`** 줄였으나, `$0` 사후 감사 결과 **65.0%(26/40)의 규칙 부재**, **22.5%(9/40)의 교차 파일 증거 부족**, **동적 라우팅의 Prompt Cache 적중률 저하(`-48.7%`)**가 핵심 병목임을 확인했습니다 *(참고: 3칸 슬롯 경쟁 가설은 `P(3 slots full | missed) = 13.6%`로 반증됨)*.
+> Main(`C` vs `A`: `+5.0%p`, `p = 1.0`, 비용 `2.63×`)과 Holdout(`C_after` vs `A`: `0.0%p`, `C_after` vs `C_before`: `+5.0%p`, `p = 1.0`, 비용 `2.87×`) 모두 사전 등록 합격 기준을 통과하지 못했습니다 *(서로 다른 버전인 Main `C`와 Holdout `C_after`의 단순 합산 기술통계는 `10.0% → 12.5%`, `+2.5%p`, `2.74×`)*. Main 실패 분석으로 라우터 편향(`95%`)과 채점기 프롬프트 결함(`before` 거짓 음성 4건)을 교정해 Holdout 라우팅 적중률을 **`30% → 60%`**로 2배 개선하고 입력 토큰을 **`-22.3%`** 줄였으나, `$0` 사후 감사 결과 **65.0%(26/40)의 규칙 부재**, **22.5%(9/40)의 교차 파일 증거 부족**, **동적 라우팅의 Prompt Cache 적중률 저하(`-48.7%`)**가 핵심 병목임을 확인했습니다 *(참고: 3칸 슬롯 포화가 주요 실패 원인이라는 가설은 `P(3 slots full | missed) = 13.6%`로 지지되지 않음)*.
 
 ### 재현 명령어
 ```bash

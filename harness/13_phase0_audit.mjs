@@ -486,7 +486,7 @@ export function runPhase0Audit() {
         missedWithEmptySlot: combinedMissedEmpty,
         pEmptySlotGivenMissed: Number((combinedMissedEmpty / combinedMissed).toFixed(4)),
         conclusion:
-          'FALSIFIED slot-competition hypothesis: 86.4% (89/103) of missed pre-fix reviews still had 1-3 empty finding slots.',
+          'Evidence does not support 3-slot-cap saturation as the primary failure cause: 86.4% (89/103) of missed pre-fix reviews still had 1-3 empty finding slots (though slot saturation occurred in 13.6% and attention-crowding cannot be ruled out by slot counts alone).',
       },
     },
     unrelatedValidAudit: {
@@ -525,7 +525,7 @@ export function runPhase0Audit() {
     `- **Pre-selected slices:** \`${slicedFileCount} / 40\` (\`${((slicedFileCount / 40) * 100).toFixed(1)}%\`, range \`2%–71%\` of file lines)`,
     '- **Implication:** Experiment 2 was **NOT** pure whole-file review; 33/40 cases already gave partial hunk-neighborhood localization. Experiment 3 must use **Introducing PR Diffs** (or explicitly separate `Snapshot Audit` vs `Oracle Localization`).',
     '',
-    '## 2. Slot-Competition Hypothesis — FALSIFIED at `$0`',
+    '## 2. Slot-Cap Saturation Check (`$0`) — Not Supported as Primary Failure Cause',
     '| Metric (Pre-Fix `before`, format-valid) | Main v1 (`n=58`) | Holdout v1 (`n=58`) | Combined (`n=116`) |',
     '|---|---:|---:|---:|',
     `| \`P(3 slots full \\| gold missed)\` | \`${slotMain.missedFull3}/${slotMain.missedCount}\` (\`${(slotMain.p3SlotsFullGivenMissed * 100).toFixed(1)}%\`) | \`${slotHold.missedFull3}/${slotHold.missedCount}\` (\`${(slotHold.p3SlotsFullGivenMissed * 100).toFixed(1)}%\`) | **\`${combinedMissedFull3}/${combinedMissed}\` (\`${(report.slotSaturationAudit.combined.p3SlotsFullGivenMissed * 100).toFixed(1)}%\`)** |`,
@@ -533,7 +533,7 @@ export function runPhase0Audit() {
     `| \`P(0 findings \\| gold missed)\` | \`${slotMain.missed0}/${slotMain.missedCount}\` (\`${(slotMain.p0FindingsGivenMissed * 100).toFixed(1)}%\`) | \`${slotHold.missed0}/${slotHold.missedCount}\` (\`${(slotHold.p0FindingsGivenMissed * 100).toFixed(1)}%\`) | \`${slotMain.missed0 + slotHold.missed0}/${combinedMissed}\` |`,
     `| \`unrelated_valid\` raw → unique \`(case, fn)\` | \`${unrelMain.rawOutputs} → ${unrelMain.uniqueCaseFn}\` | \`${unrelHold.rawOutputs} → ${unrelHold.uniqueCaseFn}\` | **\`${report.unrelatedValidAudit.combinedRawOutputs} → ${report.unrelatedValidAudit.combinedUniqueCaseFn}\`** |`,
     '',
-    '- **Conclusion:** `86.4%` (`89/103`) of missed pre-fix reviews still had **1–3 empty slots** left. The 3-finding cap did NOT crowd out the gold bug.',
+    '- **Conclusion:** `86.4%` (`89/103`) of missed pre-fix reviews still had **1–3 empty slots** left. These counts **do not support 3-slot-cap saturation as the primary cause of missed defects** (while noting that 3 slots filled in `13.6%` of misses and slot counts alone cannot rule out attention-crowding).',
     '',
     '## 3. Three-Axis Breakdown (`Domain × Observability × Knowledge Coverage`)',
     `- **By Domain:** \`agent_contract = ${report.threeAxisSummary.byDomain.agent_contract || 0}\` · \`general = ${report.threeAxisSummary.byDomain.general || 0}\``,

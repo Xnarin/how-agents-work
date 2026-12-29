@@ -1,6 +1,6 @@
 # Experiment 3 Protocol — `/agent-review` Contract Rules vs. Generic Checklist
 
-> **Status:** Phase 0 Complete (`$0` Audit) · Pre-Registered Prior to Any Phase 1/2/3 Paid Call  
+> **Status:** Phase 0 Complete (`$0` Audit) · Protocol Amended Prior to Any Phase 1/2/3 Paid Call  
 > **Branch:** `feat/agent-review-v3`  
 > **Total Paid Budget Cap:** **`$15.00`** (`Phase 0: $0` · `Phase 1: <= $2` · `Phase 2: <= $7` · `Phase 3: <= $3` · `Reserve: $3`)
 
@@ -8,7 +8,7 @@
 
 ## 1. Core Questions (Red-Team Hardened)
 
-Experiment 2 showed that injecting raw Korean architecture playbooks via dynamic LLM routing added `+5%p` on Main and `0%p` on Holdout vs. Base (`p = 1.0`) at `2.63–2.87×` cost. Phase 0 `$0` auditing ([`phase0_audit.md`](./phase0_audit.md)) further established that `33/40` cases were pre-selected slices, `86.4%` of misses still had empty slots (falsifying slot competition), `65.0%` had no matching playbook rule, and `22.5%` lacked cross-file evidence.
+Experiment 2 showed that injecting raw Korean architecture playbooks via dynamic LLM routing added `+5%p` on Main and `0%p` on Holdout vs. Base (`p = 1.0`) at `2.63–2.87×` cost. Phase 0 `$0` auditing ([`phase0_audit.md`](./phase0_audit.md)) further established that `33/40` cases were pre-selected slices, `86.4%` (`89/103`) of missed pre-fix reviews still had empty slots (which does **not support** 3-slot-cap saturation as the primary failure cause), `65.0%` had no matching playbook rule, and `22.5%` lacked cross-file/external evidence.
 
 Before building any complex delivery system (AST routers, MCP servers, Knowledge Graphs, or Hooks), Experiment 3 answers **three foundational product questions**:
 
@@ -25,14 +25,14 @@ Before building any complex delivery system (AST routers, MCP servers, Knowledge
 | **`A` (Base)** | Common evidence-backed review system prompt + code/diff input | Base model baseline (`claude-sonnet-4-6`) |
 | **`G` (Generic Control)** | Arm A + [`rules_generic_control.md`](./rules_generic_control.md) (`16` general SE rules, fixed prefix) | Isolates generic structured-checklist & abstention-prompting effect |
 | **`R` (Agent Contract Rules)** | Arm A + [`rules_agent_contracts.md`](./rules_agent_contracts.md) (`16` agent contract rules, fixed prefix) | Tests incremental value of 34-repo agent contract knowledge |
-| **`O` (Oracle-Rule)** *(Phase 1 only)* | Arm A + single exact matching rule from `R` | Diagnostic ceiling separating rule-selection noise from utilization |
+| **`O` (Oracle-Rule)** *(Phase 1 only)* | Arm A + **single exact verbatim rule card extracted directly from `rules_agent_contracts.md`** (never rewritten to fit gold answers) | Exploratory diagnostic separating rule-selection noise from rule utilization |
 
 ### Mandatory Parity Constraints (`tests/test_review_v3_rules.mjs`)
 - `R` and `G` MUST match on:
   - Language (`English`)
   - Rule count (`16` vs. `16`)
   - Schema per rule (`When` / `Verify` / `Do not flag` / `Evidence required` / `Abstain if`)
-  - Total token/character length within **`±5%`**
+  - Total token/character length within **`±5%`** (verified: `R = 1,182` words / `8,683` chars / `~2,171` tok vs. `G = 1,171` words / `8,316` chars / `~2,079` tok; word diff `0.93%`, char diff `4.23%`)
   - Zero PR numbers, GitHub URLs, or repo names inside runtime rule prompts (citations stored out-of-band in [`rules_provenance.json`](./rules_provenance.json))
   - Identical output format (evidence-backed contract violation + failure sequence + minimal regression test idea + explicit `abstain` permission when evidence is insufficient).
 
@@ -45,12 +45,33 @@ Before building any complex delivery system (AST routers, MCP servers, Knowledge
 - Corrected Experiment 2 reporting in `docs/case-studies/02-review-evaluation.md` and `README*.md`.
 - Drafted `R` (`16` rules), `G` (`16` rules), and `rules_provenance.json`, locked via parity tests.
 
-### Phase 1 — Track A Development & Utilization Diagnostic (`Cap <= $2.00`)
-- **Role:** Development & utilization diagnostic ONLY — **NEVER** reported as independent generalization performance (researcher already observed Experiment 2 failures).
-- **Target Subset:** Cases from `phase0_audit.json` with `knowledgeCoverage ∈ {exact, partial}` (`5` local-observable cases: `main-02, 04, 07, 18, holdout-09`; plus optional 1-hop caller-augmented check on up to `7` `cross_file` cases: `main-08, 14, 19, 20, holdout-06, 16, 20`).
-- **Arms:** `A` vs. `R` (Fixed-Prefix) vs. `O` (Oracle-Rule) — max `<= 42` review calls.
-- **Gate:** If even `O` (Oracle-Rule) fails to improve detection on `exact/partial + local` cases, **halt rule-injection expansion immediately** and pivot to code-evidence exploration or Design mode.
-- **Lock Point:** After Phase 1 adjustments (if any), commit and freeze `rules_agent_contracts.md`, `rules_generic_control.md`, `review_prompt`, `selection_criteria`, `context_builder`, `scoring_rubric`, and `model_config` BEFORE curating or running Track B!
+### Phase 1 — Track A Exploratory Diagnostic (`Cap <= $2.00`)
+- **Role — Exploratory Diagnostic ONLY (No Automatic Product Stop Gate):**
+  - Track A cases were already inspected during Experiment 2 post-mortem; results are **NEVER** reported as independent generalization performance AND **NEVER** used to automatically abort/sunset the product direction (an `N = 2` Exact sample has negligible statistical power).
+  - Purpose is strictly diagnostic: verify output schema & `abstain` behavior across `A / G / R / O`, compare rule utilization vs. 1-hop context effects qualitatively, and catch any prompt/formatting bugs before locking Phase 2.
+  - **All product adoption / sunset decisions are deferred to Phase 2 Track B.**
+- **Arms (`4`):** `A` (Base), `G` (Generic Control), `R` (Fixed-Prefix 16 Rules), and `O` (Verbatim Oracle Rule extracted programmatically from `rules_agent_contracts.md` — **strictly zero rewriting**).
+- **Stratified Design & Pre-Run Rule Sufficiency Check:**
+  - **Stratum 1 — `Exact + Local` (`2` cases, original slice):** Analyzed **separately** from `Partial`.
+  - **Stratum 2 — `Partial + Local` (`3` cases, original slice):** Analyzed **separately** from `Exact`, with pre-run rule sufficiency explicitly documented below.
+  - **Stratum 3 — `Same-File 1-Hop Cross-Slice` (`4` cases, PAIRED `original_slice` vs. `augmented_1hop`):** Every case runs **BOTH** before (`original_slice`) AND after (`augmented_1hop`) 1-hop context augmentation, with **all 4 arms (`A, G, R, O`) receiving the EXACT SAME code snapshot at each context level** so context effects (`original → 1hop`) and rule effects (`A vs G vs R vs O`) are cleanly separated without confounding.
+  - **Out-of-Cache Cross-File Exclusions (`3` cases):** `main-08`, `main-20`, `holdout-06` require separate repository files absent from `.cache/` and are explicitly excluded from Phase 1 rather than mixing partial/unverified context.
+
+#### Pre-Run Rule Sufficiency & Stratum Table (`9` Diagnostic Cases · `52` Calls)
+
+| Stratum | Case ID | Playbook Coverage | Verbatim Oracle Rule (`O`) | Pre-Run Sufficiency Check (Does verbatim `AC-xx` specify the defect mechanism?) | Prior Exp 2 (`A / C`) | Phase 1 Contexts (`× 4 Arms`) |
+|---|---|---|---|---|---|---|
+| **1. Exact + Local** | `main-04` | `exact` | `AC-07` | **Sufficient:** `AC-07` explicitly checks unshielded `await` on shared `Future` (`asyncio.shield`). | `X / X` | `original_slice` (`4` calls) |
+| **1. Exact + Local** | `main-07` | `exact` | `AC-04` | **Sufficient:** `AC-04` explicitly checks `tool_call_results` pairing by `call_id` vs. positional order. | `X / O` | `original_slice` (`4` calls) |
+| **2. Partial + Local** | `main-02` | `partial` | `AC-16` | **Sufficient in `R` (Track A adapted):** `AC-16` explicitly requires pre-body iteration increment/check *(already caught by Base in Exp 2)*. | `O / O` | `original_slice` (`4` calls) |
+| **2. Partial + Local** | `main-18` | `partial` | `AC-03` | **Sufficient in `R` (Track A adapted):** `AC-03` explicitly requires handling both EOF and closed-resource exceptions on concurrent disconnect. | `X / X` | `original_slice` (`4` calls) |
+| **2. Partial + Local** | `holdout-09` | `partial` | `AC-08` | **Sufficient in `R` (Track A adapted, `domain=general`):** `AC-08` explicitly flags bare `except CancelledError` swallowing outer cancellation. | `X / X` | `original_slice` (`4` calls) |
+| **3. Cross-Slice 1-Hop (Paired)** | `main-14` | `partial` | `AC-02` | **Sufficient with 1-hop:** `_map_stop` (`L189–285`) exposes `JSON_OBJECT.validate_json` consumer of `_map_arguments`. | `X / X` | `original_slice` + `augmented_1hop` (`8` calls) |
+| **3. Cross-Slice 1-Hop (Paired)** | `main-19` | `exact` | `AC-13` | **Sufficient with 1-hop:** `L2630–2685, 4020–4050, 4090–4115` expose `activeBuiltinToolNames !== undefined` allow-all semantics. | `X / X` | `original_slice` + `augmented_1hop` (`8` calls) |
+| **3. Cross-Slice 1-Hop (Paired)** | `holdout-16` | `partial` | `AC-15` | **Sufficient with 1-hop:** `L260–295, 3360–3395` expose `_maybe_finalize_from_tool_results` caller and `get_agent_tool_resume_state` sibling contract. | `X / X` | `original_slice` + `augmented_1hop` (`8` calls) |
+| **3. Cross-Slice 1-Hop (Paired)** | `holdout-20` | `exact` | `AC-14` | **Sufficient with 1-hop:** `L209–245, 776–825` expose `get_supported_event_hooks` (`logging_only`) and sibling `async_pre_call_hook`. | `X / X` | `original_slice` + `augmented_1hop` (`8` calls) |
+
+- **Lock Point:** After Phase 1 diagnostic review (and any prompt/schema adjustment), commit and freeze `rules_agent_contracts.md`, `rules_generic_control.md`, `review_prompt`, `selection_criteria`, `context_builder`, `scoring_rubric`, and `model_config` BEFORE curating or running Track B!
 
 ### Phase 2 — Track B Independent Exploratory Evaluation (`Cap <= $7.00`)
 - **Dataset (`35` PRs total):**
@@ -75,14 +96,12 @@ Before building any complex delivery system (AST routers, MCP servers, Knowledge
 
 ---
 
-## 4. Pre-Registered Product Stop / Go Decision Table
+## 4. Pre-Registered Product Stop / Go Decision Table (Evaluated at Phase 2 Track B)
 
-*(Product investment gates — distinct from statistical significance thresholds on `N = 20`)*
+*(Product investment gates — evaluated strictly on independent Phase 2 Track B data, NOT on Phase 1 Track A diagnostics; distinct from statistical significance thresholds on `N = 20`)*
 
-| Observed Outcome | Product Decision |
+| Observed Outcome (Phase 2 Track B) | Product Decision |
 |---|---|
-| `Oracle-Rule (O)` shows no gain in Phase 1 | **Stop** rule-injection optimization; investigate 1-hop code-evidence retrieval or Design-mode pivot |
-| `O` improves, but `R` (Fixed-Prefix) does not | Diagnose rule noise / interference within the 16-rule set before adding any router |
 | `R` beats `A`, but `R ≈ G` (no net gain over Generic Checklist) | **Do not claim** 34-repo knowledge advantage in Review mode; simplify to lightweight checklist or focus 34-repo brand on Design mode |
 | `R` beats `G` by **net `>= +3` detections** on Track B (`20` PRs) without warning-fatigue explosion on Normal PRs | **Go:** Ship explicit `/agent-review` v3 Skill and plan larger independent evaluation |
 | Detection improves, but Normal-PR ungrounded warnings spike | **Keep opt-in only** (explicit `/agent-review`, never auto-hook); tighten `Do not flag` / `Abstain if` |

@@ -7,7 +7,7 @@
 - **Pre-selected slices:** `33 / 40` (`82.5%`, range `2%–71%` of file lines)
 - **Implication:** Experiment 2 was **NOT** pure whole-file review; 33/40 cases already gave partial hunk-neighborhood localization. Experiment 3 must use **Introducing PR Diffs** (or explicitly separate `Snapshot Audit` vs `Oracle Localization`).
 
-## 2. Slot-Competition Hypothesis — FALSIFIED at `$0`
+## 2. Slot-Cap Saturation Check (`$0`) — Not Supported as Primary Failure Cause
 | Metric (Pre-Fix `before`, format-valid) | Main v1 (`n=58`) | Holdout v1 (`n=58`) | Combined (`n=116`) |
 |---|---:|---:|---:|
 | `P(3 slots full \| gold missed)` | `9/47` (`19.1%`) | `5/56` (`8.9%`) | **`14/103` (`13.6%`)** |
@@ -15,7 +15,7 @@
 | `P(0 findings \| gold missed)` | `0/47` (`0.0%`) | `7/56` (`12.5%`) | `7/103` |
 | `unrelated_valid` raw → unique `(case, fn)` | `192 → 64` | `159 → 43` | **`351 → 107`** |
 
-- **Conclusion:** `86.4%` (`89/103`) of missed pre-fix reviews still had **1–3 empty slots** left. The 3-finding cap did NOT crowd out the gold bug.
+- **Conclusion:** `86.4%` (`89/103`) of missed pre-fix reviews still had **1–3 empty slots** left. These counts **do not support 3-slot-cap saturation as the primary cause of missed defects** (while noting that 3 slots filled in `13.6%` of misses and slot counts alone cannot rule out attention-crowding).
 
 ## 3. Three-Axis Breakdown (`Domain × Observability × Knowledge Coverage`)
 - **By Domain:** `agent_contract = 21` · `general = 19`
