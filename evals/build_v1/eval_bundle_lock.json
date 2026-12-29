@@ -1,6 +1,6 @@
 {
   "schemaVersion": "build-v1-eval-bundle-lock-1",
-  "lockedAt": "2026-12-29T06:37:29.645Z",
+  "lockedAt": "2026-12-29T06:57:44.987Z",
   "lockedBeforeLiveApiCalls": true,
   "fileCount": 38,
   "files": {
@@ -221,10 +221,10 @@
       "lines": 22
     },
     "harness/16_build_v1_eval.mjs": {
-      "sha256": "91afb8fb9796949a5cb083a7b24ad2c7b9574cf72d2e53f5208da1d6e707ed8f",
-      "bytes": 22683,
-      "words": 2173,
-      "lines": 680
+      "sha256": "53aa69bf454990731e574cacd3924f90bf1b03902e631dcbb019b6c8abba5349",
+      "bytes": 34572,
+      "words": 3293,
+      "lines": 1018
     },
     "harness/16a_lock_build_v1.mjs": {
       "sha256": "e1d9e6967e96c5c2a2458cecea8b9beaf3ab287654a6bbae86947fd0049ec243",

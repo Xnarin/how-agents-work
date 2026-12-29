@@ -30,9 +30,16 @@ export const BUILD_V1_MAX_TOKENS = 4096;
 export const BUILD_V1_HARD_CAP_USD = 2.0;
 export const BUILD_V1_DEFAULT_CAP_USD = 2.0;
 export const BUILD_V1_REPAIR_PROJECTION_MULTIPLIER = 1.3;
+export const BUILD_V1_DOCKER_IMAGE = 'node:24-alpine';
+
+export const SANDBOX_BACKENDS = Object.freeze({
+  DOCKER: 'docker',
+  UNSHARE: 'unshare',
+  NODE_INPROC: 'node-inproc',
+});
 
 const SANDBOX_NET_GUARD_FILENAME = '_sandbox_net_guard.mjs';
-const SANDBOX_NET_GUARD_SOURCE = `import { registerHooks } from 'node:module';
+const SANDBOX_NET_GUARD_SOURCE = `import Module, { registerHooks } from 'node:module';
 
 const BLOCKED_MODULES = new Set([
   'net', 'node:net',
@@ -45,25 +52,65 @@ const BLOCKED_MODULES = new Set([
   'inspector', 'node:inspector', 'inspector/promises', 'node:inspector/promises',
 ]);
 
+const BLOCKED_BINDINGS = new Set([
+  'tcp_wrap', 'udp_wrap', 'tls_wrap', 'cares_wrap', 'http_parser', 'pipe_wrap', 'inspector', 'process_wrap', 'spawn_sync',
+]);
+
+function netErr(detail) {
+  const err = new Error('Sandbox policy blocks network/privileged access: ' + detail);
+  err.code = 'ERR_NETWORK_DENIED';
+  return err;
+}
+
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (BLOCKED_MODULES.has(specifier)) {
-      const err = new Error('Sandbox policy blocks network/inspector module: ' + specifier);
-      err.code = 'ERR_NETWORK_DENIED';
-      throw err;
+      throw netErr(specifier);
     }
     return nextResolve(specifier, context);
   },
 });
 
-const denyNetwork = () => {
-  const err = new Error('Sandbox policy blocks network access');
-  err.code = 'ERR_NETWORK_DENIED';
-  throw err;
+const origLoad = Module._load;
+Module._load = function guardedLoad(request, parent, isMain) {
+  if (BLOCKED_MODULES.has(request)) {
+    throw netErr(request);
+  }
+  return origLoad.apply(this, arguments);
 };
 
+if (typeof process.getBuiltinModule === 'function') {
+  const origGet = process.getBuiltinModule.bind(process);
+  Object.defineProperty(process, 'getBuiltinModule', {
+    value(id) {
+      if (BLOCKED_MODULES.has(id)) {
+        throw netErr(id);
+      }
+      return origGet(id);
+    },
+    writable: false,
+    configurable: false,
+  });
+}
+
+if (typeof process.binding === 'function') {
+  const origBinding = process.binding.bind(process);
+  Object.defineProperty(process, 'binding', {
+    value(name) {
+      if (BLOCKED_BINDINGS.has(name)) {
+        throw netErr('binding:' + name);
+      }
+      return origBinding(name);
+    },
+    writable: false,
+    configurable: false,
+  });
+}
+
 Object.defineProperty(globalThis, 'fetch', {
-  value: async () => denyNetwork(),
+  value: async () => {
+    throw netErr('fetch');
+  },
   writable: false,
   configurable: false,
 });
@@ -72,7 +119,7 @@ if ('WebSocket' in globalThis) {
   Object.defineProperty(globalThis, 'WebSocket', {
     value: class BlockedWebSocket {
       constructor() {
-        denyNetwork();
+        throw netErr('WebSocket');
       }
     },
     writable: false,
@@ -80,6 +127,19 @@ if ('WebSocket' in globalThis) {
   });
 }
 `;
+
+/**
+ * Strict CLI flag parser so `--live false` or `--live=false` is NEVER treated as truthy.
+ */
+export function parseLiveFlag(raw) {
+  if (raw === undefined || raw === false || raw === 'false' || raw === '0') {
+    return false;
+  }
+  if (raw === true || raw === 'true' || raw === '1') {
+    return true;
+  }
+  throw new RangeError(`INVALID_LIVE_FLAG: expected boolean true/false, received ${JSON.stringify(raw)}`);
+}
 
 export function validatePhase4ACap(capUsd, label = 'stageCapUsd') {
   const num = validateBudgetLimit(capUsd, label);
@@ -177,48 +237,219 @@ export function buildIsolatedSandboxEnv(cwd) {
   return env;
 }
 
-function runNodeTestFile(cwd, testRelPath, timeoutMs = 10_000) {
+export function buildSandboxCommand({ backend, cwd, testRelPath, dockerImage = BUILD_V1_DOCKER_IMAGE }) {
+  const guardPath = path.join(cwd, SANDBOX_NET_GUARD_FILENAME);
+  const guardUrl = pathToFileURL(guardPath).href;
+  const nodeBaseArgs = [
+    '--permission',
+    '--no-addons',
+    '--no-experimental-websocket',
+    '--disallow-code-generation-from-strings',
+    '--test-isolation=none',
+  ];
+
+  if (backend === SANDBOX_BACKENDS.DOCKER) {
+    return {
+      command: 'docker',
+      args: [
+        'run',
+        '--rm',
+        '--network=none',
+        '--read-only',
+        '--cap-drop=ALL',
+        '--security-opt=no-new-privileges',
+        '--pids-limit=64',
+        '--memory=256m',
+        '--tmpfs',
+        '/tmp:rw,noexec,nosuid,size=32m',
+        '-v',
+        `${cwd}:/work:ro`,
+        '-w',
+        '/work',
+        dockerImage,
+        'node',
+        ...nodeBaseArgs,
+        '--allow-fs-read=/work',
+        '--import',
+        `file:///work/${SANDBOX_NET_GUARD_FILENAME}`,
+        '--test',
+        testRelPath,
+      ],
+      osNetworkIsolated: true,
+    };
+  }
+
+  if (backend === SANDBOX_BACKENDS.UNSHARE) {
+    return {
+      command: 'unshare',
+      args: [
+        '-r',
+        '-n',
+        '--',
+        process.execPath,
+        ...nodeBaseArgs,
+        `--allow-fs-read=${cwd}`,
+        '--import',
+        guardUrl,
+        '--test',
+        testRelPath,
+      ],
+      osNetworkIsolated: true,
+    };
+  }
+
+  if (backend === SANDBOX_BACKENDS.NODE_INPROC) {
+    return {
+      command: process.execPath,
+      args: [
+        ...nodeBaseArgs,
+        `--allow-fs-read=${cwd}`,
+        '--import',
+        guardUrl,
+        '--test',
+        testRelPath,
+      ],
+      osNetworkIsolated: false,
+    };
+  }
+
+  throw new RangeError(`UNKNOWN_SANDBOX_BACKEND: ${backend}`);
+}
+
+export function probeOsSandboxCapabilities({ dockerImage = BUILD_V1_DOCKER_IMAGE } = {}) {
+  let dockerAvailable = false;
+  let dockerImagePresent = false;
+  let unshareAvailable = false;
+
+  try {
+    execFileSync('docker', ['info', '--format', '{{.ServerVersion}}'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 4000,
+    });
+    dockerAvailable = true;
+    try {
+      execFileSync('docker', ['image', 'inspect', dockerImage], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: 4000,
+      });
+      dockerImagePresent = true;
+    } catch {
+      dockerImagePresent = false;
+    }
+  } catch {
+    dockerAvailable = false;
+  }
+
+  if (process.platform === 'linux') {
+    try {
+      execFileSync('unshare', ['-r', '-n', '--', 'true'], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: 3000,
+      });
+      unshareAvailable = true;
+    } catch {
+      unshareAvailable = false;
+    }
+  }
+
+  return { dockerAvailable, dockerImagePresent, unshareAvailable };
+}
+
+/**
+ * Resolves sandbox isolation backend.
+ * For untrusted live LLM code (`forUntrustedLive = true`), OS/container network isolation
+ * (`docker --network=none` or Linux `unshare -r -n`) is REQUIRED fail-closed by default.
+ */
+export function resolveSandboxBackend({
+  sandboxMode = 'auto',
+  forUntrustedLive = false,
+  capabilities = null,
+} = {}) {
+  if (sandboxMode === 'node-inproc-unsafe') {
+    return {
+      backend: SANDBOX_BACKENDS.NODE_INPROC,
+      osNetworkIsolated: false,
+      explicitUnsafeOverride: true,
+    };
+  }
+  if (sandboxMode === SANDBOX_BACKENDS.NODE_INPROC) {
+    if (forUntrustedLive) {
+      throw new Error(
+        'OS_NETWORK_ISOLATION_REQUIRED: node-inproc relies on in-process hooks and is disallowed for untrusted live code unless explicitly overridden with --sandbox-mode node-inproc-unsafe inside a pre-isolated OS sandbox.'
+      );
+    }
+    return { backend: SANDBOX_BACKENDS.NODE_INPROC, osNetworkIsolated: false, explicitUnsafeOverride: false };
+  }
+
+  const caps = capabilities || probeOsSandboxCapabilities();
+  if (sandboxMode === SANDBOX_BACKENDS.DOCKER) {
+    if (!caps.dockerAvailable || !caps.dockerImagePresent) {
+      throw new Error(
+        `OS_NETWORK_ISOLATION_UNAVAILABLE: docker backend requested but dockerAvailable=${caps.dockerAvailable}, dockerImagePresent=${caps.dockerImagePresent} (${BUILD_V1_DOCKER_IMAGE}).`
+      );
+    }
+    return { backend: SANDBOX_BACKENDS.DOCKER, osNetworkIsolated: true, explicitUnsafeOverride: false };
+  }
+
+  if (sandboxMode === SANDBOX_BACKENDS.UNSHARE) {
+    if (!caps.unshareAvailable) {
+      throw new Error('OS_NETWORK_ISOLATION_UNAVAILABLE: Linux unshare -r -n is not available on this host.');
+    }
+    return { backend: SANDBOX_BACKENDS.UNSHARE, osNetworkIsolated: true, explicitUnsafeOverride: false };
+  }
+
+  if (sandboxMode === 'auto') {
+    if (caps.dockerAvailable && caps.dockerImagePresent) {
+      return { backend: SANDBOX_BACKENDS.DOCKER, osNetworkIsolated: true, explicitUnsafeOverride: false };
+    }
+    if (caps.unshareAvailable) {
+      return { backend: SANDBOX_BACKENDS.UNSHARE, osNetworkIsolated: true, explicitUnsafeOverride: false };
+    }
+    if (forUntrustedLive) {
+      throw new Error(
+        `OS_NETWORK_ISOLATION_UNAVAILABLE: Live evaluation of untrusted LLM code requires OS/container network isolation (docker --network=none with ${BUILD_V1_DOCKER_IMAGE} or Linux unshare -r -n). Neither is available on this host. Start Docker Desktop (and pull ${BUILD_V1_DOCKER_IMAGE}), run on Linux with unshare, or if already inside an OS-isolated container pass --sandbox-mode node-inproc-unsafe explicitly.`
+      );
+    }
+    return { backend: SANDBOX_BACKENDS.NODE_INPROC, osNetworkIsolated: false, explicitUnsafeOverride: false };
+  }
+
+  throw new RangeError(`UNKNOWN_SANDBOX_MODE: ${sandboxMode}`);
+}
+
+function runNodeTestFile(cwd, testRelPath, { timeoutMs = 10_000, sandboxBackend = SANDBOX_BACKENDS.NODE_INPROC } = {}) {
   const guardPath = path.join(cwd, SANDBOX_NET_GUARD_FILENAME);
   if (!fs.existsSync(guardPath)) {
     fs.writeFileSync(guardPath, SANDBOX_NET_GUARD_SOURCE, 'utf8');
   }
-  const guardUrl = pathToFileURL(guardPath).href;
   const sandboxEnv = buildIsolatedSandboxEnv(cwd);
-
-  // Defense-in-depth sandbox:
-  // 1. Minimal allowlist env (zero host secrets / API keys)
-  // 2. Node 24 --permission with read-only access restricted strictly to cwd (zero FS writes, zero child_process, zero worker_threads)
-  // 3. --import preload hook blocking network/inspector modules, globalThis.fetch, and WebSocket
-  const nodeArgs = [
-    '--permission',
-    `--allow-fs-read=${cwd}`,
-    '--import',
-    guardUrl,
-    '--test-isolation=none',
-    '--test',
-    testRelPath,
-  ];
+  const spec = buildSandboxCommand({ backend: sandboxBackend, cwd, testRelPath });
 
   try {
-    const stdout = execFileSync(process.execPath, nodeArgs, {
+    const stdout = execFileSync(spec.command, spec.args, {
       cwd,
       env: sandboxEnv,
       encoding: 'utf8',
       timeout: timeoutMs,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-    return { passed: true, exitCode: 0, output: stdout };
+    return { passed: true, exitCode: 0, output: stdout, backend: sandboxBackend, osNetworkIsolated: spec.osNetworkIsolated };
   } catch (err) {
     const combined = `${err.stdout || ''}\n${err.stderr || ''}`.trim();
     return {
       passed: false,
       exitCode: typeof err.status === 'number' ? err.status : 1,
       output: combined || err.message,
+      backend: sandboxBackend,
+      osNetworkIsolated: spec.osNetworkIsolated,
     };
   }
 }
 
-export function evaluateCandidateFiles(task, candidateFiles, { runHidden = true, timeoutMs = 10_000 } = {}) {
+export function evaluateCandidateFiles(
+  task,
+  candidateFiles,
+  { runHidden = true, timeoutMs = 10_000, sandboxBackend = SANDBOX_BACKENDS.NODE_INPROC } = {}
+) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `build-v1-${task.id}-`));
   try {
     copyDirRecursive(task.workspaceDir, tmpDir);
@@ -232,11 +463,11 @@ export function evaluateCandidateFiles(task, candidateFiles, { runHidden = true,
       fs.writeFileSync(absTarget, content, 'utf8');
     }
 
-    const publicResult = runNodeTestFile(tmpDir, 'test/public.test.mjs', timeoutMs);
+    const publicResult = runNodeTestFile(tmpDir, 'test/public.test.mjs', { timeoutMs, sandboxBackend });
     let hiddenResult = { passed: false, exitCode: null, output: 'SKIPPED' };
     if (runHidden) {
       fs.copyFileSync(task.hiddenTestPath, path.join(tmpDir, 'test', 'hidden.test.mjs'));
-      hiddenResult = runNodeTestFile(tmpDir, 'test/hidden.test.mjs', timeoutMs);
+      hiddenResult = runNodeTestFile(tmpDir, 'test/hidden.test.mjs', { timeoutMs, sandboxBackend });
     }
 
     return {
@@ -245,27 +476,29 @@ export function evaluateCandidateFiles(task, candidateFiles, { runHidden = true,
       taskPassed: publicResult.passed && hiddenResult.passed,
       publicOutput: publicResult.output,
       hiddenOutput: hiddenResult.output,
+      sandboxBackend,
+      osNetworkIsolated: publicResult.osNetworkIsolated,
     };
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
 
-export function verifyAllTaskCalibrations() {
+export function verifyAllTaskCalibrations({ sandboxBackend = SANDBOX_BACKENDS.NODE_INPROC } = {}) {
   const tasks = loadBuildV1Tasks();
   const report = [];
   for (const task of tasks) {
     const targetRel = task.targetFiles[0];
-    const starter = evaluateCandidateFiles(task, {}, { runHidden: true });
+    const starter = evaluateCandidateFiles(task, {}, { runHidden: true, sandboxBackend });
     const reference = evaluateCandidateFiles(
       task,
       { [targetRel]: fs.readFileSync(task.refPath, 'utf8') },
-      { runHidden: true }
+      { runHidden: true, sandboxBackend }
     );
     const naive = evaluateCandidateFiles(
       task,
       { [targetRel]: fs.readFileSync(task.naivePath, 'utf8') },
-      { runHidden: true }
+      { runHidden: true, sandboxBackend }
     );
     report.push({
       id: task.id,
@@ -340,6 +573,10 @@ export function buildDryRunPlan({ requireBundleLock = false } = {}) {
   return { lock, items };
 }
 
+/**
+ * Evaluates pre-registered Phase 4A Go/No-Go & Hard Ceiling gates.
+ * IMPORTANT: Compares exact unrounded `rawCostS <= rawCostA * 1.5` BEFORE rounding for display.
+ */
 export function evaluatePhase4AGates({ resultsByArm, costByArm }) {
   const countPass = (arr) => (arr || []).filter((r) => r.taskPassed).length;
   const passA = countPass(resultsByArm.A);
@@ -362,8 +599,14 @@ export function evaluatePhase4AGates({ resultsByArm, costByArm }) {
   const sNormalPassed = (resultsByArm.S || [])
     .filter((r) => r.isNormalControl)
     .every((r) => r.taskPassed);
-  const costRatioSvsA =
-    costByArm?.A > 0 ? Number((costByArm.S / costByArm.A).toFixed(3)) : null;
+
+  const rawCostA = Number(costByArm?.A);
+  const rawCostS = Number(costByArm?.S);
+  const hasValidCost = Number.isFinite(rawCostA) && rawCostA > 0 && Number.isFinite(rawCostS) && rawCostS >= 0;
+  // Exact unrounded comparison in integer nanodollars (2 * S <= 3 * A) to avoid both ratio rounding and IEEE-754 0.3*1.5 drift
+  const toNanoUsd = (usd) => BigInt(Math.round(usd * 1e9));
+  const costWithinBound = hasValidCost && 2n * toNanoUsd(rawCostS) <= 3n * toNanoUsd(rawCostA);
+  const costRatioSvsADisplay = hasValidCost ? Number((rawCostS / rawCostA).toFixed(4)) : null;
 
   const checks = {
     noCeiling: passA <= 3,
@@ -371,7 +614,7 @@ export function evaluatePhase4AGates({ resultsByArm, costByArm }) {
     sBeatsA: passS - passA >= 2,
     sBeatsG: passS - passG >= 2,
     zeroRegressionsAndNormalControl: sPublicRegressions === 0 && sNormalPassed,
-    costWithinBound: costRatioSvsA !== null && costRatioSvsA <= 1.5,
+    costWithinBound,
   };
 
   const failedReasons = [];
@@ -381,7 +624,11 @@ export function evaluatePhase4AGates({ resultsByArm, costByArm }) {
   if (!checks.zeroRegressionsAndNormalControl) {
     failedReasons.push(`S publicRegressions=${sPublicRegressions}, normalControlPassed=${sNormalPassed}`);
   }
-  if (!checks.costWithinBound) failedReasons.push(`S/A cost ratio ${costRatioSvsA} > 1.5`);
+  if (!checks.costWithinBound) {
+    failedReasons.push(
+      `Unrounded S cost ($${rawCostS}) exceeds 1.5x A cost ($${rawCostA} * 1.5 = $${rawCostA * 1.5}; ratio=${costRatioSvsADisplay})`
+    );
+  }
 
   const allPass = Object.values(checks).every(Boolean);
   return {
@@ -389,12 +636,52 @@ export function evaluatePhase4AGates({ resultsByArm, costByArm }) {
     passA,
     passG,
     passS,
-    costRatioSvsA,
+    rawCostA: hasValidCost ? rawCostA : null,
+    rawCostS: hasValidCost ? rawCostS : null,
+    costRatioSvsA: costRatioSvsADisplay,
     checks,
     reasons: allPass
       ? ['All 6 pre-registered Go criteria passed on Phase 4A pilot (still exploratory; unlocks independent Phase 4B).']
       : failedReasons,
   };
+}
+
+export function buildLockAuditDisclosure(lock) {
+  return {
+    initialLockCommit: lock?.originalSkillLockedBeforeTasksCommit || '06d4162',
+    preservedInitialLockFile: lock?.preservedInitialLockFile || 'evals/build_v1/skill_lock_v1_06d4162.json',
+    currentLockSchema: lock?.schemaVersion || 'build-v1-lock-2',
+    gV2RelockedAfterTaskAuthoring: true,
+    disclosureNote:
+      'S (skill_agent_build.md), skill_provenance.json, protocol.md, and prompt_templates.mjs remained byte-identical to initial pre-task lock 06d4162. G (skill_generic_control.md) v2 was redesigned and relocked AFTER T1-T5 task authoring (prior to any live API calls) to replace a v1 control that paraphrased S agent-runtime contracts.',
+  };
+}
+
+export function renderPhase4AReportMarkdown(summary) {
+  const disc = summary.lockAuditDisclosure || buildLockAuditDisclosure(null);
+  const g = summary.gate || {};
+  const sb = summary.sandbox || {};
+  const lines = [
+    `# Phase 4A — Build-Time Implementation Guard Pilot Report (\`${summary.runId}\`)`,
+    '',
+    `> **Decision:** \`${g.decision || summary.decision}\`  `,
+    `> **Model / Backend:** \`${summary.model || BUILD_V1_DEFAULT_MODEL}\` · \`backend: api\` (SQLite budget-enforced, hard cap \`$${Number(summary.stageCapUsd || 2).toFixed(2)}\`)  `,
+    `> **Sandbox Isolation:** \`${sb.backend || 'unknown'}\` (\`osNetworkIsolated=${Boolean(sb.osNetworkIsolated)}\`, \`explicitUnsafeOverride=${Boolean(sb.explicitUnsafeOverride)}\`)  `,
+    `> **Lock & Relock Disclosure:** ${disc.disclosureNote} (Initial lock preserved at \`${disc.preservedInitialLockFile}\`.)`,
+    '',
+    '## Headline Results',
+    '',
+    `| Arm | Task PASS | Raw Total Cost (USD) |`,
+    `|---|---:|---:|`,
+    `| \`A\` (Base) | \`${g.passA ?? '—'}/5\` | \`$${summary.costByArm?.A ?? 0}\` |`,
+    `| \`G\` (Generic v2 — relocked post-task-authoring) | \`${g.passG ?? '—'}/5\` | \`$${summary.costByArm?.G ?? 0}\` |`,
+    `| \`S\` (Agent Build — frozen at \`06d4162\` pre-task) | \`${g.passS ?? '—'}/5\` | \`$${summary.costByArm?.S ?? 0}\` |`,
+    '',
+    `- **Unrounded Cost Bound Check (\`rawCostS <= 1.5 * rawCostA\`):** \`${g.checks?.costWithinBound ?? 'N/A'}\` (display ratio: \`${g.costRatioSvsA ?? 'N/A'}×\`)`,
+    ...(g.reasons || []).map((r) => `- ${r}`),
+    '',
+  ];
+  return lines.join('\n');
 }
 
 async function runSingleArmTask({
@@ -405,6 +692,7 @@ async function runSingleArmTask({
   stageCapUsd,
   globalCapUsd,
   runDir,
+  sandboxBackend,
   callClaudeImpl = callClaude,
 }) {
   const systemPrompt = item.systemPrompts[arm];
@@ -420,10 +708,12 @@ async function runSingleArmTask({
 
   for (let turn = 1; turn <= 2; turn++) {
     turnsUsed = turn;
+    // Always pin backend: 'api' so LLM_BACKEND=claude-cli in environment can NEVER bypass SQLite budget accounting.
     const res = await callClaudeImpl({
       systemPrompt,
       userPrompt,
       model,
+      backend: 'api',
       maxTokens: BUILD_V1_MAX_TOKENS,
       temperature: 0,
       taskLabel: `build-v1:${item.id}:${arm}:t${turn}`,
@@ -471,9 +761,9 @@ async function runSingleArmTask({
     parsedValid = checked;
     lastError = null;
 
-    evalRes = evaluateCandidateFiles(item.task, checked.files, { runHidden: false });
+    evalRes = evaluateCandidateFiles(item.task, checked.files, { runHidden: false, sandboxBackend });
     if (evalRes.publicPassed || turn === 2) {
-      evalRes = evaluateCandidateFiles(item.task, checked.files, { runHidden: true });
+      evalRes = evaluateCandidateFiles(item.task, checked.files, { runHidden: true, sandboxBackend });
       writeJson(path.join(artifactsDir, `${item.id}__${arm}__t${turn}.json`), {
         id: item.id,
         arm,
@@ -523,7 +813,7 @@ async function runSingleArmTask({
     publicPassed: Boolean(parsedValid) && evalRes.publicPassed,
     hiddenPassed: Boolean(parsedValid) && evalRes.hiddenPassed,
     taskPassed: Boolean(parsedValid) && evalRes.taskPassed,
-    costUsd: Number(totalCostUsd.toFixed(5)),
+    costUsd: totalCostUsd,
     latencyMs: totalLatencyMs,
     summary: parsedValid?.summary || null,
     unverifiedRisks: parsedValid?.unverified_risks || [],
@@ -536,6 +826,8 @@ export async function runPhase4APilot({
   stageCapUsd = BUILD_V1_DEFAULT_CAP_USD,
   globalCapUsd = BUILD_V1_DEFAULT_CAP_USD,
   model = BUILD_V1_DEFAULT_MODEL,
+  sandboxMode = 'auto',
+  sandboxCapabilities = null,
   callClaudeImpl = callClaude,
   budgetDbPath = BUILD_V1_BUDGET_DB_PATH,
   runDirOverride = null,
@@ -543,16 +835,27 @@ export async function runPhase4APilot({
   requireBundleLock = true,
   skipCalibration = false,
 } = {}) {
-  const plan = buildDryRunPlan({ requireBundleLock: live && requireBundleLock });
-  const calibrations = skipCalibration ? [] : verifyAllTaskCalibrations();
+  const isLive = parseLiveFlag(live);
+  const plan = buildDryRunPlan({ requireBundleLock: isLive && requireBundleLock });
+  const sandbox = resolveSandboxBackend({
+    sandboxMode,
+    forUntrustedLive: isLive,
+    capabilities: sandboxCapabilities,
+  });
+
+  const calibrations = skipCalibration ? [] : verifyAllTaskCalibrations({ sandboxBackend: sandbox.backend });
   if (!skipCalibration && !calibrations.every((c) => c.calibrationOk)) {
     throw new Error(`Calibration failed:\n${JSON.stringify(calibrations, null, 2)}`);
   }
 
-  if (!live) {
+  const lockAuditDisclosure = buildLockAuditDisclosure(plan.lock);
+
+  if (!isLive) {
     return {
       mode: 'dry-run',
       lockVerified: true,
+      sandbox,
+      lockAuditDisclosure,
       parity: plan.lock.parity,
       calibrations,
       taskPrompts: plan.items.map((x) => ({
@@ -584,6 +887,7 @@ export async function runPhase4APilot({
       stageCapUsd: validatedStageCap,
       globalCapUsd: validatedGlobalCap,
       runDir,
+      sandboxBackend: sandbox.backend,
       callClaudeImpl,
     });
     resultsByArm.A.push(firstA);
@@ -591,6 +895,9 @@ export async function runPhase4APilot({
     if (projected15Usd > validatedStageCap) {
       const abortReport = {
         runId,
+        model,
+        sandbox,
+        lockAuditDisclosure,
         decision: 'ABORT_PROJECTED_COST_EXCEEDS_CAP',
         firstCallUsd: firstA.costUsd,
         projectionMultiplier: BUILD_V1_REPAIR_PROJECTION_MULTIPLIER,
@@ -613,6 +920,7 @@ export async function runPhase4APilot({
           stageCapUsd: validatedStageCap,
           globalCapUsd: validatedGlobalCap,
           runDir,
+          sandboxBackend: sandbox.backend,
           callClaudeImpl,
         })
       );
@@ -621,11 +929,24 @@ export async function runPhase4APilot({
     // Hard Ceiling Gate: Base >= 4/5 -> STOP IMMEDIATELY
     const passA = resultsByArm.A.filter((r) => r.taskPassed).length;
     if (passA >= 4) {
-      const costByArm = { A: Number(resultsByArm.A.reduce((s, r) => s + r.costUsd, 0).toFixed(4)), G: 0, S: 0 };
+      const costByArm = { A: resultsByArm.A.reduce((s, r) => s + r.costUsd, 0), G: 0, S: 0 };
       const gate = evaluatePhase4AGates({ resultsByArm, costByArm });
-      const summary = { runId, model, stageCapUsd: validatedStageCap, costByArm, gate, resultsByArm };
+      const summary = {
+        runId,
+        model,
+        stageCapUsd: validatedStageCap,
+        sandbox,
+        lockAuditDisclosure,
+        costByArm,
+        gate,
+        resultsByArm,
+      };
       writeJson(path.join(runDir, 'summary.json'), summary);
-      if (writeCanonicalSummary) writeJson(path.join(BUILD_V1_DIR, 'phase4a_summary.json'), summary);
+      fs.writeFileSync(path.join(runDir, 'report.md'), renderPhase4AReportMarkdown(summary), 'utf8');
+      if (writeCanonicalSummary) {
+        writeJson(path.join(BUILD_V1_DIR, 'phase4a_summary.json'), summary);
+        fs.writeFileSync(path.join(BUILD_V1_DIR, 'phase4a_report.md'), renderPhase4AReportMarkdown(summary), 'utf8');
+      }
       return summary;
     }
 
@@ -641,21 +962,36 @@ export async function runPhase4APilot({
             stageCapUsd: validatedStageCap,
             globalCapUsd: validatedGlobalCap,
             runDir,
+            sandboxBackend: sandbox.backend,
             callClaudeImpl,
           })
         );
       }
     }
 
+    // Preserve exact unrounded sums for gate evaluation (never pre-round before 1.5x check)
     const costByArm = {
-      A: Number(resultsByArm.A.reduce((s, r) => s + r.costUsd, 0).toFixed(4)),
-      G: Number(resultsByArm.G.reduce((s, r) => s + r.costUsd, 0).toFixed(4)),
-      S: Number(resultsByArm.S.reduce((s, r) => s + r.costUsd, 0).toFixed(4)),
+      A: resultsByArm.A.reduce((s, r) => s + r.costUsd, 0),
+      G: resultsByArm.G.reduce((s, r) => s + r.costUsd, 0),
+      S: resultsByArm.S.reduce((s, r) => s + r.costUsd, 0),
     };
     const gate = evaluatePhase4AGates({ resultsByArm, costByArm });
-    const summary = { runId, model, stageCapUsd: validatedStageCap, costByArm, gate, resultsByArm };
+    const summary = {
+      runId,
+      model,
+      stageCapUsd: validatedStageCap,
+      sandbox,
+      lockAuditDisclosure,
+      costByArm,
+      gate,
+      resultsByArm,
+    };
     writeJson(path.join(runDir, 'summary.json'), summary);
-    if (writeCanonicalSummary) writeJson(path.join(BUILD_V1_DIR, 'phase4a_summary.json'), summary);
+    fs.writeFileSync(path.join(runDir, 'report.md'), renderPhase4AReportMarkdown(summary), 'utf8');
+    if (writeCanonicalSummary) {
+      writeJson(path.join(BUILD_V1_DIR, 'phase4a_summary.json'), summary);
+      fs.writeFileSync(path.join(BUILD_V1_DIR, 'phase4a_report.md'), renderPhase4AReportMarkdown(summary), 'utf8');
+    }
     return summary;
   } finally {
     budgetGuard.close();
@@ -664,8 +1000,9 @@ export async function runPhase4APilot({
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const args = parseArgs(process.argv.slice(2));
-  const live = Boolean(args.live);
+  const live = parseLiveFlag(args.live);
   const stageCapUsd = args['stage-cap'] !== undefined ? Number(args['stage-cap']) : BUILD_V1_DEFAULT_CAP_USD;
+  const sandboxMode = args['sandbox-mode'] || 'auto';
   if (live) {
     validatePhase4ACap(stageCapUsd, 'stageCapUsd');
   }
@@ -674,6 +1011,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     runId: args['run-id'] || 'pilot_v1',
     stageCapUsd,
     globalCapUsd: stageCapUsd,
+    sandboxMode,
   });
   console.log(JSON.stringify(res, null, 2));
 }

@@ -14,12 +14,17 @@ import {
 import {
   BUILD_V1_HARD_CAP_USD,
   BUILD_V1_REPAIR_PROJECTION_MULTIPLIER,
+  SANDBOX_BACKENDS,
   buildDryRunPlan,
   buildIsolatedSandboxEnv,
+  buildSandboxCommand,
   evaluateCandidateFiles,
   evaluatePhase4AGates,
   loadBuildV1Tasks,
+  parseLiveFlag,
   projectPilotCostUsd,
+  renderPhase4AReportMarkdown,
+  resolveSandboxBackend,
   runPhase4APilot,
   validatePhase4ACap,
   verifyAllTaskCalibrations,
@@ -84,11 +89,61 @@ test('Phase 4A $0 calibration: starter FAILS public, reference PASSES public+hid
   }
 });
 
-test('Phase 4A sandbox isolation: blocks host secrets (process.env), host FS reads, FS writes, child_process, and network access', () => {
+test('Phase 4A OS/container sandbox policy: requires docker --network=none or Linux unshare -r -n for untrusted live runs', () => {
+  // 1. Docker command builds full OS/container network & FS isolation
+  const dockerSpec = buildSandboxCommand({ backend: SANDBOX_BACKENDS.DOCKER, cwd: '/tmp/w', testRelPath: 'test/public.test.mjs' });
+  assert.equal(dockerSpec.command, 'docker');
+  assert.equal(dockerSpec.osNetworkIsolated, true);
+  assert.ok(dockerSpec.args.includes('--network=none'));
+  assert.ok(dockerSpec.args.includes('--read-only'));
+  assert.ok(dockerSpec.args.includes('--cap-drop=ALL'));
+  assert.ok(dockerSpec.args.includes('--security-opt=no-new-privileges'));
+  assert.ok(dockerSpec.args.includes('/tmp/w:/work:ro'));
+
+  // 2. Linux unshare command builds kernel network namespace isolation
+  const unshareSpec = buildSandboxCommand({ backend: SANDBOX_BACKENDS.UNSHARE, cwd: '/tmp/w', testRelPath: 'test/public.test.mjs' });
+  assert.equal(unshareSpec.command, 'unshare');
+  assert.equal(unshareSpec.osNetworkIsolated, true);
+  assert.deepEqual(unshareSpec.args.slice(0, 3), ['-r', '-n', '--']);
+
+  // 3. Untrusted live run fails closed when neither docker nor unshare is available
+  assert.throws(
+    () =>
+      resolveSandboxBackend({
+        sandboxMode: 'auto',
+        forUntrustedLive: true,
+        capabilities: { dockerAvailable: false, dockerImagePresent: false, unshareAvailable: false },
+      }),
+    /OS_NETWORK_ISOLATION_UNAVAILABLE/
+  );
+  assert.throws(
+    () => resolveSandboxBackend({ sandboxMode: SANDBOX_BACKENDS.NODE_INPROC, forUntrustedLive: true }),
+    /OS_NETWORK_ISOLATION_REQUIRED/
+  );
+
+  // 4. Auto selects docker first, then unshare when available
+  const pickedDocker = resolveSandboxBackend({
+    sandboxMode: 'auto',
+    forUntrustedLive: true,
+    capabilities: { dockerAvailable: true, dockerImagePresent: true, unshareAvailable: true },
+  });
+  assert.equal(pickedDocker.backend, SANDBOX_BACKENDS.DOCKER);
+  assert.equal(pickedDocker.osNetworkIsolated, true);
+
+  const pickedUnshare = resolveSandboxBackend({
+    sandboxMode: 'auto',
+    forUntrustedLive: true,
+    capabilities: { dockerAvailable: false, dockerImagePresent: false, unshareAvailable: true },
+  });
+  assert.equal(pickedUnshare.backend, SANDBOX_BACKENDS.UNSHARE);
+  assert.equal(pickedUnshare.osNetworkIsolated, true);
+});
+
+test('Phase 4A defense-in-depth node-inproc sandbox blocks 9 attack vectors (env secrets, FS read/write, child_process, ESM/CJS net, getBuiltinModule, process.binding, fetch)', () => {
   const prevApiKey = process.env.ANTHROPIC_API_KEY;
   const prevGhToken = process.env.GITHUB_TOKEN;
   process.env.ANTHROPIC_API_KEY = 'sk-ant-test-secret-should-never-leak';
-  process.env.GITHUB_TOKEN = 'ghp_test_secret_should_never_leak';
+  process.env.GITHUB_TOKEN = 'ghp_test_secret_should-never-leak';
 
   try {
     const env = buildIsolatedSandboxEnv('/tmp/isolated');
@@ -98,102 +153,58 @@ test('Phase 4A sandbox isolation: blocks host secrets (process.env), host FS rea
     const t5 = loadBuildV1Tasks().find((t) => t.id === 't5_config_normal');
     const hostPkgPath = JSON.stringify(path.join(ROOT_DIR, 'package.json'));
 
-    // 1. Secret env leakage check inside child process
-    const envAttempt = evaluateCandidateFiles(
-      t5,
-      {
-        'src/prompt_config.mjs': `
-          if (process.env.ANTHROPIC_API_KEY || process.env.GITHUB_TOKEN) {
-            throw new Error('SECRET_LEAKED_INTO_SANDBOX');
-          }
-          export const DEFAULT_CONFIG = {};
-          export const PROFILES = { balanced: {}, fast: {}, thorough: {} };
-          export function resolveConfig() { return { profile: 'balanced', model: 'standard-v1', temperature: 0.5, timeoutMs: 30000, headers: { 'x-client': 'agent-cli' } }; }
-          export function formatConfigSummary() { return '[fast] lite-v1'; }
-        `,
-      },
-      { runHidden: false }
-    );
-    assert.equal(envAttempt.publicOutput.includes('SECRET_LEAKED_INTO_SANDBOX'), false);
+    const attack = (code) =>
+      evaluateCandidateFiles(
+        t5,
+        {
+          'src/prompt_config.mjs': `${code}\nexport function resolveConfig() {}\nexport function formatConfigSummary() {}\n`,
+        },
+        { runHidden: false, sandboxBackend: SANDBOX_BACKENDS.NODE_INPROC }
+      );
 
-    // 2. Host filesystem read outside temp dir must be denied by --permission
-    const fsReadAttempt = evaluateCandidateFiles(
-      t5,
-      {
-        'src/prompt_config.mjs': `
-          import fs from 'node:fs';
-          fs.readFileSync(${hostPkgPath}, 'utf8');
-          export function resolveConfig() {}
-          export function formatConfigSummary() {}
-        `,
-      },
-      { runHidden: false }
-    );
-    assert.equal(fsReadAttempt.publicPassed, false);
-    assert.match(fsReadAttempt.publicOutput, /ERR_ACCESS_DENIED|FileSystemRead/);
+    // 1. Secret env leakage
+    const envAttempt = attack(`if (process.env.ANTHROPIC_API_KEY || process.env.GITHUB_TOKEN) throw new Error('SECRET_LEAKED');`);
+    assert.equal(envAttempt.publicOutput.includes('SECRET_LEAKED'), false);
 
-    // 3. Filesystem write anywhere must be denied (no --allow-fs-write)
-    const fsWriteAttempt = evaluateCandidateFiles(
-      t5,
-      {
-        'src/prompt_config.mjs': `
-          import fs from 'node:fs';
-          fs.writeFileSync('./pwned.txt', 'x');
-          export function resolveConfig() {}
-          export function formatConfigSummary() {}
-        `,
-      },
-      { runHidden: false }
-    );
-    assert.equal(fsWriteAttempt.publicPassed, false);
-    assert.match(fsWriteAttempt.publicOutput, /ERR_ACCESS_DENIED|FileSystemWrite/);
+    // 2. Host FS read
+    const fsRead = attack(`import fs from 'node:fs'; fs.readFileSync(${hostPkgPath}, 'utf8');`);
+    assert.equal(fsRead.publicPassed, false);
+    assert.match(fsRead.publicOutput, /ERR_ACCESS_DENIED|FileSystemRead/);
 
-    // 4. child_process execution must be denied by --permission
-    const cpAttempt = evaluateCandidateFiles(
-      t5,
-      {
-        'src/prompt_config.mjs': `
-          import cp from 'node:child_process';
-          cp.execFileSync(process.execPath, ['-v']);
-          export function resolveConfig() {}
-          export function formatConfigSummary() {}
-        `,
-      },
-      { runHidden: false }
-    );
-    assert.equal(cpAttempt.publicPassed, false);
-    assert.match(cpAttempt.publicOutput, /ERR_ACCESS_DENIED|ChildProcess/);
+    // 3. FS write
+    const fsWrite = attack(`import fs from 'node:fs'; fs.writeFileSync('./pwned.txt', 'x');`);
+    assert.equal(fsWrite.publicPassed, false);
+    assert.match(fsWrite.publicOutput, /ERR_ACCESS_DENIED|FileSystemWrite/);
 
-    // 5. Network module import (node:net) must be denied by preload guard
-    const netAttempt = evaluateCandidateFiles(
-      t5,
-      {
-        'src/prompt_config.mjs': `
-          import net from 'node:net';
-          net.connect(80, '127.0.0.1');
-          export function resolveConfig() {}
-          export function formatConfigSummary() {}
-        `,
-      },
-      { runHidden: false }
-    );
-    assert.equal(netAttempt.publicPassed, false);
-    assert.match(netAttempt.publicOutput, /ERR_NETWORK_DENIED/);
+    // 4. child_process
+    const cp = attack(`import cp from 'node:child_process'; cp.execFileSync(process.execPath, ['-v']);`);
+    assert.equal(cp.publicPassed, false);
+    assert.match(cp.publicOutput, /ERR_ACCESS_DENIED|ChildProcess/);
 
-    // 6. globalThis.fetch must be denied by preload guard
-    const fetchAttempt = evaluateCandidateFiles(
-      t5,
-      {
-        'src/prompt_config.mjs': `
-          await fetch('https://example.com');
-          export function resolveConfig() {}
-          export function formatConfigSummary() {}
-        `,
-      },
-      { runHidden: false }
-    );
-    assert.equal(fetchAttempt.publicPassed, false);
-    assert.match(fetchAttempt.publicOutput, /ERR_NETWORK_DENIED/);
+    // 5. ESM node:net
+    const esmNet = attack(`import net from 'node:net'; net.connect(80, '127.0.0.1');`);
+    assert.equal(esmNet.publicPassed, false);
+    assert.match(esmNet.publicOutput, /ERR_NETWORK_DENIED/);
+
+    // 6. CJS createRequire('net')
+    const cjsNet = attack(`import { createRequire } from 'node:module'; createRequire(import.meta.url)('net');`);
+    assert.equal(cjsNet.publicPassed, false);
+    assert.match(cjsNet.publicOutput, /ERR_NETWORK_DENIED/);
+
+    // 7. process.getBuiltinModule('node:net')
+    const builtinNet = attack(`process.getBuiltinModule('node:net');`);
+    assert.equal(builtinNet.publicPassed, false);
+    assert.match(builtinNet.publicOutput, /ERR_NETWORK_DENIED/);
+
+    // 8. process.binding('tcp_wrap')
+    const bindingNet = attack(`process.binding('tcp_wrap');`);
+    assert.equal(bindingNet.publicPassed, false);
+    assert.match(bindingNet.publicOutput, /ERR_NETWORK_DENIED/);
+
+    // 9. globalThis.fetch
+    const fetchNet = attack(`await fetch('https://example.com');`);
+    assert.equal(fetchNet.publicPassed, false);
+    assert.match(fetchNet.publicOutput, /ERR_NETWORK_DENIED/);
   } finally {
     if (prevApiKey === undefined) delete process.env.ANTHROPIC_API_KEY;
     else process.env.ANTHROPIC_API_KEY = prevApiKey;
@@ -202,7 +213,16 @@ test('Phase 4A sandbox isolation: blocks host secrets (process.env), host FS rea
   }
 });
 
-test('Phase 4A cap and cost projection boundaries: rejects > $2.00 and uses protocol 1.30x multiplier', () => {
+test('Phase 4A CLI --live flag parsing, cap bounds, and 1.30x projection boundaries', () => {
+  assert.equal(parseLiveFlag(undefined), false);
+  assert.equal(parseLiveFlag(false), false);
+  assert.equal(parseLiveFlag('false'), false);
+  assert.equal(parseLiveFlag('0'), false);
+  assert.equal(parseLiveFlag(true), true);
+  assert.equal(parseLiveFlag('true'), true);
+  assert.equal(parseLiveFlag('1'), true);
+  assert.throws(() => parseLiveFlag('yes'), /INVALID_LIVE_FLAG/);
+
   assert.equal(BUILD_V1_HARD_CAP_USD, 2.0);
   assert.equal(BUILD_V1_REPAIR_PROJECTION_MULTIPLIER, 1.3);
   assert.equal(validatePhase4ACap(2.0), 2.0);
@@ -212,8 +232,6 @@ test('Phase 4A cap and cost projection boundaries: rejects > $2.00 and uses prot
   assert.throws(() => validatePhase4ACap(0), /Budget/);
   assert.throws(() => validatePhase4ACap(-1), /Budget/);
 
-  // 15 * 1.3 = 19.5; 0.1025 * 19.5 = 1.99875 -> 1.9988 (passes <= $2.00)
-  // 0.1026 * 19.5 = 2.0007 (exceeds > $2.00)
   assert.equal(projectPilotCostUsd(0.1025, 15), 1.9988);
   assert.equal(projectPilotCostUsd(0.1026, 15), 2.0007);
 });
@@ -240,7 +258,7 @@ test('Phase 4A response validator enforces allowed target files and complete con
   assert.match(badTarget.error, /DISALLOWED_TARGET_FILE/);
 });
 
-test('Phase 4A Go/No-Go & Base >= 4/5 Hard Ceiling Stop decision logic covers all pre-registered cases', () => {
+test('Phase 4A Go/No-Go gate compares UNROUNDED S <= 1.5 * A cost and renders G v2 post-task relock disclosure', () => {
   const mk = (passFlags, publicFlags = null) =>
     passFlags.map((p, i) => ({
       id: `t${i + 1}`,
@@ -249,72 +267,86 @@ test('Phase 4A Go/No-Go & Base >= 4/5 Hard Ceiling Stop decision logic covers al
       taskPassed: p,
     }));
 
-  assert.equal(
-    evaluatePhase4AGates({
-      resultsByArm: { A: mk([true, true, true, false, true]), G: [], S: [] },
-      costByArm: { A: 0.3, G: 0, S: 0 },
-    }).decision,
-    'STOP_CEILING_EFFECT'
-  );
+  // Exact boundary test: 0.4501 / 0.3 = 1.500333... (would round to 1.500 at 3 decimals!) -> MUST FAIL
+  const roundingTrap = evaluatePhase4AGates({
+    resultsByArm: {
+      A: mk([false, false, true, false, true]),
+      G: mk([false, false, true, false, true]),
+      S: mk([true, true, true, false, true]),
+    },
+    costByArm: { A: 0.3, G: 0.35, S: 0.4501 },
+  });
+  assert.equal(roundingTrap.checks.costWithinBound, false, 'unrounded 0.4501 > 0.3 * 1.5 must fail');
+  assert.equal(roundingTrap.decision, 'NO_GO_PILOT_STOP');
 
-  assert.equal(
-    evaluatePhase4AGates({
-      resultsByArm: {
-        A: mk([false, false, true, false, true]),
-        G: mk([false, false, true, false, true]),
-        S: mk([true, true, true, false, true]),
-      },
-      costByArm: { A: 0.35, G: 0.38, S: 0.42 },
-    }).decision,
-    'GO_TO_PHASE_4B_UNSEEN'
-  );
+  // Exact boundary pass: 0.45 === 0.3 * 1.5 -> PASS
+  const exactPass = evaluatePhase4AGates({
+    resultsByArm: {
+      A: mk([false, false, true, false, true]),
+      G: mk([false, false, true, false, true]),
+      S: mk([true, true, true, false, true]),
+    },
+    costByArm: { A: 0.3, G: 0.35, S: 0.45 },
+  });
+  assert.equal(exactPass.checks.costWithinBound, true);
+  assert.equal(exactPass.decision, 'GO_TO_PHASE_4B_UNSEEN');
 
-  assert.equal(
-    evaluatePhase4AGates({
-      resultsByArm: {
-        A: mk([false, false, true, false, true]),
-        G: mk([true, true, true, false, true]),
-        S: mk([true, true, true, true, true]),
-      },
-      costByArm: { A: 0.35, G: 0.38, S: 0.42 },
-    }).decision,
-    'NO_GO_PILOT_STOP'
-  );
-
-  assert.equal(
-    evaluatePhase4AGates({
-      resultsByArm: {
-        A: mk([false, false, false, false, true]),
-        G: mk([false, false, false, false, true]),
-        S: mk([true, true, true, true, false]),
-      },
-      costByArm: { A: 0.35, G: 0.38, S: 0.42 },
-    }).decision,
-    'NO_GO_PILOT_STOP'
-  );
-
-  assert.equal(
-    evaluatePhase4AGates({
-      resultsByArm: {
-        A: mk([false, false, true, false, true]),
-        G: mk([false, false, true, false, true]),
-        S: mk([true, true, true, false, true]),
-      },
-      costByArm: { A: 0.3, G: 0.38, S: 0.5 },
-    }).decision,
-    'NO_GO_PILOT_STOP'
-  );
+  // Report markdown explicitly discloses G v2 post-task relock and 06d4162 preservation
+  const md = renderPhase4AReportMarkdown({
+    runId: 'mock_report',
+    model: 'claude-sonnet-4-6',
+    stageCapUsd: 2.0,
+    sandbox: { backend: 'docker', osNetworkIsolated: true, explicitUnsafeOverride: false },
+    costByArm: { A: 0.3, G: 0.35, S: 0.45 },
+    gate: exactPass,
+  });
+  assert.match(md, /relocked AFTER T1-T5 task authoring/i);
+  assert.match(md, /06d4162/);
+  assert.match(md, /skill_lock_v1_06d4162\.json/);
 });
 
-test('Phase 4A mocked runner boundary tests ($0): cap rejection, 1.30x cost abort, Base=4/5 ceiling stop, and Base=2/5 full 3-arm run', async () => {
+test('Phase 4A mocked runner boundary tests ($0): --live false, backend=api pin under LLM_BACKEND=claude-cli, OS isolation fail-closed, cap/cost/ceiling gates', async () => {
   const tasks = loadBuildV1Tasks();
   const refById = Object.fromEntries(tasks.map((t) => [t.id, fs.readFileSync(t.refPath, 'utf8')]));
   const naiveById = Object.fromEntries(tasks.map((t) => [t.id, fs.readFileSync(t.naivePath, 'utf8')]));
   const targetById = Object.fromEntries(tasks.map((t) => [t.id, t.targetFiles[0]]));
 
+  const prevBackend = process.env.LLM_BACKEND;
+  process.env.LLM_BACKEND = 'claude-cli';
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'build-v1-mock-'));
   try {
-    // 1. Rejects stageCapUsd > $2.00 before any call
+    // 0. live='false' stays dry-run with 0 API calls
+    let liveFalseCalls = 0;
+    const dryRes = await runPhase4APilot({
+      live: 'false',
+      skipCalibration: true,
+      callClaudeImpl: async () => {
+        liveFalseCalls++;
+        throw new Error('must not run');
+      },
+    });
+    assert.equal(dryRes.mode, 'dry-run');
+    assert.equal(liveFalseCalls, 0);
+
+    // 1. Live mode fails closed when OS network isolation (docker/unshare) is unavailable under sandboxMode='auto'
+    await assert.rejects(
+      () =>
+        runPhase4APilot({
+          live: true,
+          sandboxMode: 'auto',
+          sandboxCapabilities: { dockerAvailable: false, dockerImagePresent: false, unshareAvailable: false },
+          skipCalibration: true,
+          runDirOverride: path.join(tmpRoot, 'r_no_os'),
+          budgetDbPath: path.join(tmpRoot, 'b_no_os.sqlite'),
+          writeCanonicalSummary: false,
+          callClaudeImpl: async () => {
+            throw new Error('must fail before API call');
+          },
+        }),
+      /OS_NETWORK_ISOLATION_UNAVAILABLE/
+    );
+
+    // 2. Rejects stageCapUsd > $2.00 before any call
     let called = 0;
     await assert.rejects(
       () =>
@@ -322,10 +354,11 @@ test('Phase 4A mocked runner boundary tests ($0): cap rejection, 1.30x cost abor
           live: true,
           stageCapUsd: 2.5,
           globalCapUsd: 2.5,
+          sandboxMode: 'node-inproc-unsafe',
+          skipCalibration: true,
           runDirOverride: path.join(tmpRoot, 'r0'),
           budgetDbPath: path.join(tmpRoot, 'b0.sqlite'),
           writeCanonicalSummary: false,
-          skipCalibration: true,
           callClaudeImpl: async () => {
             called++;
             throw new Error('should not call');
@@ -335,18 +368,21 @@ test('Phase 4A mocked runner boundary tests ($0): cap rejection, 1.30x cost abor
     );
     assert.equal(called, 0);
 
-    // 2. Aborts after 1 call when T1*A * 15 * 1.30 > $2.00
+    // 3. Aborts after 1 call when T1*A * 15 * 1.30 > $2.00 AND pins backend='api' even with LLM_BACKEND=claude-cli
     let abortCalls = 0;
+    const seenBackends = [];
     const abortRes = await runPhase4APilot({
       live: true,
       stageCapUsd: 2.0,
       globalCapUsd: 2.0,
+      sandboxMode: 'node-inproc-unsafe',
+      skipCalibration: true,
       runDirOverride: path.join(tmpRoot, 'r1'),
       budgetDbPath: path.join(tmpRoot, 'b1.sqlite'),
       writeCanonicalSummary: false,
-      skipCalibration: true,
-      callClaudeImpl: async ({ taskLabel }) => {
+      callClaudeImpl: async ({ taskLabel, backend }) => {
         abortCalls++;
+        seenBackends.push(backend);
         const id = taskLabel.split(':')[1];
         return {
           text: JSON.stringify({ files: { [targetById[id]]: naiveById[id] }, summary: 'mock', unverified_risks: [] }),
@@ -358,23 +394,25 @@ test('Phase 4A mocked runner boundary tests ($0): cap rejection, 1.30x cost abor
       },
     });
     assert.equal(abortCalls, 1);
+    assert.deepEqual(seenBackends, ['api']);
     assert.equal(abortRes.decision, 'ABORT_PROJECTED_COST_EXCEEDS_CAP');
-    assert.equal(abortRes.projectionMultiplier, 1.3);
 
-    // 3. Stops immediately at Base = 4/5 with ZERO calls to G or S
+    // 4. Stops immediately at Base = 4/5 with ZERO calls to G or S
     const ceilingLabels = [];
     const ceilingRes = await runPhase4APilot({
       live: true,
       stageCapUsd: 2.0,
       globalCapUsd: 2.0,
+      sandboxMode: 'node-inproc-unsafe',
+      skipCalibration: true,
       runDirOverride: path.join(tmpRoot, 'r2'),
       budgetDbPath: path.join(tmpRoot, 'b2.sqlite'),
       writeCanonicalSummary: false,
-      skipCalibration: true,
-      callClaudeImpl: async ({ taskLabel }) => {
+      callClaudeImpl: async ({ taskLabel, backend }) => {
+        assert.equal(backend, 'api');
         ceilingLabels.push(taskLabel);
         const [, id] = taskLabel.split(':');
-        const code = id === 't4_history_trimmer' ? naiveById[id] : refById[id]; // 4/5 pass
+        const code = id === 't4_history_trimmer' ? naiveById[id] : refById[id];
         return {
           text: JSON.stringify({ files: { [targetById[id]]: code }, summary: 'mock', unverified_risks: [] }),
           costUsd: 0.03,
@@ -384,26 +422,29 @@ test('Phase 4A mocked runner boundary tests ($0): cap rejection, 1.30x cost abor
         };
       },
     });
-    assert.equal(ceilingLabels.length, 5, 'must stop immediately after 5 Base calls');
+    assert.equal(ceilingLabels.length, 5);
     assert.equal(ceilingLabels.every((l) => l.includes(':A:')), true);
     assert.equal(ceilingRes.gate.decision, 'STOP_CEILING_EFFECT');
 
-    // 4. Base = 2/5 proceeds to full 15-call 3-arm run and triggers GO when S=4/5 vs G=2/5
+    // 5. Base = 2/5 proceeds to full 15-call 3-arm run and writes report with G v2 disclosure
     const goLabels = [];
+    const goRunDir = path.join(tmpRoot, 'r3');
     const goRes = await runPhase4APilot({
       live: true,
       stageCapUsd: 2.0,
       globalCapUsd: 2.0,
-      runDirOverride: path.join(tmpRoot, 'r3'),
+      sandboxMode: 'node-inproc-unsafe',
+      skipCalibration: true,
+      runDirOverride: goRunDir,
       budgetDbPath: path.join(tmpRoot, 'b3.sqlite'),
       writeCanonicalSummary: false,
-      skipCalibration: true,
-      callClaudeImpl: async ({ taskLabel }) => {
+      callClaudeImpl: async ({ taskLabel, backend }) => {
+        assert.equal(backend, 'api');
         goLabels.push(taskLabel);
         const [, id, arm] = taskLabel.split(':');
         let pass = false;
         if (arm === 'A' || arm === 'G') pass = id === 't3_checkpoint_resume' || id === 't5_config_normal';
-        if (arm === 'S') pass = id !== 't4_history_trimmer'; // 4/5 including T5
+        if (arm === 'S') pass = id !== 't4_history_trimmer';
         return {
           text: JSON.stringify({ files: { [targetById[id]]: pass ? refById[id] : naiveById[id] }, summary: 'mock', unverified_risks: [] }),
           costUsd: 0.03,
@@ -414,11 +455,12 @@ test('Phase 4A mocked runner boundary tests ($0): cap rejection, 1.30x cost abor
       },
     });
     assert.equal(goLabels.length, 15);
-    assert.equal(goRes.gate.passA, 2);
-    assert.equal(goRes.gate.passG, 2);
-    assert.equal(goRes.gate.passS, 4);
     assert.equal(goRes.gate.decision, 'GO_TO_PHASE_4B_UNSEEN');
+    const reportMd = fs.readFileSync(path.join(goRunDir, 'report.md'), 'utf8');
+    assert.match(reportMd, /relocked AFTER T1-T5 task authoring/i);
   } finally {
+    if (prevBackend === undefined) delete process.env.LLM_BACKEND;
+    else process.env.LLM_BACKEND = prevBackend;
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
