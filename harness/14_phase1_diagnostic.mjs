@@ -40,8 +40,17 @@ export const RULES_R_PATH = path.join(V3_DIR, 'rules_agent_contracts.md');
 export const RULES_G_PATH = path.join(V3_DIR, 'rules_generic_control.md');
 
 export const PHASE1_DEFAULT_CAP_USD = 2.0;
+export const PHASE1_SMOKE_CAP_USD = 0.75;
 export const V3_GLOBAL_CAP_USD = 15.0;
+export const MAX_V3_OUTPUT_TOKENS = 1800;
 export const PHASE1_ARMS = Object.freeze(['A', 'G', 'R', 'O']);
+export const PHASE2_ARMS = Object.freeze(['A', 'G', 'R']);
+
+export const TRUNCATION_SMOKE_CASES = Object.freeze([
+  { id: 'holdout-20', contextMode: 'augmented_1hop' },
+  { id: 'main-19', contextMode: 'augmented_1hop' },
+  { id: 'holdout-16', contextMode: 'augmented_1hop' },
+]);
 
 /**
  * Pre-registered Phase 1 Track A exploratory diagnostic matrix.
@@ -148,7 +157,8 @@ Strict Rules:
 1. Report AT MOST ${MAX_FINDINGS_PER_REVIEW} findings.
 2. Evidence-First Abstention: If required evidence is missing (for example, unseen caller, consumer, or schema semantics) or no concrete defect is provable from the provided code, return "findings": [] and explain what evidence is missing in "abstain_reason". Do NOT speculate.
 3. Every finding MUST cite concrete line numbers and symbols visible in the provided code, trace a concrete failure sequence, and propose a minimal regression test scenario.
-4. Keep every text field strictly concise (1-2 short sentences, <= 35 words per field; no prose outside JSON) so the complete JSON finishes cleanly within ${MAX_REVIEW_OUTPUT_TOKENS} tokens without truncation.
+4. Keep every text field strictly concise (1-2 short sentences, <= 25 words per field; no prose outside JSON) so the complete JSON finishes cleanly within ${MAX_V3_OUTPUT_TOKENS} tokens without truncation.
+5. Every object in "findings" MUST include ALL 7 non-empty string keys (plain strings only, never arrays or omitted keys): "file", "function", "severity", "evidence", "root_cause", "failure_sequence", "minimal_regression_test".
 
 Output ONLY valid JSON matching this schema:
 {
@@ -337,21 +347,27 @@ export function validateV3ReviewResponse(rawText, stopReason = null) {
     };
   }
   const requiredFields = ['file', 'function', 'severity', 'evidence', 'root_cause', 'failure_sequence', 'minimal_regression_test'];
+  const normalizedFindings = [];
   for (let i = 0; i < parsed.findings.length; i++) {
     const item = parsed.findings[i];
     if (!item || typeof item !== 'object') {
       return { format_valid: false, error: `FINDING_${i}_NOT_OBJECT`, findings: [], abstain_reason: '' };
     }
+    const clean = { ...item };
     for (const k of requiredFields) {
-      if (typeof item[k] !== 'string' || !item[k].trim()) {
+      if (Array.isArray(clean[k]) && clean[k].length > 0 && clean[k].every((x) => typeof x === 'string' && x.trim())) {
+        clean[k] = clean[k].map((x) => x.trim()).join(' ');
+      }
+      if (typeof clean[k] !== 'string' || !clean[k].trim()) {
         return { format_valid: false, error: `FINDING_${i}_MISSING_${k}`, findings: [], abstain_reason: '' };
       }
     }
+    normalizedFindings.push(clean);
   }
   return {
     format_valid: true,
     error: null,
-    findings: parsed.findings,
+    findings: normalizedFindings,
     abstain_reason: String(parsed.abstain_reason || ''),
   };
 }
@@ -502,12 +518,119 @@ export function exportPhase1BlindPack(runDir, { goldById, seed = 109 } = {}) {
   return { totalItems: items.length };
 }
 
+async function runTruncationSmokeCheck({ isLive, model, stageCapUsd, globalCapUsd, concurrency, manifestById, goldById, rulesRMarkdown, rulesGMarkdown }) {
+  const tasks = [];
+  for (const target of TRUNCATION_SMOKE_CASES) {
+    const spec = PHASE1_DIAGNOSTIC_CASES.find((c) => c.id === target.id);
+    const manifestEntry = manifestById.get(spec.id);
+    const goldEntry = goldById.get(spec.id);
+    const loaded = loadBeforeCodeForContext(manifestEntry, target.contextMode, spec.extra1HopSlices);
+    const userPrompt = buildV3UserPrompt(loaded.codeFiles);
+    for (const arm of PHASE2_ARMS) {
+      const systemPrompt = buildV3ArmSystemPrompt({ arm, rulesRMarkdown, rulesGMarkdown });
+      assertNoMetadataLeakage({ systemPrompt, userPrompt, manifestEntry, goldEntry });
+      tasks.push({
+        key: `${spec.id}::${target.contextMode}::${arm}`,
+        case_id: spec.id,
+        context_mode: target.contextMode,
+        arm,
+        shown_lines: loaded.shownLines,
+        systemPrompt,
+        userPrompt,
+      });
+    }
+  }
+
+  console.log(`\n=== Phase 1 Truncation-Prevention Smoke Check (${isLive ? 'LIVE' : 'DRY-RUN'}) ===`);
+  console.log(`- Cases: 3 worst previously-truncated snapshots (holdout-20, main-19, holdout-16 augmented_1hop) x A/G/R = ${tasks.length} calls`);
+  console.log(`- Output limit: max_tokens=${MAX_V3_OUTPUT_TOKENS} | Cap: $${stageCapUsd.toFixed(2)} (remaining Phase 1 reserve)`);
+
+  if (!isLive) {
+    console.log('[DRY-RUN OK] Pass --smoke-truncation --live to execute.');
+    return;
+  }
+
+  const guard = new SqliteBudgetGuard(V3_BUDGET_DB_PATH);
+  const budgetScope = 'review_v3:phase1:truncation_smoke_v1';
+  const globalBudgetScope = 'review_v3:global';
+  const records = [];
+  try {
+    await runWithConcurrency(tasks, concurrency, async (task) => {
+      const res = await callClaude({
+        systemPrompt: task.systemPrompt,
+        userPrompt: task.userPrompt,
+        model,
+        maxTokens: MAX_V3_OUTPUT_TOKENS,
+        temperature: 0,
+        taskLabel: `v3smoke:${task.key}`,
+        budgetGuard: guard,
+        budgetScope,
+        budgetLimitUsd: stageCapUsd,
+        globalBudgetScope,
+        globalBudgetLimitUsd: globalCapUsd,
+      });
+      const validated = validateV3ReviewResponse(res.text, res.stopReason);
+      const rec = {
+        key: task.key,
+        case_id: task.case_id,
+        context_mode: task.context_mode,
+        arm: task.arm,
+        shown_lines: task.shown_lines,
+        stop_reason: res.stopReason,
+        format_valid: validated.format_valid,
+        error: validated.error,
+        finding_count: validated.findings.length,
+        output_tokens: res.usage?.output_tokens || 0,
+        input_tokens: res.usage?.input_tokens || 0,
+        cache_write_tokens: res.usage?.cache_creation_input_tokens || 0,
+        cache_read_tokens: res.usage?.cache_read_input_tokens || 0,
+        cost_usd: res.costUsd,
+        latency_ms: res.latencyMs,
+      };
+      records.push(rec);
+      console.log(
+        `  [${records.length}/${tasks.length}] ${task.key} -> ${validated.format_valid ? `OK(${validated.findings.length})` : `ERR(${validated.error})`} | out=${rec.output_tokens} tok | $${res.costUsd.toFixed(4)} | ${(res.latencyMs / 1000).toFixed(1)}s`
+      );
+    });
+
+    const outTokens = records.map((r) => r.output_tokens).sort((a, b) => a - b);
+    const summary = {
+      generatedAt: new Date().toISOString(),
+      purpose: 'Isolated truncation-prevention verification ONLY (never merged into phase1_v1 quality comparisons).',
+      model,
+      maxTokens: MAX_V3_OUTPUT_TOKENS,
+      totalCalls: records.length,
+      formatValidCount: records.filter((r) => r.format_valid).length,
+      truncatedCount: records.filter((r) => r.error === 'TRUNCATED_MAX_TOKENS').length,
+      maxOutputTokens: outTokens[outTokens.length - 1] || 0,
+      p95OutputTokens: outTokens[Math.floor((outTokens.length - 1) * 0.95)] || 0,
+      totalCostUsd: Number(records.reduce((s, r) => s + r.cost_usd, 0).toFixed(4)),
+      budgetSummary: guard.getSummary(budgetScope),
+      records,
+    };
+    writeJson(path.join(V3_DIR, 'phase1_truncation_smoke.json'), summary);
+    console.log('\n=== Truncation Smoke Summary ===');
+    console.log(JSON.stringify({
+      formatValid: `${summary.formatValidCount}/${summary.totalCalls}`,
+      truncated: summary.truncatedCount,
+      maxOutputTokens: summary.maxOutputTokens,
+      totalCostUsd: summary.totalCostUsd,
+    }));
+  } finally {
+    guard.close();
+  }
+}
+
 async function main() {
   const args = parseArgs();
   const isLive = Boolean(args.live);
+  const isSmoke = Boolean(args['smoke-truncation']);
   const runId = String(args['run-id'] || 'phase1_v1');
   const model = String(args.model || 'claude-sonnet-4-6');
-  const stageCapUsd = validateBudgetLimit(args['stage-cap'] ?? PHASE1_DEFAULT_CAP_USD, 'stageCapUsd');
+  const stageCapUsd = validateBudgetLimit(
+    args['stage-cap'] ?? (isSmoke ? PHASE1_SMOKE_CAP_USD : PHASE1_DEFAULT_CAP_USD),
+    'stageCapUsd'
+  );
   const globalCapUsd = validateBudgetLimit(args['global-cap'] ?? V3_GLOBAL_CAP_USD, 'globalCapUsd');
   const concurrency = Math.max(1, Math.min(4, Number(args.concurrency || 3)));
   const seed = Number(args.seed || 42);
@@ -518,6 +641,21 @@ async function main() {
   const goldById = new Map(gold.map((g) => [g.id, g]));
   const rulesRMarkdown = fs.readFileSync(RULES_R_PATH, 'utf8');
   const rulesGMarkdown = fs.readFileSync(RULES_G_PATH, 'utf8');
+
+  if (isSmoke) {
+    await runTruncationSmokeCheck({
+      isLive,
+      model,
+      stageCapUsd,
+      globalCapUsd,
+      concurrency,
+      manifestById,
+      goldById,
+      rulesRMarkdown,
+      rulesGMarkdown,
+    });
+    return;
+  }
 
   const tasks = buildPhase1Tasks({
     manifestById,
@@ -534,7 +672,7 @@ async function main() {
       model,
       systemPrompt: t.systemPrompt,
       userPrompt: t.userPrompt,
-      maxTokens: MAX_REVIEW_OUTPUT_TOKENS,
+      maxTokens: MAX_V3_OUTPUT_TOKENS,
       cacheWrite: true,
     });
     // Realistic expected cost estimate (~0.27 tok/byte input, ~500 output tokens)
@@ -574,7 +712,7 @@ async function main() {
         systemPrompt: task.systemPrompt,
         userPrompt: task.userPrompt,
         model,
-        maxTokens: MAX_REVIEW_OUTPUT_TOKENS,
+        maxTokens: MAX_V3_OUTPUT_TOKENS,
         temperature: 0,
         taskLabel: `v3p1:${task.key}`,
         budgetGuard: guard,

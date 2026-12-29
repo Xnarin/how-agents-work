@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T02:59:24.975Z",
+  "generatedAt": "2026-12-29T03:55:54.624Z",
   "runId": "phase1_v1",
   "role": "Exploratory Track A diagnostic ONLY — NOT independent generalization performance and NOT a product stop/go gate (deferred to Phase 2 Track B).",
   "model": "claude-sonnet-4-6",
@@ -51,11 +51,14 @@
       },
       "cost": {
         "totalUsd": 0.3269,
-        "avgUsd": 0.0251,
+        "avgAllCallsUsd": 0.0251,
+        "avgValidCallsUsd": 0.0207,
         "coldCallCount": 0,
-        "avgColdCallUsd": 0.0251,
-        "warmCallCount": 0,
-        "avgWarmCallUsd": 0.0251,
+        "avgColdCallUsd": null,
+        "warmAllCallCount": 0,
+        "avgWarmAllUsd": null,
+        "pureWarmValidCount": 0,
+        "avgPureWarmValidUsd": null,
         "inputTokens": 52845,
         "cacheWriteTokens": 0,
         "cacheReadTokens": 0,
@@ -103,11 +106,14 @@
       },
       "cost": {
         "totalUsd": 0.3266,
-        "avgUsd": 0.0251,
+        "avgAllCallsUsd": 0.0251,
+        "avgValidCallsUsd": 0.0178,
         "coldCallCount": 1,
         "avgColdCallUsd": 0.0337,
-        "warmCallCount": 12,
-        "avgWarmCallUsd": 0.0244,
+        "warmAllCallCount": 12,
+        "avgWarmAllUsd": 0.0244,
+        "pureWarmValidCount": 7,
+        "avgPureWarmValidUsd": 0.0178,
         "inputTokens": 47762,
         "cacheWriteTokens": 2591,
         "cacheReadTokens": 31092,
@@ -155,11 +161,14 @@
       },
       "cost": {
         "totalUsd": 0.3158,
-        "avgUsd": 0.0243,
+        "avgAllCallsUsd": 0.0243,
+        "avgValidCallsUsd": 0.0194,
         "coldCallCount": 1,
         "avgColdCallUsd": 0.027,
-        "warmCallCount": 12,
-        "avgWarmCallUsd": 0.0241,
+        "warmAllCallCount": 12,
+        "avgWarmAllUsd": 0.0241,
+        "pureWarmValidCount": 8,
+        "avgPureWarmValidUsd": 0.0184,
         "inputTokens": 47762,
         "cacheWriteTokens": 2615,
         "cacheReadTokens": 31380,
@@ -207,17 +216,50 @@
       },
       "cost": {
         "totalUsd": 0.2803,
-        "avgUsd": 0.0216,
+        "avgAllCallsUsd": 0.0216,
+        "avgValidCallsUsd": 0.0168,
         "coldCallCount": 0,
-        "avgColdCallUsd": 0.0216,
-        "warmCallCount": 0,
-        "avgWarmCallUsd": 0.0216,
+        "avgColdCallUsd": null,
+        "warmAllCallCount": 0,
+        "avgWarmAllUsd": null,
+        "pureWarmValidCount": 0,
+        "avgPureWarmValidUsd": null,
         "inputTokens": 55231,
         "cacheWriteTokens": 0,
         "cacheReadTokens": 0,
         "outputTokens": 7640
       },
       "p50LatencyMs": 15101
+    }
+  },
+  "pairedWarmCostComparison": {
+    "R_vs_A": {
+      "n": 6,
+      "cases": [
+        "main-02::original_slice",
+        "holdout-09::original_slice",
+        "main-14::original_slice",
+        "main-07::original_slice",
+        "holdout-16::original_slice",
+        "main-04::original_slice"
+      ],
+      "avgAUsd": 0.018,
+      "avgRUsd": 0.0173,
+      "ratioRtoA": 0.961
+    },
+    "G_vs_A": {
+      "n": 6,
+      "cases": [
+        "main-02::original_slice",
+        "holdout-09::original_slice",
+        "main-14::original_slice",
+        "main-07::original_slice",
+        "holdout-16::original_slice",
+        "main-04::original_slice"
+      ],
+      "avgAUsd": 0.018,
+      "avgGUsd": 0.0177,
+      "ratioGtoA": 0.979
     }
   },
   "matrix": [

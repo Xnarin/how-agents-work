@@ -12,6 +12,7 @@ import {
   stripRuleAndArmMarkers,
   validateV3ReviewResponse,
 } from '../harness/14_phase1_diagnostic.mjs';
+import { PHASE2_LOCK_PATH, computeLivePhase2Hashes } from '../harness/15a_lock_phase2.mjs';
 import { DEFAULT_GOLD_PATH, DEFAULT_MANIFEST_PATH, readJsonl } from '../harness/11_review_eval.mjs';
 
 const ROOT = process.cwd();
@@ -207,4 +208,13 @@ test('Phase 1 task builder guarantees byte-identical userPrompt across A/G/R/O p
     const aug = byCaseContext.get(`${id}::augmented_1hop`)[0];
     assert.ok(aug.shown_lines > orig.shown_lines, `${id} augmented_1hop must expand lines`);
   }
+});
+
+test('Phase 2 lock integrity: rules R, control G, provenance, protocol, and V3 prompt match frozen SHA-256 hashes', () => {
+  assert.equal(fs.existsSync(PHASE2_LOCK_PATH), true, 'evals/review_v3/phase2_lock.json must exist');
+  const lock = JSON.parse(fs.readFileSync(PHASE2_LOCK_PATH, 'utf8'));
+  const live = computeLivePhase2Hashes();
+  assert.equal(lock.lockedBeforeTrackBCuration, true);
+  assert.equal(lock.modelConfiguration.maxTokens, 1800);
+  assert.deepEqual(lock.hashes, live, 'Frozen Phase 2 rules/prompt/protocol drifted from phase2_lock.json!');
 });

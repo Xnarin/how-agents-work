@@ -28,22 +28,25 @@
 | Stratum (Calls / Arm) | `A` (Base) | `G` (Generic 16) | `R` (Agent 16) | `O` (Verbatim 1) | Diagnostic Reading |
 |---|---:|---:|---:|---:|---|
 | **1. Exact + Local** (`2` cases) | `0/2` | `0/2` | **`2/2`** | **`2/2`** | Both `R` and `O` caught `main-04` (`AC-07`) and `main-07` (`AC-04`), while `A` and `G` scored `0/2`. |
-| **2. Partial + Local** (`3` cases, Track A adapted) | `1/3` *(1 trunc)* | `1/3` | `1/3` | **`3/3`** | `O` caught `main-18` & `holdout-09` while `R` (16 rules) missed both → **rule interference / dilution** signal. |
+| **2. Partial + Local** (`3` cases, Track A adapted) | `1/3` *(1 trunc)* | `1/3` | `1/3` | **`3/3`** | `O` caught `main-18` & `holdout-09` while `R` missed both — exploratory signal consistent with (not proof of) rule interference. |
 | **3a. Cross-Slice Original** (`4` cases) | `0/4` *(2 trunc)* | `0/4` *(2 trunc)* | `0/4` *(2 trunc)* | `1/4` *(1 trunc, 1 abst)* | `O` caught `main-19` (`AC-13`) and abstained on `main-14` (`AC-02`); `50%` truncated at `max_tokens=1000`. |
 | **3b. Cross-Slice 1-Hop** (`4` cases, identical input across arms) | `0/4` *(3 trunc)* | `0/4` *(4 trunc)* | `0/4` *(2 trunc)* | `0/4` *(2 trunc, 1 abst)* | **Inconclusive for 1-hop delta:** `11/16 (68.8%)` calls truncated at `max_tokens=1000`. |
 
 ---
 
-## 2. Real Measured Cost & Prompt-Caching Breakdown (Cold vs. Warm)
+## 2. Real Measured Cost & Prompt-Caching Breakdown (Separated: All vs. Cold vs. Pure Warm Non-Truncated)
 
-| Arm | Calls | Format Valid | Truncated | Abstained | Total USD | Avg USD / Review | Cache Writes | Cache Reads | Warm Avg USD |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`A`** | 13 | 7/13 | 6 | 0 | `$0.3269` | `$0.0251` | 0 (0x) | **0** (0x) | `$0.0251` |
-| **`G`** | 13 | 7/13 | 6 | 0 | `$0.3266` | `$0.0251` | 2,591 (1x) | **31,092** (12x) | `$0.0244` |
-| **`R`** | 13 | 9/13 | 4 | 0 | `$0.3158` | `$0.0243` | 2,615 (1x) | **31,380** (12x) | `$0.0241` |
-| **`O`** | 13 | 10/13 | 3 | 2 | `$0.2803` | `$0.0216` | 0 (0x) | **0** (0x) | `$0.0216` |
+| Arm | Calls | Valid / Trunc | All-Calls Avg *(mixes cold + trunc)* | Valid-Only Avg | Cold Write Call | Pure Warm Valid Avg *(cache_read > 0 & non-trunc)* | Cache Writes | Cache Reads |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`A`** | 13 | 7 / 6 | `$0.0251` | `$0.0207` (7x) | — | — | 0 | **0** |
+| **`G`** | 13 | 7 / 6 | `$0.0251` | `$0.0178` (7x) | `$0.0337` (1x) | `$0.0178` (7x) | 2,591 | **31,092** |
+| **`R`** | 13 | 9 / 4 | `$0.0243` | `$0.0194` (9x) | `$0.0270` (1x) | `$0.0184` (8x) | 2,615 | **31,380** |
+| **`O`** | 13 | 10 / 3 | `$0.0216` | `$0.0168` (10x) | — | — | 0 | **0** |
 
-- **Fixed-Prefix Prompt Caching Verified in Practice:** Even under randomized arm execution order, `R` and `G` (~`2,600` Anthropic tokens, above Anthropic's `1,024`-token cache minimum) paid **1 cache write** and achieved **`12/13` (`92.3%`) cache reads (`0.10×`)**, bringing `R`'s Warm average cost (`` `$0.0243` ``) to **`0.97×` Arm A** (`` `$0.0251` ``) vs. Experiment 2's `2.87×` dynamic-routing cost.
+- **Why All-Calls Average (`0.97×`) Must Be Separated:** The raw all-calls average (`R = $0.0243` vs. `A = $0.0251`) mixes the 1st Cold cache-write call AND asymmetric output truncations (`A` had `6` truncated calls paying max `1,000` output tokens vs. `R`'s `4`).
+- **Matched Non-Truncated Pure-Warm Comparison (same `(case, context)` subset where both arms completed validly and prefix hit cache):**
+  - `R` vs. `A` (`n = 6` matched valid warm calls: `main-02::original_slice, holdout-09::original_slice, main-14::original_slice, main-07::original_slice, holdout-16::original_slice, main-04::original_slice`): **`R = $0.0173` vs. `A = $0.0180` (`0.96×`)**.
+  - `G` vs. `A` (`n = 6` matched valid warm calls: `main-02::original_slice, holdout-09::original_slice, main-14::original_slice, main-07::original_slice, holdout-16::original_slice, main-04::original_slice`): **`G = $0.0177` vs. `A = $0.0180` (`0.98×`)**.
 - **Cold & Native Caveats:** On an isolated Cold single call (no prior cache), `R`'s `2,615`-token prefix adds ~`` `$0.0078` `` (standard input) or ~`` `$0.0098` `` (cache write); in Native installed Skills, the host client controls prompt placement and cache reuse.
 
 ---
@@ -52,9 +55,9 @@
 
 1. **Critical Output-Budget Truncation Bug (`19/52 = 36.5%` hit `max_tokens = 1000`):**
    - Expanding the JSON schema to 7 detailed fields (`evidence`, `root_cause`, `failure_sequence`, `minimal_regression_test`) caused `8/8` (`holdout-20`), `6/8` (`main-19`), and `5` other calls to exceed `1,000` output tokens — which also prevented Stratum 3 from cleanly measuring the 1-hop context delta (`18/32` truncated).
-   - **Fix before Phase 2:** Raise `MAX_REVIEW_OUTPUT_TOKENS` to **`1,800`** and tighten per-field limit to `<= 25 words` so truncation drops near `0%`.
-2. **Rule Interference Signal (`O = 5/5` vs. `R = 3/5` on Local 5 Cases):**
-   - On `Exact + Local` (`main-04`, `main-07`), `R` matched `O` (`2/2`) while `A` and `G` both scored `0/2` — confirming the model *can* apply distilled English agent contract rules over a matched generic checklist.
-   - On `Partial + Local`, `O` caught `main-18` (`AC-03`) and `holdout-09` (`AC-08`) cleanly, whereas `R` (containing the exact same verbatim rules alongside 15 others) missed both in favor of other plausible concerns — confirming mild **16-rule attention dilution** worth tracking in Phase 2.
+   - **Fix before Phase 2:** Raise `MAX_V3_OUTPUT_TOKENS` to **`1,800`** and tighten per-field limit to `<= 25 words`, verified via an isolated 3-case truncation smoke check before freezing Phase 2.
+2. **Exploratory Signal Consistent with Rule-Interference Hypothesis (`O = 3/3` vs. `R = 1/3` on Partial + Local):**
+   - On `Exact + Local` (`main-04`, `main-07`), `R` matched `O` (`2/2`) while `A` and `G` both scored `0/2` — showing the model can apply distilled English agent contract rules in this diagnostic.
+   - On `Partial + Local`, `O` caught `main-18` (`AC-03`) and `holdout-09` (`AC-08`) while `R` (containing the exact same verbatim rules alongside 15 others) missed both. This is an **exploratory signal consistent with a rule-interference hypothesis, NOT causal proof** (given small `N` and alternative factors such as prompt focus and competing plausible concerns).
 3. **Blind Export Hygiene Fix (`abstain_reason` Rule-ID Leakage):**
-   - On `main-14`, `O` honestly abstained (`findings: []`) twice when downstream dispatch evidence was absent, proving the `Abstain if` clause works — but its `abstain_reason` echoed the string `AC-02`. `exportPhase1BlindPack` now strips `[AC-xx]`/`[GC-xx]` and arm markers from `abstain_reason` as well as `findings` (locked by unit test).
+   - On `main-14`, `O` honestly abstained (`findings: []`) twice when downstream dispatch evidence was absent, showing the `Abstain if` clause functions — but its `abstain_reason` echoed `AC-02`. `exportPhase1BlindPack` now strips `[AC-xx]`/`[GC-xx]` and arm markers from `abstain_reason` as well as `findings` (locked by unit test).

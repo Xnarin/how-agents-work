@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "lockedAt": "2026-12-29T03:59:52.300Z",
+  "lockedBeforeTrackBCuration": true,
+  "hashes": {
+    "evals/review_v3/rules_agent_contracts.md": "9862f7133fb893244b7e39419efc64bc55fb9e726a491d4093867898c659e19c",
+    "evals/review_v3/rules_generic_control.md": "23603148f74295fd3863dd8a5e6508a84765ecbcc95f184ebcadbbccaf513ce6",
+    "evals/review_v3/rules_provenance.json": "4b372bc888d92afd7daad398cbda0724863ff5b4d99b58f549dad6f9be308931",
+    "evals/review_v3/protocol.md": "73fb3791e6989b7f6ecc2396886ed0cb26628ccb808a8b37132d738161013f36",
+    "V3_BASE_REVIEW_SYSTEM": "60f98a9d44e4863511fd8df0e244dfe98b424aac3fc1e983e2ce01b1e9ea47c1"
+  },
+  "modelConfiguration": {
+    "model": "claude-sonnet-4-6",
+    "temperature": 0,
+    "maxTokens": 1800,
+    "arms": [
+      "A",
+      "G",
+      "R"
+    ],
+    "seed": 42,
+    "stageCapUsd": 7,
+    "globalCapUsd": 15,
+    "promptCaching": "ephemeral_system_prefix"
+  },
+  "truncationSmokeVerification": {
+    "totalCalls": 9,
+    "truncatedCount": 0,
+    "maxOutputTokens": 1359,
+    "totalCostUsd": 0.3292
+  },
+  "selectionCriteria": {
+    "defectPRsTarget": 20,
+    "normalPRsTarget": 15,
+    "maxDefectsPerRepo": 3,
+    "domainRule": "Select strictly by Domain = agent_contract (streaming, tool-calling, retries/idempotency, cancellation/concurrency, context compaction, checkpoints/replay, permissions/guardrails, multi-agent handoff, loop/budget control). NEVER filter candidates by whether our 16 rules can detect them; bugs absent from our 16 rules MUST be included.",
+    "nonOverlapRule": "Zero PR overlap with Experiment 2 (45 selected + 80 rejected PRs in evals/review/manifest.jsonl) and zero defect overlap with existing 34-repo KB (skills/, docs/, data/pass1/).",
+    "requiredEvidence": "Merged fix PR with clear root cause, regression test, permissive SPDX license, and verifiable code difference.",
+    "normalPRRule": "Ordinary merged non-fix feature/refactor/chore PRs from the same agent repositories with no known target contract defect (treated as natural sample without known target defect, NOT asserted 100% bug-free).",
+    "allCandidatesLogged": true
+  },
+  "contextBuilderPolicy": {
+    "primaryTaskType": "PR_REVIEW_INTRODUCING_DIFF",
+    "introducingDiffRule": "Prefer real bug-introducing commit/PR diff (T0 -> T1) plus T1-accessible 1-hop context where verifiable (record introducing_commit_confidence: high | medium | low).",
+    "fallbackTaskType": "SNAPSHOT_AUDIT",
+    "fallbackRule": "If the introducing commit cannot be reliably isolated (e.g., missing check added later or multi-commit refactor), explicitly label task_type = SNAPSHOT_AUDIT using fix-independent file/module context — never mislabel as PR Review.",
+    "armInputIdentity": "All 3 arms (A, G, R) receive byte-identical userPrompt for every PR.",
+    "maxInputCharsPerPR": 24000
+  },
+  "scoringRubric": {
+    "blindSanitization": "Strip arm labels, rule IDs ([AC-xx]/[GC-xx]), URLs, PR numbers, and commit SHAs from both findings and abstain_reason before grading.",
+    "labels": [
+      "gold_match",
+      "unrelated_plausible",
+      "ungrounded_fp",
+      "abstain"
+    ],
+    "humanAuditRequirement": "100% blind review of all gold_match items, all cross-arm disagreement cases, and a random audit sample of gold_miss items + Normal-PR warnings."
+  },
+  "analysisPlan": {
+    "primaryComparison": "R vs G (paired exact two-sided McNemar test on 20 defect PRs)",
+    "secondaryComparison": "R vs A and G vs A (paired exact two-sided McNemar test)",
+    "noiseMetrics": "Ungrounded/spurious warnings per PR and total warnings per PR on 15 Normal PRs, plus USD per valid detection.",
+    "costReporting": "Report Cold (1st cache-write call), Pure Warm Non-Truncated (matched pairs with cache_read > 0), All-Calls Avg, and Native Skill caveats separately.",
+    "repoSensitivity": "Report per-repo breakdown and leave-one-repo-out sensitivity.",
+    "productGoGate": "R beats G by net >= +3 detections on 20 Track B defect PRs without warning-fatigue spike on 15 Normal PRs."
+  }
+}

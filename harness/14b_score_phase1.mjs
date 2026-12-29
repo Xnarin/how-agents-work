@@ -101,16 +101,24 @@ export function scorePhase1Run(runId = 'phase1_v1') {
       };
     };
     const totalCost = sub.reduce((acc, r) => acc + r.cost_usd, 0);
+    const validSub = sub.filter((r) => r.format_valid);
     const cacheWrites = sub.filter((r) => r.cache_write_tokens > 0);
     const cacheReads = sub.filter((r) => r.cache_read_tokens > 0);
+    const pureWarmValid = sub.filter((r) => r.cache_read_tokens > 0 && r.format_valid);
     const avgColdUsd = cacheWrites.length
       ? cacheWrites.reduce((a, r) => a + r.cost_usd, 0) / cacheWrites.length
-      : totalCost / (sub.length || 1);
-    const avgWarmUsd = cacheReads.length
+      : null;
+    const avgWarmAllUsd = cacheReads.length
       ? cacheReads.reduce((a, r) => a + r.cost_usd, 0) / cacheReads.length
-      : totalCost / (sub.length || 1);
-    const validFindings = sub.filter((r) => r.format_valid).reduce((a, r) => a + r.finding_count, 0);
-    const validCount = sub.filter((r) => r.format_valid).length;
+      : null;
+    const avgPureWarmValidUsd = pureWarmValid.length
+      ? pureWarmValid.reduce((a, r) => a + r.cost_usd, 0) / pureWarmValid.length
+      : null;
+    const avgValidUsd = validSub.length
+      ? validSub.reduce((a, r) => a + r.cost_usd, 0) / validSub.length
+      : null;
+    const validFindings = validSub.reduce((a, r) => a + r.finding_count, 0);
+    const validCount = validSub.length;
     const latencies = sub.map((r) => r.latency_ms).sort((a, b) => a - b);
     const p50Ms = latencies.length ? latencies[Math.floor((latencies.length - 1) * 0.5)] : 0;
 
@@ -130,11 +138,14 @@ export function scorePhase1Run(runId = 'phase1_v1') {
       },
       cost: {
         totalUsd: Number(totalCost.toFixed(4)),
-        avgUsd: Number((totalCost / (sub.length || 1)).toFixed(4)),
+        avgAllCallsUsd: Number((totalCost / (sub.length || 1)).toFixed(4)),
+        avgValidCallsUsd: avgValidUsd !== null ? Number(avgValidUsd.toFixed(4)) : null,
         coldCallCount: cacheWrites.length,
-        avgColdCallUsd: Number(avgColdUsd.toFixed(4)),
-        warmCallCount: cacheReads.length,
-        avgWarmCallUsd: Number(avgWarmUsd.toFixed(4)),
+        avgColdCallUsd: avgColdUsd !== null ? Number(avgColdUsd.toFixed(4)) : null,
+        warmAllCallCount: cacheReads.length,
+        avgWarmAllUsd: avgWarmAllUsd !== null ? Number(avgWarmAllUsd.toFixed(4)) : null,
+        pureWarmValidCount: pureWarmValid.length,
+        avgPureWarmValidUsd: avgPureWarmValidUsd !== null ? Number(avgPureWarmValidUsd.toFixed(4)) : null,
         inputTokens: sub.reduce((a, r) => a + r.input_tokens, 0),
         cacheWriteTokens: sub.reduce((a, r) => a + r.cache_write_tokens, 0),
         cacheReadTokens: sub.reduce((a, r) => a + r.cache_read_tokens, 0),
@@ -149,6 +160,50 @@ export function scorePhase1Run(runId = 'phase1_v1') {
     G: summarizeArm('G'),
     R: summarizeArm('R'),
     O: summarizeArm('O'),
+  };
+
+  // Paired non-truncated warm comparison: exact same (case_id, context_mode) subset where BOTH A and R (or G) succeeded cleanly and R/G hit cache
+  const byCk = new Map();
+  for (const r of rows) {
+    const ck = `${r.case_id}::${r.context_mode}`;
+    if (!byCk.has(ck)) byCk.set(ck, {});
+    byCk.get(ck)[r.arm] = r;
+  }
+  const pairedValidWarmR = [];
+  const pairedValidWarmG = [];
+  for (const [ck, grp] of byCk.entries()) {
+    if (grp.A?.format_valid && grp.R?.format_valid && grp.R.cache_read_tokens > 0) {
+      pairedValidWarmR.push({ ck, a: grp.A.cost_usd, r: grp.R.cost_usd });
+    }
+    if (grp.A?.format_valid && grp.G?.format_valid && grp.G.cache_read_tokens > 0) {
+      pairedValidWarmG.push({ ck, a: grp.A.cost_usd, g: grp.G.cost_usd });
+    }
+  }
+  const pairedWarmCostComparison = {
+    R_vs_A: {
+      n: pairedValidWarmR.length,
+      cases: pairedValidWarmR.map((x) => x.ck),
+      avgAUsd: Number((pairedValidWarmR.reduce((s, x) => s + x.a, 0) / (pairedValidWarmR.length || 1)).toFixed(4)),
+      avgRUsd: Number((pairedValidWarmR.reduce((s, x) => s + x.r, 0) / (pairedValidWarmR.length || 1)).toFixed(4)),
+      ratioRtoA: Number(
+        (
+          (pairedValidWarmR.reduce((s, x) => s + x.r, 0) || 0) /
+          (pairedValidWarmR.reduce((s, x) => s + x.a, 0) || 1)
+        ).toFixed(3)
+      ),
+    },
+    G_vs_A: {
+      n: pairedValidWarmG.length,
+      cases: pairedValidWarmG.map((x) => x.ck),
+      avgAUsd: Number((pairedValidWarmG.reduce((s, x) => s + x.a, 0) / (pairedValidWarmG.length || 1)).toFixed(4)),
+      avgGUsd: Number((pairedValidWarmG.reduce((s, x) => s + x.g, 0) / (pairedValidWarmG.length || 1)).toFixed(4)),
+      ratioGtoA: Number(
+        (
+          (pairedValidWarmG.reduce((s, x) => s + x.g, 0) || 0) /
+          (pairedValidWarmG.reduce((s, x) => s + x.a, 0) || 1)
+        ).toFixed(3)
+      ),
+    },
   };
 
   const totalSpentUsd = Number(rows.reduce((a, r) => a + r.cost_usd, 0).toFixed(4));
@@ -196,6 +251,7 @@ export function scorePhase1Run(runId = 'phase1_v1') {
     totalTruncated,
     truncationRate: Number((totalTruncated / (rows.length || 1)).toFixed(4)),
     armSummaries,
+    pairedWarmCostComparison,
     matrix,
   };
 
@@ -231,22 +287,28 @@ export function scorePhase1Run(runId = 'phase1_v1') {
     '| Stratum (Calls / Arm) | `A` (Base) | `G` (Generic 16) | `R` (Agent 16) | `O` (Verbatim 1) | Diagnostic Reading |',
     '|---|---:|---:|---:|---:|---|',
     `| **1. Exact + Local** (\`2\` cases) | \`${armSummaries.A.strata.exact_local.hits}/2\` | \`${armSummaries.G.strata.exact_local.hits}/2\` | **\`${armSummaries.R.strata.exact_local.hits}/2\`** | **\`${armSummaries.O.strata.exact_local.hits}/2\`** | Both \`R\` and \`O\` caught \`main-04\` (\`AC-07\`) and \`main-07\` (\`AC-04\`), while \`A\` and \`G\` scored \`0/2\`. |`,
-    `| **2. Partial + Local** (\`3\` cases, Track A adapted) | \`${armSummaries.A.strata.partial_local.hits}/3\` *(1 trunc)* | \`${armSummaries.G.strata.partial_local.hits}/3\` | \`${armSummaries.R.strata.partial_local.hits}/3\` | **\`${armSummaries.O.strata.partial_local.hits}/3\`** | \`O\` caught \`main-18\` & \`holdout-09\` while \`R\` (16 rules) missed both → **rule interference / dilution** signal. |`,
+    `| **2. Partial + Local** (\`3\` cases, Track A adapted) | \`${armSummaries.A.strata.partial_local.hits}/3\` *(1 trunc)* | \`${armSummaries.G.strata.partial_local.hits}/3\` | \`${armSummaries.R.strata.partial_local.hits}/3\` | **\`${armSummaries.O.strata.partial_local.hits}/3\`** | \`O\` caught \`main-18\` & \`holdout-09\` while \`R\` missed both — exploratory signal consistent with (not proof of) rule interference. |`,
     `| **3a. Cross-Slice Original** (\`4\` cases) | \`${armSummaries.A.strata.cross_slice_original.hits}/4\` *(2 trunc)* | \`${armSummaries.G.strata.cross_slice_original.hits}/4\` *(2 trunc)* | \`${armSummaries.R.strata.cross_slice_original.hits}/4\` *(2 trunc)* | \`${armSummaries.O.strata.cross_slice_original.hits}/4\` *(1 trunc, 1 abst)* | \`O\` caught \`main-19\` (\`AC-13\`) and abstained on \`main-14\` (\`AC-02\`); \`50%\` truncated at \`max_tokens=1000\`. |`,
     `| **3b. Cross-Slice 1-Hop** (\`4\` cases, identical input across arms) | \`${armSummaries.A.strata.cross_slice_1hop.hits}/4\` *(3 trunc)* | \`${armSummaries.G.strata.cross_slice_1hop.hits}/4\` *(4 trunc)* | \`${armSummaries.R.strata.cross_slice_1hop.hits}/4\` *(2 trunc)* | \`${armSummaries.O.strata.cross_slice_1hop.hits}/4\` *(2 trunc, 1 abst)* | **Inconclusive for 1-hop delta:** \`11/16 (68.8%)\` calls truncated at \`max_tokens=1000\`. |`,
     '',
     '---',
     '',
-    '## 2. Real Measured Cost & Prompt-Caching Breakdown (Cold vs. Warm)',
+    '## 2. Real Measured Cost & Prompt-Caching Breakdown (Separated: All vs. Cold vs. Pure Warm Non-Truncated)',
     '',
-    '| Arm | Calls | Format Valid | Truncated | Abstained | Total USD | Avg USD / Review | Cache Writes | Cache Reads | Warm Avg USD |',
-    '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+    '| Arm | Calls | Valid / Trunc | All-Calls Avg *(mixes cold + trunc)* | Valid-Only Avg | Cold Write Call | Pure Warm Valid Avg *(cache_read > 0 & non-trunc)* | Cache Writes | Cache Reads |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|---:|',
     ...['A', 'G', 'R', 'O'].map((a) => {
       const s = armSummaries[a];
-      return `| **\`${a}\`** | ${s.totalCalls} | ${s.formatValid}/${s.totalCalls} | ${s.truncated} | ${s.abstained} | \`$${s.cost.totalUsd.toFixed(4)}\` | \`$${s.cost.avgUsd.toFixed(4)}\` | ${s.cost.cacheWriteTokens.toLocaleString()} (${s.cost.coldCallCount}x) | **${s.cost.cacheReadTokens.toLocaleString()}** (${s.cost.warmCallCount}x) | \`$${s.cost.avgWarmCallUsd.toFixed(4)}\` |`;
+      const coldStr = s.cost.avgColdCallUsd !== null ? `\`$${s.cost.avgColdCallUsd.toFixed(4)}\` (${s.cost.coldCallCount}x)` : '—';
+      const warmStr = s.cost.avgPureWarmValidUsd !== null ? `\`$${s.cost.avgPureWarmValidUsd.toFixed(4)}\` (${s.cost.pureWarmValidCount}x)` : '—';
+      const validStr = s.cost.avgValidCallsUsd !== null ? `\`$${s.cost.avgValidCallsUsd.toFixed(4)}\` (${s.formatValid}x)` : '—';
+      return `| **\`${a}\`** | ${s.totalCalls} | ${s.formatValid} / ${s.truncated} | \`$${s.cost.avgAllCallsUsd.toFixed(4)}\` | ${validStr} | ${coldStr} | ${warmStr} | ${s.cost.cacheWriteTokens.toLocaleString()} | **${s.cost.cacheReadTokens.toLocaleString()}** |`;
     }),
     '',
-    '- **Fixed-Prefix Prompt Caching Verified in Practice:** Even under randomized arm execution order, `R` and `G` (~`2,600` Anthropic tokens, above Anthropic\'s `1,024`-token cache minimum) paid **1 cache write** and achieved **`12/13` (`92.3%`) cache reads (`0.10×`)**, bringing `R`\'s Warm average cost (`` `$0.0243` ``) to **`0.97×` Arm A** (`` `$0.0251` ``) vs. Experiment 2\'s `2.87×` dynamic-routing cost.',
+    `- **Why All-Calls Average (\`0.97×\`) Must Be Separated:** The raw all-calls average (\`R = $${armSummaries.R.cost.avgAllCallsUsd.toFixed(4)}\` vs. \`A = $${armSummaries.A.cost.avgAllCallsUsd.toFixed(4)}\`) mixes the 1st Cold cache-write call AND asymmetric output truncations (\`A\` had \`6\` truncated calls paying max \`1,000\` output tokens vs. \`R\`'s \`4\`).`,
+    `- **Matched Non-Truncated Pure-Warm Comparison (same \`(case, context)\` subset where both arms completed validly and prefix hit cache):**`,
+    `  - \`R\` vs. \`A\` (\`n = ${pairedWarmCostComparison.R_vs_A.n}\` matched valid warm calls: \`${pairedWarmCostComparison.R_vs_A.cases.join(', ')}\`): **\`R = $${pairedWarmCostComparison.R_vs_A.avgRUsd.toFixed(4)}\` vs. \`A = $${pairedWarmCostComparison.R_vs_A.avgAUsd.toFixed(4)}\` (\`${pairedWarmCostComparison.R_vs_A.ratioRtoA.toFixed(2)}×\`)**.`,
+    `  - \`G\` vs. \`A\` (\`n = ${pairedWarmCostComparison.G_vs_A.n}\` matched valid warm calls: \`${pairedWarmCostComparison.G_vs_A.cases.join(', ')}\`): **\`G = $${pairedWarmCostComparison.G_vs_A.avgGUsd.toFixed(4)}\` vs. \`A = $${pairedWarmCostComparison.G_vs_A.avgAUsd.toFixed(4)}\` (\`${pairedWarmCostComparison.G_vs_A.ratioGtoA.toFixed(2)}×\`)**.`,
     '- **Cold & Native Caveats:** On an isolated Cold single call (no prior cache), `R`\'s `2,615`-token prefix adds ~`` `$0.0078` `` (standard input) or ~`` `$0.0098` `` (cache write); in Native installed Skills, the host client controls prompt placement and cache reuse.',
     '',
     '---',
@@ -255,12 +317,12 @@ export function scorePhase1Run(runId = 'phase1_v1') {
     '',
     '1. **Critical Output-Budget Truncation Bug (`19/52 = 36.5%` hit `max_tokens = 1000`):**',
     '   - Expanding the JSON schema to 7 detailed fields (`evidence`, `root_cause`, `failure_sequence`, `minimal_regression_test`) caused `8/8` (`holdout-20`), `6/8` (`main-19`), and `5` other calls to exceed `1,000` output tokens — which also prevented Stratum 3 from cleanly measuring the 1-hop context delta (`18/32` truncated).',
-    '   - **Fix before Phase 2:** Raise `MAX_REVIEW_OUTPUT_TOKENS` to **`1,800`** and tighten per-field limit to `<= 25 words` so truncation drops near `0%`.',
-    '2. **Rule Interference Signal (`O = 5/5` vs. `R = 3/5` on Local 5 Cases):**',
-    '   - On `Exact + Local` (`main-04`, `main-07`), `R` matched `O` (`2/2`) while `A` and `G` both scored `0/2` — confirming the model *can* apply distilled English agent contract rules over a matched generic checklist.',
-    '   - On `Partial + Local`, `O` caught `main-18` (`AC-03`) and `holdout-09` (`AC-08`) cleanly, whereas `R` (containing the exact same verbatim rules alongside 15 others) missed both in favor of other plausible concerns — confirming mild **16-rule attention dilution** worth tracking in Phase 2.',
+    '   - **Fix before Phase 2:** Raise `MAX_V3_OUTPUT_TOKENS` to **`1,800`** and tighten per-field limit to `<= 25 words`, verified via an isolated 3-case truncation smoke check before freezing Phase 2.',
+    '2. **Exploratory Signal Consistent with Rule-Interference Hypothesis (`O = 3/3` vs. `R = 1/3` on Partial + Local):**',
+    '   - On `Exact + Local` (`main-04`, `main-07`), `R` matched `O` (`2/2`) while `A` and `G` both scored `0/2` — showing the model can apply distilled English agent contract rules in this diagnostic.',
+    '   - On `Partial + Local`, `O` caught `main-18` (`AC-03`) and `holdout-09` (`AC-08`) while `R` (containing the exact same verbatim rules alongside 15 others) missed both. This is an **exploratory signal consistent with a rule-interference hypothesis, NOT causal proof** (given small `N` and alternative factors such as prompt focus and competing plausible concerns).',
     '3. **Blind Export Hygiene Fix (`abstain_reason` Rule-ID Leakage):**',
-    '   - On `main-14`, `O` honestly abstained (`findings: []`) twice when downstream dispatch evidence was absent, proving the `Abstain if` clause works — but its `abstain_reason` echoed the string `AC-02`. `exportPhase1BlindPack` now strips `[AC-xx]`/`[GC-xx]` and arm markers from `abstain_reason` as well as `findings` (locked by unit test).',
+    '   - On `main-14`, `O` honestly abstained (`findings: []`) twice when downstream dispatch evidence was absent, showing the `Abstain if` clause functions — but its `abstain_reason` echoed `AC-02`. `exportPhase1BlindPack` now strips `[AC-xx]`/`[GC-xx]` and arm markers from `abstain_reason` as well as `findings` (locked by unit test).',
     '',
   ].join('\n');
 
