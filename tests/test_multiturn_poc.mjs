@@ -1044,3 +1044,93 @@ test('12. Counterexamples (P1 #2): M1 or primary FAILED_INFRA / ABORTED_GLOBAL_B
   assert.equal(summary2.abortedEarly, true);
   assert.deepEqual(called2, ['primary:M1:A', 'primary:M1:G', 'primary:M1:S', 'primary:M2:A', 'primary:M2:G']);
 });
+
+test('13. Counterexample: in-loop run_tests PYTEST_OUTCOMES_REPORT_MISSING propagates as FAILED_INFRA -> INCONCLUSIVE with 0 follow-up model calls', async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-loop-infra-'));
+  try {
+    const t0Dir = path.join(tmpRoot, 't0');
+    const t1Dir = path.join(tmpRoot, 't1');
+    const hiddenDir = path.join(tmpRoot, 'hidden');
+    fs.mkdirSync(path.join(t0Dir, 'tests'), { recursive: true });
+    fs.mkdirSync(path.join(t1Dir, 'tests'), { recursive: true });
+    fs.mkdirSync(path.join(hiddenDir, 'tests'), { recursive: true });
+    fs.writeFileSync(path.join(t0Dir, 'app.py'), 'x = 1\n', 'utf8');
+    fs.writeFileSync(path.join(t0Dir, 'tests', 'test_a.py'), 'def test_a(): pass\n', 'utf8');
+    fs.writeFileSync(path.join(t1Dir, 'app.py'), 'x = 2\n', 'utf8');
+    fs.writeFileSync(path.join(hiddenDir, 'tests', 'test_h.py'), 'def test_h(): pass\n', 'utf8');
+
+    const mkTask = (slotId) => ({
+      slotId,
+      repo: 'mock/repo',
+      prNumber: 1,
+      dockerImage: 'mock:latest',
+      t0Dir,
+      t1Dir,
+      hiddenTestsDir: hiddenDir,
+      defaultTestTarget: 'tests/test_a.py',
+      regressionTestTarget: 'tests',
+      regressionExtraPytestArgs: [],
+      existingRegressionBaseline: { totalNodes: 1, passedCount: 1, skippedCount: 0 },
+      expectedHiddenNodeIds: ['tests/test_h.py::test_h'],
+      hiddenTestTarget: 'tests/test_h.py',
+      issuePrompt: 'Fix x.',
+    });
+
+    const guard = new SqliteBudgetGuard(path.join(tmpRoot, 'b.sqlite'));
+    const ledger = new MultiturnRunLedger(path.join(tmpRoot, 'b.sqlite'));
+    let totalModelCalls = 0;
+    try {
+      const summary = await runPocOrchestration({
+        experimentId: 'exp_loop_infra',
+        tasks: [mkTask('M1'), mkTask('M2'), mkTask('M3'), mkTask('M4')],
+        executeRunFn: ({ phase, task, arm }) =>
+          executeSingleAgentRun({
+            experimentId: 'exp_loop_infra',
+            phase,
+            task,
+            arm,
+            budgetGuard: guard,
+            runLedger: ledger,
+            callTurnImpl: async () => {
+              totalModelCalls += 1;
+              return {
+                stopReason: 'tool_use',
+                costUsd: 0.01,
+                usage: { input_tokens: 50, output_tokens: 20 },
+                latencyMs: 5,
+                text: 'Running tests.',
+                contentBlocks: [{ type: 'tool_use', id: 'tu_run_1', name: 'run_tests', input: {} }],
+                toolUses: [{ type: 'tool_use', id: 'tu_run_1', name: 'run_tests', input: {} }],
+              };
+            },
+            runTestsFn: () => ({
+              exitCode: 0,
+              infraError: 'PYTEST_OUTCOMES_REPORT_MISSING: expected /report/outcomes.json',
+              output: '',
+              durationMs: 1,
+              collectedNodeIds: [],
+              collectionErrors: [],
+              outcomes: [],
+            }),
+          }),
+      });
+
+      // Exactly 1 model call across the ENTIRE PoC (0 follow-up turns inside M1/A, 0 follow-up arms/tasks!)
+      assert.equal(totalModelCalls, 1);
+      assert.equal(summary.decision, 'INCONCLUSIVE');
+      assert.equal(summary.abortedEarly, true);
+      assert.equal(summary.primaryRunsByArm.A.length, 1);
+      assert.equal(summary.primaryRunsByArm.G.length, 0);
+      assert.equal(summary.primaryRunsByArm.S.length, 0);
+      assert.equal(summary.primaryRunsByArm.A[0].status, 'FAILED_INFRA');
+      assert.equal(summary.primaryRunsByArm.A[0].stopReason, 'tool_infra_error');
+      assert.equal(summary.primaryRunsByArm.A[0].taskPassed, false);
+      assert.ok(String(summary.primaryRunsByArm.A[0].infraError).includes('PYTEST_OUTCOMES_REPORT_MISSING'));
+    } finally {
+      ledger.close();
+      guard.close();
+    }
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

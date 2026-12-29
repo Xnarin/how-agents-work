@@ -44,6 +44,14 @@ export const DOCKER_REGRESSION_TIMEOUT_MS = 180_000;
 export const M1_COST_BUFFER_MULTIPLIER = 1.25;
 export const M1_MAX_PER_RUN_CAP_HITS = 1;
 
+export class InfraError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'InfraError';
+    this.isInfraError = true;
+  }
+}
+
 /**
  * Lightweight inline pytest plugin executed inside the offline container to capture exact
  * untruncated per-nodeid outcomes (setup/call/teardown/wasxfail/callErrorType/collectionErrors/collectedNodeIds)
@@ -466,7 +474,7 @@ export function runPytestInDocker({
           outcomes: [],
         };
       }
-      throw new Error(`OS_DOCKER_SANDBOX_UNAVAILABLE: ${proc.error.message}`);
+      throw new InfraError(`OS_DOCKER_SANDBOX_UNAVAILABLE: ${proc.error.message}`);
     }
 
     const combined = [proc.stdout || '', proc.stderr || ''].filter(Boolean).join('\n').trim();
@@ -685,8 +693,11 @@ export function createWorkspaceToolExecutor({
           testRunsUsed += 1;
           const testFileHashes = hashWorkspaceTestFiles(workspaceDir);
           const res = runTestsFn({ workspaceDir, target, kExpr, extraPytestArgs: [] });
-          if (res.infraError) {
-            throw new Error(res.infraError);
+          if (res?.infraError) {
+            throw new InfraError(String(res.infraError));
+          }
+          if (!res || (!res.timedOut && !Array.isArray(res.outcomes))) {
+            throw new InfraError('PYTEST_OUTCOMES_REPORT_MISSING: run_tests returned no structured outcomes');
           }
           return {
             ok: res.exitCode === 0,
@@ -705,8 +716,12 @@ export function createWorkspaceToolExecutor({
 
         return { ok: false, output: `Unknown tool: ${toolName}` };
       } catch (err) {
-        if (String(err?.message || '').startsWith('OS_DOCKER_SANDBOX_UNAVAILABLE') || String(err?.message || '').startsWith('Docker daemon')) {
-          throw err;
+        if (
+          err instanceof InfraError ||
+          err?.isInfraError ||
+          /^(OS_DOCKER_SANDBOX_UNAVAILABLE|Docker daemon|PYTEST_OUTCOMES_REPORT_)/i.test(String(err?.message || ''))
+        ) {
+          throw err instanceof InfraError ? err : new InfraError(String(err?.message || err));
         }
         return { ok: false, output: `Tool error (${toolName}): ${err.message}` };
       }
@@ -1267,8 +1282,27 @@ export async function executeSingleAgentRun({
       }
 
       const toolResultBlocks = [];
+      let toolInfraAborted = false;
       for (const tu of resp.toolUses) {
-        const execRes = executor.execute(tu.name, tu.input);
+        let execRes;
+        try {
+          execRes = executor.execute(tu.name, tu.input);
+        } catch (toolErr) {
+          infraError = toolErr?.message || String(toolErr);
+          stopReason = 'tool_infra_error';
+          toolInfraAborted = true;
+          trace.push({
+            turn,
+            toolUseId: tu.id,
+            tool: tu.name,
+            input: tu.input,
+            ok: false,
+            exitCode: null,
+            infraError,
+            output: infraError,
+          });
+          break;
+        }
         trace.push({
           turn,
           toolUseId: tu.id,
@@ -1289,6 +1323,9 @@ export async function executeSingleAgentRun({
           content: execRes.output,
           is_error: !execRes.ok && tu.name !== 'run_tests',
         });
+      }
+      if (toolInfraAborted) {
+        break;
       }
       messages.push({ role: 'user', content: toolResultBlocks });
 
