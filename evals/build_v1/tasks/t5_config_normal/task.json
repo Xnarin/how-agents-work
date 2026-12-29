@@ -1,6 +1,6 @@
 {
   "id": "t5_config_normal",
-  "title": "Add Profile Presets and Env Precedence to Config Resolver (Normal Control)",
+  "title": "Add Profile Presets and Env Precedence to Config Resolver",
   "domain": "general_config_utility_normal_control",
   "ruleCoverage": "not_applicable_normal_control",
   "isNormalControl": true,

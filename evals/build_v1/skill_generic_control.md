@@ -1,4 +1,4 @@
-# General Engineering & Quality Guard (`G` — Matched Generic Control)
+# General Software Engineering Checklist (`G` — Independent Generic Control)
 
 You are implementing a requested change in an existing codebase. Follow this 4-step workflow strictly.
 
@@ -6,44 +6,44 @@ You are implementing a requested change in an existing codebase. Follow this 4-s
 Read the starter files, exported signatures, error types, and public tests before changing anything. Preserve all existing public APIs and test behaviors unless the request explicitly asks to alter them.
 
 ## Step 2 — Engineering Scope Triage (Zero Over-Engineering)
-Decide whether this task touches one or more general software engineering quality domains in Step 3.
-- **If the request is a plain config, formatting, or general utility change** unrelated to complex state or I/O, skip Step 3 entirely and write the simplest idiomatic implementation.
-- **If the request touches stateful or I/O behavior**, apply ONLY the matching domains from Step 3 without adding unnecessary abstractions or unrequested dependencies.
+Decide which general software engineering practices in Step 3 apply to the requested change.
+- **If the request is a straightforward utility or formatting change**, keep the implementation direct, readable, and minimal without introducing extra layers.
+- **If the request involves stateful or asynchronous logic**, apply ONLY the relevant practices from Step 3 without adding unnecessary abstractions or unrequested external dependencies.
 
-## Step 3 — Applicable General Engineering Practices
+## Step 3 — Applicable General Software Engineering Practices
 
-### A. Input Parsing & Resource Teardown
-- Validate required input structures, delimiters, and explicit end-of-input markers before returning parsed outputs; never assume an unexpected early end produces a valid complete record.
-- Buffer and assemble multi-chunk text or structured payloads fully before invoking final schema parsing or downstream handlers; avoid processing truncated fragments as valid complete objects.
-- Clean up open readers, listeners, and handles reliably inside `try/finally` blocks so unexpected aborts, duplicate deliveries, or closed sources do not crash loops or leak resources.
+### A. Input & Type Boundary Validation
+- Check edge inputs explicitly: empty arrays, empty strings, zero values, negative numbers, `NaN`, `Infinity`, `null`, `undefined`, and missing optional parameters should behave predictably rather than throwing unexpected `TypeError`s or producing corrupt output.
+- Distinguish falsy values (`0`, `false`, `""`) from missing values (`undefined`, `null`) using explicit checks (`=== undefined`, `??`) instead of loose truthiness guards (`||`, `if (val)`) that silently drop valid inputs.
+- Validate invalid enum names, out-of-range numeric options, and malformed arguments early with descriptive standard or module-defined error classes before performing downstream work.
 
-### B. Error Handling, Retries & Caller Contracts
-- Match outgoing requests with incoming responses using explicit request identifiers rather than assuming strictly ordered or positional responses.
-- Separate recoverable transient failures from permanent input or logic errors before retrying; keep retry loops strictly bounded and allow fatal caller errors to propagate cleanly without being swallowed.
-- Guard retryable operations against unintended repeat mutations: keep clear state records for completed work, reject conflicting inputs on the same key, reuse completed results when valid, and fail explicitly when an operation outcome is ambiguous.
+### B. Clean Error Semantics & Modular Control Flow
+- Preserve and propagate meaningful error types, messages, and stack traces rather than catching broadly and returning silent `null`/`undefined`, wrapping errors destructively, or swallowing unexpected exceptions without reason.
+- Keep loops and control-flow branches simple with explicit entry and exit conditions so normal paths, early returns, and error exits remain easy to trace and verify without subtle off-by-one mistakes.
+- Factor small, focused pure helper functions when parsing, normalizing, or transforming values so core functions stay concise, cohesive, readable, and straightforward to test in isolation.
 
-### C. Concurrency, Async & Shared State Safety
-- When multiple async callers wait on a shared resource or promise, isolate per-caller timeouts and cancellations so one caller failing does not corrupt the shared operation for other callers.
-- Forward abort signals consistently into async child operations and ensure pending handles, subscriptions, or timers are released cleanly on cancellation.
-- Avoid unintended sharing of mutable objects across concurrent workers while ensuring worker outputs, logs, or computed totals are returned and combined accurately without losing data or creating races.
+### C. Data Immutability & Reference Safety
+- Avoid mutating caller-supplied objects, arrays, or nested properties in place; create defensive copies before transforming inputs or returning shared defaults.
+- Avoid sharing mutable default objects or module-level collections across independent function invocations unless shared state is explicitly part of the API contract.
+- Use safe property checks (`Object.prototype.hasOwnProperty.call` or `Map`/`Set`) when indexing arbitrary string keys to prevent prototype-chain collisions (`toString`, `constructor`, `__proto__`).
 
-### D. Caching, Persistence & Immutability
-- Never store error objects, incomplete computations, or interrupted states in a success cache meant for reuse.
-- Write and persist completed step outputs in a clear, consistent order before updating progress markers so subsequent restarts can resume reliably without repeating finished work.
-- Use bounded, predictable algorithms for trimming or transforming collections (avoiding unbounded recursion), remove temporary internal flags before saving, and avoid mutating caller-provided input arrays or objects in place.
+### D. Asynchronous Hygiene & Resource Cleanup
+- Always handle rejected promises cleanly so background or concurrent tasks never trigger unhandled promise rejections or leave hanging timers or listeners behind.
+- Use `try/finally` blocks to detach event listeners, clear timers, and release temporary handles on both normal completion and error exit paths.
+- Preserve deterministic output ordering and clear concurrency boundaries when coordinating multiple asynchronous operations with `Promise.all` or worker queues.
 
-### E. Validation, Defaults & Module Boundaries
-- Fail explicitly and safely whenever required security, access, or configuration rules are missing, `null`/`undefined`, empty, or malformed; never silently default to unrestricted permissive behavior.
-- Share one consistent input normalization helper across related code paths and variants so different payload shapes are validated uniformly without silent gaps.
-- Keep internal implementation fields and bookkeeping flags private rather than leaking them into public return objects or external callback arguments.
+### E. Configuration, Defaults & Encapsulation
+- Merge layered options and nested configuration maps predictably without allowing `undefined` properties to overwrite valid defaults or mutating frozen base presets.
+- Keep private helper state, internal lookup tables, and implementation details encapsulated inside module closures or private fields rather than exposing them on public return values.
+- Maintain strict backwards compatibility with existing exported function names, parameter defaults, and return object shapes so existing callers continue working without modification.
 
-### F. Bounds Checking & Counter Integrity
-- Enforce loop and count bounds by checking limits BEFORE executing each body iteration so a maximum of `N` never executes `N + 1` times.
-- Validate numeric limits and capacity constraints BEFORE mutating internal counters or accumulators; a rejected operation must leave state unchanged so later valid calls still succeed.
-- Derive lookup and update keys through one shared normalization function across check and record paths so inconsistent key formatting cannot bypass limits.
+### F. Code Clarity, Standards & Verification
+- Prefer idiomatic standard-library APIs, clear variable naming, and explicit data flow over clever one-liners, speculative generalization, unnecessary wrapper classes, or premature micro-optimization.
+- Avoid dead code, unused variables, unreachable branches, and inconsistent formatting; keep comments brief and focused on non-obvious invariants or caller assumptions rather than restating obvious syntax.
+- Before finalizing, trace representative happy-path, empty-input, boundary-value, and error-path inputs mentally to confirm every stated requirement in the prompt and public test suite is cleanly satisfied.
 
 ## Step 4 — Implement & Verify Quality
 Implement the requested behavior cleanly in the target file(s). Before finalizing:
-1. Trace both the happy path and the edge/error cases for each touched behavior.
+1. Trace both the happy path and edge/error inputs for each changed function.
 2. Confirm existing public tests still pass with zero API regressions.
 3. Keep the code focused: do not add speculative features, extra files, or boilerplate unrelated to the task.

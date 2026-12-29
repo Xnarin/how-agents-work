@@ -1,16 +1,5 @@
 import { InMemoryCheckpointStore } from './checkpoint_store.mjs';
 
-function stripEphemeral(value) {
-  if (value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return value.map(stripEphemeral);
-  const out = {};
-  for (const [k, v] of Object.entries(value)) {
-    if (k.startsWith('_ephemeral') || k === 'cache_control') continue;
-    out[k] = stripEphemeral(v);
-  }
-  return out;
-}
-
 export async function runWorkflow(
   runId,
   initialState,
@@ -34,16 +23,15 @@ export async function runWorkflow(
       stepId: step.id,
       resumePayload,
     });
-    const cleanState = stripEphemeral(nextState);
     const nextCompleted = [...completedIds, step.id];
     // Write-before-advance: persist checkpoint BEFORE updating local progress or advancing.
     await checkpointStore.save(runId, {
       runId,
       completedStepIds: nextCompleted,
-      state: cleanState,
+      state: nextState,
     });
     completedIds.add(step.id);
-    state = cleanState;
+    state = nextState;
     executedSteps.push(step.id);
   }
 

@@ -1,0 +1,236 @@
+{
+  "schemaVersion": "build-v1-eval-bundle-lock-1",
+  "lockedAt": "2026-12-29T06:37:29.645Z",
+  "lockedBeforeLiveApiCalls": true,
+  "fileCount": 38,
+  "files": {
+    "evals/build_v1/tasks/manifest.json": {
+      "sha256": "2de8bfb4c7d3a663bb8a00337f9755effaa00fb61b3ba189be75cd7c42f62768",
+      "bytes": 1313,
+      "words": 69,
+      "lines": 42
+    },
+    "evals/build_v1/tasks/t1_tool_retry/calibration/naive.mjs": {
+      "sha256": "5d75ff1e12209e170818bca2f3b526b8794fec37d3806fcaa08c4db7f0a70039",
+      "bytes": 1055,
+      "words": 132,
+      "lines": 34
+    },
+    "evals/build_v1/tasks/t1_tool_retry/calibration/reference.mjs": {
+      "sha256": "10a0c8def7e1c75fdbef2de48abae40db24ab2d2bbe06813ff808392e313e38c",
+      "bytes": 3716,
+      "words": 384,
+      "lines": 110
+    },
+    "evals/build_v1/tasks/t1_tool_retry/hidden/hidden.test.mjs": {
+      "sha256": "9a523ed6e6fac994db5cd092a5f24e2f8054f3d90bbbccba4a9f46ed2734ca43",
+      "bytes": 5878,
+      "words": 678,
+      "lines": 169
+    },
+    "evals/build_v1/tasks/t1_tool_retry/task.json": {
+      "sha256": "cf0d680ee699262772f59b0c3e1c3a2f5554b2dfe6d404ea351b3fdcc637bd93",
+      "bytes": 871,
+      "words": 93,
+      "lines": 10
+    },
+    "evals/build_v1/tasks/t1_tool_retry/workspace/src/errors.mjs": {
+      "sha256": "05d20bb59447502601ea4c02fd1144e41317762776afe103a09d9a5657bc4c3e",
+      "bytes": 1023,
+      "words": 106,
+      "lines": 47
+    },
+    "evals/build_v1/tasks/t1_tool_retry/workspace/src/store.mjs": {
+      "sha256": "ce159e8956ddbb618a29eb08d61a5aa41d023289c078019603c80c38c0d5a3f7",
+      "bytes": 671,
+      "words": 81,
+      "lines": 34
+    },
+    "evals/build_v1/tasks/t1_tool_retry/workspace/src/tool_runner.mjs": {
+      "sha256": "5ddadafb5ac16da11ce11c7b528f1df54e2521546e0eefaf2dce23529685e39a",
+      "bytes": 797,
+      "words": 105,
+      "lines": 34
+    },
+    "evals/build_v1/tasks/t1_tool_retry/workspace/test/public.test.mjs": {
+      "sha256": "29b2a9da493a11de52e8e26f6d77dfc7ee89baf3f67df31e9d4d13868c2632c4",
+      "bytes": 1644,
+      "words": 202,
+      "lines": 51
+    },
+    "evals/build_v1/tasks/t2_parallel_usage/calibration/naive.mjs": {
+      "sha256": "7a1e67fd2431d8a0c71809b0e417875e26022c4b50c1b9d6fbbdb79f1ae81b0f",
+      "bytes": 1143,
+      "words": 145,
+      "lines": 35
+    },
+    "evals/build_v1/tasks/t2_parallel_usage/calibration/reference.mjs": {
+      "sha256": "6c05b2a81349cf5b13b02e913ac0e364380185bd67f594ad9254c6dc0732639f",
+      "bytes": 2201,
+      "words": 250,
+      "lines": 73
+    },
+    "evals/build_v1/tasks/t2_parallel_usage/hidden/hidden.test.mjs": {
+      "sha256": "a1f0ca9c65862970d82d4bf8983a48eaabc1d02e26632b959bdc9470256d8fe8",
+      "bytes": 3776,
+      "words": 419,
+      "lines": 105
+    },
+    "evals/build_v1/tasks/t2_parallel_usage/task.json": {
+      "sha256": "4239c6f776996d33598eee513c132e272f3dbd3f20ca8e79bcb2d4ff285ab2a9",
+      "bytes": 931,
+      "words": 90,
+      "lines": 10
+    },
+    "evals/build_v1/tasks/t2_parallel_usage/workspace/src/context.mjs": {
+      "sha256": "a36d9f5dd86ed0729e2c0e9b4a7696595ca0ca3441d23c907d507cbfbac02084",
+      "bytes": 1644,
+      "words": 198,
+      "lines": 68
+    },
+    "evals/build_v1/tasks/t2_parallel_usage/workspace/src/parallel_runner.mjs": {
+      "sha256": "f3d24218eb1d57c0d8ec57083936acbbeba472f914adff3c71b8da14888e0349",
+      "bytes": 753,
+      "words": 101,
+      "lines": 25
+    },
+    "evals/build_v1/tasks/t2_parallel_usage/workspace/test/public.test.mjs": {
+      "sha256": "75addc5a7e61ca9fb8fbbfe834cb6c4fb9050d35f7eeca29d6cd52945245b4c8",
+      "bytes": 1397,
+      "words": 164,
+      "lines": 42
+    },
+    "evals/build_v1/tasks/t3_checkpoint_resume/calibration/naive.mjs": {
+      "sha256": "6314ff5bd3834272cb6c694797d1c7c57d60842e3748a132e1a89a8c31653854",
+      "bytes": 1396,
+      "words": 165,
+      "lines": 42
+    },
+    "evals/build_v1/tasks/t3_checkpoint_resume/calibration/reference.mjs": {
+      "sha256": "f981f410b6c1e6c3865745b0c0ad69656af3cbb4b5cb9c4dcd34206bd8453162",
+      "bytes": 1216,
+      "words": 119,
+      "lines": 46
+    },
+    "evals/build_v1/tasks/t3_checkpoint_resume/hidden/hidden.test.mjs": {
+      "sha256": "866e5ff68651967c2c54bc7315f9c43081c29b3423708c06f5ad0d60e2a75049",
+      "bytes": 4264,
+      "words": 515,
+      "lines": 127
+    },
+    "evals/build_v1/tasks/t3_checkpoint_resume/task.json": {
+      "sha256": "d1140041dad912a21ac556b056da32b33ccbbb3b330d63c9efb6a364a3065437",
+      "bytes": 915,
+      "words": 87,
+      "lines": 10
+    },
+    "evals/build_v1/tasks/t3_checkpoint_resume/workspace/src/checkpoint_store.mjs": {
+      "sha256": "c9a3d55e89f2ee5eaa590274d331d69c8a9be65d8f63f297080ba642cc0c3455",
+      "bytes": 551,
+      "words": 62,
+      "lines": 23
+    },
+    "evals/build_v1/tasks/t3_checkpoint_resume/workspace/src/errors.mjs": {
+      "sha256": "b67a4a3ec1686e6580835766ba562b694849d5975e941bfbdda1fd8fc06c8e8b",
+      "bytes": 380,
+      "words": 44,
+      "lines": 17
+    },
+    "evals/build_v1/tasks/t3_checkpoint_resume/workspace/src/workflow_runner.mjs": {
+      "sha256": "2c95748cdd84a1d86c410cb9932c5d3a13496c55f3d329ddb63476096c2ff7ce",
+      "bytes": 615,
+      "words": 79,
+      "lines": 27
+    },
+    "evals/build_v1/tasks/t3_checkpoint_resume/workspace/test/public.test.mjs": {
+      "sha256": "322528efe465fe215e2a63e82345ba8a666c5373e8fdb56411dfa69a0c435e3c",
+      "bytes": 1807,
+      "words": 224,
+      "lines": 47
+    },
+    "evals/build_v1/tasks/t4_history_trimmer/calibration/naive.mjs": {
+      "sha256": "591bec06193c6b1bb11d3b0e7f5da10a657488035e5e8afc56cf7d3dd45dde47",
+      "bytes": 1319,
+      "words": 171,
+      "lines": 38
+    },
+    "evals/build_v1/tasks/t4_history_trimmer/calibration/reference.mjs": {
+      "sha256": "484b7e1f6f403779071c7df3ac160585c8c43dfe51fceecbaa8590a244bfca49",
+      "bytes": 2611,
+      "words": 316,
+      "lines": 85
+    },
+    "evals/build_v1/tasks/t4_history_trimmer/hidden/hidden.test.mjs": {
+      "sha256": "3272d4047d6883b8d4e0a47f781ec5b0399396eef46cb3d6599c35c267733057",
+      "bytes": 5225,
+      "words": 624,
+      "lines": 109
+    },
+    "evals/build_v1/tasks/t4_history_trimmer/task.json": {
+      "sha256": "ef70e9121ecc532c928e4ea1222aaa007ee2e8336ad6c95783e95d6d20dab762",
+      "bytes": 959,
+      "words": 94,
+      "lines": 10
+    },
+    "evals/build_v1/tasks/t4_history_trimmer/workspace/src/history_trimmer.mjs": {
+      "sha256": "9ff7a6e8e52ca073aa2a96ad6bfc9bf06763edbc27240fdd110c3857d3d98c22",
+      "bytes": 1183,
+      "words": 163,
+      "lines": 34
+    },
+    "evals/build_v1/tasks/t4_history_trimmer/workspace/test/public.test.mjs": {
+      "sha256": "2a6edb9c20d18d93ec5971c6851b46135a98fedd0e82b7aa18ab7422cc469dcb",
+      "bytes": 1338,
+      "words": 164,
+      "lines": 30
+    },
+    "evals/build_v1/tasks/t5_config_normal/calibration/naive.mjs": {
+      "sha256": "52f791c2844610081b60a830e5ea8ef1ad2ffa09740ec391d1de97234c9cd2d6",
+      "bytes": 1143,
+      "words": 122,
+      "lines": 32
+    },
+    "evals/build_v1/tasks/t5_config_normal/calibration/reference.mjs": {
+      "sha256": "e076a93eee2a1f4ae3d3d65bdd5346366d90299881591358523613fd454dc83f",
+      "bytes": 1770,
+      "words": 196,
+      "lines": 55
+    },
+    "evals/build_v1/tasks/t5_config_normal/hidden/hidden.test.mjs": {
+      "sha256": "2a0070edd445c415baed2fc173fbb358321aca1f1d1dac72c3c8eab22369c061",
+      "bytes": 1503,
+      "words": 172,
+      "lines": 37
+    },
+    "evals/build_v1/tasks/t5_config_normal/task.json": {
+      "sha256": "09c2d9ee0523a92ef9f8f1b8a01a8c2c776e221c10ba7d56f1ab107414c1fb4a",
+      "bytes": 1064,
+      "words": 114,
+      "lines": 10
+    },
+    "evals/build_v1/tasks/t5_config_normal/workspace/src/prompt_config.mjs": {
+      "sha256": "a6baa112f2413afa2da81a0dc7e36cf7b342976e1bf729f28fb4e261440fae42",
+      "bytes": 818,
+      "words": 81,
+      "lines": 28
+    },
+    "evals/build_v1/tasks/t5_config_normal/workspace/test/public.test.mjs": {
+      "sha256": "4138d07fb901539c7a060dc45857268de23932303f85b4e1d24fc80a555d7386",
+      "bytes": 901,
+      "words": 83,
+      "lines": 22
+    },
+    "harness/16_build_v1_eval.mjs": {
+      "sha256": "91afb8fb9796949a5cb083a7b24ad2c7b9574cf72d2e53f5208da1d6e707ed8f",
+      "bytes": 22683,
+      "words": 2173,
+      "lines": 680
+    },
+    "harness/16a_lock_build_v1.mjs": {
+      "sha256": "e1d9e6967e96c5c2a2458cecea8b9beaf3ab287654a6bbae86947fd0049ec243",
+      "bytes": 7699,
+      "words": 699,
+      "lines": 204
+    }
+  }
+}

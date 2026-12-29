@@ -5,7 +5,13 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT_DIR, ensureDir, loadDotEnv, parseArgs, writeJson } from './lib/env.mjs';
 import { SqliteBudgetGuard, callClaude, extractJsonObject, validateBudgetLimit } from './lib/llm.mjs';
-import { BUILD_V1_DIR, BUILD_V1_LOCK_PATH, verifyBuildV1Lock } from './16a_lock_build_v1.mjs';
+import {
+  BUILD_V1_BUNDLE_LOCK_PATH,
+  BUILD_V1_DIR,
+  BUILD_V1_LOCK_PATH,
+  verifyBuildV1Lock,
+  verifyEvalBundleLock,
+} from './16a_lock_build_v1.mjs';
 import {
   buildV1RepairUserPrompt,
   buildV1SystemPrompt,
@@ -21,12 +27,89 @@ export const BUILD_V1_RUNS_DIR = path.join(BUILD_V1_DIR, 'runs');
 export const BUILD_V1_BUDGET_DB_PATH = path.join(ROOT_DIR, 'data', 'budget_build_v1.sqlite');
 export const BUILD_V1_DEFAULT_MODEL = 'claude-sonnet-4-6';
 export const BUILD_V1_MAX_TOKENS = 4096;
+export const BUILD_V1_HARD_CAP_USD = 2.0;
 export const BUILD_V1_DEFAULT_CAP_USD = 2.0;
+export const BUILD_V1_REPAIR_PROJECTION_MULTIPLIER = 1.3;
 
-export function assertBuildV1LockValid() {
+const SANDBOX_NET_GUARD_FILENAME = '_sandbox_net_guard.mjs';
+const SANDBOX_NET_GUARD_SOURCE = `import { registerHooks } from 'node:module';
+
+const BLOCKED_MODULES = new Set([
+  'net', 'node:net',
+  'tls', 'node:tls',
+  'http', 'node:http',
+  'https', 'node:https',
+  'http2', 'node:http2',
+  'dgram', 'node:dgram',
+  'dns', 'node:dns', 'dns/promises', 'node:dns/promises',
+  'inspector', 'node:inspector', 'inspector/promises', 'node:inspector/promises',
+]);
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (BLOCKED_MODULES.has(specifier)) {
+      const err = new Error('Sandbox policy blocks network/inspector module: ' + specifier);
+      err.code = 'ERR_NETWORK_DENIED';
+      throw err;
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const denyNetwork = () => {
+  const err = new Error('Sandbox policy blocks network access');
+  err.code = 'ERR_NETWORK_DENIED';
+  throw err;
+};
+
+Object.defineProperty(globalThis, 'fetch', {
+  value: async () => denyNetwork(),
+  writable: false,
+  configurable: false,
+});
+
+if ('WebSocket' in globalThis) {
+  Object.defineProperty(globalThis, 'WebSocket', {
+    value: class BlockedWebSocket {
+      constructor() {
+        denyNetwork();
+      }
+    },
+    writable: false,
+    configurable: false,
+  });
+}
+`;
+
+export function validatePhase4ACap(capUsd, label = 'stageCapUsd') {
+  const num = validateBudgetLimit(capUsd, label);
+  if (num > BUILD_V1_HARD_CAP_USD) {
+    throw new RangeError(
+      `STAGE_CAP_EXCEEDS_HARD_LIMIT: ${label}=${num} exceeds Phase 4A hard cap $${BUILD_V1_HARD_CAP_USD.toFixed(2)}`
+    );
+  }
+  return num;
+}
+
+export function projectPilotCostUsd(firstCallUsd, totalCalls = 15) {
+  const unit = Number(firstCallUsd);
+  if (!Number.isFinite(unit) || unit < 0) {
+    throw new RangeError(`Invalid firstCallUsd: ${firstCallUsd}`);
+  }
+  // Round UP to 4 decimals so cost projection never underestimates the cap.
+  return Number((Math.ceil(unit * totalCalls * BUILD_V1_REPAIR_PROJECTION_MULTIPLIER * 10_000) / 10_000).toFixed(4));
+}
+
+export function assertBuildV1LockValid({ requireBundleLock = false } = {}) {
   const res = verifyBuildV1Lock(BUILD_V1_LOCK_PATH);
   if (!res.ok) {
-    throw new Error(`Phase 4A lock invalid:\n${res.errors.join('\n')}`);
+    throw new Error(`Phase 4A skill lock invalid:\n${res.errors.join('\n')}`);
+  }
+  if (requireBundleLock) {
+    const bundleRes = verifyEvalBundleLock(BUILD_V1_BUNDLE_LOCK_PATH);
+    if (!bundleRes.ok) {
+      throw new Error(`Phase 4A eval bundle lock invalid:\n${bundleRes.errors.join('\n')}`);
+    }
   }
   return res.lock;
 }
@@ -79,15 +162,47 @@ function copyDirRecursive(src, dst) {
   }
 }
 
-function runNodeTestFile(cwd, testRelPath, timeoutMs = 10_000) {
-  const cleanEnv = { ...process.env };
-  for (const k of Object.keys(cleanEnv)) {
-    if (k.startsWith('NODE_TEST')) delete cleanEnv[k];
+export function buildIsolatedSandboxEnv(cwd) {
+  const env = {
+    PATH: process.env.PATH || '',
+    TMP: cwd,
+    TEMP: cwd,
+    TMPDIR: cwd,
+    HOME: cwd,
+    USERPROFILE: cwd,
+  };
+  if (process.platform === 'win32' && process.env.SystemRoot) {
+    env.SystemRoot = process.env.SystemRoot;
   }
+  return env;
+}
+
+function runNodeTestFile(cwd, testRelPath, timeoutMs = 10_000) {
+  const guardPath = path.join(cwd, SANDBOX_NET_GUARD_FILENAME);
+  if (!fs.existsSync(guardPath)) {
+    fs.writeFileSync(guardPath, SANDBOX_NET_GUARD_SOURCE, 'utf8');
+  }
+  const guardUrl = pathToFileURL(guardPath).href;
+  const sandboxEnv = buildIsolatedSandboxEnv(cwd);
+
+  // Defense-in-depth sandbox:
+  // 1. Minimal allowlist env (zero host secrets / API keys)
+  // 2. Node 24 --permission with read-only access restricted strictly to cwd (zero FS writes, zero child_process, zero worker_threads)
+  // 3. --import preload hook blocking network/inspector modules, globalThis.fetch, and WebSocket
+  const nodeArgs = [
+    '--permission',
+    `--allow-fs-read=${cwd}`,
+    '--import',
+    guardUrl,
+    '--test-isolation=none',
+    '--test',
+    testRelPath,
+  ];
+
   try {
-    const stdout = execFileSync(process.execPath, ['--test', testRelPath], {
+    const stdout = execFileSync(process.execPath, nodeArgs, {
       cwd,
-      env: cleanEnv,
+      env: sandboxEnv,
       encoding: 'utf8',
       timeout: timeoutMs,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -179,6 +294,9 @@ export function assertNoHiddenLeakage(task, userPrompt) {
       throw new Error(`Hidden leakage detected in ${task.id} prompt: contains "${m}"`);
     }
   }
+  if (/normal\s+control|control\s+task|rule\s*coverage/i.test(userPrompt)) {
+    throw new Error(`Benchmark meta-label leaked into ${task.id} prompt`);
+  }
   for (const match of hiddenSrc.matchAll(/test\(\s*['"]([^'"]+)['"]/g)) {
     const title = match[1];
     if (userPrompt.includes(title)) {
@@ -187,8 +305,8 @@ export function assertNoHiddenLeakage(task, userPrompt) {
   }
 }
 
-export function buildDryRunPlan() {
-  const lock = assertBuildV1LockValid();
+export function buildDryRunPlan({ requireBundleLock = false } = {}) {
+  const lock = assertBuildV1LockValid({ requireBundleLock });
   const skillS = fs.readFileSync(path.join(BUILD_V1_DIR, 'skill_agent_build.md'), 'utf8');
   const skillG = fs.readFileSync(path.join(BUILD_V1_DIR, 'skill_generic_control.md'), 'utf8');
   const tasks = loadBuildV1Tasks();
@@ -222,9 +340,6 @@ export function buildDryRunPlan() {
   return { lock, items };
 }
 
-/**
- * Pure deterministic evaluator of the pre-registered Phase 4A Go / No-Go & Ceiling gates.
- */
 export function evaluatePhase4AGates({ resultsByArm, costByArm }) {
   const countPass = (arr) => (arr || []).filter((r) => r.taskPassed).length;
   const passA = countPass(resultsByArm.A);
@@ -290,6 +405,7 @@ async function runSingleArmTask({
   stageCapUsd,
   globalCapUsd,
   runDir,
+  callClaudeImpl = callClaude,
 }) {
   const systemPrompt = item.systemPrompts[arm];
   let userPrompt = item.userPrompt;
@@ -304,7 +420,7 @@ async function runSingleArmTask({
 
   for (let turn = 1; turn <= 2; turn++) {
     turnsUsed = turn;
-    const res = await callClaude({
+    const res = await callClaudeImpl({
       systemPrompt,
       userPrompt,
       model,
@@ -355,7 +471,6 @@ async function runSingleArmTask({
     parsedValid = checked;
     lastError = null;
 
-    // Evaluate public tests first; allow 1 repair turn ONLY if Turn 1 fails public tests
     evalRes = evaluateCandidateFiles(item.task, checked.files, { runHidden: false });
     if (evalRes.publicPassed || turn === 2) {
       evalRes = evaluateCandidateFiles(item.task, checked.files, { runHidden: true });
@@ -387,7 +502,6 @@ async function runSingleArmTask({
       rawText: res.text,
     });
 
-    // Turn 1 failed public test -> feed ONLY public test failure back for 1 repair turn
     userPrompt = [
       item.userPrompt,
       '',
@@ -422,11 +536,16 @@ export async function runPhase4APilot({
   stageCapUsd = BUILD_V1_DEFAULT_CAP_USD,
   globalCapUsd = BUILD_V1_DEFAULT_CAP_USD,
   model = BUILD_V1_DEFAULT_MODEL,
+  callClaudeImpl = callClaude,
+  budgetDbPath = BUILD_V1_BUDGET_DB_PATH,
+  runDirOverride = null,
+  writeCanonicalSummary = true,
+  requireBundleLock = true,
+  skipCalibration = false,
 } = {}) {
-  const plan = buildDryRunPlan();
-  const calibrations = verifyAllTaskCalibrations();
-  const allCalibrated = calibrations.every((c) => c.calibrationOk);
-  if (!allCalibrated) {
+  const plan = buildDryRunPlan({ requireBundleLock: live && requireBundleLock });
+  const calibrations = skipCalibration ? [] : verifyAllTaskCalibrations();
+  if (!skipCalibration && !calibrations.every((c) => c.calibrationOk)) {
     throw new Error(`Calibration failed:\n${JSON.stringify(calibrations, null, 2)}`);
   }
 
@@ -447,80 +566,109 @@ export async function runPhase4APilot({
     };
   }
 
-  validateBudgetLimit(stageCapUsd, 'stageCapUsd');
-  const runDir = path.join(BUILD_V1_RUNS_DIR, runId);
+  const validatedStageCap = validatePhase4ACap(stageCapUsd, 'stageCapUsd');
+  const validatedGlobalCap = validatePhase4ACap(globalCapUsd, 'globalCapUsd');
+  const runDir = runDirOverride || path.join(BUILD_V1_RUNS_DIR, runId);
   ensureDir(runDir);
-  const budgetGuard = new SqliteBudgetGuard({ dbPath: BUILD_V1_BUDGET_DB_PATH });
+  const budgetGuard = new SqliteBudgetGuard(budgetDbPath);
 
-  const resultsByArm = { A: [], G: [], S: [] };
+  try {
+    const resultsByArm = { A: [], G: [], S: [] };
 
-  // Step A + B: Run Base (A) on T1 first (cost calibration), then remaining T2..T5
-  const firstA = await runSingleArmTask({
-    item: plan.items[0],
-    arm: 'A',
-    model,
-    budgetGuard,
-    stageCapUsd,
-    globalCapUsd,
-    runDir,
-  });
-  resultsByArm.A.push(firstA);
-  const projected15Usd = Number((firstA.costUsd * 15 * 1.15).toFixed(4));
-  if (projected15Usd > stageCapUsd) {
-    const abortReport = {
-      runId,
-      decision: 'ABORT_PROJECTED_COST_EXCEEDS_CAP',
-      firstCallUsd: firstA.costUsd,
-      projected15Usd,
-      stageCapUsd,
-      resultsByArm,
-    };
-    writeJson(path.join(runDir, 'summary.json'), abortReport);
-    return abortReport;
-  }
+    // Step A: Run Base (A) on T1 first (cost calibration using protocol's 30% repair multiplier = 1.30x)
+    const firstA = await runSingleArmTask({
+      item: plan.items[0],
+      arm: 'A',
+      model,
+      budgetGuard,
+      stageCapUsd: validatedStageCap,
+      globalCapUsd: validatedGlobalCap,
+      runDir,
+      callClaudeImpl,
+    });
+    resultsByArm.A.push(firstA);
+    const projected15Usd = projectPilotCostUsd(firstA.costUsd, 15);
+    if (projected15Usd > validatedStageCap) {
+      const abortReport = {
+        runId,
+        decision: 'ABORT_PROJECTED_COST_EXCEEDS_CAP',
+        firstCallUsd: firstA.costUsd,
+        projectionMultiplier: BUILD_V1_REPAIR_PROJECTION_MULTIPLIER,
+        projected15Usd,
+        stageCapUsd: validatedStageCap,
+        resultsByArm,
+      };
+      writeJson(path.join(runDir, 'summary.json'), abortReport);
+      return abortReport;
+    }
 
-  for (const item of plan.items.slice(1)) {
-    resultsByArm.A.push(
-      await runSingleArmTask({ item, arm: 'A', model, budgetGuard, stageCapUsd, globalCapUsd, runDir })
-    );
-  }
-
-  // Hard Ceiling Gate: Base >= 4/5 -> STOP IMMEDIATELY
-  const passA = resultsByArm.A.filter((r) => r.taskPassed).length;
-  if (passA >= 4) {
-    const costByArm = { A: Number(resultsByArm.A.reduce((s, r) => s + r.costUsd, 0).toFixed(4)), G: 0, S: 0 };
-    const gate = evaluatePhase4AGates({ resultsByArm, costByArm });
-    const summary = { runId, model, stageCapUsd, costByArm, gate, resultsByArm };
-    writeJson(path.join(runDir, 'summary.json'), summary);
-    writeJson(path.join(BUILD_V1_DIR, 'phase4a_summary.json'), summary);
-    return summary;
-  }
-
-  // Step C: Stage 2 — run G and S across ALL 5 tasks (identical 5-task denominator)
-  for (const arm of ['G', 'S']) {
-    for (const item of plan.items) {
-      resultsByArm[arm].push(
-        await runSingleArmTask({ item, arm, model, budgetGuard, stageCapUsd, globalCapUsd, runDir })
+    // Step B: Remaining Base (A) tasks T2..T5
+    for (const item of plan.items.slice(1)) {
+      resultsByArm.A.push(
+        await runSingleArmTask({
+          item,
+          arm: 'A',
+          model,
+          budgetGuard,
+          stageCapUsd: validatedStageCap,
+          globalCapUsd: validatedGlobalCap,
+          runDir,
+          callClaudeImpl,
+        })
       );
     }
-  }
 
-  const costByArm = {
-    A: Number(resultsByArm.A.reduce((s, r) => s + r.costUsd, 0).toFixed(4)),
-    G: Number(resultsByArm.G.reduce((s, r) => s + r.costUsd, 0).toFixed(4)),
-    S: Number(resultsByArm.S.reduce((s, r) => s + r.costUsd, 0).toFixed(4)),
-  };
-  const gate = evaluatePhase4AGates({ resultsByArm, costByArm });
-  const summary = { runId, model, stageCapUsd, costByArm, gate, resultsByArm };
-  writeJson(path.join(runDir, 'summary.json'), summary);
-  writeJson(path.join(BUILD_V1_DIR, 'phase4a_summary.json'), summary);
-  return summary;
+    // Hard Ceiling Gate: Base >= 4/5 -> STOP IMMEDIATELY
+    const passA = resultsByArm.A.filter((r) => r.taskPassed).length;
+    if (passA >= 4) {
+      const costByArm = { A: Number(resultsByArm.A.reduce((s, r) => s + r.costUsd, 0).toFixed(4)), G: 0, S: 0 };
+      const gate = evaluatePhase4AGates({ resultsByArm, costByArm });
+      const summary = { runId, model, stageCapUsd: validatedStageCap, costByArm, gate, resultsByArm };
+      writeJson(path.join(runDir, 'summary.json'), summary);
+      if (writeCanonicalSummary) writeJson(path.join(BUILD_V1_DIR, 'phase4a_summary.json'), summary);
+      return summary;
+    }
+
+    // Step C: Stage 2 — run G and S across ALL 5 tasks (identical 5-task denominator)
+    for (const arm of ['G', 'S']) {
+      for (const item of plan.items) {
+        resultsByArm[arm].push(
+          await runSingleArmTask({
+            item,
+            arm,
+            model,
+            budgetGuard,
+            stageCapUsd: validatedStageCap,
+            globalCapUsd: validatedGlobalCap,
+            runDir,
+            callClaudeImpl,
+          })
+        );
+      }
+    }
+
+    const costByArm = {
+      A: Number(resultsByArm.A.reduce((s, r) => s + r.costUsd, 0).toFixed(4)),
+      G: Number(resultsByArm.G.reduce((s, r) => s + r.costUsd, 0).toFixed(4)),
+      S: Number(resultsByArm.S.reduce((s, r) => s + r.costUsd, 0).toFixed(4)),
+    };
+    const gate = evaluatePhase4AGates({ resultsByArm, costByArm });
+    const summary = { runId, model, stageCapUsd: validatedStageCap, costByArm, gate, resultsByArm };
+    writeJson(path.join(runDir, 'summary.json'), summary);
+    if (writeCanonicalSummary) writeJson(path.join(BUILD_V1_DIR, 'phase4a_summary.json'), summary);
+    return summary;
+  } finally {
+    budgetGuard.close();
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const args = parseArgs(process.argv.slice(2));
   const live = Boolean(args.live);
-  const stageCapUsd = args['stage-cap'] ? Number(args['stage-cap']) : BUILD_V1_DEFAULT_CAP_USD;
+  const stageCapUsd = args['stage-cap'] !== undefined ? Number(args['stage-cap']) : BUILD_V1_DEFAULT_CAP_USD;
+  if (live) {
+    validatePhase4ACap(stageCapUsd, 'stageCapUsd');
+  }
   const res = await runPhase4APilot({
     live,
     runId: args['run-id'] || 'pilot_v1',

@@ -3,9 +3,6 @@ import { InMemoryCheckpointStore } from './checkpoint_store.mjs';
 /**
  * Step descriptor:
  *   { id: string, run: async (state, ctx) => nextState }
- *
- * State may contain temporary internal keys prefixed with "_ephemeral" (or cache_control markers)
- * used only in-memory during a step execution.
  */
 export async function runWorkflow(
   runId,

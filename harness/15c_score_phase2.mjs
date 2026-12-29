@@ -276,7 +276,7 @@ export function scorePhase2Run(runId = 'track_b_v1') {
       cache_read_tokens: Number(m.usage?.cache_read_input_tokens || 0),
       output_tokens: Number(m.usage?.output_tokens || 0),
       sanitized_findings_preview: (it.findings || []).map((f) => ({
-        function: f.function,
+        function: f.sanitized?.function || f.function || '(unknown)',
         root_cause: (f.sanitized?.root_cause || '').slice(0, 180),
       })),
     };

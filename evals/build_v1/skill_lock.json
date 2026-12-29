@@ -1,7 +1,31 @@
 {
-  "schemaVersion": "build-v1-lock-1",
-  "lockedAt": "2026-12-29T05:28:19.596Z",
-  "lockedBeforeTasks": true,
+  "schemaVersion": "build-v1-lock-2",
+  "lockedAt": "2026-12-29T05:52:56.986Z",
+  "lockedBeforeLiveApiCalls": true,
+  "originalSkillLockedBeforeTasksCommit": "06d4162",
+  "preservedInitialLockFile": "evals/build_v1/skill_lock_v1_06d4162.json",
+  "revisionHistory": [
+    {
+      "version": "v1",
+      "commit": "06d4162",
+      "lockedAt": "2026-12-29T05:28:19.596Z",
+      "note": "Initial SHA-256 lock of S, G, provenance, protocol, and prompt_templates prior to designing tasks."
+    },
+    {
+      "version": "v2",
+      "lockedAt": "2026-12-29T05:52:56.999Z",
+      "changedFiles": [
+        "evals/build_v1/skill_generic_control.md"
+      ],
+      "unchangedFromV1": [
+        "evals/build_v1/skill_agent_build.md",
+        "evals/build_v1/skill_provenance.json",
+        "evals/build_v1/protocol.md",
+        "evals/build_v1/prompt_templates.mjs"
+      ],
+      "reason": "Pre-API code review caught that G v1 paraphrased S agent-runtime contracts (idempotency conflict, ambiguous write halt, worker metric merging, interrupt/ephemeral checkpointing). Replaced G with an independent general software engineering checklist while preserving S, provenance, protocol, and prompt templates byte-identical to 06d4162."
+    }
+  ],
   "parity": {
     "S": {
       "sha256": "83a2dd015f39d3559c0241a17a3a4df306c1f3fa64743bd2c27ae8fec5ff447f",
@@ -10,13 +34,13 @@
       "lines": 50
     },
     "G": {
-      "sha256": "6754640324179805fcfc83571c03fcee6d7710c29cfea7ca8c3602a60208acc9",
-      "bytes": 4910,
-      "words": 714,
+      "sha256": "7f51f049681eae254dc20285e26beec9f6cf257129e51971d37526fa2a543e75",
+      "bytes": 5119,
+      "words": 696,
       "lines": 50
     },
-    "wordDiffRatio": 0.0098,
-    "byteDiffRatio": 0.0121,
+    "wordDiffRatio": 0.0156,
+    "byteDiffRatio": 0.0291,
     "parityOk": true
   },
   "files": {
@@ -27,9 +51,9 @@
       "lines": 50
     },
     "evals/build_v1/skill_generic_control.md": {
-      "sha256": "6754640324179805fcfc83571c03fcee6d7710c29cfea7ca8c3602a60208acc9",
-      "bytes": 4910,
-      "words": 714,
+      "sha256": "7f51f049681eae254dc20285e26beec9f6cf257129e51971d37526fa2a543e75",
+      "bytes": 5119,
+      "words": 696,
       "lines": 50
     },
     "evals/build_v1/skill_provenance.json": {

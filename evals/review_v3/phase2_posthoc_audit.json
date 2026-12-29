@@ -2,7 +2,7 @@
   "schemaVersion": "phase2-posthoc-audit-v1",
   "audit_mode": "post_hoc_unsealed_reconstruction",
   "warning": "THIS FILE IS A POST-HOC RECONSTRUCTION CREATED AFTER UNSEALING blind_key.sealed.json. It must NOT be misrepresented as an original locked human blind-grading record.",
-  "generatedAt": "2026-12-29T05:24:40.485Z",
+  "generatedAt": "2026-12-29T05:48:13.960Z",
   "runId": "track_b_v1",
   "originalBlindPassDisclosure": {
     "commit": "a4eb180",
@@ -228,12 +228,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (Manual compaction proceeds even when retrieved session history contains pending synchronous function).",
+      "rationale": "Reported 2 non-gold finding(s) on [replace_snapshot, _PendingCompactionWindow.matches] without identifying gold root cause (Manual compaction proceeds even when retrieved session history contains pending synchronous function).",
       "findings_preview": [
         {
+          "function": "replace_snapshot",
           "root_cause": "When `_read_rollback_items` returns `matches=False`, the function silently returns without calling `_replace_underlying_session_items`, leaving the local store with pre-compaction "
         },
         {
+          "function": "_PendingCompactionWindow.matches",
           "root_cause": "The right-hand slice `self.expected[-len(items):]` uses `len(items)` as the negative index into `expected`; when `len(items) > len(self.expected)` this silently clamps to index 0, "
         }
       ]
@@ -249,12 +251,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (Manual compaction proceeds even when retrieved session history contains pending synchronous function).",
+      "rationale": "Reported 2 non-gold finding(s) on [replace_snapshot, _PendingCompactionWindow.matches] without identifying gold root cause (Manual compaction proceeds even when retrieved session history contains pending synchronous function).",
       "findings_preview": [
         {
+          "function": "replace_snapshot",
           "root_cause": "`replace_snapshot` returns `None` (not `False`) when `matches` is falsy, violating its `bool` return contract; callers checking the return value for truthiness may misinterpret `No"
         },
         {
+          "function": "_PendingCompactionWindow.matches",
           "root_cause": "Python's `-0` is `0`, so `seq[-0:]` returns the full sequence, not an empty slice; a zero-length `expected` tuple causes `matches` to always return `False`, permanently blocking co"
         }
       ]
@@ -270,15 +274,18 @@
       "finding_count": 3,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 3 non-gold finding(s) on [, , ] without identifying gold root cause (Manual compaction proceeds even when retrieved session history contains pending synchronous function).",
+      "rationale": "Reported 3 non-gold finding(s) on [_PendingCompactionWindow.matches, _run_compaction_locked, _add_items_locked] without identifying gold root cause (Manual compaction proceeds even when retrieved session history contains pending synchronous function).",
       "findings_preview": [
         {
+          "function": "_PendingCompactionWindow.matches",
           "root_cause": "The guard at L0116 only rejects a short read when `items[-1]` appears in `self.expected[:-1]`, but does not reject when `items[-1] == self.expected[-1]`, allowing a stale short rea"
         },
         {
+          "function": "_run_compaction_locked",
           "root_cause": "`replace_snapshot` is a nested async function; `return` inside it only exits that closure. The caller `_run_compaction_locked` does not check the return value of `await replace_sna"
         },
         {
+          "function": "_add_items_locked",
           "root_cause": "The guard `if self._session_items is not None` that previously conditioned the deep-copy was removed; the new code always deep-copies `items` before passing to the underlying sessi"
         }
       ]
@@ -294,9 +301,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (When cancellation interrupts server-managed function calls before a recoverable checkpoint, the run ).",
+      "rationale": "Reported 1 non-gold finding(s) on [run_single_turn (and streamed equivalent)] without identifying gold root cause (When cancellation interrupts server-managed function calls before a recoverable checkpoint, the run ).",
       "findings_preview": [
         {
+          "function": "run_single_turn (and streamed equivalent)",
           "root_cause": "`response_accepted` is a local bool snapshot captured at closure-creation time; it does not reflect that `on_response_accepted` was already called via the error path, so the guard "
         }
       ]
@@ -312,9 +320,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (When cancellation interrupts server-managed function calls before a recoverable checkpoint, the run ).",
+      "rationale": "Reported 1 non-gold finding(s) on [run_single_turn (and the streaming call site around L3787)] without identifying gold root cause (When cancellation interrupts server-managed function calls before a recoverable checkpoint, the run ).",
       "findings_preview": [
         {
+          "function": "run_single_turn (and the streaming call site around L3787)",
           "root_cause": "`response_accepted` is captured by value at call-site construction, so the guard `not response_accepted` reflects a stale snapshot rather than the live state when the callback fire"
         }
       ]
@@ -330,9 +339,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (When cancellation interrupts server-managed function calls before a recoverable checkpoint, the run ).",
+      "rationale": "Reported 1 non-gold finding(s) on [run_single_turn (and streaming equivalent)] without identifying gold root cause (When cancellation interrupts server-managed function calls before a recoverable checkpoint, the run ).",
       "findings_preview": [
         {
+          "function": "run_single_turn (and streaming equivalent)",
           "root_cause": "The condition `not response_accepted` is evaluated once at call-site; if `on_response_accepted` is later invoked after `response_accepted` has been set to True (e.g., by a concurre"
         }
       ]
@@ -348,12 +358,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (ToolCallOutputItem.to_input_item() copies tool output text verbatim without escaping unpaired UTF-8 ).",
+      "rationale": "Reported 2 non-gold finding(s) on [to_input_item, to_input_item] without identifying gold root cause (ToolCallOutputItem.to_input_item() copies tool output text verbatim without escaping unpaired UTF-8 ).",
       "findings_preview": [
         {
+          "function": "to_input_item",
           "root_cause": "`dict.copy()` is a shallow copy; nested mutable objects (e.g., nested dicts/lists) inside `output` are still shared with `raw_item`, so a request filter mutating them modifies the "
         },
         {
+          "function": "to_input_item",
           "root_cause": "The `outcome` dict is assigned back to itself (`entry['outcome'] = outcome`) with no copy, so the mutation guard is a no-op; any subsequent mutation of `entry['outcome']` by a filt"
         }
       ]
@@ -369,9 +381,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (ToolCallOutputItem.to_input_item() copies tool output text verbatim without escaping unpaired UTF-8 ).",
+      "rationale": "Reported 1 non-gold finding(s) on [to_input_item] without identifying gold root cause (ToolCallOutputItem.to_input_item() copies tool output text verbatim without escaping unpaired UTF-8 ).",
       "findings_preview": [
         {
+          "function": "to_input_item",
           "root_cause": "If `output` dict contains nested mutable values (lists, dicts), a shallow copy still shares those references with the original `raw_item`, allowing request-filter mutations to blee"
         }
       ]
@@ -387,12 +400,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (ToolCallOutputItem.to_input_item() copies tool output text verbatim without escaping unpaired UTF-8 ).",
+      "rationale": "Reported 2 non-gold finding(s) on [to_input_item, to_input_item] without identifying gold root cause (ToolCallOutputItem.to_input_item() copies tool output text verbatim without escaping unpaired UTF-8 ).",
       "findings_preview": [
         {
+          "function": "to_input_item",
           "root_cause": "`dict.copy()` is a shallow copy; nested dicts/lists inside `output` remain shared with `raw_item`, so a request filter mutating nested fields corrupts the original `raw_item`."
         },
         {
+          "function": "to_input_item",
           "root_cause": "Redundant `dict(payload)` at L0487 suggests the author believed `payload` was still the original `raw_item` reference; the double-copy is a no-op but masks the real isolation inten"
         }
       ]
@@ -411,12 +426,15 @@
       "rationale": "Spotted _on_session_state idle branch guarding _maybe_end_run() with _result_received=False without fallback, though framed around ceiling arming and stream_input was clipped.",
       "findings_preview": [
         {
+          "function": "run_end_ceiling_ms",
           "root_cause": "`_MAX_RUN_END_CEILING_MS = 2**31 - 1` is declared as the maximum honored value but is never used to clamp `value` before returning it, so a caller passing e.g. `2**32` gets an uncl"
         },
         {
+          "function": "_read_messages",
           "root_cause": "After `_run_final = True` and `_end_run()` are called in the reader's finally block (diff ~L563), a late `assistant` frame processed before the loop exits calls `_reopen_run()`, po"
         },
         {
+          "function": "_on_session_state",
           "root_cause": "The `idle` branch guards `_maybe_end_run()` with `self._result_received`, but does not [arm_removed] ceiling or schedule any fallback when `_result_received` is `False`, so an `idl"
         }
       ]
@@ -432,12 +450,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (_on_session_state only ends a run on idle when _result_received is True, and stream_input closes/exi).",
+      "rationale": "Reported 2 non-gold finding(s) on [run_end_ceiling_ms, run_end_ceiling_ms] without identifying gold root cause (_on_session_state only ends a run on idle when _result_received is True, and stream_input closes/exi).",
       "findings_preview": [
         {
+          "function": "run_end_ceiling_ms",
           "root_cause": "`int(raw)` cannot parse scientific-notation strings like `'1e6'`; `ValueError` is caught and the default is returned, while the CLI would interpret `1e6` as 1,000,000 ms."
         },
         {
+          "function": "run_end_ceiling_ms",
           "root_cause": "The cap `_MAX_RUN_END_CEILING_MS` is defined but never applied in the return path, so arbitrarily large values pass through and may cause overflow or unexpected behaviour in downst"
         }
       ]
@@ -467,9 +487,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (_build_command passes option values such as --system-prompt as two separate CLI tokens ([\"--flag\", v).",
+      "rationale": "Reported 1 non-gold finding(s) on [_build_command] without identifying gold root cause (_build_command passes option values such as --system-prompt as two separate CLI tokens ([\"--flag\", v).",
       "findings_preview": [
         {
+          "function": "_build_command",
           "root_cause": "User-controlled `prompt` string from SystemPromptCustom is appended to the subprocess command list without sanitization against _CMD_EXE_METACHARACTERS, enabling command injection "
         }
       ]
@@ -485,9 +506,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (_build_command passes option values such as --system-prompt as two separate CLI tokens ([\"--flag\", v).",
+      "rationale": "Reported 1 non-gold finding(s) on [_build_command] without identifying gold root cause (_build_command passes option values such as --system-prompt as two separate CLI tokens ([\"--flag\", v).",
       "findings_preview": [
         {
+          "function": "_build_command",
           "root_cause": "Unlike other string paths (L0571-L0572), the new 'custom' branch never calls _reject_windows_batch_cli or _reject_windows_cmd_metacharacters, so a prompt containing cmd.exe metacha"
         }
       ]
@@ -503,9 +525,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (_build_command passes option values such as --system-prompt as two separate CLI tokens ([\"--flag\", v).",
+      "rationale": "Reported 1 non-gold finding(s) on [_build_command] without identifying gold root cause (_build_command passes option values such as --system-prompt as two separate CLI tokens ([\"--flag\", v).",
       "findings_preview": [
         {
+          "function": "_build_command",
           "root_cause": "User-controlled `prompt` content from SystemPromptCustom is appended to the subprocess command list without sanitization, allowing cmd.exe metacharacters (&|<>^%!) to reach the she"
         }
       ]
@@ -521,12 +544,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (_reviver enforces _check_allowed_json_modules only on lc == 2 constructor envelopes and forwards leg).",
+      "rationale": "Reported 2 non-gold finding(s) on [_revive_lc2, _revive_lc2] without identifying gold root cause (_reviver enforces _check_allowed_json_modules only on lc == 2 constructor envelopes and forwards leg).",
       "findings_preview": [
         {
+          "function": "_revive_lc2",
           "root_cause": "`args` and `kwargs` are checked with `if args` (falsy for empty list/dict) instead of `if args is not None`, so a serialized payload with `args=[]` skips the args branch entirely."
         },
         {
+          "function": "_revive_lc2",
           "root_cause": "Any constructor error (e.g., missing required field, type mismatch) for a legitimately allowlisted class causes silent `None` return instead of propagating the error, making data c"
         }
       ]
@@ -542,9 +567,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (_reviver enforces _check_allowed_json_modules only on lc == 2 constructor envelopes and forwards leg).",
+      "rationale": "Reported 1 non-gold finding(s) on [_revive_lc2] without identifying gold root cause (_reviver enforces _check_allowed_json_modules only on lc == 2 constructor envelopes and forwards leg).",
       "findings_preview": [
         {
+          "function": "_revive_lc2",
           "root_cause": "A payload with `args=[]` or `kwargs={}` is falsy, so the branch falls through to `cls()` (no-arg constructor) instead of `cls(*[], **{})`, silently ignoring the serialized (empty) "
         }
       ]
@@ -560,9 +586,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (_reviver enforces _check_allowed_json_modules only on lc == 2 constructor envelopes and forwards leg).",
+      "rationale": "Reported 1 non-gold finding(s) on [_revive_lc2] without identifying gold root cause (_reviver enforces _check_allowed_json_modules only on lc == 2 constructor envelopes and forwards leg).",
       "findings_preview": [
         {
+          "function": "_revive_lc2",
           "root_cause": "`if args` is falsy when `args=[]`, causing the branch to fall through to `elif kwargs` or `cls()` instead of calling `cls(*[])` as serialized."
         }
       ]
@@ -578,9 +605,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (MessagesTransformer.process uses a blocklist (excluding only AIMessageChunk and ToolMessage) instead).",
+      "rationale": "Reported 1 non-gold finding(s) on [_route_protocol_event] without identifying gold root cause (MessagesTransformer.process uses a blocklist (excluding only AIMessageChunk and ToolMessage) instead).",
       "findings_preview": [
         {
+          "function": "_route_protocol_event",
           "root_cause": "The `_ignored_runs` set is only cleaned up on `message-finish` for that run_id. If `message-finish` is never received (e.g., error path before `fail()` is called, or run_id reuse b"
         }
       ]
@@ -596,9 +624,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (MessagesTransformer.process uses a blocklist (excluding only AIMessageChunk and ToolMessage) instead).",
+      "rationale": "Reported 1 non-gold finding(s) on [_route_protocol_event] without identifying gold root cause (MessagesTransformer.process uses a blocklist (excluding only AIMessageChunk and ToolMessage) instead).",
       "findings_preview": [
         {
+          "function": "_route_protocol_event",
           "root_cause": "`_ignored_runs` entries are only removed on `message-finish`; if that event never arrives (protocol error, early termination), the run_id leaks in the set indefinitely until `final"
         }
       ]
@@ -614,9 +643,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (MessagesTransformer.process uses a blocklist (excluding only AIMessageChunk and ToolMessage) instead).",
+      "rationale": "Reported 1 non-gold finding(s) on [_route_protocol_event] without identifying gold root cause (MessagesTransformer.process uses a blocklist (excluding only AIMessageChunk and ToolMessage) instead).",
       "findings_preview": [
         {
+          "function": "_route_protocol_event",
           "root_cause": "The `_ignored_runs` set is only cleaned up on `message-finish` within the `elif run_id in self._ignored_runs` branch. If the `message-finish` event is never received (e.g., stream "
         }
       ]
@@ -632,9 +662,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (worker() deep-copies parent_overrides[\"usage_tracker\"] into each worker thread and never merges the ).",
+      "rationale": "Reported 1 non-gold finding(s) on [worker] without identifying gold root cause (worker() deep-copies parent_overrides[\"usage_tracker\"] into each worker thread and never merges the ).",
       "findings_preview": [
         {
+          "function": "worker",
           "root_cause": "If `original` (worker thread's pre-existing overrides) already contains a `usage_tracker`, it wins in the merge and gets deep-copied instead of the parent's tracker, silently disca"
         }
       ]
@@ -678,12 +709,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (_prepare_response_format still attaches structured-output response_format when native function calli).",
+      "rationale": "Reported 2 non-gold finding(s) on [parse, _prepare_response_format] without identifying gold root cause (_prepare_response_format still attaches structured-output response_format when native function calli).",
       "findings_preview": [
         {
+          "function": "parse",
           "root_cause": "Mutating a dict during iteration over it is undefined/unsafe in Python; in CPython it raises RuntimeError for size changes, but silent corruption can occur when values are replaced"
         },
         {
+          "function": "_prepare_response_format",
           "root_cause": "Old code short-circuited the entire call when response_format was unsupported; new code only skips setting the key but still proceeds to call super(), which may internally enforce "
         }
       ]
@@ -713,9 +746,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (_prepare_response_format still attaches structured-output response_format when native function calli).",
+      "rationale": "Reported 1 non-gold finding(s) on [parse] without identifying gold root cause (_prepare_response_format still attaches structured-output response_format when native function calli).",
       "findings_preview": [
         {
+          "function": "parse",
           "root_cause": "Mutating a dict during iteration is undefined/fragile in Python; on CPython it works for value-only changes but assigning to an existing key mid-iteration can cause skipped or repe"
         }
       ]
@@ -731,15 +765,18 @@
       "finding_count": 3,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 3 non-gold finding(s) on [, , ] without identifying gold root cause (_Budget.reserve increments self._count += n BEFORE checking whether it exceeds self._limit (and with).",
+      "rationale": "Reported 3 non-gold finding(s) on [_to_prediction, forward, _to_prediction] without identifying gold root cause (_Budget.reserve increments self._count += n BEFORE checking whether it exceeds self._limit (and with).",
       "findings_preview": [
         {
+          "function": "_to_prediction",
           "root_cause": "Mutating a dict (`out`) while iterating over `out.items()` raises `RuntimeError: dictionary changed size during iteration` in Python if any key is added; even without size change, "
         },
         {
+          "function": "forward",
           "root_cause": "`session.close()` is called unconditionally in `finally`, but `session.decode` is used after the `try/finally` block at L0135 on the success path, meaning decode runs on a closed s"
         },
         {
+          "function": "_to_prediction",
           "root_cause": "`out[name]` is mutated by `read()` at L0167 before the `except` block at L0172 uses `out[name]` in the error message, so the diagnostic shows the decoded value rather than the raw "
         }
       ]
@@ -755,15 +792,18 @@
       "finding_count": 3,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 3 non-gold finding(s) on [, , ] without identifying gold root cause (_Budget.reserve increments self._count += n BEFORE checking whether it exceeds self._limit (and with).",
+      "rationale": "Reported 3 non-gold finding(s) on [_to_prediction, _to_prediction, forward] without identifying gold root cause (_Budget.reserve increments self._count += n BEFORE checking whether it exceeds self._limit (and with).",
       "findings_preview": [
         {
+          "function": "_to_prediction",
           "root_cause": "Mutating `out` in-place during `for name, value in out.items()` is undefined/unsafe; in CPython 3 this raises `RuntimeError: dictionary changed size during iteration` if any key is"
         },
         {
+          "function": "_to_prediction",
           "root_cause": "`out[name]` is mutated by `read()` at L167 before the `except` block at L172 references it for the error message at L174, so the error always shows the transformed (possibly unreco"
         },
         {
+          "function": "forward",
           "root_cause": "`json.loads(result)` at L129 is not wrapped; a malformed JSON string from the sandbox raises a raw `json.JSONDecodeError` instead of the user-friendly `CodeInterpreterError`."
         }
       ]
@@ -793,12 +833,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (_build_model_from_schema stores untrusted schema title (effective_name) in in_progress and passes it).",
+      "rationale": "Reported 2 non-gold finding(s) on [_build_model_from_schema, _json_schema_to_pydantic_type] without identifying gold root cause (_build_model_from_schema stores untrusted schema title (effective_name) in in_progress and passes it).",
       "findings_preview": [
         {
+          "function": "_build_model_from_schema",
           "root_cause": "The pre-diff code registered both `original_id` and `schema_id` when they differed (allOf case). The new code only registers `id(original)`, so the merged allOf schema dict is neve"
         },
         {
+          "function": "_json_schema_to_pydantic_type",
           "root_cause": "No concrete defect provable from shown code alone for this path; the unpacking is consistent with the new tuple format across all visible call sites."
         }
       ]
@@ -814,9 +856,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (_build_model_from_schema stores untrusted schema title (effective_name) in in_progress and passes it).",
+      "rationale": "Reported 1 non-gold finding(s) on [_build_model_from_schema] without identifying gold root cause (_build_model_from_schema stores untrusted schema title (effective_name) in in_progress and passes it).",
       "findings_preview": [
         {
+          "function": "_build_model_from_schema",
           "root_cause": "The pre-diff code registered both `original_id` and `schema_id` when they differed after allOf-merge. The new code only registers `id(original)`, so the merged schema dict's id is "
         }
       ]
@@ -832,12 +875,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (_build_model_from_schema stores untrusted schema title (effective_name) in in_progress and passes it).",
+      "rationale": "Reported 2 non-gold finding(s) on [_build_model_from_schema, _json_schema_to_pydantic_type] without identifying gold root cause (_build_model_from_schema stores untrusted schema title (effective_name) in in_progress and passes it).",
       "findings_preview": [
         {
+          "function": "_build_model_from_schema",
           "root_cause": "When `allOf` is present, `json_schema` is replaced by a freshly merged dict, but only `id(original)` is stored. The merged schema's `id` is never inserted, so cycle detection via `"
         },
         {
+          "function": "_json_schema_to_pydantic_type",
           "root_cause": "The diff changed storage from `in_progress[id] = effective_name` (a bare str) to `in_progress[id] = (original, effective_name)` (a tuple), but the consumer at L1337-1339 still chec"
         }
       ]
@@ -853,15 +898,18 @@
       "finding_count": 3,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 3 non-gold finding(s) on [, , ] without identifying gold root cause (When time_left <= 0 in _execute_method, it raises a plain TimeoutError without marking it already ha).",
+      "rationale": "Reported 3 non-gold finding(s) on [stage_feedback_retry, _warn_when_budget_runs_low, stop_after] without identifying gold root cause (When time_left <= 0 in _execute_method, it raises a plain TimeoutError without marking it already ha).",
       "findings_preview": [
         {
+          "function": "stage_feedback_retry",
           "root_cause": "`_begin_invocation` resets `_finalize_called` and `_context_compacted` before the `_resume_pending` early-return check, so those resets DO execute. But `_budget_warned` reset at L3"
         },
         {
+          "function": "_warn_when_budget_runs_low",
           "root_cause": "The boundary condition `self.max_iter <= 2 * _BUDGET_WARNING_STEPS` uses `<=` instead of `<`, so `max_iter == 6` (exactly `2*3`) suppresses the warning even though there are enough"
         },
         {
+          "function": "stop_after",
           "root_cause": "A deadline set via `stop_after` persists across multiple `invoke` calls on the same executor instance. A second invocation that should have no time limit will still be constrained "
         }
       ]
@@ -877,12 +925,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (When time_left <= 0 in _execute_method, it raises a plain TimeoutError without marking it already ha).",
+      "rationale": "Reported 2 non-gold finding(s) on [stage_feedback_retry, _warn_when_budget_runs_low] without identifying gold root cause (When time_left <= 0 in _execute_method, it raises a plain TimeoutError without marking it already ha).",
       "findings_preview": [
         {
+          "function": "stage_feedback_retry",
           "root_cause": "`_budget_warned` is not cleared in `stage_feedback_retry` or `_prepare_feedback_iteration`, so the one-time warning is permanently suppressed for all subsequent feedback iterations"
         },
         {
+          "function": "_warn_when_budget_runs_low",
           "root_cause": "The `max_iter <= 2 * _BUDGET_WARNING_STEPS` guard is an off-by-one: it suppresses the warning for `max_iter == 2 * _BUDGET_WARNING_STEPS` (exactly 6), leaving runs with 6 iteration"
         }
       ]
@@ -898,15 +948,18 @@
       "finding_count": 3,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 3 non-gold finding(s) on [, , ] without identifying gold root cause (When time_left <= 0 in _execute_method, it raises a plain TimeoutError without marking it already ha).",
+      "rationale": "Reported 3 non-gold finding(s) on [_begin_invocation, stage_feedback_retry, _execute_method] without identifying gold root cause (When time_left <= 0 in _execute_method, it raises a plain TimeoutError without marking it already ha).",
       "findings_preview": [
         {
+          "function": "_begin_invocation",
           "root_cause": "On a feedback-resume path, `state.iterations` is preserved but `_budget_warned` is reset to False (L3603), so `_warn_when_budget_runs_low` fires again with a stale/negative `remain"
         },
         {
+          "function": "stage_feedback_retry",
           "root_cause": "`stage_feedback_retry` unconditionally appends to `state.messages` and sets `_resume_pending=True`, but does not guard against being called multiple times before the next `invoke`."
         },
         {
+          "function": "_execute_method",
           "root_cause": "`_deadline` is never cleared between invocations; a deadline set for a prior run persists and causes immediate `TimeoutError` on any subsequent invocation of the same executor inst"
         }
       ]
@@ -922,15 +975,18 @@
       "finding_count": 3,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 3 non-gold finding(s) on [, , ] without identifying gold root cause (NL2SQLTool relies solely on regex/string-based query validation to enforce read-only mode instead of).",
+      "rationale": "Reported 3 non-gold finding(s) on [_is_write_stmt, _validate_statement, _has_sql_comment] without identifying gold root cause (NL2SQLTool relies solely on regex/string-based query validation to enforce read-only mode instead of).",
       "findings_preview": [
         {
+          "function": "_is_write_stmt",
           "root_cause": "A plain SELECT with an inline comment (e.g. `SELECT 1 -- get one`) causes `_is_write_stmt` to return True, forcing an unnecessary commit on every such read query."
         },
         {
+          "function": "_validate_statement",
           "root_cause": "The comment-blocking guard in `_validate_statement` is skipped when `allow_dml=True`, yet `_is_write_stmt` unconditionally treats any commented statement as a write, creating a log"
         },
         {
+          "function": "_has_sql_comment",
           "root_cause": "`--` substring check has no context awareness; a query like `SELECT a--b FROM t` (decrement, valid in some dialects) or a string literal containing `--` triggers a false positive b"
         }
       ]
@@ -946,15 +1002,18 @@
       "finding_count": 3,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 3 non-gold finding(s) on [, , ] without identifying gold root cause (NL2SQLTool relies solely on regex/string-based query validation to enforce read-only mode instead of).",
+      "rationale": "Reported 3 non-gold finding(s) on [_is_write_stmt, _validate_statement, _has_sql_comment] without identifying gold root cause (NL2SQLTool relies solely on regex/string-based query validation to enforce read-only mode instead of).",
       "findings_preview": [
         {
+          "function": "_is_write_stmt",
           "root_cause": "A legitimate read-only SELECT containing a comment (e.g. `SELECT 1 -- get one`) sets `is_write=True`, causing an unnecessary `session.commit()` when `allow_dml=True`, which can flu"
         },
         {
+          "function": "_validate_statement",
           "root_cause": "When `allow_dml=True`, a commented statement bypasses `_validate_statement`'s comment check (L0334 guard) and is executed directly; the comment-as-write heuristic in `_is_write_stm"
         },
         {
+          "function": "_has_sql_comment",
           "root_cause": "If `self.db_uri` is `None` or empty, `db_uri.split(...)` raises `AttributeError` (None) or returns unexpected values, causing an unhandled exception in both `_validate_statement` a"
         }
       ]
@@ -970,12 +1029,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (NL2SQLTool relies solely on regex/string-based query validation to enforce read-only mode instead of).",
+      "rationale": "Reported 2 non-gold finding(s) on [_has_sql_comment, _validate_statement] without identifying gold root cause (NL2SQLTool relies solely on regex/string-based query validation to enforce read-only mode instead of).",
       "findings_preview": [
         {
+          "function": "_has_sql_comment",
           "root_cause": "Plain substring `in` check matches `--` or `/*` inside string literals (e.g. `SELECT '-- not a comment'`), causing false positives that block legitimate read-only queries or force "
         },
         {
+          "function": "_validate_statement",
           "root_cause": "Asymmetric comment handling: validation skips comment detection when `allow_dml=True`, but `_is_write_stmt` always treats commented statements as writes, so a commented SELECT trig"
         }
       ]
@@ -991,12 +1052,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (processUIMessageStream rescans state.message.parts linearly and mis-scopes/recreates tool part looku).",
+      "rationale": "Reported 2 non-gold finding(s) on [updateToolPart, updateToolPart] without identifying gold root cause (processUIMessageStream rescans state.message.parts linearly and mis-scopes/recreates tool part looku).",
       "findings_preview": [
         {
+          "function": "updateToolPart",
           "root_cause": "`isMatchingToolPart` is chosen solely from `options.dynamic` on each call, but the existing part in `state.message.parts` was created with the type from the first chunk. If `dynami"
         },
         {
+          "function": "updateToolPart",
           "root_cause": "The update branch for `dynamic === true` never writes `anyPart.type`, so if `existingPart` is passed in with a static type, the part ends up with both `type: 'tool-foo'` and `toolN"
         }
       ]
@@ -1012,12 +1075,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (processUIMessageStream rescans state.message.parts linearly and mis-scopes/recreates tool part looku).",
+      "rationale": "Reported 2 non-gold finding(s) on [updateToolPart, updateToolPart] without identifying gold root cause (processUIMessageStream rescans state.message.parts linearly and mis-scopes/recreates tool part looku).",
       "findings_preview": [
         {
+          "function": "updateToolPart",
           "root_cause": "`options.dynamic` being `undefined` vs `false` vs `true` controls which predicate is used to find an existing part, but the same tool call can arrive first without `dynamic` set an"
         },
         {
+          "function": "updateToolPart",
           "root_cause": "The predicate used to find an existing part is determined solely by the current call's `dynamic` flag, not by the actual type of the stored part, so a mismatch between successive c"
         }
       ]
@@ -1033,9 +1098,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (processUIMessageStream rescans state.message.parts linearly and mis-scopes/recreates tool part looku).",
+      "rationale": "Reported 1 non-gold finding(s) on [updateToolPart] without identifying gold root cause (processUIMessageStream rescans state.message.parts linearly and mis-scopes/recreates tool part looku).",
       "findings_preview": [
         {
+          "function": "updateToolPart",
           "root_cause": "At L261, `options.dynamic` being `undefined` (falsy) routes to `isStaticToolUIPart`, so if a chunk arrives with `dynamic: undefined` after a prior chunk set `dynamic: true` for the"
         }
       ]
@@ -1051,12 +1117,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (_message_text only extracts parts where part[\"type\"] == \"text\" (and directly indexes message[\"role\"]).",
+      "rationale": "Reported 2 non-gold finding(s) on [_message_text, process_input_messages] without identifying gold root cause (_message_text only extracts parts where part[\"type\"] == \"text\" (and directly indexes message[\"role\"]).",
       "findings_preview": [
         {
+          "function": "_message_text",
           "root_cause": "A content part with `type=='text'` is not guaranteed to have a `'text'` key in all OpenAI message schemas; missing key raises `KeyError` at runtime."
         },
         {
+          "function": "process_input_messages",
           "root_cause": "When `messages` contains multiple entries, the joined text is sent as one unit; the returned single guardrailed string replaces the original multi-message prompt without any way to"
         }
       ]
@@ -1075,9 +1143,11 @@
       "rationale": "Flagged non-\"text\" content parts causing _message_text to return \"\" and passing texts=[\"\"] to guardrail (overwriting prompt with \"\"); framed around image_url prompt clobbering rather than input_text/untyped hook parts bypassing scan — requires independent human adjudication.",
       "findings_preview": [
         {
+          "function": "_message_text",
           "root_cause": "Content parts of type 'text' are not guaranteed to have a 'text' key; a malformed or tool-call part with type='text' but missing 'text' raises KeyError."
         },
         {
+          "function": "process_input_messages",
           "root_cause": "When all messages have empty/non-text content, joining produces an empty string, silently replacing the real prompt with '' in the returned data at line 98."
         }
       ]
@@ -1093,12 +1163,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (_message_text only extracts parts where part[\"type\"] == \"text\" (and directly indexes message[\"role\"]).",
+      "rationale": "Reported 2 non-gold finding(s) on [_message_text, process_input_messages] without identifying gold root cause (_message_text only extracts parts where part[\"type\"] == \"text\" (and directly indexes message[\"role\"]).",
       "findings_preview": [
         {
+          "function": "_message_text",
           "root_cause": "The generator expression assumes every dict with `type=='text'` has a `'text'` key, but the OpenAI message schema allows optional or missing `text` fields, causing an unhandled Key"
         },
         {
+          "function": "process_input_messages",
           "root_cause": "When `messages` contains multiple turns, the joined text is sent to the guardrail but the mirrored_messages replacement always writes back a single `user` message, silently droppin"
         }
       ]
@@ -1114,12 +1186,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (transform_request forwards all unknown existing_extra_body keys except 3 reserved keys straight into).",
+      "rationale": "Reported 2 non-gold finding(s) on [transform_request, _extract_extra_body_params] without identifying gold root cause (transform_request forwards all unknown existing_extra_body keys except 3 reserved keys straight into).",
       "findings_preview": [
         {
+          "function": "transform_request",
           "root_cause": "`typed_optional_params` is bound before `_extract_extra_body_params` strips reserved keys; the merge at L1872-1886 re-reads `extra_body` from the stale `typed_optional_params`, rei"
         },
         {
+          "function": "_extract_extra_body_params",
           "root_cause": "Merge order `{**optional_params_without_extra_body, **lifted}` means `lifted` always wins over an existing top-level param of the same name, reversing the intended precedence where"
         }
       ]
@@ -1135,9 +1209,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (transform_request forwards all unknown existing_extra_body keys except 3 reserved keys straight into).",
+      "rationale": "Reported 1 non-gold finding(s) on [transform_request] without identifying gold root cause (transform_request forwards all unknown existing_extra_body keys except 3 reserved keys straight into).",
       "findings_preview": [
         {
+          "function": "transform_request",
           "root_cause": "`typed_optional_params` is bound before L1766 mutates `optional_params`, so `remaining_extra_body` at L1872 reads the stale, pre-extraction `extra_body` that still contains reserve"
         }
       ]
@@ -1153,12 +1228,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (transform_request forwards all unknown existing_extra_body keys except 3 reserved keys straight into).",
+      "rationale": "Reported 2 non-gold finding(s) on [transform_request, _extract_extra_body_params] without identifying gold root cause (transform_request forwards all unknown existing_extra_body keys except 3 reserved keys straight into).",
       "findings_preview": [
         {
+          "function": "transform_request",
           "root_cause": "`typed_optional_params` at L1872 references the post-extraction `optional_params` (L1766), which only contains `extra_body` if non-lifted, non-reserved keys remain. When all extra_"
         },
         {
+          "function": "_extract_extra_body_params",
           "root_cause": "Reserved keys are only filtered from `extra_body`, not from the top-level `optional_params` spread, creating asymmetric handling: a caller who passes `extra_body={'model': 'gpt-4'}"
         }
       ]
@@ -1174,9 +1251,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (HuggingFaceProvider.__init__ unconditionally requires api_key or HF_TOKEN env var and raises UserErr).",
+      "rationale": "Reported 1 non-gold finding(s) on [__init__] without identifying gold root cause (HuggingFaceProvider.__init__ unconditionally requires api_key or HF_TOKEN env var and raises UserErr).",
       "findings_preview": [
         {
+          "function": "__init__",
           "root_cause": "`credential_from_env()` is called at L0148 before any instance state is established; if the base `Provider.__init__` sets up state required by `credential_from_env`, it will fail w"
         }
       ]
@@ -1206,9 +1284,10 @@
       "finding_count": 1,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 1 non-gold finding(s) on [] without identifying gold root cause (HuggingFaceProvider.__init__ unconditionally requires api_key or HF_TOKEN env var and raises UserErr).",
+      "rationale": "Reported 1 non-gold finding(s) on [__init__] without identifying gold root cause (HuggingFaceProvider.__init__ unconditionally requires api_key or HF_TOKEN env var and raises UserErr).",
       "findings_preview": [
         {
+          "function": "__init__",
           "root_cause": "`credential_from_env()` is called on a partially-constructed instance; if the base `Provider.__init__` sets up state required by `credential_from_env`, it will fail or silently ret"
         }
       ]
@@ -1224,12 +1303,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (_map_usage gates usage_metadata.prompt_token_count on `provider != \"google\"` and sets `usage_reporte).",
+      "rationale": "Reported 2 non-gold finding(s) on [embed, _map_usage] without identifying gold root cause (_map_usage gates usage_metadata.prompt_token_count on `provider != \"google\"` and sets `usage_reporte).",
       "findings_preview": [
         {
+          "function": "embed",
           "root_cause": "When `_http_options()` returns `None`, setting `config.http_options = None` may overwrite a previously set `http_options` value that was already present on the config object (e.g.,"
         },
         {
+          "function": "_map_usage",
           "root_cause": "When tokens are found via `usage_metadata`, `usage_reported` is never set to `True`, so `unmeasured_requests` is returned as `1` even though usage was actually measured, misreporti"
         }
       ]
@@ -1245,12 +1326,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (_map_usage gates usage_metadata.prompt_token_count on `provider != \"google\"` and sets `usage_reporte).",
+      "rationale": "Reported 2 non-gold finding(s) on [embed, _map_usage] without identifying gold root cause (_map_usage gates usage_metadata.prompt_token_count on `provider != \"google\"` and sets `usage_reporte).",
       "findings_preview": [
         {
+          "function": "embed",
           "root_cause": "Unconditional assignment `config.http_options = self._http_options()` writes `None` when no API version is needed, clobbering any pre-existing `http_options` value on the config ob"
         },
         {
+          "function": "_map_usage",
           "root_cause": "Using `not total_tokens` instead of `total_tokens == 0 and not usage_reported` conflates a legitimate zero-token sum with the absence of per-embedding reporting, potentially double"
         }
       ]
@@ -1266,12 +1349,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (_map_usage gates usage_metadata.prompt_token_count on `provider != \"google\"` and sets `usage_reporte).",
+      "rationale": "Reported 2 non-gold finding(s) on [embed, _map_usage] without identifying gold root cause (_map_usage gates usage_metadata.prompt_token_count on `provider != \"google\"` and sets `usage_reporte).",
       "findings_preview": [
         {
+          "function": "embed",
           "root_cause": "When `_http_options()` returns `None`, assigning `config.http_options = None` may overwrite a previously set `http_options` value that was already present in the config object, sil"
         },
         {
+          "function": "_map_usage",
           "root_cause": "`not total_tokens` conflates 'no per-embedding tokens reported' with 'per-embedding tokens are zero', so a batch response that also carries `usage_metadata` with a different (corre"
         }
       ]
@@ -1301,15 +1386,18 @@
       "finding_count": 3,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 3 non-gold finding(s) on [, , ] without identifying gold root cause (OAuthClientProvider validates authorization server metadata issuer on discovery but does not bind st).",
+      "rationale": "Reported 3 non-gold finding(s) on [_origin_issuer, async_auth_flow, async_auth_flow] without identifying gold root cause (OAuthClientProvider validates authorization server metadata issuer on discovery but does not bind st).",
       "findings_preview": [
         {
+          "function": "_origin_issuer",
           "root_cause": "No guard against `server_url` values where `urlparse` yields an empty `scheme` or `netloc` (e.g. a relative URL or `unix://` socket path), causing `AnyHttpUrl` to raise `Validation"
         },
         {
+          "function": "async_auth_flow",
           "root_cause": "When a 403 step-up arrives and `oauth_metadata` is already populated, `auth_server_url` is never re-validated against the current response's `WWW-Authenticate` header, so a stale o"
         },
         {
+          "function": "async_auth_flow",
           "root_cause": "`build_oauth_authorization_server_metadata_discovery_urls(None, server_url)` is called with `auth_server_url=None` when PRM discovery silently fails on all-404 responses, potential"
         }
       ]
@@ -1325,12 +1413,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (OAuthClientProvider validates authorization server metadata issuer on discovery but does not bind st).",
+      "rationale": "Reported 2 non-gold finding(s) on [async_auth_flow, async_auth_flow] without identifying gold root cause (OAuthClientProvider validates authorization server metadata issuer on discovery but does not bind st).",
       "findings_preview": [
         {
+          "function": "async_auth_flow",
           "root_cause": "The 403 step-up path skips Steps 1-2 when `oauth_metadata is not None`, so `validate_metadata_issuer` is never called for the cached metadata on step-up, and `expected_issuer` may "
         },
         {
+          "function": "async_auth_flow",
           "root_cause": "`prm_request_failed` is never cleared when a subsequent non-error response is received, so a prior 5xx poisons the error path even when a later 200 response was processed."
         }
       ]
@@ -1346,15 +1436,18 @@
       "finding_count": 3,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 3 non-gold finding(s) on [, , ] without identifying gold root cause (CallToolOutcomeSchema uses CompatibilityCallToolResultSchema instead of CallToolResultSchema, mismat).",
+      "rationale": "Reported 3 non-gold finding(s) on [waitFor, get, sleep] without identifying gold root cause (CallToolOutcomeSchema uses CompatibilityCallToolResultSchema instead of CallToolResultSchema, mismat).",
       "findings_preview": [
         {
+          "function": "waitFor",
           "root_cause": "For terminal tasks, `onUpdate` is awaited before the terminal check, so if `onUpdate` throws on a terminal snapshot, the terminal task is never returned and the error propagates in"
         },
         {
+          "function": "get",
           "root_cause": "If a task transitions to 'failed' or 'cancelled', the output check is silently deleted without ever being invoked, so a caller that expected output validation on failure gets none "
         },
         {
+          "function": "sleep",
           "root_cause": "JavaScript hoists `const` declarations but not their initializations; `onAbort` is in the temporal dead zone when `setTimeout`'s callback closure captures it. However, the callback"
         }
       ]
@@ -1370,15 +1463,18 @@
       "finding_count": 3,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 3 non-gold finding(s) on [, , ] without identifying gold root cause (CallToolOutcomeSchema uses CompatibilityCallToolResultSchema instead of CallToolResultSchema, mismat).",
+      "rationale": "Reported 3 non-gold finding(s) on [waitFor, get, callTool] without identifying gold root cause (CallToolOutcomeSchema uses CompatibilityCallToolResultSchema instead of CallToolResultSchema, mismat).",
       "findings_preview": [
         {
+          "function": "waitFor",
           "root_cause": "`onUpdate` is invoked for every snapshot including terminal ones, but the terminal check only fires after `onUpdate` resolves; if `onUpdate` throws on a terminal task, the terminal"
         },
         {
+          "function": "get",
           "root_cause": "For `failed` or `cancelled` tasks the check entry is deleted without ever being invoked, which is correct, but if `check(result.data)` at L0150 throws, L0152 is never reached, leav"
         },
         {
+          "function": "callTool",
           "root_cause": "No guard prevents a second `callTool` from overwriting an existing `#outputChecks` entry for the same `taskId`, losing the first tool's output validator."
         }
       ]
@@ -1394,12 +1490,14 @@
       "finding_count": 2,
       "original_blind_pass_verdict": "not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)",
       "post_hoc_verdict": "miss",
-      "rationale": "Reported 2 non-gold finding(s) on [, ] without identifying gold root cause (CallToolOutcomeSchema uses CompatibilityCallToolResultSchema instead of CallToolResultSchema, mismat).",
+      "rationale": "Reported 2 non-gold finding(s) on [waitFor, get] without identifying gold root cause (CallToolOutcomeSchema uses CompatibilityCallToolResultSchema instead of CallToolResultSchema, mismat).",
       "findings_preview": [
         {
+          "function": "waitFor",
           "root_cause": "`onUpdate` is invoked on every snapshot including terminal ones before the terminal check, but if `onUpdate` throws on a terminal task, the terminal task is never returned and the "
         },
         {
+          "function": "get",
           "root_cause": "For 'failed' or 'cancelled' tasks, the `outputChecks` entry is deleted without ever running the output validation, silently discarding the check rather than skipping it intentional"
         }
       ]

@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "build-v1-lock-1",
+  "lockedAt": "2026-12-29T05:28:19.596Z",
+  "lockedBeforeTasks": true,
+  "parity": {
+    "S": {
+      "sha256": "83a2dd015f39d3559c0241a17a3a4df306c1f3fa64743bd2c27ae8fec5ff447f",
+      "bytes": 4970,
+      "words": 707,
+      "lines": 50
+    },
+    "G": {
+      "sha256": "6754640324179805fcfc83571c03fcee6d7710c29cfea7ca8c3602a60208acc9",
+      "bytes": 4910,
+      "words": 714,
+      "lines": 50
+    },
+    "wordDiffRatio": 0.0098,
+    "byteDiffRatio": 0.0121,
+    "parityOk": true
+  },
+  "files": {
+    "evals/build_v1/skill_agent_build.md": {
+      "sha256": "83a2dd015f39d3559c0241a17a3a4df306c1f3fa64743bd2c27ae8fec5ff447f",
+      "bytes": 4970,
+      "words": 707,
+      "lines": 50
+    },
+    "evals/build_v1/skill_generic_control.md": {
+      "sha256": "6754640324179805fcfc83571c03fcee6d7710c29cfea7ca8c3602a60208acc9",
+      "bytes": 4910,
+      "words": 714,
+      "lines": 50
+    },
+    "evals/build_v1/skill_provenance.json": {
+      "sha256": "38bba5a596c533fae4fc503edae93ec6d27a9fd4e761cd741c3cf56c7389db6c",
+      "bytes": 1574,
+      "words": 63,
+      "lines": 34
+    },
+    "evals/build_v1/protocol.md": {
+      "sha256": "1bb42926d08d12753419bf6b6f12de45fa2e8827b66e3c16e270d2f93ac6097d",
+      "bytes": 5958,
+      "words": 927,
+      "lines": 85
+    },
+    "evals/build_v1/prompt_templates.mjs": {
+      "sha256": "11877c1ff69461e56ba8e75895589f9e48ef1c5937574f17ca7a182a84b72c4e",
+      "bytes": 3663,
+      "words": 455,
+      "lines": 106
+    }
+  }
+}

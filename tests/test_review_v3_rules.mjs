@@ -286,3 +286,20 @@ test('Phase 2 task builder guarantees lock validity, zero leakage, and byte-iden
     }
   }
 });
+
+test('Phase 2 post-hoc audit artifact has 60 defect items, explicit post-hoc mode, and populated function names', () => {
+  const auditPath = path.join(V3_DIR, 'phase2_posthoc_audit.json');
+  assert.equal(fs.existsSync(auditPath), true);
+  const audit = JSON.parse(fs.readFileSync(auditPath, 'utf8'));
+  assert.equal(audit.audit_mode, 'post_hoc_unsealed_reconstruction');
+  assert.equal(audit.perItemDefectAudit60.length, 60);
+  for (const item of audit.perItemDefectAudit60) {
+    for (const f of item.findings_preview || []) {
+      assert.ok(typeof f.function === 'string' && f.function.length > 0 && f.function !== '(unknown)', `Missing function name on ${item.case_id}/${item.arm}`);
+    }
+    if (item.post_hoc_verdict === 'miss') {
+      assert.equal(item.rationale.includes('[,'), false, `Empty function placeholder in rationale on ${item.case_id}/${item.arm}`);
+      assert.equal(item.rationale.includes('[]'), false, `Empty brackets in miss rationale on ${item.case_id}/${item.arm}`);
+    }
+  }
+});
