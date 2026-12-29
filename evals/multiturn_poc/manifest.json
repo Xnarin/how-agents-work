@@ -27,6 +27,14 @@
         "--ignore=tests/test_codestyle.py"
       ],
       "regressionScopeNote": "Full functional test suite (1,422 passed; 1,779 optional pygraphviz diagram tests skipped via upstream @skipIf). Only PEP-8/mypy linter tests/test_codestyle.py is excluded.",
+      "existingRegressionBaseline": {
+        "totalNodes": 3201,
+        "passedCount": 1422,
+        "skippedCount": 1779
+      },
+      "expectedHiddenNodeIds": [
+        "tests/test_poc_hidden_m1.py::test_user_cancel"
+      ],
       "hiddenTestTarget": "tests/test_poc_hidden_m1.py",
       "hiddenTestProvenance": "Verbatim test_user_cancel assertions from upstream commit 433625298155e4b7bee519f29b139b1f34f1a404 (omitting test_deprecation_warnings which tests an unstated msg DeprecationWarning API choice).",
       "issuePrompt": "When an `AsyncMachine` transition is wrapped in an external timeout or cancelled from outside (for example, `await asyncio.wait_for(machine.to_B(), timeout=0.5)` while a `before_state_change` callback is sleeping), the external cancellation is swallowed and `to_B()` quietly returns `False` instead of allowing the cancellation / `TimeoutError` to propagate to the caller. Internal transition cancellations triggered by the machine itself (when a new transition supersedes a running one) must continue to be handled without raising, while external cancellations and exceptions raised inside callbacks (such as `asyncio.TimeoutError`) must propagate to the caller and leave the machine in its initial state."
@@ -53,6 +61,14 @@
       "regressionTestTarget": "tests",
       "regressionExtraPytestArgs": [],
       "regressionScopeNote": "100% full repository test suite (497 passed, 0 excluded, 0 skipped).",
+      "existingRegressionBaseline": {
+        "totalNodes": 497,
+        "passedCount": 497,
+        "skippedCount": 0
+      },
+      "expectedHiddenNodeIds": [
+        "tests/test_poc_hidden_m2.py::HiddenTTLCacheTimerBackwardsTest::test_ttl_timer_backwards"
+      ],
       "hiddenTestTarget": "tests/test_poc_hidden_m2.py",
       "hiddenTestProvenance": "Verbatim test_ttl_timer_backwards from upstream commit ec33a65abac52f1e04a3946274b3ccbfcd819f0b (tests/test_ttl.py).",
       "issuePrompt": "When `TTLCache` is configured with a non-monotonic timer (such as a wall clock that can move backwards), inserting a new key after the timer steps backwards can assign it an earlier expiration time than an item that was inserted earlier. Because `expire()` traverses items in expiration-list order and stops at the first non-expired item, this breaks the cache's state invariant. Fix `TTLCache` so that no item can expire before an item that was set earlier, preserving consistent expiration, length, and eviction behavior when the timer moves backwards."
@@ -82,6 +98,14 @@
         "--ignore=tests/test_version.py"
       ],
       "regressionScopeNote": "17 of 18 unit test files (12,728 passed, 3 Python 3.13 skips, including all 2,113 test_specifiers, 5,424 test_requirements, 2,509 test_markers, 1,617 test_ranges tests). Excluded: tests/property (Hypothesis fuzzing requiring writable .hypothesis DB) and tests/test_version.py (51,524 Cartesian-product tests taking >15 min in offline bind-mount Docker); regressions isolated solely inside packaging/version.py are outside automated detection scope.",
+      "existingRegressionBaseline": {
+        "totalNodes": 12731,
+        "passedCount": 12728,
+        "skippedCount": 3
+      },
+      "expectedHiddenNodeIds": [
+        "tests/test_poc_hidden_m3.py::test_comparison_invalid_string"
+      ],
       "hiddenTestTarget": "tests/test_poc_hidden_m3.py",
       "hiddenTestProvenance": "Verbatim test_comparison_invalid_string from upstream commit 452aeb73d130d1741a9f376cb84a0cfe9327eeed (tests/test_specifiers.py).",
       "issuePrompt": "Comparing a `SpecifierSet` instance against a string that is not a valid specifier set (for example `SpecifierSet('>=1') == 'not-a-specifier'`, `!=`, reflected string comparisons, or membership checks like `'not-a-specifier' in [SpecifierSet('>=1')]`) currently raises `InvalidSpecifier` instead of evaluating cleanly to `False` / `True` as `Specifier` comparisons already do. Fix `SpecifierSet` equality comparison so invalid strings follow Python's standard comparison protocol (`NotImplemented`) without raising `InvalidSpecifier`."
@@ -108,6 +132,14 @@
       "regressionTestTarget": "tests",
       "regressionExtraPytestArgs": [],
       "regressionScopeNote": "100% full repository test suite (1,422 passed, 2 upstream xfailed, 0 excluded).",
+      "existingRegressionBaseline": {
+        "totalNodes": 1424,
+        "passedCount": 1422,
+        "skippedCount": 0
+      },
+      "expectedHiddenNodeIds": [
+        "tests/test_poc_hidden_m4.py::test_config_cast_without_name"
+      ],
       "hiddenTestTarget": "tests/test_poc_hidden_m4.py",
       "hiddenTestProvenance": "Verbatim test_config_cast_without_name from upstream commit 271c277da0ff64e2048a4d46ecc812b9d61db5f6 (tests/test_config.py).",
       "issuePrompt": "When `Config` attempts to cast a value using a callable that does not have a `__name__` attribute (such as `functools.partial(int, base=16)` or a callable class instance) and the cast fails with `TypeError` or `ValueError`, formatting the `ValueError` message crashes with `AttributeError` instead of reporting the cast error. Fix `Config` so cast failures with callables lacking `__name__` still raise the expected `ValueError` falling back to the callable's type name (e.g., `Not a valid partial.`)."

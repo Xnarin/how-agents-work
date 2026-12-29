@@ -24,11 +24,14 @@ import {
   buildDockerPytestArgs,
   checkM1CostProjection,
   createWorkspaceToolExecutor,
+  evaluateExistingRegressionOutcome,
+  evaluateHiddenTestOutcome,
   executeSingleAgentRun,
   extractNewPytestFunctionNames,
   parseLiveFlag,
   partitionWorkspaceDiff,
   resolveSafeWorkspacePath,
+  runPocOrchestration,
   validateGlobalCap,
   validatePerRunCap,
   validatePytestKExpr,
@@ -546,6 +549,8 @@ test('8. Exclusion checker blocks 34 analyzed repos and prior review PRs, and li
     assert.equal(t.regressionTestTarget, 'tests');
     assert.ok(Array.isArray(t.regressionExtraPytestArgs));
     assert.ok(typeof t.regressionScopeNote === 'string' && t.regressionScopeNote.length > 20);
+    assert.ok(Array.isArray(t.expectedHiddenNodeIds) && t.expectedHiddenNodeIds.length > 0);
+    assert.ok(t.existingRegressionBaseline && t.existingRegressionBaseline.passedCount > 0);
   }
 });
 
@@ -576,6 +581,8 @@ test('9. End-to-end mock multi-turn run: full regression scoring, exact nodeid+h
       defaultTestTarget: 'tests/test_existing.py',
       regressionTestTarget: 'tests',
       regressionExtraPytestArgs: ['--ignore=tests/test_lint.py'],
+      existingRegressionBaseline: { totalNodes: 1, passedCount: 1, skippedCount: 0 },
+      expectedHiddenNodeIds: ['tests/test_hidden.py::test_hidden_add'],
       hiddenTestTarget: 'tests/test_hidden.py',
       issuePrompt: 'add(2, 3) returns -1 instead of 5.',
     };
@@ -742,6 +749,8 @@ test('10. Per-run cap yields COMPLETED_RESOURCE_LIMIT whereas global cap yields 
       defaultTestTarget: 'tests/test_a.py',
       regressionTestTarget: 'tests',
       regressionExtraPytestArgs: [],
+      existingRegressionBaseline: { totalNodes: 1, passedCount: 1, skippedCount: 0 },
+      expectedHiddenNodeIds: ['tests/test_h.py::test_h'],
       hiddenTestTarget: 'tests/test_h.py',
       issuePrompt: 'Fix x.',
     };
@@ -811,4 +820,227 @@ test('10. Per-run cap yields COMPLETED_RESOURCE_LIMIT whereas global cap yields 
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
+});
+
+test('11. Counterexamples (P0 #1): empty/all-skipped outcomes, missing baseline tests, extra skips, and missing/corrupt JSON report', async () => {
+  const baseline = { totalNodes: 3, passedCount: 2, skippedCount: 1 };
+  const expectedHidden = ['tests/test_hidden.py::test_bug_fix'];
+
+  // (a) Empty outcomes with exitCode=0 MUST NOT pass
+  const emptyExisting = evaluateExistingRegressionOutcome(
+    { exitCode: 0, collectionErrors: [], outcomes: [] },
+    baseline
+  );
+  assert.equal(emptyExisting.passed, false);
+  assert.ok(emptyExisting.issues.includes('empty_outcomes_zero_tests_executed'));
+
+  const emptyHidden = evaluateHiddenTestOutcome(
+    { exitCode: 0, collectionErrors: [], outcomes: [] },
+    expectedHidden
+  );
+  assert.equal(emptyHidden.passed, false);
+
+  // (b) All tests skipped with exitCode=0 MUST NOT pass
+  const allSkippedExisting = evaluateExistingRegressionOutcome(
+    {
+      exitCode: 0,
+      collectionErrors: [],
+      outcomes: [
+        { nodeid: 'tests/t.py::t1', setup: 'skipped', call: null, teardown: 'passed', wasxfail: false },
+        { nodeid: 'tests/t.py::t2', setup: 'skipped', call: null, teardown: 'passed', wasxfail: false },
+        { nodeid: 'tests/t.py::t3', setup: 'skipped', call: null, teardown: 'passed', wasxfail: false },
+      ],
+    },
+    baseline
+  );
+  assert.equal(allSkippedExisting.passed, false);
+  assert.ok(allSkippedExisting.issues.includes('zero_passed_tests_all_skipped_or_empty'));
+
+  const skippedHidden = evaluateHiddenTestOutcome(
+    {
+      exitCode: 0,
+      collectionErrors: [],
+      outcomes: [{ nodeid: 'tests/test_hidden.py::test_bug_fix', setup: 'skipped', call: null, teardown: 'passed', wasxfail: false }],
+    },
+    expectedHidden
+  );
+  assert.equal(skippedHidden.passed, false);
+
+  // (c) Hidden test passes WRONG nodeid while expected nodeid is missing -> MUST fail
+  const wrongHiddenNode = evaluateHiddenTestOutcome(
+    {
+      exitCode: 0,
+      collectionErrors: [],
+      outcomes: [{ nodeid: 'tests/test_hidden.py::test_something_else', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false }],
+    },
+    expectedHidden
+  );
+  assert.equal(wrongHiddenNode.passed, false);
+  assert.ok(wrongHiddenNode.issues.some((i) => i.includes('missing_expected_hidden_node')));
+
+  // (d) Baseline detects missing node or extra skip even when exitCode=0
+  const extraSkipExisting = evaluateExistingRegressionOutcome(
+    {
+      exitCode: 0,
+      collectionErrors: [],
+      outcomes: [
+        { nodeid: 'tests/t.py::t1', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false },
+        { nodeid: 'tests/t.py::t2', setup: 'skipped', call: null, teardown: 'passed', wasxfail: false },
+        { nodeid: 'tests/t.py::t3', setup: 'skipped', call: null, teardown: 'passed', wasxfail: false },
+      ],
+    },
+    baseline
+  );
+  assert.equal(extraSkipExisting.passed, false);
+  assert.equal(extraSkipExisting.baselineDelta.extraSkipped, 1);
+  assert.equal(extraSkipExisting.baselineDelta.missingPasses, 1);
+
+  const missingNodeExisting = evaluateExistingRegressionOutcome(
+    {
+      exitCode: 0,
+      collectionErrors: [],
+      outcomes: [
+        { nodeid: 'tests/t.py::t1', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false },
+        { nodeid: 'tests/t.py::t2', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false },
+      ],
+    },
+    baseline
+  );
+  assert.equal(missingNodeExisting.passed, false);
+  assert.equal(missingNodeExisting.baselineDelta.missingNodes, 1);
+
+  // (e) Missing / unparseable outcomes report JSON during scoring marks run FAILED_INFRA (INCONCLUSIVE)
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-jsonerr-'));
+  try {
+    const t0Dir = path.join(tmpRoot, 't0');
+    const t1Dir = path.join(tmpRoot, 't1');
+    const hiddenDir = path.join(tmpRoot, 'hidden');
+    fs.mkdirSync(path.join(t0Dir, 'tests'), { recursive: true });
+    fs.mkdirSync(path.join(t1Dir, 'tests'), { recursive: true });
+    fs.mkdirSync(path.join(hiddenDir, 'tests'), { recursive: true });
+    fs.writeFileSync(path.join(t0Dir, 'app.py'), 'x = 1\n', 'utf8');
+    fs.writeFileSync(path.join(t1Dir, 'app.py'), 'x = 2\n', 'utf8');
+    fs.writeFileSync(path.join(hiddenDir, 'tests', 'test_h.py'), 'def test_h(): pass\n', 'utf8');
+
+    const guard = new SqliteBudgetGuard(path.join(tmpRoot, 'b.sqlite'));
+    try {
+      const res = await executeSingleAgentRun({
+        experimentId: 'exp_parse_err',
+        phase: 'primary',
+        task: {
+          slotId: 'M1',
+          repo: 'mock/repo',
+          prNumber: 1,
+          dockerImage: 'mock:latest',
+          t0Dir,
+          t1Dir,
+          hiddenTestsDir: hiddenDir,
+          defaultTestTarget: 'tests',
+          regressionTestTarget: 'tests',
+          regressionExtraPytestArgs: [],
+          existingRegressionBaseline: { totalNodes: 1, passedCount: 1, skippedCount: 0 },
+          expectedHiddenNodeIds: ['tests/test_h.py::test_h'],
+          hiddenTestTarget: 'tests/test_h.py',
+          issuePrompt: 'Fix x.',
+        },
+        arm: 'A',
+        budgetGuard: guard,
+        callTurnImpl: async () => ({
+          stopReason: 'end_turn',
+          costUsd: 0.01,
+          usage: { input_tokens: 10, output_tokens: 10 },
+          latencyMs: 5,
+          text: 'Done.',
+          contentBlocks: [{ type: 'text', text: 'Done.' }],
+          toolUses: [],
+        }),
+        runTestsFn: () => ({
+          exitCode: 0,
+          infraError: 'PYTEST_OUTCOMES_REPORT_PARSE_FAILED: Unexpected token',
+          output: '',
+          durationMs: 1,
+          collectedNodeIds: [],
+          collectionErrors: [],
+          outcomes: [],
+        }),
+      });
+      assert.equal(res.result.status, 'FAILED_INFRA');
+      assert.equal(res.result.taskPassed, false);
+      assert.ok(String(res.result.infraError).includes('PYTEST_OUTCOMES_REPORT_PARSE_FAILED'));
+    } finally {
+      guard.close();
+    }
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('12. Counterexamples (P1 #2): M1 or primary FAILED_INFRA / ABORTED_GLOBAL_BUDGET halts follow-up calls immediately as INCONCLUSIVE', async () => {
+  // (a) checkM1CostProjection rejects low-cost M1 when any arm is FAILED_INFRA or ABORTED_GLOBAL_BUDGET
+  const m1InfraProj = checkM1CostProjection(
+    {
+      A: { status: 'COMPLETED', costUsd: 0.1 },
+      G: { status: 'FAILED_INFRA', costUsd: 0.0, infraError: 'docker crash' },
+      S: { status: 'COMPLETED', costUsd: 0.1 },
+    },
+    6.0
+  );
+  assert.equal(m1InfraProj.infraHealthy, false);
+  assert.deepEqual(m1InfraProj.m1FailedInfraArms, ['G']);
+  assert.equal(m1InfraProj.withinCap, false);
+
+  const tasks = [
+    { slotId: 'M1' },
+    { slotId: 'M2' },
+    { slotId: 'M3' },
+    { slotId: 'M4' },
+  ];
+
+  // (b) Orchestrator halts IMMEDIATELY when M1/A hits FAILED_INFRA (zero follow-up calls!)
+  const called1 = [];
+  const summary1 = await runPocOrchestration({
+    experimentId: 'exp_halt_m1',
+    tasks,
+    executeRunFn: async ({ phase, task, arm }) => {
+      called1.push(`${phase}:${task.slotId}:${arm}`);
+      return {
+        result: {
+          slotId: task.slotId,
+          arm,
+          status: 'FAILED_INFRA',
+          infraError: 'container daemon unavailable',
+          costUsd: 0.0,
+          taskPassed: false,
+        },
+      };
+    },
+  });
+  assert.equal(summary1.decision, 'INCONCLUSIVE');
+  assert.equal(summary1.abortedEarly, true);
+  assert.deepEqual(called1, ['primary:M1:A']);
+
+  // (c) Orchestrator halts IMMEDIATELY when M2/G hits ABORTED_GLOBAL_BUDGET (never runs M2/S, M3, M4, or repeatability!)
+  const called2 = [];
+  const summary2 = await runPocOrchestration({
+    experimentId: 'exp_halt_m2',
+    tasks,
+    executeRunFn: async ({ phase, task, arm }) => {
+      called2.push(`${phase}:${task.slotId}:${arm}`);
+      const isAbort = task.slotId === 'M2' && arm === 'G';
+      return {
+        result: {
+          slotId: task.slotId,
+          arm,
+          status: isAbort ? 'ABORTED_GLOBAL_BUDGET' : 'COMPLETED',
+          infraError: isAbort ? 'global cap reached' : null,
+          costUsd: isAbort ? 0.0 : 0.1,
+          taskPassed: !isAbort,
+          existingRegressionCount: 0,
+        },
+      };
+    },
+  });
+  assert.equal(summary2.decision, 'INCONCLUSIVE');
+  assert.equal(summary2.abortedEarly, true);
+  assert.deepEqual(called2, ['primary:M1:A', 'primary:M1:G', 'primary:M1:S', 'primary:M2:A', 'primary:M2:G']);
 });
