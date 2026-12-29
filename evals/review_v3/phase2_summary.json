@@ -1,0 +1,344 @@
+{
+  "generatedAt": "2026-12-29T04:40:03.845Z",
+  "runId": "track_b_v1",
+  "model": "claude-sonnet-4-6",
+  "maxTokens": 1800,
+  "totalCalls": 105,
+  "totalSettled": 105,
+  "totalHeldUncertain": 0,
+  "totalSpentUsd": 2.7767,
+  "stageCapUsd": 7,
+  "globalSpentV3Usd": 4.3555,
+  "globalCapV3Usd": 15,
+  "productDecision": {
+    "gateEvaluated": "R beats G by net >= +3 detections on 20 Track B defect PRs without warning-fatigue spike on 15 Normal PRs",
+    "observedDeltaRvsG": 0,
+    "observedDeltaRvsA": 0,
+    "decision": "SUNSET_STATIC_REVIEW_INJECTION",
+    "rationale": "All three arms (A, G, R) achieved 0/20 (0.0%) strict detection on real unseen T0->T1 Introducing PR diffs while still emitting 1.07-1.27 warnings per Normal PR. Per pre-registered protocol, sunset static single-turn prompt-injection Review mode and keep the 19 playbooks focused on Design / Explain / Pre-Implementation Contract Check + Executable Reliability Verification."
+  },
+  "armSummaries": {
+    "A": {
+      "arm": "A",
+      "totalCalls": 35,
+      "formatValid": 34,
+      "formatValidRate": 0.9714,
+      "truncatedCount": 1,
+      "schemaErrorCount": 0,
+      "defect": {
+        "totalPRs": 20,
+        "validPRs": 19,
+        "strictGoldHits": 0,
+        "detectionRate": 0,
+        "wilsonCI95": {
+          "low": 0,
+          "high": 0.1611
+        },
+        "exactLocationOverlapPRs": 14,
+        "abstains": 0,
+        "totalFindings": 38,
+        "avgFindingsPerValidPR": 2
+      },
+      "normal": {
+        "totalPRs": 15,
+        "validPRs": 15,
+        "abstains": 4,
+        "abstainRate": 0.2667,
+        "totalWarnings": 19,
+        "avgWarningsPerPRAll": 1.27,
+        "avgWarningsPerValidPR": 1.27,
+        "selfRefutedFindings": 1
+      },
+      "cost": {
+        "totalUsd": 0.9722,
+        "avgAllCallsUsd": 0.0278,
+        "coldCallCount": 0,
+        "avgColdCallUsd": null,
+        "warmValidCallCount": 0,
+        "avgWarmValidUsd": null,
+        "inputTokens": 186872,
+        "cacheWriteTokens": 0,
+        "cacheReadTokens": 0,
+        "outputTokens": 27440
+      },
+      "latencyMs": {
+        "p50": 15101,
+        "p95": 33245
+      }
+    },
+    "G": {
+      "arm": "G",
+      "totalCalls": 35,
+      "formatValid": 33,
+      "formatValidRate": 0.9429,
+      "truncatedCount": 1,
+      "schemaErrorCount": 1,
+      "defect": {
+        "totalPRs": 20,
+        "validPRs": 19,
+        "strictGoldHits": 0,
+        "detectionRate": 0,
+        "wilsonCI95": {
+          "low": 0,
+          "high": 0.1611
+        },
+        "exactLocationOverlapPRs": 12,
+        "abstains": 2,
+        "totalFindings": 31,
+        "avgFindingsPerValidPR": 1.63
+      },
+      "normal": {
+        "totalPRs": 15,
+        "validPRs": 14,
+        "abstains": 4,
+        "abstainRate": 0.2667,
+        "totalWarnings": 17,
+        "avgWarningsPerPRAll": 1.13,
+        "avgWarningsPerValidPR": 1.21,
+        "selfRefutedFindings": 0
+      },
+      "cost": {
+        "totalUsd": 0.9063,
+        "avgAllCallsUsd": 0.0259,
+        "coldCallCount": 1,
+        "avgColdCallUsd": 0.0262,
+        "warmValidCallCount": 32,
+        "avgWarmValidUsd": 0.0254,
+        "inputTokens": 171017,
+        "cacheWriteTokens": 2653,
+        "cacheReadTokens": 90202,
+        "outputTokens": 23748
+      },
+      "latencyMs": {
+        "p50": 15343,
+        "p95": 27951
+      }
+    },
+    "R": {
+      "arm": "R",
+      "totalCalls": 35,
+      "formatValid": 33,
+      "formatValidRate": 0.9429,
+      "truncatedCount": 0,
+      "schemaErrorCount": 2,
+      "defect": {
+        "totalPRs": 20,
+        "validPRs": 19,
+        "strictGoldHits": 0,
+        "detectionRate": 0,
+        "wilsonCI95": {
+          "low": 0,
+          "high": 0.1611
+        },
+        "exactLocationOverlapPRs": 14,
+        "abstains": 2,
+        "totalFindings": 29,
+        "avgFindingsPerValidPR": 1.53
+      },
+      "normal": {
+        "totalPRs": 15,
+        "validPRs": 14,
+        "abstains": 5,
+        "abstainRate": 0.3333,
+        "totalWarnings": 15,
+        "avgWarningsPerPRAll": 1,
+        "avgWarningsPerValidPR": 1.07,
+        "selfRefutedFindings": 1
+      },
+      "cost": {
+        "totalUsd": 0.8982,
+        "avgAllCallsUsd": 0.0257,
+        "coldCallCount": 2,
+        "avgColdCallUsd": 0.0283,
+        "warmValidCallCount": 31,
+        "avgWarmValidUsd": 0.0246,
+        "inputTokens": 171017,
+        "cacheWriteTokens": 5354,
+        "cacheReadTokens": 88341,
+        "outputTokens": 22570
+      },
+      "latencyMs": {
+        "p50": 13913,
+        "p95": 29472
+      }
+    }
+  },
+  "pairedComparisons": {
+    "R_vs_G": {
+      "bothPass": 0,
+      "onlyLeft": 0,
+      "onlyRight": 0,
+      "bothFail": 20,
+      "exactTwoSidedP": 1
+    },
+    "R_vs_A": {
+      "bothPass": 0,
+      "onlyLeft": 0,
+      "onlyRight": 0,
+      "bothFail": 20,
+      "exactTwoSidedP": 1
+    },
+    "G_vs_A": {
+      "bothPass": 0,
+      "onlyLeft": 0,
+      "onlyRight": 0,
+      "bothFail": 20,
+      "exactTwoSidedP": 1
+    }
+  },
+  "pairedWarmCost": {
+    "R_vs_A": {
+      "n": 30,
+      "avgAUsd": 0.0267,
+      "avgArmUsd": 0.0242,
+      "ratioToA": 0.905
+    },
+    "G_vs_A": {
+      "n": 31,
+      "avgAUsd": 0.0277,
+      "avgArmUsd": 0.0249,
+      "ratioToA": 0.899
+    }
+  },
+  "repoBreakdown": {
+    "vercel/ai": {
+      "defectPRs": 1,
+      "normalPRs": 0,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 0,
+      "normalWarnG": 0,
+      "normalWarnR": 0
+    },
+    "livekit/agents": {
+      "defectPRs": 0,
+      "normalPRs": 2,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 0,
+      "normalWarnG": 0,
+      "normalWarnR": 0
+    },
+    "modelcontextprotocol/typescript-sdk": {
+      "defectPRs": 1,
+      "normalPRs": 1,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 2,
+      "normalWarnG": 2,
+      "normalWarnR": 2
+    },
+    "stanfordnlp/dspy": {
+      "defectPRs": 3,
+      "normalPRs": 3,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 7,
+      "normalWarnG": 5,
+      "normalWarnR": 4
+    },
+    "anthropics/claude-agent-sdk-python": {
+      "defectPRs": 2,
+      "normalPRs": 1,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 0,
+      "normalWarnG": 0,
+      "normalWarnR": 0
+    },
+    "pydantic/pydantic-ai": {
+      "defectPRs": 2,
+      "normalPRs": 2,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 2,
+      "normalWarnG": 3,
+      "normalWarnR": 4
+    },
+    "openai/openai-agents-python": {
+      "defectPRs": 3,
+      "normalPRs": 0,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 0,
+      "normalWarnG": 0,
+      "normalWarnR": 0
+    },
+    "langchain-ai/langgraph": {
+      "defectPRs": 2,
+      "normalPRs": 2,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 4,
+      "normalWarnG": 4,
+      "normalWarnR": 2
+    },
+    "huggingface/smolagents": {
+      "defectPRs": 0,
+      "normalPRs": 2,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 1,
+      "normalWarnG": 1,
+      "normalWarnR": 1
+    },
+    "crewAIInc/crewAI": {
+      "defectPRs": 3,
+      "normalPRs": 2,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 3,
+      "normalWarnG": 2,
+      "normalWarnR": 2
+    },
+    "modelcontextprotocol/python-sdk": {
+      "defectPRs": 1,
+      "normalPRs": 0,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 0,
+      "normalWarnG": 0,
+      "normalWarnR": 0
+    },
+    "BerriAI/litellm": {
+      "defectPRs": 2,
+      "normalPRs": 0,
+      "hitsA": 0,
+      "hitsG": 0,
+      "hitsR": 0,
+      "normalWarnA": 0,
+      "normalWarnG": 0,
+      "normalWarnR": 0
+    }
+  },
+  "forensicBuckets": {
+    "clipped_large_diff": 2,
+    "cross_file_contract": 5,
+    "external_protocol_semantics": 5,
+    "diff_salience_new_lines_trap": 8
+  },
+  "forensicCounts": {
+    "omission_and_clipped_diff": 1,
+    "cross_file_contract": 3,
+    "diff_salience_and_protocol_edge": 3,
+    "clipped_diff_and_lifecycle": 1,
+    "protocol_edge_case": 4,
+    "diff_salience_omission_sibling": 3,
+    "diff_salience_trap": 2,
+    "diff_salience_and_schema_err": 1,
+    "cross_step_contract": 1,
+    "clipped_diff_and_cross_file": 1
+  },
+  "leaveOneRepoOutNote": "Since all arms scored 0/20 across all 10 defect repositories, leave-one-repo-out sensitivity yields identical 0% detection and p=1.000 under every repository exclusion."
+}
