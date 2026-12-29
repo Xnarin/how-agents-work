@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { ROOT_DIR, ensureDir, loadDotEnv, parseArgs, writeJson } from './lib/env.mjs';
 import { BudgetError, SqliteBudgetGuard, validateBudgetLimit } from './lib/budget.mjs';
-import { callAnthropicAgentTurn } from './lib/agent_llm.mjs';
+import { buildCachedAnthropicPayload, callAnthropicAgentTurn, estimateMultiTurnWorstCaseCostUsd } from './lib/agent_llm.mjs';
 import {
   MULTITURN_BUNDLE_LOCK_PATH,
   MULTITURN_POC_DIR,
@@ -35,8 +35,14 @@ loadDotEnv();
 export const MULTITURN_MANIFEST_PATH = path.join(MULTITURN_POC_DIR, 'manifest.json');
 export const MULTITURN_RUNS_DIR = path.join(MULTITURN_POC_DIR, 'runs');
 export const MULTITURN_BUDGET_DB_PATH = path.join(ROOT_DIR, 'data', 'budget_multiturn_poc.sqlite');
-export const MULTITURN_SUMMARY_PATH = path.join(MULTITURN_POC_DIR, 'poc_summary.json');
+export const MULTITURN_SUMMARY_PATH = path.join(MULTITURN_POC_DIR, 'poc_v2_summary.json');
+export const MULTITURN_POC_V1_SUMMARY_PATH = path.join(MULTITURN_POC_DIR, 'poc_v1_inconclusive_summary.json');
 export const MULTITURN_REPORT_PATH = path.join(MULTITURN_POC_DIR, 'poc_report.md');
+
+export function resolveExperimentSummaryPath(experimentId) {
+  const safeId = String(experimentId || 'poc_v2').replace(/[^A-Za-z0-9._-]/g, '_');
+  return path.join(MULTITURN_POC_DIR, `${safeId}_summary.json`);
+}
 
 // Allow container startup overhead on Windows Docker Desktop WSL2 bind mounts
 export const DOCKER_CONTAINER_TIMEOUT_MS = 90_000;
@@ -582,7 +588,17 @@ export function createWorkspaceToolExecutor({
             dirArg === '.' ? { absPath: fs.realpathSync(workspaceDir), relPath: '' } : resolveSafeWorkspacePath(workspaceDir, dirArg);
           const entries = [];
           listRecursive(absPath, relPath, 1, maxDepth, entries);
-          return { ok: true, output: entries.slice(0, 300).join('\n') || '(empty)' };
+          const maxEntries = MULTITURN_POC_CONSTANTS.MAX_LIST_ENTRIES;
+          const shown = entries.slice(0, maxEntries);
+          const footer =
+            entries.length > maxEntries
+              ? `\n... (showing ${maxEntries} of ${entries.length} entries; narrow with dir or max_depth)`
+              : '';
+          const rawOut = shown.length ? `${shown.join('\n')}${footer}` : '(empty)';
+          return {
+            ok: true,
+            output: clampOutputBytes(rawOut, MULTITURN_POC_CONSTANTS.MAX_LIST_OUTPUT_BYTES),
+          };
         }
 
         if (toolName === 'read_file') {
@@ -591,14 +607,25 @@ export function createWorkspaceToolExecutor({
             return { ok: false, output: `File not found: ${relPath}` };
           }
           const lines = fs.readFileSync(absPath, 'utf8').replace(/\r\n/g, '\n').split('\n');
-          const start = Math.max(1, Number(input.start_line || 1));
-          const requestedEnd = Number(input.end_line || start + MULTITURN_POC_CONSTANTS.MAX_READ_LINES - 1);
-          const end = Math.min(lines.length, Math.max(start, Math.min(requestedEnd, start + MULTITURN_POC_CONSTANTS.MAX_READ_LINES - 1)));
+          const parsedStart = Number(input.start_line);
+          const start = Number.isFinite(parsedStart) && parsedStart >= 1 ? Math.floor(parsedStart) : 1;
+          const defaultEnd = start + MULTITURN_POC_CONSTANTS.DEFAULT_READ_LINES - 1;
+          const hasExplicitEnd =
+            input.end_line !== undefined && input.end_line !== null && String(input.end_line).trim() !== '';
+          const parsedEnd = hasExplicitEnd ? Number(input.end_line) : defaultEnd;
+          const requestedEnd = Number.isFinite(parsedEnd) ? Math.floor(parsedEnd) : defaultEnd;
+          const maxAllowedEnd = start + MULTITURN_POC_CONSTANTS.MAX_READ_LINES - 1;
+          const end = Math.min(lines.length, Math.max(start, Math.min(requestedEnd, maxAllowedEnd)));
           const slice = lines.slice(start - 1, end).map((l, i) => `${start + i}: ${l}`);
+          const moreNote =
+            end < lines.length
+              ? `\n... (${lines.length - end} more lines; pass start_line=${end + 1} to continue)`
+              : '';
+          const rawOut = `File: ${relPath} (lines ${start}-${end} of ${lines.length})\n${slice.join('\n')}${moreNote}`;
           return {
             ok: true,
             touchedPath: relPath,
-            output: `File: ${relPath} (lines ${start}-${end} of ${lines.length})\n${slice.join('\n')}`,
+            output: clampOutputBytes(rawOut, MULTITURN_POC_CONSTANTS.MAX_READ_OUTPUT_BYTES),
           };
         }
 
@@ -611,20 +638,32 @@ export function createWorkspaceToolExecutor({
           const files = [];
           collectTextFiles(absPath, relPath, files);
           const re = input.regex ? new RegExp(pattern) : null;
+          const maxMatches = MULTITURN_POC_CONSTANTS.MAX_SEARCH_MATCHES;
+          const maxLineChars = MULTITURN_POC_CONSTANTS.MAX_SEARCH_LINE_CHARS;
           const hits = [];
+          let totalMatches = 0;
           for (const f of files) {
             if (fs.statSync(f.abs).size > 512 * 1024) continue;
             const lines = fs.readFileSync(f.abs, 'utf8').replace(/\r\n/g, '\n').split('\n');
             for (let i = 0; i < lines.length; i++) {
               const matched = re ? re.test(lines[i]) : lines[i].includes(pattern);
               if (matched) {
-                hits.push(`${f.rel}:${i + 1}: ${lines[i].slice(0, 200)}`);
-                if (hits.length >= MULTITURN_POC_CONSTANTS.MAX_SEARCH_MATCHES) break;
+                totalMatches += 1;
+                if (hits.length < maxMatches) {
+                  hits.push(`${f.rel}:${i + 1}: ${lines[i].slice(0, maxLineChars)}`);
+                }
               }
             }
-            if (hits.length >= MULTITURN_POC_CONSTANTS.MAX_SEARCH_MATCHES) break;
           }
-          return { ok: true, output: hits.length ? hits.join('\n') : '(no matches)' };
+          const footer =
+            totalMatches > hits.length
+              ? `\n... (showing ${hits.length} of ${totalMatches} matches; narrow with dir or more specific pattern)`
+              : '';
+          const rawOut = hits.length ? `${hits.join('\n')}${footer}` : '(no matches)';
+          return {
+            ok: true,
+            output: clampOutputBytes(rawOut, MULTITURN_POC_CONSTANTS.MAX_SEARCH_OUTPUT_BYTES),
+          };
         }
 
         if (toolName === 'edit_file') {
@@ -1236,8 +1275,46 @@ export async function executeSingleAgentRun({
     const systemPrompt = buildMultiturnSystemPrompt(arm);
     const messages = [{ role: 'user', content: buildMultiturnUserPrompt(task) }];
     const runScope = `${experimentId}:${phase}:${task.slotId}:${arm}`;
+    const globalScope = `${experimentId}:global`;
+
+    const safeBudgetSnapshot = () => {
+      try {
+        if (budgetGuard && typeof budgetGuard.getSummary === 'function') {
+          const runSum = budgetGuard.getSummary(runScope);
+          const globSum = budgetGuard.getSummary(globalScope, { byGlobalScope: true });
+          return {
+            cumulativeRunCostUsd: runSum.effectiveUsd,
+            remainingRunBudgetUsd: Number(Math.max(0, perRunCapUsd - runSum.effectiveUsd).toFixed(6)),
+            cumulativeGlobalCostUsd: globSum.effectiveUsd,
+            remainingGlobalBudgetUsd: Number(Math.max(0, globalCapUsd - globSum.effectiveUsd).toFixed(6)),
+          };
+        }
+      } catch {
+        // fallback when a lightweight test double is injected
+      }
+      return {
+        cumulativeRunCostUsd: totalCostUsd,
+        remainingRunBudgetUsd: Number(Math.max(0, perRunCapUsd - totalCostUsd).toFixed(6)),
+        cumulativeGlobalCostUsd: null,
+        remainingGlobalBudgetUsd: null,
+      };
+    };
 
     for (let turn = 1; turn <= maxTurns; turn++) {
+      const preCachedPayload = buildCachedAnthropicPayload({
+        systemPrompt,
+        tools: AGENT_TOOL_SCHEMAS,
+        messages,
+      });
+      const preTurnEstimate = estimateMultiTurnWorstCaseCostUsd({
+        model,
+        systemPrompt,
+        tools: preCachedPayload.tools,
+        messages: preCachedPayload.messages,
+        maxTokens: maxTokensPerTurn,
+        customPricing: budgetGuard?.customPricing || null,
+      });
+
       let resp;
       try {
         resp = await callTurnImpl({
@@ -1251,41 +1328,81 @@ export async function executeSingleAgentRun({
           budgetGuard,
           budgetScope: runScope,
           budgetLimitUsd: perRunCapUsd,
-          globalBudgetScope: `${experimentId}:global`,
+          globalBudgetScope: globalScope,
           globalBudgetLimitUsd: globalCapUsd,
         });
       } catch (err) {
+        const snap = safeBudgetSnapshot();
+        const details = err?.details || {};
         if (err instanceof BudgetError && err.code === 'BUDGET_EXCEEDED') {
           perRunBudgetExhausted = true;
           stopReason = 'per_run_budget_cap_reached';
-          break;
-        }
-        if (err instanceof BudgetError && err.code === 'GLOBAL_BUDGET_EXCEEDED') {
+        } else if (err instanceof BudgetError && err.code === 'GLOBAL_BUDGET_EXCEEDED') {
           globalBudgetExhausted = true;
           infraError = err.message;
           stopReason = 'global_budget_cap_reached';
-          break;
+        } else {
+          infraError = err.message;
+          stopReason = 'infra_error';
         }
-        infraError = err.message;
-        stopReason = 'infra_error';
+        turnStats.push({
+          turn,
+          completed: false,
+          stopReason,
+          runStopReason: stopReason,
+          reservedUsd: details.reservedUsd ?? details.reserveAmount ?? preTurnEstimate.worstCaseUsd,
+          costUsd: 0,
+          cumulativeRunCostUsd: details.cumulativeRunCostUsd ?? snap.cumulativeRunCostUsd,
+          remainingRunBudgetUsd: details.remainingRunBudgetUsd ?? snap.remainingRunBudgetUsd,
+          cumulativeGlobalCostUsd: details.cumulativeGlobalCostUsd ?? snap.cumulativeGlobalCostUsd,
+          remainingGlobalBudgetUsd: details.remainingGlobalBudgetUsd ?? snap.remainingGlobalBudgetUsd,
+          contextPayloadBytes: details.contextPayloadBytes ?? preTurnEstimate.payloadBytes,
+          estimatedWorstCaseInputTokens:
+            details.estimatedWorstCaseInputTokens ?? preTurnEstimate.estimatedWorstCaseInputTokens,
+          actualTotalInputTokens: 0,
+          usage: null,
+          latencyMs: 0,
+          toolCalls: [],
+          errorMessage: err.message,
+        });
         break;
       }
 
       totalCostUsd = Number((totalCostUsd + Number(resp.costUsd || 0)).toFixed(6));
-      turnStats.push({
+      const snap = safeBudgetSnapshot();
+      const actualTotalInputTokens =
+        resp.actualTotalInputTokens ??
+        Number(resp.usage?.input_tokens || 0) +
+          Number(resp.usage?.cache_creation_input_tokens || 0) +
+          Number(resp.usage?.cache_read_input_tokens || 0);
+      const turnRecord = {
         turn,
+        completed: true,
         stopReason: resp.stopReason,
+        runStopReason: null,
+        reservedUsd: resp.reservedUsd ?? preTurnEstimate.worstCaseUsd,
         costUsd: resp.costUsd,
+        cumulativeRunCostUsd: resp.cumulativeRunCostUsd ?? totalCostUsd,
+        remainingRunBudgetUsd:
+          resp.remainingRunBudgetUsd ?? Number(Math.max(0, perRunCapUsd - totalCostUsd).toFixed(6)),
+        cumulativeGlobalCostUsd: resp.cumulativeGlobalCostUsd ?? snap.cumulativeGlobalCostUsd,
+        remainingGlobalBudgetUsd: resp.remainingGlobalBudgetUsd ?? snap.remainingGlobalBudgetUsd,
+        contextPayloadBytes: resp.contextPayloadBytes ?? preTurnEstimate.payloadBytes,
+        estimatedWorstCaseInputTokens:
+          resp.estimatedWorstCaseInputTokens ?? preTurnEstimate.estimatedWorstCaseInputTokens,
+        actualTotalInputTokens,
         usage: resp.usage,
         latencyMs: resp.latencyMs,
         toolCalls: (resp.toolUses || []).map((tu) => tu.name),
-      });
+      };
+      turnStats.push(turnRecord);
 
       messages.push({ role: 'assistant', content: resp.contentBlocks });
       if (resp.text) finalAssistantText = resp.text;
 
       if (resp.stopReason !== 'tool_use' || !resp.toolUses || resp.toolUses.length === 0) {
         stopReason = resp.stopReason || 'end_turn';
+        turnRecord.runStopReason = stopReason;
         break;
       }
 
@@ -1298,6 +1415,7 @@ export async function executeSingleAgentRun({
         } catch (toolErr) {
           infraError = toolErr?.message || String(toolErr);
           stopReason = 'tool_infra_error';
+          turnRecord.runStopReason = stopReason;
           toolInfraAborted = true;
           trace.push({
             turn,
@@ -1339,6 +1457,7 @@ export async function executeSingleAgentRun({
 
       if (turn === maxTurns) {
         stopReason = 'max_turns_reached';
+        turnRecord.runStopReason = stopReason;
       }
     }
 
@@ -1394,6 +1513,14 @@ export async function executeSingleAgentRun({
       }
     }
 
+    const completedTurns = turnStats.filter((s) => s.completed !== false);
+    const maxReservedUsd = turnStats.reduce((m, s) => Math.max(m, Number(s.reservedUsd || 0)), 0);
+    const maxContextPayloadBytes = turnStats.reduce((m, s) => Math.max(m, Number(s.contextPayloadBytes || 0)), 0);
+    const lastTurnStat = turnStats[turnStats.length - 1] || null;
+    const finalRemainingRunBudgetUsd =
+      lastTurnStat?.remainingRunBudgetUsd ?? Number(Math.max(0, perRunCapUsd - totalCostUsd).toFixed(6));
+    const finalRemainingGlobalBudgetUsd = lastTurnStat?.remainingGlobalBudgetUsd ?? null;
+
     const result = {
       experimentId,
       phase,
@@ -1406,9 +1533,13 @@ export async function executeSingleAgentRun({
       perRunBudgetExhausted,
       globalBudgetExhausted,
       stopReason,
-      turnsUsed: turnStats.length,
+      turnsUsed: completedTurns.length,
       testRunsUsed: traceAnalysis.testRunsUsed,
       costUsd: totalCostUsd,
+      maxReservedUsd: Number(maxReservedUsd.toFixed(6)),
+      maxContextPayloadBytes,
+      finalRemainingRunBudgetUsd,
+      finalRemainingGlobalBudgetUsd,
       latencyMs: Date.now() - startedAt,
       taskPassed: scoring.taskPassed,
       existingPassed: scoring.existingPassed,
@@ -1627,15 +1758,16 @@ export function isTerminalInfraOrGlobalAbort(runResult) {
 }
 
 /**
- * Triggerable M1 3-Arm Cost & Feasibility Gate (v2 + infra halt):
+ * Triggerable M1 3-Arm Cost & Feasibility Gate (v2/v3 + infra halt):
  * 1) Zero FAILED_INFRA / ABORTED_GLOBAL_BUDGET runs across M1 A/G/S (halt immediately on infra/global failure!)
  * 2) projected15WithBufferUsd = ceil4(m1TotalUsd * 5 * 1.25) <= globalCapUsd (triggers when m1TotalUsd > $0.96)
- * 3) m1PerRunCapHits <= 1 (aborts if >= 2 of the 3 M1 arms already saturated $0.40/run)
+ * 3) m1PerRunCapHits <= 1 (aborts if >= 2 of the 3 M1 arms already saturated per-run cap)
  */
 export function checkM1CostProjection(m1RunsByArm, globalCapUsd = MULTITURN_POC_CONSTANTS.GLOBAL_CAP_USD) {
   const arms = ['A', 'G', 'S'];
   const m1FailedInfraArms = arms.filter((arm) => isTerminalInfraOrGlobalAbort(m1RunsByArm?.[arm]));
   const m1TotalUsd = arms.reduce((sum, arm) => sum + Number(m1RunsByArm?.[arm]?.costUsd || 0), 0);
+  const m1MaxTurnReservedUsd = arms.reduce((m, arm) => Math.max(m, Number(m1RunsByArm?.[arm]?.maxReservedUsd || 0)), 0);
   const m1PerRunCapHits = arms.filter(
     (arm) => Boolean(m1RunsByArm?.[arm]?.perRunBudgetExhausted) || m1RunsByArm?.[arm]?.stopReason === 'per_run_budget_cap_reached'
   ).length;
@@ -1643,6 +1775,7 @@ export function checkM1CostProjection(m1RunsByArm, globalCapUsd = MULTITURN_POC_
   const projected15WithBufferUsd = Number(
     (Math.ceil(m1TotalUsd * 5 * M1_COST_BUFFER_MULTIPLIER * 10_000) / 10_000).toFixed(4)
   );
+  const projected15RawPlusMaxResUsd = Number((projected15RawUsd + m1MaxTurnReservedUsd).toFixed(4));
   const infraHealthy = m1FailedInfraArms.length === 0;
   const bufferWithinCap = projected15WithBufferUsd <= globalCapUsd + 1e-9;
   const capSaturationOk = m1PerRunCapHits <= M1_MAX_PER_RUN_CAP_HITS;
@@ -1658,11 +1791,13 @@ export function checkM1CostProjection(m1RunsByArm, globalCapUsd = MULTITURN_POC_
   }
   return {
     m1TotalUsd: Number(m1TotalUsd.toFixed(6)),
+    m1MaxTurnReservedUsd: Number(m1MaxTurnReservedUsd.toFixed(6)),
     m1PerRunCapHits,
     m1FailedInfraArms,
     infraHealthy,
     projected15RawUsd,
     projected15WithBufferUsd,
+    projected15RawPlusMaxResUsd,
     bufferMultiplier: M1_COST_BUFFER_MULTIPLIER,
     globalCapUsd,
     bufferWithinCap,
@@ -1788,7 +1923,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const mode = String(args.mode || 'dry-run');
   const isLive = parseLiveFlag(args.live);
-  const experimentId = String(args['run-id'] || 'poc_v1');
+  const experimentId = String(args['run-id'] || 'poc_v2');
   const perRunCapUsd = validatePerRunCap(args['per-run-cap'] ?? MULTITURN_POC_CONSTANTS.PER_RUN_CAP_USD);
   const globalCapUsd = validateGlobalCap(args['global-cap'] ?? MULTITURN_POC_CONSTANTS.GLOBAL_CAP_USD);
 
@@ -1836,6 +1971,12 @@ async function main() {
     return;
   }
 
+  if (experimentId === 'poc_v1') {
+    throw new Error(
+      'POC_V1_IMMUTABLE_ARCHIVE: poc_v1 is permanently archived as INCONCLUSIVE (poc_v1_inconclusive_summary.json). Use a new --run-id (e.g. poc_v2).'
+    );
+  }
+
   const bundleLock = verifyMultiturnBundleLock(MULTITURN_BUNDLE_LOCK_PATH, {
     verifyCachedTrees: true,
     requireCachedTrees: true,
@@ -1847,6 +1988,7 @@ async function main() {
   const budgetGuard = new SqliteBudgetGuard(MULTITURN_BUDGET_DB_PATH);
   const runLedger = new MultiturnRunLedger(MULTITURN_BUDGET_DB_PATH);
   const outDir = path.join(MULTITURN_RUNS_DIR, experimentId);
+  const experimentSummaryPath = resolveExperimentSummaryPath(experimentId);
   ensureDir(outDir);
 
   try {
@@ -1855,7 +1997,7 @@ async function main() {
       tasks,
       globalCapUsd,
       perRunCapUsd,
-      summaryPath: MULTITURN_SUMMARY_PATH,
+      summaryPath: experimentSummaryPath,
       executeRunFn: ({ phase, task, arm }) =>
         executeSingleAgentRun({
           experimentId,
@@ -1869,6 +2011,7 @@ async function main() {
           outputDir: outDir,
         }),
     });
+    writeJson(path.join(outDir, 'summary.json'), summary);
     console.log(
       JSON.stringify(
         {

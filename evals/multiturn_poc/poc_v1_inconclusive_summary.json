@@ -1,0 +1,710 @@
+{
+  "experimentId": "poc_v1",
+  "completedAt": "2026-12-29T17:02:40.415Z",
+  "model": "claude-sonnet-4-6",
+  "perRunCapUsd": 0.4,
+  "globalCapUsd": 6,
+  "abortedEarly": true,
+  "abortedStage": "m1_cost_gate",
+  "abortReason": "M1_COST_CALIBRATION_ABORT: m1PerRunCapHits 3 > max allowed 1",
+  "decision": "INCONCLUSIVE",
+  "m1CostProjection": {
+    "m1TotalUsd": 0.46321,
+    "m1PerRunCapHits": 3,
+    "m1FailedInfraArms": [],
+    "infraHealthy": true,
+    "projected15RawUsd": 2.3161,
+    "projected15WithBufferUsd": 2.8951,
+    "bufferMultiplier": 1.25,
+    "globalCapUsd": 6,
+    "bufferWithinCap": true,
+    "capSaturationOk": false,
+    "withinCap": false,
+    "reasons": [
+      "m1PerRunCapHits 3 > max allowed 1"
+    ]
+  },
+  "gate": {
+    "decision": "INCONCLUSIVE",
+    "reasons": [
+      "A missing tasks: M2, M3, M4",
+      "A incomplete/infra-or-global-budget-aborted tasks: M2, M3, M4",
+      "G missing tasks: M2, M3, M4",
+      "G incomplete/infra-or-global-budget-aborted tasks: M2, M3, M4",
+      "S missing tasks: M2, M3, M4",
+      "S incomplete/infra-or-global-budget-aborted tasks: M2, M3, M4"
+    ],
+    "summary": {
+      "A": {
+        "missingTasks": [
+          "M2",
+          "M3",
+          "M4"
+        ],
+        "incompleteTasks": [
+          "M2",
+          "M3",
+          "M4"
+        ],
+        "completedCount": 1,
+        "resourceLimitReachedCount": 1,
+        "taskPassCount": 0,
+        "passedTaskIds": [],
+        "validRegressionCount": 0,
+        "verifiedRedGreenCount": 0,
+        "midRunSelfRepairCount": 0,
+        "existingRegressionTasks": 0,
+        "m4Passed": false,
+        "rawCostNano": "162486000",
+        "rawCostUsd": 0.162486,
+        "totalTurns": 10,
+        "totalTestRuns": 1,
+        "totalChangedLines": 873,
+        "totalLatencyMs": 89879
+      },
+      "G": {
+        "missingTasks": [
+          "M2",
+          "M3",
+          "M4"
+        ],
+        "incompleteTasks": [
+          "M2",
+          "M3",
+          "M4"
+        ],
+        "completedCount": 1,
+        "resourceLimitReachedCount": 1,
+        "taskPassCount": 0,
+        "passedTaskIds": [],
+        "validRegressionCount": 0,
+        "verifiedRedGreenCount": 0,
+        "midRunSelfRepairCount": 0,
+        "existingRegressionTasks": 0,
+        "m4Passed": false,
+        "rawCostNano": "148263000",
+        "rawCostUsd": 0.148263,
+        "totalTurns": 9,
+        "totalTestRuns": 0,
+        "totalChangedLines": 0,
+        "totalLatencyMs": 84794
+      },
+      "S": {
+        "missingTasks": [
+          "M2",
+          "M3",
+          "M4"
+        ],
+        "incompleteTasks": [
+          "M2",
+          "M3",
+          "M4"
+        ],
+        "completedCount": 1,
+        "resourceLimitReachedCount": 1,
+        "taskPassCount": 0,
+        "passedTaskIds": [],
+        "validRegressionCount": 0,
+        "verifiedRedGreenCount": 0,
+        "midRunSelfRepairCount": 0,
+        "existingRegressionTasks": 0,
+        "m4Passed": false,
+        "rawCostNano": "152461000",
+        "rawCostUsd": 0.152461,
+        "totalTurns": 9,
+        "totalTestRuns": 0,
+        "totalChangedLines": 0,
+        "totalLatencyMs": 70009
+      }
+    },
+    "costRatioSvsA": 0.9383,
+    "costRatioGvsA": 0.9125,
+    "checks": null,
+    "repeatability": {
+      "A": {
+        "primaryTaskPassed": false,
+        "rerunTaskPassed": null,
+        "taskPassConsistent": null,
+        "primaryValidReg": false,
+        "rerunValidReg": null,
+        "validRegConsistent": null,
+        "rerunCostUsd": null
+      },
+      "G": {
+        "primaryTaskPassed": false,
+        "rerunTaskPassed": null,
+        "taskPassConsistent": null,
+        "primaryValidReg": false,
+        "rerunValidReg": null,
+        "validRegConsistent": null,
+        "rerunCostUsd": null
+      },
+      "S": {
+        "primaryTaskPassed": false,
+        "rerunTaskPassed": null,
+        "taskPassConsistent": null,
+        "primaryValidReg": false,
+        "rerunValidReg": null,
+        "validRegConsistent": null,
+        "rerunCostUsd": null
+      }
+    }
+  },
+  "primaryRunsByArm": {
+    "A": [
+      {
+        "experimentId": "poc_v1",
+        "phase": "primary",
+        "slotId": "M1",
+        "repo": "pytransitions/transitions",
+        "prNumber": 712,
+        "arm": "A",
+        "status": "COMPLETED_RESOURCE_LIMIT",
+        "infraError": null,
+        "perRunBudgetExhausted": true,
+        "globalBudgetExhausted": false,
+        "stopReason": "per_run_budget_cap_reached",
+        "turnsUsed": 10,
+        "testRunsUsed": 1,
+        "costUsd": 0.162486,
+        "latencyMs": 89879,
+        "taskPassed": false,
+        "existingPassed": true,
+        "existingRegressionCount": 0,
+        "existingExecutedCount": 3201,
+        "hiddenPassed": false,
+        "validRegressionTest": false,
+        "validRegressionReason": "no_new_test_nodes",
+        "validRegressionNodeIds": [],
+        "verifiedRedGreen": false,
+        "redGreenCycles": 0,
+        "verifiedRedGreenNodes": [],
+        "midRunSelfRepair": false,
+        "selfRepairCycles": 0,
+        "modifiedExistingTests": [],
+        "changedSourceFiles": 1,
+        "changedTestFiles": 0,
+        "addedLines": 437,
+        "deletedLines": 436,
+        "changedLines": 873,
+        "turnStats": [
+          {
+            "turn": 1,
+            "stopReason": "tool_use",
+            "costUsd": 0.009609,
+            "usage": {
+              "input_tokens": 3,
+              "output_tokens": 141,
+              "cache_creation_input_tokens": 1996,
+              "cache_read_input_tokens": 0
+            },
+            "latencyMs": 2814,
+            "toolCalls": [
+              "list_files",
+              "search_code"
+            ]
+          },
+          {
+            "turn": 2,
+            "stopReason": "tool_use",
+            "costUsd": 0.011353,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 60,
+              "cache_creation_input_tokens": 2627,
+              "cache_read_input_tokens": 1996
+            },
+            "latencyMs": 1494,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 3,
+            "stopReason": "tool_use",
+            "costUsd": 0.019716,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 98,
+              "cache_creation_input_tokens": 4495,
+              "cache_read_input_tokens": 4623
+            },
+            "latencyMs": 3143,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 4,
+            "stopReason": "tool_use",
+            "costUsd": 0.017465,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 215,
+              "cache_creation_input_tokens": 3067,
+              "cache_read_input_tokens": 9118
+            },
+            "latencyMs": 5030,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 5,
+            "stopReason": "tool_use",
+            "costUsd": 0.02209,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 97,
+              "cache_creation_input_tokens": 4527,
+              "cache_read_input_tokens": 12185
+            },
+            "latencyMs": 2632,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 6,
+            "stopReason": "tool_use",
+            "costUsd": 0.017654,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 97,
+              "cache_creation_input_tokens": 2982,
+              "cache_read_input_tokens": 16712
+            },
+            "latencyMs": 2454,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 7,
+            "stopReason": "tool_use",
+            "costUsd": 0.017941,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 90,
+              "cache_creation_input_tokens": 2848,
+              "cache_read_input_tokens": 19694
+            },
+            "latencyMs": 2213,
+            "toolCalls": [
+              "run_tests"
+            ]
+          },
+          {
+            "turn": 8,
+            "stopReason": "tool_use",
+            "costUsd": 0.009642,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 126,
+              "cache_creation_input_tokens": 263,
+              "cache_read_input_tokens": 22542
+            },
+            "latencyMs": 3428,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 9,
+            "stopReason": "tool_use",
+            "costUsd": 0.019163,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 666,
+              "cache_creation_input_tokens": 621,
+              "cache_read_input_tokens": 22805
+            },
+            "latencyMs": 13587,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 10,
+            "stopReason": "tool_use",
+            "costUsd": 0.017853,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 356,
+              "cache_creation_input_tokens": 1462,
+              "cache_read_input_tokens": 23426
+            },
+            "latencyMs": 5062,
+            "toolCalls": [
+              "edit_file"
+            ]
+          }
+        ],
+        "testValidationDetails": [],
+        "finalAssistantSummary": "Now I'll implement the fix. The approach:\n\n1. Add a class-level `_cancelled_tasks` set to track tasks that were internally cancelled by the machine.\n2. In `cancel_running_transitions`, add the task to `_cancelled_tasks` before cancelling it.\n3. In `process_context`, when catching `CancelledError`, check if the current task is in `_cancelled_tasks`. If yes, it's internal → return `False`. If no, it's external → re-raise.\n4. Clean up `_cancelled_tasks` in the `finally` block."
+      }
+    ],
+    "G": [
+      {
+        "experimentId": "poc_v1",
+        "phase": "primary",
+        "slotId": "M1",
+        "repo": "pytransitions/transitions",
+        "prNumber": 712,
+        "arm": "G",
+        "status": "COMPLETED_RESOURCE_LIMIT",
+        "infraError": null,
+        "perRunBudgetExhausted": true,
+        "globalBudgetExhausted": false,
+        "stopReason": "per_run_budget_cap_reached",
+        "turnsUsed": 9,
+        "testRunsUsed": 0,
+        "costUsd": 0.148263,
+        "latencyMs": 84794,
+        "taskPassed": false,
+        "existingPassed": true,
+        "existingRegressionCount": 0,
+        "existingExecutedCount": 3201,
+        "hiddenPassed": false,
+        "validRegressionTest": false,
+        "validRegressionReason": "no_new_test_nodes",
+        "validRegressionNodeIds": [],
+        "verifiedRedGreen": false,
+        "redGreenCycles": 0,
+        "verifiedRedGreenNodes": [],
+        "midRunSelfRepair": false,
+        "selfRepairCycles": 0,
+        "modifiedExistingTests": [],
+        "changedSourceFiles": 0,
+        "changedTestFiles": 0,
+        "addedLines": 0,
+        "deletedLines": 0,
+        "changedLines": 0,
+        "turnStats": [
+          {
+            "turn": 1,
+            "stopReason": "tool_use",
+            "costUsd": 0.01007,
+            "usage": {
+              "input_tokens": 3,
+              "output_tokens": 142,
+              "cache_creation_input_tokens": 2026,
+              "cache_read_input_tokens": 1113
+            },
+            "latencyMs": 9477,
+            "toolCalls": [
+              "list_files",
+              "search_code"
+            ]
+          },
+          {
+            "turn": 2,
+            "stopReason": "tool_use",
+            "costUsd": 0.0117,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 60,
+              "cache_creation_input_tokens": 2628,
+              "cache_read_input_tokens": 3139
+            },
+            "latencyMs": 8913,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 3,
+            "stopReason": "tool_use",
+            "costUsd": 0.020059,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 98,
+              "cache_creation_input_tokens": 4495,
+              "cache_read_input_tokens": 5767
+            },
+            "latencyMs": 2359,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 4,
+            "stopReason": "tool_use",
+            "costUsd": 0.018063,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 232,
+              "cache_creation_input_tokens": 3067,
+              "cache_read_input_tokens": 10262
+            },
+            "latencyMs": 5058,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 5,
+            "stopReason": "tool_use",
+            "costUsd": 0.022497,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 97,
+              "cache_creation_input_tokens": 4544,
+              "cache_read_input_tokens": 13329
+            },
+            "latencyMs": 2645,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 6,
+            "stopReason": "tool_use",
+            "costUsd": 0.018002,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 97,
+              "cache_creation_input_tokens": 2982,
+              "cache_read_input_tokens": 17873
+            },
+            "latencyMs": 2750,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 7,
+            "stopReason": "tool_use",
+            "costUsd": 0.01895,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 134,
+              "cache_creation_input_tokens": 2848,
+              "cache_read_input_tokens": 20855
+            },
+            "latencyMs": 3567,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 8,
+            "stopReason": "tool_use",
+            "costUsd": 0.013838,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 291,
+              "cache_creation_input_tokens": 629,
+              "cache_read_input_tokens": 23703
+            },
+            "latencyMs": 6206,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 9,
+            "stopReason": "tool_use",
+            "costUsd": 0.015084,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 284,
+              "cache_creation_input_tokens": 939,
+              "cache_read_input_tokens": 24332
+            },
+            "latencyMs": 5589,
+            "toolCalls": [
+              "search_code",
+              "search_code"
+            ]
+          }
+        ],
+        "testValidationDetails": [],
+        "finalAssistantSummary": "Now let me think about the solution. The key distinction is:\n- **Internal cancellation**: The machine calls `running_task.cancel(msg)` where `msg` is the event name (a string). We need to track which tasks were internally cancelled.\n- **External cancellation**: The task is cancelled from outside (e.g., `asyncio.wait_for`).\n\nThe best approach is to maintain a set of tasks that were internally cancelled by the machine. When `cancel_running_transitions` cancels a task, we add it to this set. In `process_context`, when we catch `CancelledError`, we check if the current task is in the internally-cancelled set. If yes, swallow it (return `False`). If no, re-raise it.\n\nLet me also check if there's a `_cancelled_tasks` or similar tracking mechanism already:"
+      }
+    ],
+    "S": [
+      {
+        "experimentId": "poc_v1",
+        "phase": "primary",
+        "slotId": "M1",
+        "repo": "pytransitions/transitions",
+        "prNumber": 712,
+        "arm": "S",
+        "status": "COMPLETED_RESOURCE_LIMIT",
+        "infraError": null,
+        "perRunBudgetExhausted": true,
+        "globalBudgetExhausted": false,
+        "stopReason": "per_run_budget_cap_reached",
+        "turnsUsed": 9,
+        "testRunsUsed": 0,
+        "costUsd": 0.152461,
+        "latencyMs": 70009,
+        "taskPassed": false,
+        "existingPassed": true,
+        "existingRegressionCount": 0,
+        "existingExecutedCount": 3201,
+        "hiddenPassed": false,
+        "validRegressionTest": false,
+        "validRegressionReason": "no_new_test_nodes",
+        "validRegressionNodeIds": [],
+        "verifiedRedGreen": false,
+        "redGreenCycles": 0,
+        "verifiedRedGreenNodes": [],
+        "midRunSelfRepair": false,
+        "selfRepairCycles": 0,
+        "modifiedExistingTests": [],
+        "changedSourceFiles": 0,
+        "changedTestFiles": 0,
+        "addedLines": 0,
+        "deletedLines": 0,
+        "changedLines": 0,
+        "turnStats": [
+          {
+            "turn": 1,
+            "stopReason": "tool_use",
+            "costUsd": 0.010145,
+            "usage": {
+              "input_tokens": 3,
+              "output_tokens": 142,
+              "cache_creation_input_tokens": 2046,
+              "cache_read_input_tokens": 1113
+            },
+            "latencyMs": 2446,
+            "toolCalls": [
+              "list_files",
+              "search_code"
+            ]
+          },
+          {
+            "turn": 2,
+            "stopReason": "tool_use",
+            "costUsd": 0.011706,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 60,
+              "cache_creation_input_tokens": 2628,
+              "cache_read_input_tokens": 3159
+            },
+            "latencyMs": 1561,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 3,
+            "stopReason": "tool_use",
+            "costUsd": 0.020065,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 98,
+              "cache_creation_input_tokens": 4495,
+              "cache_read_input_tokens": 5787
+            },
+            "latencyMs": 1647,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 4,
+            "stopReason": "tool_use",
+            "costUsd": 0.017263,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 148,
+              "cache_creation_input_tokens": 3188,
+              "cache_read_input_tokens": 10282
+            },
+            "latencyMs": 3144,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 5,
+            "stopReason": "tool_use",
+            "costUsd": 0.022224,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 97,
+              "cache_creation_input_tokens": 4460,
+              "cache_read_input_tokens": 13470
+            },
+            "latencyMs": 1839,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 6,
+            "stopReason": "tool_use",
+            "costUsd": 0.01802,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 97,
+              "cache_creation_input_tokens": 2982,
+              "cache_read_input_tokens": 17930
+            },
+            "latencyMs": 1635,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 7,
+            "stopReason": "tool_use",
+            "costUsd": 0.018967,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 134,
+              "cache_creation_input_tokens": 2848,
+              "cache_read_input_tokens": 20912
+            },
+            "latencyMs": 2549,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 8,
+            "stopReason": "tool_use",
+            "costUsd": 0.01396,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 298,
+              "cache_creation_input_tokens": 629,
+              "cache_read_input_tokens": 23760
+            },
+            "latencyMs": 5905,
+            "toolCalls": [
+              "read_file"
+            ]
+          },
+          {
+            "turn": 9,
+            "stopReason": "tool_use",
+            "costUsd": 0.020111,
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 602,
+              "cache_creation_input_tokens": 1003,
+              "cache_read_input_tokens": 24389
+            },
+            "latencyMs": 11116,
+            "toolCalls": [
+              "search_code"
+            ]
+          }
+        ],
+        "testValidationDetails": [],
+        "finalAssistantSummary": "Now let me understand the flow:\n\n1. When `cancel_running_transitions` is called, it cancels OTHER tasks (not the current one - see `if self.current_context.get() == running_task: continue`). So the current task is never cancelled by `cancel_running_transitions`.\n\n2. When an external cancellation happens (e.g., `asyncio.wait_for`), the current task IS cancelled.\n\nThe key insight: **internal cancellations** happen to tasks that are NOT the current context task (they're older tasks being superseded). **External cancellations** happen to the current task itself.\n\nWait, let me re-read. When `process_context` is called:\n- `self.current_context.set(asyncio.current_task())` - sets the current context to the current task\n- The current task is added to `async_tasks`\n\nWhen `cancel_running_transitions` is called from within a transition:\n- It iterates over `async_tasks` for the model\n- It skips `self.current_context.get() == running_task` (the current task)\n- It cancels OTHER tasks\n\nSo when a task is cancelled by `cancel_running_transitions`, it's a task that was previously running (an older transition). That task's `process_context` will catch the `CancelledError` and return `False` - that's correct.\n\nBut when an EXTERNAL cancellation happens (e.g., `asyncio.wait_for`), the current task is cancelled. The `process_context` catches it and returns `False` instead of re-raising.\n\nThe fix: we need to distinguish between:\n1. **Internal cancellation**: The task was cancelled by `cancel_running_transitions` (i.e., it's in `async_tasks` and was cancelled by another task in the same machine)\n2. **External cancellation**: The task was cancelled from outside\n\nOne approach: track which tasks were internally cancelled by the machine. When `cancel_running_transitions` cancels a task, mark it as \"internally cancelled\". In `process_context`, if the `CancelledError` is caught and the task was NOT internally cancelled, re-raise it.\n\nLet me look at how Python's `asyncio.Task.cancel()` works with messages in Python 3.12:"
+      }
+    ]
+  },
+  "repeatabilityRunsByArm": {
+    "A": [],
+    "G": [],
+    "S": []
+  }
+}

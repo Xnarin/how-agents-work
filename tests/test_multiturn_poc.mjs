@@ -12,14 +12,20 @@ import {
   estimateMultiTurnWorstCaseCostUsd,
 } from '../harness/lib/agent_llm.mjs';
 import {
+  MULTITURN_BUNDLE_LOCK_PATH,
   MULTITURN_IMMUTABLE_V1_FILES,
+  MULTITURN_IMMUTABLE_V2_SCORING_FILES,
   MULTITURN_INITIAL_SKILL_LOCK_PATH,
   MULTITURN_SKILL_LOCK_PATH,
+  MULTITURN_V1_BUNDLE_LOCK_PATH,
+  MULTITURN_V2_SKILL_LOCK_PATH,
   checkMultiturnSkillParity,
   sha256RelFile,
+  verifyMultiturnBundleLock,
   verifyMultiturnSkillLock,
 } from '../harness/17a_lock_multiturn_poc.mjs';
 import {
+  MULTITURN_POC_V1_SUMMARY_PATH,
   MultiturnRunLedger,
   buildDockerPytestArgs,
   checkM1CostProjection,
@@ -30,6 +36,7 @@ import {
   extractNewPytestFunctionNames,
   parseLiveFlag,
   partitionWorkspaceDiff,
+  resolveExperimentSummaryPath,
   resolveSafeWorkspacePath,
   runPocOrchestration,
   validateGlobalCap,
@@ -73,16 +80,38 @@ function sha256Text(text) {
   return crypto.createHash('sha256').update(String(text).replace(/\r\n/g, '\n'), 'utf8').digest('hex');
 }
 
-test('1. Pre-lock v1 preserved verbatim, v2 relock valid, and A/G/S/provenance/tools_schema byte-identical to f728aef', () => {
+test('1. Pre-lock v1 & v2 preserved verbatim, v3 PoC v2 lock valid, and A/G/S/provenance/scoring/tasks byte-identical', () => {
   assert.equal(fs.existsSync(MULTITURN_INITIAL_SKILL_LOCK_PATH), true);
+  assert.equal(fs.existsSync(MULTITURN_V2_SKILL_LOCK_PATH), true);
+  assert.equal(fs.existsSync(MULTITURN_V1_BUNDLE_LOCK_PATH), true);
+  assert.equal(fs.existsSync(MULTITURN_POC_V1_SUMMARY_PATH), true);
+
   const v1 = JSON.parse(fs.readFileSync(MULTITURN_INITIAL_SKILL_LOCK_PATH, 'utf8'));
+  const v2 = JSON.parse(fs.readFileSync(MULTITURN_V2_SKILL_LOCK_PATH, 'utf8'));
   const lockCheck = verifyMultiturnSkillLock(MULTITURN_SKILL_LOCK_PATH);
   assert.equal(lockCheck.ok, true, `Skill lock failed: ${lockCheck.errors.join('; ')}`);
-  assert.equal(lockCheck.lock.schemaVersion, 'multiturn-poc-skill-lock-2');
-  assert.equal(lockCheck.lock.revisionHistory.length, 2);
+  assert.equal(lockCheck.lock.schemaVersion, 'multiturn-poc-skill-lock-3');
+  assert.equal(lockCheck.lock.revisionHistory.length, 3);
   for (const rel of MULTITURN_IMMUTABLE_V1_FILES) {
     assert.equal(sha256RelFile(rel).sha256, v1.files[rel].sha256, `${rel} drifted from f728aef`);
   }
+  for (const rel of MULTITURN_IMMUTABLE_V2_SCORING_FILES) {
+    assert.equal(sha256RelFile(rel).sha256, v2.files[rel].sha256, `${rel} drifted from 6293e6d`);
+  }
+
+  const bundleCheck = verifyMultiturnBundleLock(MULTITURN_BUNDLE_LOCK_PATH, {
+    verifyCachedTrees: true,
+    requireCachedTrees: false,
+  });
+  assert.equal(bundleCheck.ok, true, `Bundle lock failed: ${bundleCheck.errors.join('; ')}`);
+
+  // Verify preserved poc_v1 INCONCLUSIVE archive is intact and summary paths are isolated
+  const pocV1 = JSON.parse(fs.readFileSync(MULTITURN_POC_V1_SUMMARY_PATH, 'utf8'));
+  assert.equal(pocV1.experimentId, 'poc_v1');
+  assert.equal(pocV1.decision, 'INCONCLUSIVE');
+  assert.equal(pocV1.m1CostProjection.m1TotalUsd, 0.46321);
+  assert.notEqual(resolveExperimentSummaryPath('poc_v2'), MULTITURN_POC_V1_SUMMARY_PATH);
+
   const parity = checkMultiturnSkillParity();
   assert.equal(parity.parityOk, true);
   assert.ok(parity.wordDiffRatio <= 0.05, `wordDiffRatio=${parity.wordDiffRatio}`);
@@ -139,7 +168,7 @@ test('2. Multi-turn SSE parser reconstructs tool_use blocks, deduplicates IDs, a
   );
 });
 
-test('3. Prompt-cache breakpoints move to latest user turn and full-history reservation enforces $0.40/$6.00 caps', async () => {
+test('3. Prompt-cache breakpoints move to latest user turn and full-history reservation enforces $0.70/$6.00 caps without weakening', async () => {
   const msgs = [
     { role: 'user', content: 'Turn 1 prompt' },
     { role: 'assistant', content: [{ type: 'text', text: 'Calling tool' }] },
@@ -165,11 +194,16 @@ test('3. Prompt-cache breakpoints move to latest user turn and full-history rese
     maxTokens: 2560,
   });
   assert.ok(bigEst.worstCaseUsd > smallEst.worstCaseUsd * 2);
+  // Verify unweakened 0.65 tok/byte x 1.25 cache-write + 2560*$15/1M output safety bound
+  assert.ok(bigEst.estimatedWorstCaseInputTokens >= Math.ceil(50_000 * 0.65));
+  assert.ok(bigEst.worstCaseUsd >= (bigEst.estimatedWorstCaseInputTokens * 3.75 + 2560 * 15) / 1_000_000 - 1e-6);
 
   assert.equal(parseLiveFlag('false'), false);
   assert.equal(parseLiveFlag('true'), true);
   assert.throws(() => parseLiveFlag('maybe'), /INVALID_LIVE_FLAG/);
-  assert.throws(() => validatePerRunCap(0.41), /PER_RUN_CAP_EXCEEDS_LIMIT/);
+  assert.equal(validatePerRunCap(0.7), 0.7);
+  assert.throws(() => validatePerRunCap(0.71), /PER_RUN_CAP_EXCEEDS_LIMIT/);
+  assert.equal(validateGlobalCap(6.0), 6.0);
   assert.throws(() => validateGlobalCap(6.01), /GLOBAL_CAP_EXCEEDS_LIMIT/);
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-budget-'));
@@ -1227,6 +1261,179 @@ test('14. Counterexample: run_tests internal ENOSPC exception propagates as Infr
       assert.ok(String(summary.primaryRunsByArm.A[0].infraError).includes('ENOSPC'));
     } finally {
       ledger.close();
+      guard.close();
+    }
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('15. PoC v2 tool output caps: read_file defaults 100L (max 150L), search_code caps 25 hits/160ch/4KB, list_files caps 120 entries/4KB, maxTurns=16', () => {
+  assert.equal(MULTITURN_POC_CONSTANTS.PER_RUN_CAP_USD, 0.7);
+  assert.equal(MULTITURN_POC_CONSTANTS.GLOBAL_CAP_USD, 6.0);
+  assert.equal(MULTITURN_POC_CONSTANTS.MAX_TURNS, 16);
+  assert.equal(MULTITURN_POC_CONSTANTS.MAX_TEST_RUNS, 6);
+  assert.equal(MULTITURN_POC_CONSTANTS.DEFAULT_READ_LINES, 100);
+  assert.equal(MULTITURN_POC_CONSTANTS.MAX_READ_LINES, 150);
+  assert.equal(MULTITURN_POC_CONSTANTS.MAX_SEARCH_MATCHES, 25);
+  assert.equal(MULTITURN_POC_CONSTANTS.MAX_LIST_ENTRIES, 120);
+  assert.equal(MULTITURN_POC_CONSTANTS.MAX_TEST_OUTPUT_BYTES, 4096);
+
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-tools-v2-'));
+  try {
+    const bigLines = Array.from({ length: 260 }, (_, i) => `line_${i + 1} = 'match_${'x'.repeat(200)}'`);
+    fs.writeFileSync(path.join(workDir, 'big.py'), bigLines.join('\n'), 'utf8');
+    for (let i = 0; i < 140; i++) {
+      fs.writeFileSync(path.join(workDir, `f_${String(i).padStart(3, '0')}.txt`), 'ok\n', 'utf8');
+    }
+
+    const exec = createWorkspaceToolExecutor({
+      workspaceDir: workDir,
+      defaultTestTarget: 'tests',
+      runTestsFn: () => ({
+        exitCode: 0,
+        output: 'y'.repeat(10000),
+        durationMs: 1,
+        collectedNodeIds: ['tests/t.py::t1'],
+        collectionErrors: [],
+        outcomes: [{ nodeid: 'tests/t.py::t1', filePath: 'tests/t.py', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false }],
+      }),
+    });
+
+    // read_file default 100 lines when end_line omitted
+    const rDefault = exec.execute('read_file', { path: 'big.py' });
+    assert.equal(rDefault.ok, true);
+    assert.ok(rDefault.output.startsWith('File: big.py (lines 1-100 of 260)'));
+    assert.ok(Buffer.byteLength(rDefault.output, 'utf8') <= MULTITURN_POC_CONSTANTS.MAX_READ_OUTPUT_BYTES + 128);
+
+    // read_file explicit end_line > 150 capped at 150 lines
+    const rMax = exec.execute('read_file', { path: 'big.py', start_line: 10, end_line: 250 });
+    assert.equal(rMax.ok, true);
+    assert.ok(rMax.output.startsWith('File: big.py (lines 10-159 of 260)'));
+
+    // search_code caps at 25 hits, truncates line length, reports total matches, and clamps <= 4KB
+    const sRes = exec.execute('search_code', { pattern: 'match_' });
+    assert.equal(sRes.ok, true);
+    assert.ok(sRes.output.includes('showing 25 of 260 matches'));
+    assert.ok(Buffer.byteLength(sRes.output, 'utf8') <= MULTITURN_POC_CONSTANTS.MAX_SEARCH_OUTPUT_BYTES + 128);
+
+    // list_files caps at 120 entries and reports total count
+    const lRes = exec.execute('list_files', { dir: '.', max_depth: 1 });
+    assert.equal(lRes.ok, true);
+    assert.ok(lRes.output.includes('showing 120 of 141 entries'));
+    assert.ok(Buffer.byteLength(lRes.output, 'utf8') <= MULTITURN_POC_CONSTANTS.MAX_LIST_OUTPUT_BYTES + 128);
+  } finally {
+    fs.rmSync(workDir, { recursive: true, force: true });
+  }
+});
+
+test('16. Per-turn telemetry logs reservedUsd, costUsd, remaining run/global budget, contextPayloadBytes, and stopReason for completed & blocked turns', async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-telemetry-'));
+  try {
+    const t0Dir = path.join(tmpRoot, 't0');
+    const t1Dir = path.join(tmpRoot, 't1');
+    const hiddenDir = path.join(tmpRoot, 'hidden');
+    fs.mkdirSync(path.join(t0Dir, 'tests'), { recursive: true });
+    fs.mkdirSync(path.join(t1Dir, 'tests'), { recursive: true });
+    fs.mkdirSync(path.join(hiddenDir, 'tests'), { recursive: true });
+    fs.writeFileSync(path.join(t0Dir, 'app.py'), `${'x = 1  # padding line\n'.repeat(200)}`, 'utf8');
+    fs.writeFileSync(path.join(t0Dir, 'tests', 'test_a.py'), 'def test_a(): pass\n', 'utf8');
+    fs.writeFileSync(path.join(t1Dir, 'app.py'), 'x = 2\n', 'utf8');
+    fs.writeFileSync(path.join(hiddenDir, 'tests', 'test_h.py'), 'def test_h(): pass\n', 'utf8');
+
+    const task = {
+      slotId: 'M1',
+      repo: 'mock/repo',
+      prNumber: 1,
+      dockerImage: 'mock:latest',
+      t0Dir,
+      t1Dir,
+      hiddenTestsDir: hiddenDir,
+      defaultTestTarget: 'tests/test_a.py',
+      regressionTestTarget: 'tests',
+      regressionExtraPytestArgs: [],
+      existingRegressionBaseline: { totalNodes: 1, passedCount: 1, skippedCount: 0 },
+      expectedHiddenNodeIds: ['tests/test_h.py::test_h'],
+      hiddenTestTarget: 'tests/test_h.py',
+      issuePrompt: 'Fix x.',
+    };
+
+    const mockTests = () => ({
+      exitCode: 0,
+      output: '1 passed',
+      durationMs: 1,
+      collectedNodeIds: ['tests/test_a.py::test_a'],
+      collectionErrors: [],
+      outcomes: [{ nodeid: 'tests/test_a.py::test_a', filePath: 'tests/test_a.py', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false }],
+    });
+
+    const guard = new SqliteBudgetGuard(path.join(tmpRoot, 'b.sqlite'));
+    try {
+      // Turn 1 succeeds (~$0.052 reserve <= $0.06, settles ~$0.0081) and reads 100 lines (~2.5KB);
+      // Turn 2 reserve (~$0.059) + $0.0081 > $0.06 blocks cleanly before any 2nd fetch!
+      let fetchCalls = 0;
+      const runRes = await executeSingleAgentRun({
+        experimentId: 'exp_tel',
+        phase: 'primary',
+        task,
+        arm: 'A',
+        budgetGuard: guard,
+        perRunCapUsd: 0.06,
+        globalCapUsd: 6.0,
+        callTurnImpl: (opts) =>
+          callAnthropicAgentTurn({
+            ...opts,
+            apiKey: 'test-key',
+            fetchImpl: async () => {
+              fetchCalls += 1;
+              return makeSseResponse([
+                {
+                  type: 'message_start',
+                  message: {
+                    model: 'claude-sonnet-4-6',
+                    usage: { input_tokens: 5, cache_creation_input_tokens: 2000, cache_read_input_tokens: 0, output_tokens: 1 },
+                  },
+                },
+                { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'tu_read', name: 'read_file' } },
+                { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"path":"app.py"}' } },
+                { type: 'content_block_stop', index: 0 },
+                { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 40 } },
+                { type: 'message_stop' },
+              ]);
+            },
+          }),
+        runTestsFn: mockTests,
+      });
+
+      assert.equal(fetchCalls, 1);
+      assert.equal(runRes.result.status, 'COMPLETED_RESOURCE_LIMIT');
+      assert.equal(runRes.result.stopReason, 'per_run_budget_cap_reached');
+      assert.equal(runRes.result.turnsUsed, 1);
+      assert.equal(runRes.result.turnStats.length, 2);
+
+      const t1 = runRes.result.turnStats[0];
+      assert.equal(t1.completed, true);
+      assert.ok(t1.reservedUsd > 0.04);
+      assert.ok(t1.costUsd > 0 && t1.costUsd < 0.02);
+      assert.equal(t1.cumulativeRunCostUsd, t1.costUsd);
+      assert.ok(t1.remainingRunBudgetUsd > 0 && t1.remainingRunBudgetUsd < 0.06);
+      assert.ok(t1.remainingGlobalBudgetUsd > 5.9 && t1.remainingGlobalBudgetUsd < 6.0);
+      assert.ok(t1.contextPayloadBytes > 1000);
+      assert.equal(t1.actualTotalInputTokens, 2005);
+      assert.equal(t1.stopReason, 'tool_use');
+
+      const t2 = runRes.result.turnStats[1];
+      assert.equal(t2.completed, false);
+      assert.equal(t2.stopReason, 'per_run_budget_cap_reached');
+      assert.equal(t2.runStopReason, 'per_run_budget_cap_reached');
+      assert.equal(t2.costUsd, 0);
+      assert.ok(t2.reservedUsd > t1.remainingRunBudgetUsd);
+      assert.equal(t2.cumulativeRunCostUsd, t1.costUsd);
+      assert.equal(t2.remainingRunBudgetUsd, t1.remainingRunBudgetUsd);
+      assert.ok(t2.contextPayloadBytes > t1.contextPayloadBytes);
+      assert.ok(runRes.result.maxReservedUsd >= t2.reservedUsd);
+      assert.ok(runRes.result.maxContextPayloadBytes >= t2.contextPayloadBytes);
+    } finally {
       guard.close();
     }
   } finally {

@@ -417,7 +417,7 @@ export async function callAnthropicAgentTurn({
   }
 
   const cachedPayload = buildCachedAnthropicPayload({ systemPrompt, tools, messages });
-  const { worstCaseUsd } = estimateMultiTurnWorstCaseCostUsd({
+  const { worstCaseUsd, estimatedWorstCaseInputTokens, payloadBytes } = estimateMultiTurnWorstCaseCostUsd({
     model,
     systemPrompt,
     tools: cachedPayload.tools,
@@ -440,16 +440,39 @@ export async function callAnthropicAgentTurn({
   let lastError = null;
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    const reservation = budgetGuard.reserve({
-      scope: budgetScope,
-      limitUsd: validatedRunCap,
-      globalScope: globalBudgetScope,
-      globalLimitUsd: validatedGlobalCap,
-      taskLabel,
-      model,
-      attempt,
-      worstCaseUsd,
-    });
+    let reservation;
+    try {
+      reservation = budgetGuard.reserve({
+        scope: budgetScope,
+        limitUsd: validatedRunCap,
+        globalScope: globalBudgetScope,
+        globalLimitUsd: validatedGlobalCap,
+        taskLabel,
+        model,
+        attempt,
+        worstCaseUsd,
+      });
+    } catch (reserveErr) {
+      if (reserveErr instanceof BudgetError) {
+        const runSum = budgetGuard.getSummary(budgetScope);
+        const globalSum = globalBudgetScope
+          ? budgetGuard.getSummary(globalBudgetScope, { byGlobalScope: true })
+          : null;
+        reserveErr.details = {
+          ...(reserveErr.details || {}),
+          reservedUsd: worstCaseUsd,
+          contextPayloadBytes: payloadBytes,
+          estimatedWorstCaseInputTokens,
+          cumulativeRunCostUsd: runSum.effectiveUsd,
+          remainingRunBudgetUsd: Number(Math.max(0, validatedRunCap - runSum.effectiveUsd).toFixed(6)),
+          cumulativeGlobalCostUsd: globalSum ? globalSum.effectiveUsd : null,
+          remainingGlobalBudgetUsd: globalSum
+            ? Number(Math.max(0, validatedGlobalCap - globalSum.effectiveUsd).toFixed(6))
+            : null,
+        };
+      }
+      throw reserveErr;
+    }
 
     const controller = new AbortController();
     const totalTimer = setTimeout(() => controller.abort(new Error(`total timeout (${totalTimeoutMs}ms)`)), totalTimeoutMs);
@@ -476,9 +499,27 @@ export async function callAnthropicAgentTurn({
           usage: parsed.usage,
           reason: 'completed',
         });
+        const runSum = budgetGuard.getSummary(budgetScope);
+        const globalSum = globalBudgetScope
+          ? budgetGuard.getSummary(globalBudgetScope, { byGlobalScope: true })
+          : null;
+        const actualTotalInputTokens =
+          Number(parsed.usage?.input_tokens || 0) +
+          Number(parsed.usage?.cache_creation_input_tokens || 0) +
+          Number(parsed.usage?.cache_read_input_tokens || 0);
         return {
           ...parsed,
+          reservedUsd: worstCaseUsd,
           costUsd,
+          cumulativeRunCostUsd: runSum.effectiveUsd,
+          remainingRunBudgetUsd: Number(Math.max(0, validatedRunCap - runSum.effectiveUsd).toFixed(6)),
+          cumulativeGlobalCostUsd: globalSum ? globalSum.effectiveUsd : null,
+          remainingGlobalBudgetUsd: globalSum
+            ? Number(Math.max(0, validatedGlobalCap - globalSum.effectiveUsd).toFixed(6))
+            : null,
+          contextPayloadBytes: payloadBytes,
+          estimatedWorstCaseInputTokens,
+          actualTotalInputTokens,
           latencyMs: Date.now() - callStartMs,
           attempts: attempt,
           backend: 'api',

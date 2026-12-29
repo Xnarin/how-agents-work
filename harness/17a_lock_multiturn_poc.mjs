@@ -7,7 +7,9 @@ import { ROOT_DIR, writeJson } from './lib/env.mjs';
 export const MULTITURN_POC_DIR = path.join(ROOT_DIR, 'evals', 'multiturn_poc');
 export const MULTITURN_SKILL_LOCK_PATH = path.join(MULTITURN_POC_DIR, 'skill_lock.json');
 export const MULTITURN_INITIAL_SKILL_LOCK_PATH = path.join(MULTITURN_POC_DIR, 'skill_lock_v1_f728aef.json');
+export const MULTITURN_V2_SKILL_LOCK_PATH = path.join(MULTITURN_POC_DIR, 'skill_lock_v2_6293e6d.json');
 export const MULTITURN_BUNDLE_LOCK_PATH = path.join(MULTITURN_POC_DIR, 'poc_bundle_lock.json');
+export const MULTITURN_V1_BUNDLE_LOCK_PATH = path.join(MULTITURN_POC_DIR, 'poc_bundle_lock_v1_6293e6d.json');
 
 export const MULTITURN_PRELOCK_FILES = Object.freeze([
   'evals/multiturn_poc/protocol.md',
@@ -19,13 +21,17 @@ export const MULTITURN_PRELOCK_FILES = Object.freeze([
   'evals/multiturn_poc/scoring_rules.mjs',
 ]);
 
-// Files that MUST remain 100% byte-identical to original pre-task commit f728aef
+// A/G/S prompts & provenance MUST remain 100% byte-identical to original pre-task commit f728aef
 export const MULTITURN_IMMUTABLE_V1_FILES = Object.freeze([
   'evals/multiturn_poc/skill_base.md',
   'evals/multiturn_poc/skill_generic_tdd.md',
   'evals/multiturn_poc/skill_agent_domain.md',
   'evals/multiturn_poc/skill_provenance.json',
-  'evals/multiturn_poc/tools_schema.mjs',
+]);
+
+// Scoring rules & thresholds MUST remain 100% byte-identical to pre-poc_v1 lock commit 6293e6d
+export const MULTITURN_IMMUTABLE_V2_SCORING_FILES = Object.freeze([
+  'evals/multiturn_poc/scoring_rules.mjs',
 ]);
 
 // Domain-specific keywords that must NOT leak into G (Generic TDD Control)
@@ -99,13 +105,30 @@ export function createMultiturnSkillLock() {
     }
   }
 
+  const hasV2 = fs.existsSync(MULTITURN_V2_SKILL_LOCK_PATH);
+  const v2 = hasV2 ? JSON.parse(fs.readFileSync(MULTITURN_V2_SKILL_LOCK_PATH, 'utf8')) : null;
+  if (v2) {
+    for (const rel of MULTITURN_IMMUTABLE_V2_SCORING_FILES) {
+      if (files[rel].sha256 !== v2.files[rel].sha256) {
+        throw new Error(`Immutable v2 scoring file drifted from 6293e6d: ${rel}`);
+      }
+    }
+  }
+
+  const nowIso = new Date().toISOString();
   const lock = {
-    schemaVersion: hasV1 ? 'multiturn-poc-skill-lock-2' : 'multiturn-poc-skill-lock-1',
-    lockedAt: new Date().toISOString(),
+    schemaVersion: hasV2
+      ? 'multiturn-poc-skill-lock-3'
+      : hasV1
+        ? 'multiturn-poc-skill-lock-2'
+        : 'multiturn-poc-skill-lock-1',
+    lockedAt: nowIso,
     lockedBeforeOssTaskSelection: !hasV1,
     originalSkillsLockedBeforeOssTaskSelectionCommit: 'f728aef',
-    lockedBeforeLiveApiCalls: true,
+    lockedBeforePocV2LiveApiCalls: true,
+    priorLiveRunsPreserved: hasV2 ? ['poc_v1'] : [],
     preservedInitialLockFile: hasV1 ? 'evals/multiturn_poc/skill_lock_v1_f728aef.json' : null,
+    preservedV2LockFile: hasV2 ? 'evals/multiturn_poc/skill_lock_v2_6293e6d.json' : null,
     revisionHistory: hasV1
       ? [
           {
@@ -116,12 +139,27 @@ export function createMultiturnSkillLock() {
           },
           {
             version: 'v2',
-            lockedAt: new Date().toISOString(),
+            commit: '6293e6d',
+            lockedAt: v2 ? v2.lockedAt : nowIso,
             changedFiles: ['evals/multiturn_poc/scoring_rules.mjs', 'evals/multiturn_poc/protocol.md'],
-            unchangedFromV1: [...MULTITURN_IMMUTABLE_V1_FILES],
+            unchangedFromV1: [...MULTITURN_IMMUTABLE_V1_FILES, 'evals/multiturn_poc/tools_schema.mjs'],
             reason:
-              'Pre-API review fixed 3 grading/protocol flaws before any paid API calls: (1) full existing regression test execution & explicit scope disclosure, (2) exact pytest nodeid + test-file SHA-256 Verified Red->Green and per-nodeid T0/T1/Agent Valid Regression Test excluding setup/skip/syntax/import errors, (3) explicit per-run vs. global budget status separation, explicit S<=G check in PROCEDURAL_ONLY_SIGNAL, and triggerable M1 1.25x-buffer + cap-saturation gate. A/G/S prompts, provenance, tools_schema, and all 4 OSS tasks/hidden tests remain unchanged.',
+              'Pre-API review fixed 3 grading/protocol flaws before any paid API calls (poc_v1 executed under this lock and halted INCONCLUSIVE at M1 cost gate with $0.463210 spent across 28 SETTLED calls).',
           },
+          ...(hasV2
+            ? [
+                {
+                  version: 'v3',
+                  experimentId: 'poc_v2',
+                  lockedAt: nowIso,
+                  changedFiles: ['evals/multiturn_poc/tools_schema.mjs', 'evals/multiturn_poc/protocol.md'],
+                  unchangedFromV1: [...MULTITURN_IMMUTABLE_V1_FILES],
+                  unchangedFromV2: [...MULTITURN_IMMUTABLE_V2_SCORING_FILES],
+                  reason:
+                    'PoC v2 single bounded rerun resource calibration after poc_v1 INCONCLUSIVE (per-run worst-case reservation saturated $0.40 cap while actual spend was $0.148-$0.162): raises per-run cap $0.40->$0.70 (global cap $6.00 and worst-case reservation guard strictly unchanged), sets maxTurns 12->16 (maxTestRuns=6), lowers read_file default 300->100 / max 150 and tightens search/list/test output caps identically across A/G/S, permanently preserves poc_v1_inconclusive_summary.json, and discloses M1 prior exposure. A/G/S prompts, provenance, scoring_rules, manifest, all 4 tasks/hidden tests, and cached T0/T1 snapshots remain byte-identical.',
+                },
+              ]
+            : []),
         ]
       : undefined,
     parity,
@@ -161,6 +199,15 @@ export function verifyMultiturnSkillLock(lockPath = MULTITURN_SKILL_LOCK_PATH) {
       }
     }
   }
+  if (fs.existsSync(MULTITURN_V2_SKILL_LOCK_PATH)) {
+    const v2 = JSON.parse(fs.readFileSync(MULTITURN_V2_SKILL_LOCK_PATH, 'utf8'));
+    for (const rel of MULTITURN_IMMUTABLE_V2_SCORING_FILES) {
+      const actual = sha256RelFile(rel);
+      if (actual.sha256 !== v2.files[rel].sha256) {
+        errors.push(`Immutable v2 scoring drift from 6293e6d on ${rel}`);
+      }
+    }
+  }
   const parity = checkMultiturnSkillParity();
   if (!parity.parityOk) {
     errors.push(`G/S parity or orthogonality violated: ${JSON.stringify(parity)}`);
@@ -185,8 +232,12 @@ export function listMultiturnBundleFiles() {
   const fixed = [
     'evals/multiturn_poc/candidates_log.jsonl',
     'evals/multiturn_poc/manifest.json',
+    'evals/multiturn_poc/poc_bundle_lock_v1_6293e6d.json',
+    'evals/multiturn_poc/poc_v1_inconclusive_summary.json',
     'evals/multiturn_poc/skill_lock_v1_f728aef.json',
+    'evals/multiturn_poc/skill_lock_v2_6293e6d.json',
     'harness/lib/agent_llm.mjs',
+    'harness/lib/budget.mjs',
     'harness/17a_lock_multiturn_poc.mjs',
     'harness/17b_prepare_multiturn_tasks.mjs',
     'harness/17_multiturn_poc.mjs',
@@ -245,10 +296,37 @@ export function createMultiturnBundleLock() {
     files[rel] = sha256RelFile(rel);
   }
   const cachedSnapshots = getCachedSnapshotDigests();
+
+  // Enforce byte-identity of tasks, manifest, candidate log, and cached T0/T1 snapshots vs 6293e6d v1 bundle lock
+  if (fs.existsSync(MULTITURN_V1_BUNDLE_LOCK_PATH)) {
+    const prevBundle = JSON.parse(fs.readFileSync(MULTITURN_V1_BUNDLE_LOCK_PATH, 'utf8'));
+    for (const [rel, expected] of Object.entries(prevBundle.files || {})) {
+      const isTaskOrManifest =
+        rel === 'evals/multiturn_poc/manifest.json' ||
+        rel === 'evals/multiturn_poc/candidates_log.jsonl' ||
+        rel.startsWith('evals/multiturn_poc/tasks/');
+      if (isTaskOrManifest && files[rel]?.sha256 !== expected.sha256) {
+        throw new Error(`Immutable task/manifest file drifted from 6293e6d: ${rel}`);
+      }
+    }
+    for (const [slotId, expectedSnap] of Object.entries(prevBundle.cachedSnapshots || {})) {
+      const liveSnap = cachedSnapshots[slotId];
+      if (!liveSnap || liveSnap.t0TreeSha256 !== expectedSnap.t0TreeSha256 || liveSnap.t1TreeSha256 !== expectedSnap.t1TreeSha256) {
+        throw new Error(`Immutable cached T0/T1 tree drifted from 6293e6d for ${slotId}`);
+      }
+    }
+  }
+
+  const hasV1Bundle = fs.existsSync(MULTITURN_V1_BUNDLE_LOCK_PATH);
   const lock = {
-    schemaVersion: 'multiturn-poc-bundle-lock-2',
+    schemaVersion: hasV1Bundle ? 'multiturn-poc-bundle-lock-3' : 'multiturn-poc-bundle-lock-2',
+    experimentId: hasV1Bundle ? 'poc_v2' : 'poc_v1',
     lockedAt: new Date().toISOString(),
-    lockedBeforeLiveApiCalls: true,
+    lockedBeforePocV2LiveApiCalls: true,
+    preservedV1BundleLockFile: hasV1Bundle ? 'evals/multiturn_poc/poc_bundle_lock_v1_6293e6d.json' : null,
+    preservedPocV1SummaryFile: fs.existsSync(path.join(MULTITURN_POC_DIR, 'poc_v1_inconclusive_summary.json'))
+      ? 'evals/multiturn_poc/poc_v1_inconclusive_summary.json'
+      : null,
     skillLockSha256: sha256RelFile('evals/multiturn_poc/skill_lock.json').sha256,
     fileCount: Object.keys(files).length,
     cachedSnapshots,
@@ -303,6 +381,22 @@ export function verifyMultiturnBundleLock(
       }
       if (actual.t1TreeSha256 !== expected.t1TreeSha256) {
         errors.push(`Cached T1 tree SHA-256 mismatch for ${slotId}`);
+      }
+    }
+  }
+  if (fs.existsSync(MULTITURN_V1_BUNDLE_LOCK_PATH)) {
+    const prevBundle = JSON.parse(fs.readFileSync(MULTITURN_V1_BUNDLE_LOCK_PATH, 'utf8'));
+    for (const [rel, expected] of Object.entries(prevBundle.files || {})) {
+      const isTaskOrManifest =
+        rel === 'evals/multiturn_poc/manifest.json' ||
+        rel === 'evals/multiturn_poc/candidates_log.jsonl' ||
+        rel.startsWith('evals/multiturn_poc/tasks/');
+      if (isTaskOrManifest) {
+        if (!fs.existsSync(path.join(ROOT_DIR, rel))) {
+          errors.push(`Missing immutable 6293e6d task/manifest file: ${rel}`);
+        } else if (sha256RelFile(rel).sha256 !== expected.sha256) {
+          errors.push(`Immutable 6293e6d task/manifest drift on ${rel}`);
+        }
       }
     }
   }

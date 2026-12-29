@@ -1,10 +1,14 @@
 {
-  "schemaVersion": "multiturn-poc-skill-lock-2",
-  "lockedAt": "2026-12-29T15:59:22.455Z",
+  "schemaVersion": "multiturn-poc-skill-lock-3",
+  "lockedAt": "2026-12-29T18:02:25.587Z",
   "lockedBeforeOssTaskSelection": false,
   "originalSkillsLockedBeforeOssTaskSelectionCommit": "f728aef",
-  "lockedBeforeLiveApiCalls": true,
+  "lockedBeforePocV2LiveApiCalls": true,
+  "priorLiveRunsPreserved": [
+    "poc_v1"
+  ],
   "preservedInitialLockFile": "evals/multiturn_poc/skill_lock_v1_f728aef.json",
+  "preservedV2LockFile": "evals/multiturn_poc/skill_lock_v2_6293e6d.json",
   "revisionHistory": [
     {
       "version": "v1",
@@ -14,7 +18,8 @@
     },
     {
       "version": "v2",
-      "lockedAt": "2026-12-29T15:59:22.465Z",
+      "commit": "6293e6d",
+      "lockedAt": "2026-12-29T15:59:22.455Z",
       "changedFiles": [
         "evals/multiturn_poc/scoring_rules.mjs",
         "evals/multiturn_poc/protocol.md"
@@ -26,7 +31,26 @@
         "evals/multiturn_poc/skill_provenance.json",
         "evals/multiturn_poc/tools_schema.mjs"
       ],
-      "reason": "Pre-API review fixed 3 grading/protocol flaws before any paid API calls: (1) full existing regression test execution & explicit scope disclosure, (2) exact pytest nodeid + test-file SHA-256 Verified Red->Green and per-nodeid T0/T1/Agent Valid Regression Test excluding setup/skip/syntax/import errors, (3) explicit per-run vs. global budget status separation, explicit S<=G check in PROCEDURAL_ONLY_SIGNAL, and triggerable M1 1.25x-buffer + cap-saturation gate. A/G/S prompts, provenance, tools_schema, and all 4 OSS tasks/hidden tests remain unchanged."
+      "reason": "Pre-API review fixed 3 grading/protocol flaws before any paid API calls (poc_v1 executed under this lock and halted INCONCLUSIVE at M1 cost gate with $0.463210 spent across 28 SETTLED calls)."
+    },
+    {
+      "version": "v3",
+      "experimentId": "poc_v2",
+      "lockedAt": "2026-12-29T18:02:25.587Z",
+      "changedFiles": [
+        "evals/multiturn_poc/tools_schema.mjs",
+        "evals/multiturn_poc/protocol.md"
+      ],
+      "unchangedFromV1": [
+        "evals/multiturn_poc/skill_base.md",
+        "evals/multiturn_poc/skill_generic_tdd.md",
+        "evals/multiturn_poc/skill_agent_domain.md",
+        "evals/multiturn_poc/skill_provenance.json"
+      ],
+      "unchangedFromV2": [
+        "evals/multiturn_poc/scoring_rules.mjs"
+      ],
+      "reason": "PoC v2 single bounded rerun resource calibration after poc_v1 INCONCLUSIVE (per-run worst-case reservation saturated $0.40 cap while actual spend was $0.148-$0.162): raises per-run cap $0.40->$0.70 (global cap $6.00 and worst-case reservation guard strictly unchanged), sets maxTurns 12->16 (maxTestRuns=6), lowers read_file default 300->100 / max 150 and tightens search/list/test output caps identically across A/G/S, permanently preserves poc_v1_inconclusive_summary.json, and discloses M1 prior exposure. A/G/S prompts, provenance, scoring_rules, manifest, all 4 tasks/hidden tests, and cached T0/T1 snapshots remain byte-identical."
     }
   ],
   "parity": {
@@ -49,10 +73,10 @@
   },
   "files": {
     "evals/multiturn_poc/protocol.md": {
-      "sha256": "89831dab4c59ef11c354d46e80dc3ca30b7c039373e7e0e9f6a4dcd7b6250fca",
-      "bytes": 14465,
-      "words": 1812,
-      "lines": 109
+      "sha256": "706e33aa7413e3524f432beb9b9a8e615c1ecc8078ea57398d997c87d790fd75",
+      "bytes": 20082,
+      "words": 2486,
+      "lines": 131
     },
     "evals/multiturn_poc/skill_base.md": {
       "sha256": "71addffb2db66175d61b3c79ad660d71c7c1f1ea620e5f8646170db002a77330",
@@ -79,10 +103,10 @@
       "lines": 34
     },
     "evals/multiturn_poc/tools_schema.mjs": {
-      "sha256": "34d715c176721bee47ee82ce2d863e6ab8382097bfa70077c09747ed8f2cf85a",
-      "bytes": 6524,
-      "words": 681,
-      "lines": 208
+      "sha256": "2d8db885842b65892c56ca933c720f5730e98d370d769ba9b4fba44cd9a30d1c",
+      "bytes": 6893,
+      "words": 730,
+      "lines": 214
     },
     "evals/multiturn_poc/scoring_rules.mjs": {
       "sha256": "58660b37c3f29adaea9db1afc498935476ed5bb119139d6ba88986ecf783a31e",

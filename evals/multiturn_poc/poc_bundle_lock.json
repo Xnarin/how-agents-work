@@ -1,9 +1,12 @@
 {
-  "schemaVersion": "multiturn-poc-bundle-lock-2",
-  "lockedAt": "2026-12-29T16:54:09.202Z",
-  "lockedBeforeLiveApiCalls": true,
-  "skillLockSha256": "af0bddd5b41c1612d7a5a6304e906848ffcc3bb68fbb04065ecaf1b9b85dca65",
-  "fileCount": 15,
+  "schemaVersion": "multiturn-poc-bundle-lock-3",
+  "experimentId": "poc_v2",
+  "lockedAt": "2026-12-29T18:02:28.757Z",
+  "lockedBeforePocV2LiveApiCalls": true,
+  "preservedV1BundleLockFile": "evals/multiturn_poc/poc_bundle_lock_v1_6293e6d.json",
+  "preservedPocV1SummaryFile": "evals/multiturn_poc/poc_v1_inconclusive_summary.json",
+  "skillLockSha256": "60ec3cc416f0d17bbf6a8a59724da1fa62882ce917f392b7befa082d16a3181a",
+  "fileCount": 19,
   "cachedSnapshots": {
     "M1": {
       "baseCommitSha": "847499125afabad1b1b601d3442de8bbe59e650a",
@@ -43,11 +46,29 @@
       "words": 717,
       "lines": 149
     },
+    "evals/multiturn_poc/poc_bundle_lock_v1_6293e6d.json": {
+      "sha256": "0047876e1decc772afc4e70e14ac6d18c2b09b069652532cdb19f948a6b55cd1",
+      "bytes": 4654,
+      "words": 227,
+      "lines": 126
+    },
+    "evals/multiturn_poc/poc_v1_inconclusive_summary.json": {
+      "sha256": "cbd06415a65a68a05490b549a29a637541cf78dced790276044a942b54c8c8cf",
+      "bytes": 23201,
+      "words": 1689,
+      "lines": 711
+    },
     "evals/multiturn_poc/skill_lock_v1_f728aef.json": {
       "sha256": "c1e78c965f81b13f4c2acf06c61095b6f51dfa04082b6bd34e66550714c57a8c",
       "bytes": 2021,
       "words": 123,
       "lines": 69
+    },
+    "evals/multiturn_poc/skill_lock_v2_6293e6d.json": {
+      "sha256": "af0bddd5b41c1612d7a5a6304e906848ffcc3bb68fbb04065ecaf1b9b85dca65",
+      "bytes": 3515,
+      "words": 247,
+      "lines": 95
     },
     "evals/multiturn_poc/tasks/M1/Dockerfile": {
       "sha256": "3cb9a57c8df0fd68df858c1e8b7b093786f0761bf5603870b86b31e3eac2f2a6",
@@ -98,16 +119,16 @@
       "lines": 14
     },
     "harness/17_multiturn_poc.mjs": {
-      "sha256": "09ae285827b41af843c71324af28a0dccffb2a964651a455b7c58d31e2af1524",
-      "bytes": 68458,
-      "words": 6260,
-      "lines": 1900
+      "sha256": "e3fce6de5bb5c4251972f522c655fe1f13acf8d7d4b7fce8eb1688485c98662a",
+      "bytes": 75741,
+      "words": 6768,
+      "lines": 2043
     },
     "harness/17a_lock_multiturn_poc.mjs": {
-      "sha256": "e94444dfef720bba0114d5c5f202571c67be1c2b62800d7be0cc14f76646c06f",
-      "bytes": 13092,
-      "words": 1171,
-      "lines": 334
+      "sha256": "f1e9f1b93c58473a91e4c8991fa37b333f2c6568d302df7fa38cc581bfe34466",
+      "bytes": 17897,
+      "words": 1554,
+      "lines": 428
     },
     "harness/17b_prepare_multiturn_tasks.mjs": {
       "sha256": "9fe6f5dcc01dee43fdf7201b9a352d68ad59f29bb95fbdd1e385caba76205134",
@@ -116,10 +137,16 @@
       "lines": 103
     },
     "harness/lib/agent_llm.mjs": {
-      "sha256": "2d55873cc67d26062bba92e2a5027ae2a4a02c91f68901ef25e01cf092729b35",
-      "bytes": 17632,
-      "words": 1818,
-      "lines": 531
+      "sha256": "9a047603ae5760d55c57bcd4bb16b9ac1bd0bdc5619466b1b8d81d985c65cb4f",
+      "bytes": 19601,
+      "words": 1944,
+      "lines": 572
+    },
+    "harness/lib/budget.mjs": {
+      "sha256": "d3e37a42f42082189d807630803ecdb3b868e2bab6d7042adc751dbbc519e76a",
+      "bytes": 18384,
+      "words": 1843,
+      "lines": 512
     }
   }
 }

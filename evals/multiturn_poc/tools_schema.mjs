@@ -7,15 +7,21 @@ const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const MULTITURN_POC_CONSTANTS = Object.freeze({
   MODEL: 'claude-sonnet-4-6',
   TEMPERATURE: 0,
-  MAX_TURNS: 12,
+  MAX_TURNS: 16,
   MAX_TEST_RUNS: 6,
   MAX_TOKENS_PER_TURN: 2560,
-  PER_RUN_CAP_USD: 0.4,
+  PER_RUN_CAP_USD: 0.7,
   GLOBAL_CAP_USD: 6.0,
   TEST_TIMEOUT_MS: 30_000,
-  MAX_READ_LINES: 300,
-  MAX_SEARCH_MATCHES: 50,
-  MAX_TEST_OUTPUT_BYTES: 8192,
+  DEFAULT_READ_LINES: 100,
+  MAX_READ_LINES: 150,
+  MAX_READ_OUTPUT_BYTES: 8192,
+  MAX_SEARCH_MATCHES: 25,
+  MAX_SEARCH_LINE_CHARS: 160,
+  MAX_SEARCH_OUTPUT_BYTES: 4096,
+  MAX_LIST_ENTRIES: 120,
+  MAX_LIST_OUTPUT_BYTES: 4096,
+  MAX_TEST_OUTPUT_BYTES: 4096,
   MAX_WRITE_BYTES: 65_536,
   PRIMARY_TASKS: Object.freeze(['M1', 'M2', 'M3', 'M4']),
   REPEATABILITY_TASK: 'M1',
@@ -26,7 +32,7 @@ export const AGENT_TOOL_SCHEMAS = Object.freeze([
   {
     name: 'list_files',
     description:
-      'List files and directories inside the repository workspace relative to the workspace root. Hidden git metadata is unavailable.',
+      'List files and directories inside the repository workspace relative to the workspace root (returns up to 120 entries, max 4 KB). Hidden git metadata is unavailable.',
     input_schema: {
       type: 'object',
       properties: {
@@ -47,7 +53,7 @@ export const AGENT_TOOL_SCHEMAS = Object.freeze([
   {
     name: 'read_file',
     description:
-      'Read a line range from a UTF-8 text file inside the workspace (at most 300 lines per call).',
+      'Read a line range from a UTF-8 text file inside the workspace (default 100 lines when end_line is omitted; at most 150 lines / 8 KB per call).',
     input_schema: {
       type: 'object',
       properties: {
@@ -62,7 +68,7 @@ export const AGENT_TOOL_SCHEMAS = Object.freeze([
         },
         end_line: {
           type: 'integer',
-          description: '1-based end line (inclusive, max 300 lines from start_line).',
+          description: '1-based end line (inclusive; defaults to start_line + 99, capped at max 150 lines from start_line).',
           minimum: 1,
         },
       },
@@ -73,7 +79,7 @@ export const AGENT_TOOL_SCHEMAS = Object.freeze([
   {
     name: 'search_code',
     description:
-      'Search UTF-8 text files inside the workspace for a literal substring or regular expression (returns up to 50 matching lines).',
+      'Search UTF-8 text files inside the workspace for a literal substring or regular expression (returns up to 25 matching lines, 160 chars/line, max 4 KB, with total match count).',
     input_schema: {
       type: 'object',
       properties: {
@@ -145,7 +151,7 @@ export const AGENT_TOOL_SCHEMAS = Object.freeze([
   {
     name: 'run_tests',
     description:
-      'Run pytest inside an offline Python 3.12 Docker container against the current workspace. Limited to at most 6 invocations per run and 30s timeout per invocation.',
+      'Run pytest inside an offline Python 3.12 Docker container against the current workspace. Limited to at most 6 invocations per run, 30s timeout per invocation, and 4 KB output.',
     input_schema: {
       type: 'object',
       properties: {
