@@ -6,6 +6,7 @@ import { ROOT_DIR, writeJson } from './lib/env.mjs';
 
 export const MULTITURN_POC_DIR = path.join(ROOT_DIR, 'evals', 'multiturn_poc');
 export const MULTITURN_SKILL_LOCK_PATH = path.join(MULTITURN_POC_DIR, 'skill_lock.json');
+export const MULTITURN_INITIAL_SKILL_LOCK_PATH = path.join(MULTITURN_POC_DIR, 'skill_lock_v1_f728aef.json');
 export const MULTITURN_BUNDLE_LOCK_PATH = path.join(MULTITURN_POC_DIR, 'poc_bundle_lock.json');
 
 export const MULTITURN_PRELOCK_FILES = Object.freeze([
@@ -16,6 +17,15 @@ export const MULTITURN_PRELOCK_FILES = Object.freeze([
   'evals/multiturn_poc/skill_provenance.json',
   'evals/multiturn_poc/tools_schema.mjs',
   'evals/multiturn_poc/scoring_rules.mjs',
+]);
+
+// Files that MUST remain 100% byte-identical to original pre-task commit f728aef
+export const MULTITURN_IMMUTABLE_V1_FILES = Object.freeze([
+  'evals/multiturn_poc/skill_base.md',
+  'evals/multiturn_poc/skill_generic_tdd.md',
+  'evals/multiturn_poc/skill_agent_domain.md',
+  'evals/multiturn_poc/skill_provenance.json',
+  'evals/multiturn_poc/tools_schema.mjs',
 ]);
 
 // Domain-specific keywords that must NOT leak into G (Generic TDD Control)
@@ -78,11 +88,42 @@ export function createMultiturnSkillLock() {
   for (const rel of MULTITURN_PRELOCK_FILES) {
     files[rel] = sha256RelFile(rel);
   }
+
+  const hasV1 = fs.existsSync(MULTITURN_INITIAL_SKILL_LOCK_PATH);
+  const v1 = hasV1 ? JSON.parse(fs.readFileSync(MULTITURN_INITIAL_SKILL_LOCK_PATH, 'utf8')) : null;
+  if (v1) {
+    for (const rel of MULTITURN_IMMUTABLE_V1_FILES) {
+      if (files[rel].sha256 !== v1.files[rel].sha256) {
+        throw new Error(`Immutable v1 pre-lock file drifted from f728aef: ${rel}`);
+      }
+    }
+  }
+
   const lock = {
-    schemaVersion: 'multiturn-poc-skill-lock-1',
+    schemaVersion: hasV1 ? 'multiturn-poc-skill-lock-2' : 'multiturn-poc-skill-lock-1',
     lockedAt: new Date().toISOString(),
-    lockedBeforeOssTaskSelection: true,
+    lockedBeforeOssTaskSelection: !hasV1,
+    originalSkillsLockedBeforeOssTaskSelectionCommit: 'f728aef',
     lockedBeforeLiveApiCalls: true,
+    preservedInitialLockFile: hasV1 ? 'evals/multiturn_poc/skill_lock_v1_f728aef.json' : null,
+    revisionHistory: hasV1
+      ? [
+          {
+            version: 'v1',
+            commit: 'f728aef',
+            lockedAt: v1.lockedAt,
+            note: 'Initial SHA-256 pre-lock of A/G/S prompts, provenance, tools_schema, protocol, and scoring_rules prior to any OSS candidate search.',
+          },
+          {
+            version: 'v2',
+            lockedAt: new Date().toISOString(),
+            changedFiles: ['evals/multiturn_poc/scoring_rules.mjs', 'evals/multiturn_poc/protocol.md'],
+            unchangedFromV1: [...MULTITURN_IMMUTABLE_V1_FILES],
+            reason:
+              'Pre-API review fixed 3 grading/protocol flaws before any paid API calls: (1) full existing regression test execution & explicit scope disclosure, (2) exact pytest nodeid + test-file SHA-256 Verified Red->Green and per-nodeid T0/T1/Agent Valid Regression Test excluding setup/skip/syntax/import errors, (3) explicit per-run vs. global budget status separation, explicit S<=G check in PROCEDURAL_ONLY_SIGNAL, and triggerable M1 1.25x-buffer + cap-saturation gate. A/G/S prompts, provenance, tools_schema, and all 4 OSS tasks/hidden tests remain unchanged.',
+          },
+        ]
+      : undefined,
     parity,
     files,
   };
@@ -111,6 +152,15 @@ export function verifyMultiturnSkillLock(lockPath = MULTITURN_SKILL_LOCK_PATH) {
       errors.push(`SHA-256 mismatch for ${rel}: expected ${expected.sha256}, got ${actual.sha256}`);
     }
   }
+  if (fs.existsSync(MULTITURN_INITIAL_SKILL_LOCK_PATH)) {
+    const v1 = JSON.parse(fs.readFileSync(MULTITURN_INITIAL_SKILL_LOCK_PATH, 'utf8'));
+    for (const rel of MULTITURN_IMMUTABLE_V1_FILES) {
+      const actual = sha256RelFile(rel);
+      if (actual.sha256 !== v1.files[rel].sha256) {
+        errors.push(`Immutable v1 pre-lock drift from f728aef on ${rel}`);
+      }
+    }
+  }
   const parity = checkMultiturnSkillParity();
   if (!parity.parityOk) {
     errors.push(`G/S parity or orthogonality violated: ${JSON.stringify(parity)}`);
@@ -135,6 +185,7 @@ export function listMultiturnBundleFiles() {
   const fixed = [
     'evals/multiturn_poc/candidates_log.jsonl',
     'evals/multiturn_poc/manifest.json',
+    'evals/multiturn_poc/skill_lock_v1_f728aef.json',
     'harness/lib/agent_llm.mjs',
     'harness/17a_lock_multiturn_poc.mjs',
     'harness/17b_prepare_multiturn_tasks.mjs',
@@ -195,7 +246,7 @@ export function createMultiturnBundleLock() {
   }
   const cachedSnapshots = getCachedSnapshotDigests();
   const lock = {
-    schemaVersion: 'multiturn-poc-bundle-lock-1',
+    schemaVersion: 'multiturn-poc-bundle-lock-2',
     lockedAt: new Date().toISOString(),
     lockedBeforeLiveApiCalls: true,
     skillLockSha256: sha256RelFile('evals/multiturn_poc/skill_lock.json').sha256,
@@ -261,14 +312,22 @@ export function verifyMultiturnBundleLock(
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   if (process.argv.includes('--verify')) {
     const s = verifyMultiturnSkillLock();
-    const b = fs.existsSync(MULTITURN_BUNDLE_LOCK_PATH) ? verifyMultiturnBundleLock() : { ok: null, errors: ['bundle lock not yet created'] };
-    console.log(JSON.stringify({ skillLockOk: s.ok, skillErrors: s.errors, parity: s.parity, bundleLockOk: b.ok, bundleErrors: b.errors }, null, 2));
+    const b = fs.existsSync(MULTITURN_BUNDLE_LOCK_PATH)
+      ? verifyMultiturnBundleLock()
+      : { ok: null, errors: ['bundle lock not yet created'] };
+    console.log(
+      JSON.stringify(
+        { skillLockOk: s.ok, skillErrors: s.errors, parity: s.parity, bundleLockOk: b.ok, bundleErrors: b.errors },
+        null,
+        2
+      )
+    );
     if (!s.ok || b.ok === false) process.exit(1);
   } else if (process.argv.includes('--lock-bundle')) {
     const b = createMultiturnBundleLock();
     console.log(JSON.stringify({ lockedAt: b.lockedAt, fileCount: b.fileCount }, null, 2));
   } else {
     const s = createMultiturnSkillLock();
-    console.log(JSON.stringify({ lockedAt: s.lockedAt, parity: s.parity }, null, 2));
+    console.log(JSON.stringify({ schemaVersion: s.schemaVersion, lockedAt: s.lockedAt, parity: s.parity }, null, 2));
   }
 }

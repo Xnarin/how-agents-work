@@ -40,9 +40,9 @@ export function exportCommitTreeWithoutGit(cloneDir, commitSha, dstDir) {
     GIT_INDEX_FILE: tmpIdx,
   };
   try {
-    execFileSync('git', ['read-tree', commitSha], { env, stdio: 'pipe' });
+    execFileSync('git', ['-c', 'core.autocrlf=false', 'read-tree', commitSha], { env, stdio: 'pipe' });
     const prefix = dstDir.replace(/\\/g, '/').replace(/\/?$/, '/');
-    execFileSync('git', ['checkout-index', '-a', '-f', `--prefix=${prefix}`], { env, stdio: 'pipe' });
+    execFileSync('git', ['-c', 'core.autocrlf=false', 'checkout-index', '-a', '-f', `--prefix=${prefix}`], { env, stdio: 'pipe' });
   } finally {
     if (fs.existsSync(tmpIdx)) fs.rmSync(tmpIdx, { force: true });
   }

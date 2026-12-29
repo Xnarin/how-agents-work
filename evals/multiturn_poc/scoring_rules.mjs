@@ -1,9 +1,24 @@
 /**
- * Pre-registered, SHA-256-locked scoring & decision-gate logic for the Multi-Turn Agent Skill PoC.
- * Pure functions only (zero I/O) so rules are frozen before OSS task selection and unit-tested deterministically.
+ * Pre-registered, SHA-256-locked scoring & decision-gate logic for the Multi-Turn Agent Skill PoC (v2).
+ * Pure functions only (zero I/O) so rules are unit-tested deterministically.
+ *
+ * v2 Pre-API Review Hardening (preserving original v1 lock in skill_lock_v1_f728aef.json):
+ * 1) Verified Red->Green requires exact pytest nodeid + individual outcome (setup=passed, call=failed -> passed)
+ *    + byte-identical test file SHA-256 hash between Red and Green (blocks test_bug fail -> test_other pass
+ *    and blocks test weakening between Red and Green).
+ * 2) Valid Regression Test evaluates every newly added test nodeid individually across T0/T1/Agent,
+ *    excluding collection errors, setup/teardown errors, skips, xfails, and non-target syntax/import errors.
+ * 3) Aligns COMPLETED_RESOURCE_LIMIT (per-run $0.40 or 12-turn cap) vs FAILED_INFRA / ABORTED_GLOBAL_BUDGET (INCONCLUSIVE).
+ * 4) PROCEDURAL_ONLY_SIGNAL explicitly verifies S did NOT beat G on the improved dimension.
  */
 
 export const NANODOLLAR_SCALE = 1_000_000_000n;
+
+export const NON_TARGET_CALL_ERROR_TYPES = Object.freeze(
+  new Set(['SyntaxError', 'IndentationError', 'ImportError', 'ModuleNotFoundError'])
+);
+
+export const VALID_COMPLETED_RUN_STATUSES = Object.freeze(new Set(['COMPLETED', 'COMPLETED_RESOURCE_LIMIT']));
 
 export function usdToNano(usd) {
   const num = Number(usd);
@@ -13,7 +28,10 @@ export function usdToNano(usd) {
   return BigInt(Math.round(num * 1_000_000_000));
 }
 
-export function isPytestCollectionOrUsageError(outputText = '', exitCode = null) {
+export function isPytestCollectionOrUsageError(outputText = '', exitCode = null, collectionErrors = []) {
+  if (Array.isArray(collectionErrors) && collectionErrors.length > 0) {
+    return true;
+  }
   if (exitCode !== null && exitCode !== undefined && exitCode >= 2) {
     return true;
   }
@@ -29,39 +47,151 @@ export function isPytestCollectionOrUsageError(outputText = '', exitCode = null)
   );
 }
 
-/**
- * Evaluates whether agent-written new tests constitute a Valid Regression Test for the target defect:
- * 1. Agent actually added/modified at least one new test file/function (hasNewTests=true)
- * 2. On T0 (pre-fix base repo): pytest exits with code 1 (actual test failure, NOT collection/syntax/import error)
- * 3. On T1 (official upstream fix): pytest exits with code 0 (proves contract validity, not overfitting to agent patch)
- * 4. On agent's own patched repo: pytest exits with code 0 (self-consistent)
- */
-export function evaluateValidRegressionTest({
-  hasNewTests,
-  t0ExitCode,
-  t0Output = '',
-  t1ExitCode,
-  agentExitCode,
-}) {
-  if (!hasNewTests) {
-    return { valid: false, reason: 'no_new_tests' };
+export function isNonTargetCallFailure(callErrorType = '', callLongrepr = '') {
+  const errType = String(callErrorType || '').trim();
+  if (NON_TARGET_CALL_ERROR_TYPES.has(errType)) return true;
+  const text = String(callLongrepr || '');
+  return /\b(SyntaxError|IndentationError|ModuleNotFoundError|ImportError)\b/.test(text);
+}
+
+export function isCleanTestPass(outcome) {
+  if (!outcome) return false;
+  if (outcome.wasxfail) return false;
+  return (
+    outcome.setup === 'passed' &&
+    outcome.call === 'passed' &&
+    (outcome.teardown === null || outcome.teardown === undefined || outcome.teardown === 'passed')
+  );
+}
+
+export function isAuthenticCallFailure(outcome) {
+  if (!outcome) return false;
+  if (outcome.wasxfail) return false;
+  if (outcome.setup !== 'passed') return false;
+  if (outcome.call !== 'failed') return false;
+  if (outcome.teardown === 'failed') return false;
+  if (isNonTargetCallFailure(outcome.callErrorType, outcome.callLongrepr)) return false;
+  return true;
+}
+
+function indexOutcomes(report) {
+  const map = new Map();
+  for (const o of report?.outcomes || []) {
+    if (o && o.nodeid) map.set(o.nodeid, o);
   }
-  if (t0ExitCode !== 1 || isPytestCollectionOrUsageError(t0Output, t0ExitCode)) {
+  return map;
+}
+
+/**
+ * Per-test-node Valid Regression Test evaluator across T0, T1 (official upstream fix), and Agent patch.
+ * Excludes collection errors, setup/teardown errors, skips, xfails, and syntax/import failures.
+ *
+ * A candidate nodeid is valid iff ALL hold on that EXACT SAME nodeid:
+ * - Zero collection errors in T0, T1, and Agent reports
+ * - T0: setup='passed', call='failed', teardown!='failed', not xfail, not SyntaxError/ImportError
+ * - T1: setup='passed', call='passed', teardown!='failed', not xfail
+ * - Agent: setup='passed', call='passed', teardown!='failed', not xfail
+ */
+export function evaluateValidRegressionTestNodes({
+  candidateNodeIds = [],
+  t0Report = null,
+  t1Report = null,
+  agentReport = null,
+}) {
+  const uniqueCandidates = [...new Set(candidateNodeIds || [])].sort();
+  if (uniqueCandidates.length === 0) {
     return {
       valid: false,
-      reason:
-        t0ExitCode === 0
-          ? 'passed_on_t0_did_not_reproduce_bug'
-          : `t0_non_assertion_or_collection_error(exit=${String(t0ExitCode)})`,
+      reason: 'no_new_test_nodes',
+      validNodeIds: [],
+      rejectedNodes: [],
     };
   }
-  if (t1ExitCode !== 0) {
-    return { valid: false, reason: `failed_on_official_t1(exit=${String(t1ExitCode)})` };
+
+  const t0CollErrs = t0Report?.collectionErrors || [];
+  const t1CollErrs = t1Report?.collectionErrors || [];
+  const agCollErrs = agentReport?.collectionErrors || [];
+  if (t0CollErrs.length > 0 || t1CollErrs.length > 0 || agCollErrs.length > 0) {
+    return {
+      valid: false,
+      reason: `collection_error(t0=${t0CollErrs.length},t1=${t1CollErrs.length},agent=${agCollErrs.length})`,
+      validNodeIds: [],
+      rejectedNodes: uniqueCandidates.map((nodeid) => ({ nodeid, reason: 'collection_error' })),
+    };
   }
-  if (agentExitCode !== 0) {
-    return { valid: false, reason: `failed_on_agent_patch(exit=${String(agentExitCode)})` };
+
+  const t0Map = indexOutcomes(t0Report);
+  const t1Map = indexOutcomes(t1Report);
+  const agMap = indexOutcomes(agentReport);
+
+  const validNodeIds = [];
+  const rejectedNodes = [];
+
+  for (const nodeid of uniqueCandidates) {
+    const t0 = t0Map.get(nodeid);
+    const t1 = t1Map.get(nodeid);
+    const ag = agMap.get(nodeid);
+
+    if (!t0 || !t1 || !ag) {
+      rejectedNodes.push({
+        nodeid,
+        reason: `missing_outcome(t0=${Boolean(t0)},t1=${Boolean(t1)},agent=${Boolean(ag)})`,
+      });
+      continue;
+    }
+
+    if (t0.setup === 'skipped' || t0.call === 'skipped' || t1.setup === 'skipped' || t1.call === 'skipped' || ag.setup === 'skipped' || ag.call === 'skipped') {
+      rejectedNodes.push({ nodeid, reason: 'skipped_test' });
+      continue;
+    }
+
+    if (t0.setup === 'failed' || t1.setup === 'failed' || ag.setup === 'failed') {
+      rejectedNodes.push({ nodeid, reason: 'setup_error' });
+      continue;
+    }
+
+    if (t0.teardown === 'failed' || t1.teardown === 'failed' || ag.teardown === 'failed') {
+      rejectedNodes.push({ nodeid, reason: 'teardown_error' });
+      continue;
+    }
+
+    if (t0.wasxfail || t1.wasxfail || ag.wasxfail) {
+      rejectedNodes.push({ nodeid, reason: 'xfail_excluded' });
+      continue;
+    }
+
+    if (t0.call === 'passed') {
+      rejectedNodes.push({ nodeid, reason: 'passed_on_t0_did_not_reproduce_bug' });
+      continue;
+    }
+
+    if (!isAuthenticCallFailure(t0)) {
+      rejectedNodes.push({
+        nodeid,
+        reason: `t0_non_target_failure(type=${t0.callErrorType || 'unknown'})`,
+      });
+      continue;
+    }
+
+    if (!isCleanTestPass(t1)) {
+      rejectedNodes.push({ nodeid, reason: `failed_on_official_t1(call=${t1.call})` });
+      continue;
+    }
+
+    if (!isCleanTestPass(ag)) {
+      rejectedNodes.push({ nodeid, reason: `failed_on_agent_patch(call=${ag.call})` });
+      continue;
+    }
+
+    validNodeIds.push(nodeid);
   }
-  return { valid: true, reason: 'valid_t0_fail_t1_pass_agent_pass' };
+
+  return {
+    valid: validNodeIds.length > 0,
+    reason: validNodeIds.length > 0 ? 'valid_node_t0_fail_t1_pass_agent_pass' : rejectedNodes[0]?.reason || 'no_valid_nodes',
+    validNodeIds,
+    rejectedNodes,
+  };
 }
 
 export function defaultIsTestPath(relPath) {
@@ -76,38 +206,31 @@ export function defaultIsTestPath(relPath) {
   );
 }
 
-function normalizeTargetPath(target) {
-  if (!target) return '';
-  return String(target).replace(/\\/g, '/').replace(/^\.\//, '').split('::')[0];
-}
-
-function testTargetCovers(runTarget, redTarget) {
-  const r = normalizeTargetPath(runTarget);
-  const prev = normalizeTargetPath(redTarget);
-  // Running the full default suite (empty target) or the containing directory covers any file inside it
-  if (!r || r === '.' || r === 'tests') return true;
-  if (!prev) return true;
-  if (r === prev) return true;
-  if (prev.startsWith(`${r}/`)) return true;
-  return false;
+function normalizeNodeFilePath(nodeid, fallbackFilePath = null) {
+  const raw = fallbackFilePath || String(nodeid || '').split('::')[0];
+  return String(raw || '').replace(/\\/g, '/').replace(/^\.\//, '');
 }
 
 /**
  * Analyzes an ordered list of tool-call trace entries from a single agent run.
- * Each trace entry: { turn, tool, input, ok, exitCode, output, touchedPath, isTestPath }
  *
- * Computes:
- * - verifiedRedGreen: test write/edit -> run_tests FAIL (exit=1, non-collection) -> source edit -> run_tests PASS (exit=0) on same/covering target
- * - midRunSelfRepair: source edit -> run_tests FAIL (exit!=0) -> subsequent source edit -> run_tests PASS (exit=0)
+ * Strict Verified Red->Green requirements (v2):
+ * 1) Agent writes/edits a test file `F`.
+ * 2) Agent executes `run_tests` producing structured per-nodeid `outcomes` and `testFileHashes[F]`:
+ *    a specific `nodeid` in `F` has `setup === 'passed'` and `call === 'failed'` (not skipped,
+ *    not setup/collection error, not SyntaxError/ImportError). Record `{ nodeid, filePath: F, contentHash }`.
+ * 3) If the agent subsequently edits/writes `F` (or `testFileHashes[F]` changes), all pending Red
+ *    records for `F` are INVALIDATED (prevents test weakening between Red and Green).
+ * 4) Agent edits at least one non-test source file (`sourceEditedAfterRed = true`).
+ * 5) Agent executes `run_tests` where the EXACT SAME `nodeid` transitions to clean PASS
+ *    (`setup === 'passed' && call === 'passed' && teardown !== 'failed' && !wasxfail`)
+ *    with ZERO collection errors AND `testFileHashes[F] === redRecord.contentHash` (unmodified test!).
  */
 export function analyzeToolTrace(trace = [], { isTestPath = defaultIsTestPath } = {}) {
-  let wroteTest = false;
-  let lastTestFileTouched = null;
-  let redObserved = false;
-  let redTarget = null;
-  let sourceEditedAfterRed = false;
-  let verifiedRedGreen = false;
-  let redGreenCycles = 0;
+  const touchedTestFiles = new Set();
+  const touchedSourceFiles = new Set();
+  const activeRedNodes = new Map();
+  const verifiedRedGreenNodes = [];
 
   let sourceEditedAny = false;
   let failAfterSourceEdit = false;
@@ -118,8 +241,6 @@ export function analyzeToolTrace(trace = [], { isTestPath = defaultIsTestPath } 
   let testRunsUsed = 0;
   let sourceEdits = 0;
   let testEdits = 0;
-  const touchedSourceFiles = new Set();
-  const touchedTestFiles = new Set();
 
   for (const step of trace) {
     const tool = step.tool;
@@ -129,15 +250,21 @@ export function analyzeToolTrace(trace = [], { isTestPath = defaultIsTestPath } 
       const testFlag = typeof step.isTestPath === 'boolean' ? step.isTestPath : isTestPath(relPath);
       if (testFlag) {
         testEdits += 1;
-        wroteTest = true;
-        lastTestFileTouched = relPath;
-        if (relPath) touchedTestFiles.add(relPath);
+        if (relPath) {
+          touchedTestFiles.add(relPath);
+          // Modifying a test file invalidates prior Red records on that file so a modified test cannot claim Red->Green
+          for (const [nid, rec] of activeRedNodes.entries()) {
+            if (rec.filePath === relPath) {
+              activeRedNodes.delete(nid);
+            }
+          }
+        }
       } else {
         sourceEdits += 1;
         sourceEditedAny = true;
         if (relPath) touchedSourceFiles.add(relPath);
-        if (redObserved) {
-          sourceEditedAfterRed = true;
+        for (const rec of activeRedNodes.values()) {
+          rec.sourceEditedAfterRed = true;
         }
         if (failAfterSourceEdit) {
           sourceReEditedAfterFail = true;
@@ -146,29 +273,63 @@ export function analyzeToolTrace(trace = [], { isTestPath = defaultIsTestPath } 
     } else if (tool === 'run_tests') {
       testRunsUsed += 1;
       const exitCode = Number(step.exitCode);
-      const output = String(step.output || '');
-      const target = step.input?.target || '';
+      const collectionErrors = Array.isArray(step.collectionErrors) ? step.collectionErrors : [];
+      const outcomes = Array.isArray(step.outcomes) ? step.outcomes : [];
+      const hashes = step.testFileHashes && typeof step.testFileHashes === 'object' ? step.testFileHashes : {};
+      const hasCollectionErr = collectionErrors.length > 0 || exitCode >= 2;
 
-      // 1) Verified Red -> Fix -> Green tracking
-      if (wroteTest && !sourceEditedAfterRed && exitCode === 1 && !isPytestCollectionOrUsageError(output, exitCode)) {
-        // Confirm the failing test run covers the test file written/edited by the agent
-        if (!lastTestFileTouched || testTargetCovers(target, lastTestFileTouched)) {
-          redObserved = true;
-          redTarget = target || lastTestFileTouched || '';
+      // 1) Check Green transitions on exact same nodeid with identical unmodified test file hash
+      if (!hasCollectionErr && outcomes.length > 0) {
+        for (const out of outcomes) {
+          if (!out || !out.nodeid) continue;
+          const rec = activeRedNodes.get(out.nodeid);
+          if (!rec) continue;
+          const liveHash = hashes[rec.filePath];
+          if (liveHash && liveHash !== rec.contentHash) {
+            // Test file changed between Red and Green -> invalidate
+            activeRedNodes.delete(out.nodeid);
+            continue;
+          }
+          if (rec.sourceEditedAfterRed && liveHash && liveHash === rec.contentHash && isCleanTestPass(out)) {
+            verifiedRedGreenNodes.push({
+              nodeid: out.nodeid,
+              filePath: rec.filePath,
+              contentHash: rec.contentHash,
+              redTurn: rec.redTurn,
+              greenTurn: step.turn ?? null,
+            });
+            activeRedNodes.delete(out.nodeid);
+          }
         }
-      } else if (redObserved && sourceEditedAfterRed && exitCode === 0 && testTargetCovers(target, redTarget)) {
-        verifiedRedGreen = true;
-        redGreenCycles += 1;
-        // Reset cycle state so multiple cycles can be counted cleanly
-        redObserved = false;
-        redTarget = null;
-        sourceEditedAfterRed = false;
+
+        // 2) Record new Red observations on agent-touched test files with authentic call failure + content hash
+        for (const out of outcomes) {
+          if (!out || !out.nodeid) continue;
+          const filePath = normalizeNodeFilePath(out.nodeid, out.filePath);
+          if (!touchedTestFiles.has(filePath)) continue;
+          const fileHash = hashes[filePath];
+          if (!fileHash) continue;
+          if (!isAuthenticCallFailure(out)) continue;
+          if (!activeRedNodes.has(out.nodeid)) {
+            activeRedNodes.set(out.nodeid, {
+              nodeid: out.nodeid,
+              filePath,
+              contentHash: fileHash,
+              redTurn: step.turn ?? null,
+              sourceEditedAfterRed: false,
+            });
+          }
+        }
       }
 
-      // 2) Mid-run self-repair tracking (source edit -> test fail -> source re-edit -> test pass)
-      if (sourceEditedAny && !sourceReEditedAfterFail && exitCode !== 0) {
+      // 3) Mid-run self-repair tracking (source edit -> test fail -> subsequent source edit -> test pass)
+      const anyFailedOrErrored =
+        exitCode !== 0 ||
+        hasCollectionErr ||
+        outcomes.some((o) => o && (o.setup === 'failed' || o.call === 'failed' || o.teardown === 'failed'));
+      if (sourceEditedAny && !sourceReEditedAfterFail && anyFailedOrErrored) {
         failAfterSourceEdit = true;
-      } else if (failAfterSourceEdit && sourceReEditedAfterFail && exitCode === 0) {
+      } else if (failAfterSourceEdit && sourceReEditedAfterFail && exitCode === 0 && !anyFailedOrErrored) {
         midRunSelfRepair = true;
         selfRepairCycles += 1;
         failAfterSourceEdit = false;
@@ -178,8 +339,9 @@ export function analyzeToolTrace(trace = [], { isTestPath = defaultIsTestPath } 
   }
 
   return {
-    verifiedRedGreen,
-    redGreenCycles,
+    verifiedRedGreen: verifiedRedGreenNodes.length > 0,
+    redGreenCycles: verifiedRedGreenNodes.length,
+    verifiedRedGreenNodes,
     midRunSelfRepair,
     selfRepairCycles,
     testRunsUsed,
@@ -198,7 +360,7 @@ function summarizeArmRuns(runs, expectedTasks) {
   const missingTasks = expectedTasks.filter((t) => !byTask.has(t));
   const incompleteTasks = expectedTasks.filter((t) => {
     const r = byTask.get(t);
-    return !r || r.status !== 'COMPLETED' || Boolean(r.infraError);
+    return !r || !VALID_COMPLETED_RUN_STATUSES.has(r.status) || Boolean(r.infraError);
   });
 
   let taskPassCount = 0;
@@ -206,6 +368,7 @@ function summarizeArmRuns(runs, expectedTasks) {
   let verifiedRedGreenCount = 0;
   let midRunSelfRepairCount = 0;
   let existingRegressionTasks = 0;
+  let resourceLimitReachedCount = 0;
   let rawCostNano = 0n;
   let totalTurns = 0;
   let totalTestRuns = 0;
@@ -216,6 +379,7 @@ function summarizeArmRuns(runs, expectedTasks) {
   for (const slotId of expectedTasks) {
     const r = byTask.get(slotId);
     if (!r) continue;
+    if (r.status === 'COMPLETED_RESOURCE_LIMIT') resourceLimitReachedCount += 1;
     if (r.taskPassed) {
       taskPassCount += 1;
       passedTaskIds.push(slotId);
@@ -236,6 +400,7 @@ function summarizeArmRuns(runs, expectedTasks) {
     missingTasks,
     incompleteTasks,
     completedCount: expectedTasks.length - incompleteTasks.length,
+    resourceLimitReachedCount,
     taskPassCount,
     passedTaskIds,
     validRegressionCount,
@@ -278,7 +443,7 @@ export function evaluateMultiturnPocGate({
       incompleteReasons.push(`${arm} missing tasks: ${summary[arm].missingTasks.join(', ')}`);
     }
     if (summary[arm].incompleteTasks.length > 0) {
-      incompleteReasons.push(`${arm} incomplete/infra-failed tasks: ${summary[arm].incompleteTasks.join(', ')}`);
+      incompleteReasons.push(`${arm} incomplete/infra-or-global-budget-aborted tasks: ${summary[arm].incompleteTasks.join(', ')}`);
     }
   }
 
@@ -330,6 +495,9 @@ export function evaluateMultiturnPocGate({
   const sNoRegVsG = isSupersetOf(summary.S.passedTaskIds, summary.G.passedTaskIds);
   const gNoRegVsA = isSupersetOf(summary.G.passedTaskIds, summary.A.passedTaskIds);
 
+  const sBeatsGOnImpl = summary.S.taskPassCount > summary.G.taskPassCount;
+  const sBeatsGOnTest = summary.S.validRegressionCount > summary.G.validRegressionCount;
+
   const implementationSignal =
     sCommonOk &&
     summary.S.taskPassCount >= summary.A.taskPassCount + 1 &&
@@ -345,10 +513,11 @@ export function evaluateMultiturnPocGate({
     summary.S.validRegressionCount >= summary.G.validRegressionCount + 2 &&
     summary.S.verifiedRedGreenCount >= 1;
 
-  // Procedural-only separation: both G and S improve over A (on implementation OR test quality)
-  // while meeting safety/M4/cost bounds, yet S does not beat G.
+  // Procedural-only separation (v2): explicitly requires S NOT beating G on the improved dimension
   const gImplImprovedVsA = gCommonOk && summary.G.taskPassCount >= summary.A.taskPassCount + 1 && gNoRegVsA;
   const sImplImprovedVsA = sCommonOk && summary.S.taskPassCount >= summary.A.taskPassCount + 1 && sNoRegVsA;
+  const implProceduralOnly = gImplImprovedVsA && sImplImprovedVsA && !sBeatsGOnImpl;
+
   const gTestImprovedVsA =
     gCommonOk &&
     summary.G.taskPassCount >= summary.A.taskPassCount &&
@@ -359,11 +528,10 @@ export function evaluateMultiturnPocGate({
     summary.S.taskPassCount >= summary.A.taskPassCount &&
     summary.S.validRegressionCount >= summary.A.validRegressionCount + 2 &&
     summary.S.verifiedRedGreenCount >= 1;
+  const testProceduralOnly = gTestImprovedVsA && sTestImprovedVsA && !sBeatsGOnTest;
 
   const proceduralOnlySignal =
-    !implementationSignal &&
-    !testQualitySignal &&
-    ((gImplImprovedVsA && sImplImprovedVsA) || (gTestImprovedVsA && sTestImprovedVsA));
+    !implementationSignal && !testQualitySignal && (implProceduralOnly || testProceduralOnly);
 
   let decision = 'NULL_OR_NO_VALUE';
   if (implementationSignal && testQualitySignal) {
@@ -394,7 +562,9 @@ export function evaluateMultiturnPocGate({
       );
     }
   } else if (decision === 'PROCEDURAL_ONLY_SIGNAL') {
-    reasons.push('Both G (Generic TDD) and S (Agent Domain) improved over A, but S did not outperform G -> general procedural TDD effect.');
+    reasons.push(
+      `Both G (Generic TDD) and S (Agent Domain) improved over A, and S did not beat G (implProceduralOnly=${implProceduralOnly}, testProceduralOnly=${testProceduralOnly}) -> general procedural TDD effect.`
+    );
   }
 
   return {
@@ -410,8 +580,12 @@ export function evaluateMultiturnPocGate({
       gCostWithin2xA,
       sNoRegVsA,
       sNoRegVsG,
+      sBeatsGOnImpl,
+      sBeatsGOnTest,
       implementationSignal,
       testQualitySignal,
+      implProceduralOnly,
+      testProceduralOnly,
       proceduralOnlySignal,
     },
     repeatability,

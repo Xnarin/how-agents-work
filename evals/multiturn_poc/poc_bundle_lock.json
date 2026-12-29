@@ -1,33 +1,33 @@
 {
-  "schemaVersion": "multiturn-poc-bundle-lock-1",
-  "lockedAt": "2026-12-29T08:44:58.770Z",
+  "schemaVersion": "multiturn-poc-bundle-lock-2",
+  "lockedAt": "2026-12-29T15:59:24.357Z",
   "lockedBeforeLiveApiCalls": true,
-  "skillLockSha256": "c1e78c965f81b13f4c2acf06c61095b6f51dfa04082b6bd34e66550714c57a8c",
-  "fileCount": 14,
+  "skillLockSha256": "af0bddd5b41c1612d7a5a6304e906848ffcc3bb68fbb04065ecaf1b9b85dca65",
+  "fileCount": 15,
   "cachedSnapshots": {
     "M1": {
       "baseCommitSha": "847499125afabad1b1b601d3442de8bbe59e650a",
       "fixCommitSha": "433625298155e4b7bee519f29b139b1f34f1a404",
-      "t0TreeSha256": "fae18cda9b946bc0848d2ca2aeefd6e5a14a61b63f538ab3223953cf94026738",
-      "t1TreeSha256": "dfb3f84613198239494797750f6c5e73293ae145eec58d5b5c8969882a0d1120"
+      "t0TreeSha256": "7b44b4492ed90f5555fcca291c86c7c91855847bd8d494492c94906e72dac7d4",
+      "t1TreeSha256": "b09c3a26277aa2d32101ccbbdf5332e25bb3e356e8f4c3057c058a2736872597"
     },
     "M2": {
       "baseCommitSha": "f281fbf9b3d403586327ef559dba546b114bda2d",
       "fixCommitSha": "ec33a65abac52f1e04a3946274b3ccbfcd819f0b",
-      "t0TreeSha256": "1b5b570595a22055424f3bfde9390ebb8c559ea0892a10f7899508f0c7563ef0",
-      "t1TreeSha256": "718acfa1422b71b5678f0b004df3131178b0040382d786cc02195151e86c57cf"
+      "t0TreeSha256": "0075567b071280981057ef27eab35832862b83c305e992c0f291d60f2daee4d6",
+      "t1TreeSha256": "2ec3242ee37f55d772585c0b04ff136704a04643d9f926e5ec210b26951d80cb"
     },
     "M3": {
       "baseCommitSha": "ceab619bb2843d4846b0d7407bb445acff69bfc3",
       "fixCommitSha": "452aeb73d130d1741a9f376cb84a0cfe9327eeed",
-      "t0TreeSha256": "acdcc2144bc29ad1ca0fd20e57569eaf9ab7fff3173e0ca25ec38727005ef8e4",
-      "t1TreeSha256": "bd3d4bf80d83b39ccc70b380e7570d8716f89b0c204cb78ccd038560357b3859"
+      "t0TreeSha256": "9fd3226e50f79737e48a59b8ebd127db5e691a6fa1f2ff4dba249934aef7f091",
+      "t1TreeSha256": "16e09ef9d942f749551384af36d79c5aaa0d50a114f2a92ea4e70d6d405ea698"
     },
     "M4": {
       "baseCommitSha": "9b403a0c33f0e2eebba099e9e6aa1c1e9535daec",
       "fixCommitSha": "271c277da0ff64e2048a4d46ecc812b9d61db5f6",
-      "t0TreeSha256": "ad7155cf482c63dfa54cc02fb30147a1390d2ff0916606eeeb55c95763368b3e",
-      "t1TreeSha256": "01fed37023aad45ba89ab9878a982876cf26e5230b010871ed34a2cd8796e7d2"
+      "t0TreeSha256": "ff676d07f8684a5bfadefedba56df2931662d2daca4ee315cfe18388f105e8fe",
+      "t1TreeSha256": "2c281464688efb880d8040dde79d65ffa942c5965656f3accf1d2780e958ce70"
     }
   },
   "files": {
@@ -38,10 +38,16 @@
       "lines": 21
     },
     "evals/multiturn_poc/manifest.json": {
-      "sha256": "0fd1ed66ae572e83772cf38963dfdf0a91e78fbd8216209580393a4360cbd3fe",
-      "bytes": 6998,
-      "words": 543,
-      "lines": 100
+      "sha256": "5263097d3449a7a82d5802cd717ccbf4652cdac3d66e6011f6e0b6e81cb14630",
+      "bytes": 8342,
+      "words": 665,
+      "lines": 117
+    },
+    "evals/multiturn_poc/skill_lock_v1_f728aef.json": {
+      "sha256": "c1e78c965f81b13f4c2acf06c61095b6f51dfa04082b6bd34e66550714c57a8c",
+      "bytes": 2021,
+      "words": 123,
+      "lines": 69
     },
     "evals/multiturn_poc/tasks/M1/Dockerfile": {
       "sha256": "3cb9a57c8df0fd68df858c1e8b7b093786f0761bf5603870b86b31e3eac2f2a6",
@@ -68,9 +74,9 @@
       "lines": 30
     },
     "evals/multiturn_poc/tasks/M3/Dockerfile": {
-      "sha256": "a2b65684880a99acd6d2ce38075db86ddf3f3ed29b1bb5467b450b14d0d17e71",
-      "bytes": 151,
-      "words": 14,
+      "sha256": "ba38f4d98969574cc712c98e32e51cb4103ed8add7c85c9ca9b35375ee6766cc",
+      "bytes": 186,
+      "words": 16,
       "lines": 6
     },
     "evals/multiturn_poc/tasks/M3/hidden/tests/test_poc_hidden_m3.py": {
@@ -80,9 +86,9 @@
       "lines": 13
     },
     "evals/multiturn_poc/tasks/M4/Dockerfile": {
-      "sha256": "64d9e20ab094472b10e6cfb398f6874cfcb13048dc605ebe92cd5b70b9966b42",
-      "bytes": 177,
-      "words": 16,
+      "sha256": "b62c73f56e6d46a5ad5f2ce24dc87cd0643deb2d4b397cb4782f5a930e88acaa",
+      "bytes": 325,
+      "words": 23,
       "lines": 6
     },
     "evals/multiturn_poc/tasks/M4/hidden/tests/test_poc_hidden_m4.py": {
@@ -92,21 +98,21 @@
       "lines": 14
     },
     "harness/17_multiturn_poc.mjs": {
-      "sha256": "60809b55f75f02b9dce66c879d952fbad873518bec676bd9a0af499209ff46e0",
-      "bytes": 47319,
-      "words": 4586,
-      "lines": 1298
+      "sha256": "b4dbcedeedc9f9574c41636ea997c2f956d30a51853bef0839e7bae218d46f73",
+      "bytes": 57454,
+      "words": 5307,
+      "lines": 1586
     },
     "harness/17a_lock_multiturn_poc.mjs": {
-      "sha256": "53dfe159e2bcb33ffdc70ece3bd72cdc022ae3197cbfbe8b38aae86d9076ed44",
-      "bytes": 10299,
-      "words": 932,
-      "lines": 275
+      "sha256": "e94444dfef720bba0114d5c5f202571c67be1c2b62800d7be0cc14f76646c06f",
+      "bytes": 13092,
+      "words": 1171,
+      "lines": 334
     },
     "harness/17b_prepare_multiturn_tasks.mjs": {
-      "sha256": "15c07ea1af6b2a728636a2c30c6700e9d4219bff56d801c8db94dd3f5cb06a98",
-      "bytes": 3862,
-      "words": 372,
+      "sha256": "9fe6f5dcc01dee43fdf7201b9a352d68ad59f29bb95fbdd1e385caba76205134",
+      "bytes": 3920,
+      "words": 376,
       "lines": 103
     },
     "harness/lib/agent_llm.mjs": {

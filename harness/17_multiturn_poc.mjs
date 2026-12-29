@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,8 +25,9 @@ import {
   analyzeToolTrace,
   defaultIsTestPath,
   evaluateMultiturnPocGate,
-  evaluateValidRegressionTest,
-  isPytestCollectionOrUsageError,
+  evaluateValidRegressionTestNodes,
+  isAuthenticCallFailure,
+  isCleanTestPass,
 } from '../evals/multiturn_poc/scoring_rules.mjs';
 
 loadDotEnv();
@@ -35,6 +37,84 @@ export const MULTITURN_RUNS_DIR = path.join(MULTITURN_POC_DIR, 'runs');
 export const MULTITURN_BUDGET_DB_PATH = path.join(ROOT_DIR, 'data', 'budget_multiturn_poc.sqlite');
 export const MULTITURN_SUMMARY_PATH = path.join(MULTITURN_POC_DIR, 'poc_summary.json');
 export const MULTITURN_REPORT_PATH = path.join(MULTITURN_POC_DIR, 'poc_report.md');
+
+// Allow container startup overhead on Windows Docker Desktop WSL2 bind mounts
+export const DOCKER_CONTAINER_TIMEOUT_MS = 90_000;
+export const DOCKER_REGRESSION_TIMEOUT_MS = 180_000;
+export const M1_COST_BUFFER_MULTIPLIER = 1.25;
+export const M1_MAX_PER_RUN_CAP_HITS = 1;
+
+/**
+ * Lightweight inline pytest plugin executed inside the offline container to capture exact
+ * untruncated per-nodeid outcomes (setup/call/teardown/wasxfail/callErrorType/collectionErrors/collectedNodeIds)
+ * into a dedicated mounted /report/outcomes.json while keeping /work strictly read-only.
+ */
+export const PYTEST_OUTCOME_RUNNER_PY = `
+import json, re, sys, pytest
+
+report_path = sys.argv[1]
+pytest_args = sys.argv[2:]
+
+class OutcomeCollector:
+    def __init__(self):
+        self.collected = []
+        self.collection_errors = []
+        self.nodes = {}
+
+    def pytest_collection_modifyitems(self, items):
+        self.collected = [item.nodeid for item in items]
+
+    def pytest_collectreport(self, report):
+        if report.failed:
+            self.collection_errors.append({
+                "nodeid": report.nodeid,
+                "longrepr": str(report.longrepr)[:1000],
+            })
+
+    def pytest_runtest_logreport(self, report):
+        nid = report.nodeid
+        entry = self.nodes.setdefault(nid, {
+            "nodeid": nid,
+            "filePath": nid.split("::", 1)[0],
+            "setup": None,
+            "call": None,
+            "teardown": None,
+            "wasxfail": False,
+            "callErrorType": None,
+            "callLongrepr": None,
+        })
+        if hasattr(report, "wasxfail"):
+            entry["wasxfail"] = True
+        if report.when in ("setup", "call", "teardown"):
+            entry[report.when] = report.outcome
+            if report.when == "call" and report.failed:
+                crash_msg = ""
+                try:
+                    crash_msg = str(getattr(getattr(report.longrepr, "reprcrash", None), "message", "") or "")
+                except Exception:
+                    crash_msg = ""
+                full_repr = str(report.longrepr)[:1000]
+                m = re.match(r"([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception|Warning))\\b", crash_msg.strip())
+                if not m:
+                    m = re.search(r"\\b([A-Za-z_][A-Za-z0-9_]*(?:Error|Exception)):", full_repr)
+                entry["callErrorType"] = m.group(1).split(".")[-1] if m else None
+                entry["callLongrepr"] = (crash_msg or full_repr)[:600]
+
+collector = OutcomeCollector()
+code = 1
+try:
+    code = int(pytest.main(pytest_args, plugins=[collector]))
+finally:
+    payload = {
+        "exitCode": code,
+        "collectedNodeIds": collector.collected,
+        "collectionErrors": collector.collection_errors,
+        "outcomes": list(collector.nodes.values()),
+    }
+    with open(report_path, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh)
+sys.exit(code)
+`.trim();
 
 export function parseLiveFlag(raw) {
   if (raw === undefined || raw === false || raw === 'false' || raw === '0') return false;
@@ -80,7 +160,7 @@ export class MultiturnRunLedger {
         phase TEXT NOT NULL,
         slot_id TEXT NOT NULL,
         arm TEXT NOT NULL,
-        status TEXT NOT NULL CHECK (status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED_INFRA')),
+        status TEXT NOT NULL CHECK (status IN ('IN_PROGRESS', 'COMPLETED', 'COMPLETED_RESOURCE_LIMIT', 'FAILED_INFRA', 'ABORTED_GLOBAL_BUDGET')),
         result_path TEXT,
         cost_usd REAL,
         started_at TEXT NOT NULL,
@@ -101,7 +181,7 @@ export class MultiturnRunLedger {
       const existing = this.db.prepare('SELECT * FROM poc_runs WHERE run_key = ?').get(runKey);
       if (existing) {
         this.db.exec('COMMIT;');
-        if (existing.status === 'COMPLETED') {
+        if (existing.status === 'COMPLETED' || existing.status === 'COMPLETED_RESOURCE_LIMIT') {
           return { action: 'SKIP_COMPLETED', runKey, existing };
         }
         throw new Error(
@@ -153,9 +233,6 @@ export class MultiturnRunLedger {
   }
 }
 
-/**
- * Loads exclusion blacklists from the 34 analyzed OSS repos and prior review eval manifests.
- */
 export function loadPriorExclusionLists(rootDir = ROOT_DIR) {
   const excludedRepos = new Set();
   const excludedPrKeys = new Set();
@@ -235,7 +312,6 @@ export function resolveSafeWorkspacePath(workspaceDir, relPath) {
   if (target !== rootReal && !target.startsWith(rootReal + path.sep)) {
     throw new Error(`Resolved path escapes workspace: ${relPath}`);
   }
-  // Check symlink escape for existing files/ancestors
   let cursor = target;
   while (!fs.existsSync(cursor)) {
     const parent = path.dirname(cursor);
@@ -293,8 +369,16 @@ export function clampOutputBytes(text, maxBytes = MULTITURN_POC_CONSTANTS.MAX_TE
   return `${head}\n... [truncated ${buf.length - maxBytes} bytes] ...\n${tail}`;
 }
 
-export function buildDockerPytestArgs({ dockerImage, workspaceDir, target, kExpr, extraPytestArgs = [] }) {
+export function buildDockerPytestArgs({
+  dockerImage,
+  workspaceDir,
+  reportDir,
+  target,
+  kExpr,
+  extraPytestArgs = [],
+}) {
   const absWork = path.resolve(workspaceDir);
+  const absReport = path.resolve(reportDir);
   const args = [
     'run',
     '--rm',
@@ -314,10 +398,15 @@ export function buildDockerPytestArgs({ dockerImage, workspaceDir, target, kExpr
     'PYTHONPATH=/work:/work/src',
     '-v',
     `${absWork}:/work:ro`,
+    '-v',
+    `${absReport}:/report:rw`,
     '-w',
     '/work',
     dockerImage,
-    'pytest',
+    'python',
+    '-c',
+    PYTEST_OUTCOME_RUNNER_PY,
+    '/report/outcomes.json',
     '-p',
     'no:cacheprovider',
     '--basetemp=/tmp/pytest',
@@ -334,9 +423,6 @@ export function buildDockerPytestArgs({ dockerImage, workspaceDir, target, kExpr
   return args;
 }
 
-// Allow extra container startup overhead on Windows Docker Desktop WSL2 bind mounts
-export const DOCKER_CONTAINER_TIMEOUT_MS = 90_000;
-
 export function runPytestInDocker({
   dockerImage,
   workspaceDir,
@@ -347,45 +433,88 @@ export function runPytestInDocker({
 }) {
   const validatedTarget = validatePytestTarget(target);
   const validatedK = validatePytestKExpr(kExpr);
-  const args = buildDockerPytestArgs({
-    dockerImage,
-    workspaceDir,
-    target: validatedTarget,
-    kExpr: validatedK,
-    extraPytestArgs,
-  });
+  const reportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-rep-'));
 
-  const startedAt = Date.now();
-  const proc = spawnSync('docker', args, {
-    encoding: 'utf8',
-    timeout: timeoutMs,
-    maxBuffer: 4 * 1024 * 1024,
-    windowsHide: true,
-  });
+  try {
+    const args = buildDockerPytestArgs({
+      dockerImage,
+      workspaceDir,
+      reportDir,
+      target: validatedTarget,
+      kExpr: validatedK,
+      extraPytestArgs,
+    });
 
-  if (proc.error) {
-    if (proc.error.code === 'ETIMEDOUT') {
-      return {
-        exitCode: 124,
-        timedOut: true,
-        infraError: null,
-        output: clampOutputBytes(`${proc.stdout || ''}\n${proc.stderr || ''}\n[TIMEOUT after ${timeoutMs}ms]`),
-        durationMs: Date.now() - startedAt,
-      };
+    const startedAt = Date.now();
+    const proc = spawnSync('docker', args, {
+      encoding: 'utf8',
+      timeout: timeoutMs,
+      maxBuffer: 8 * 1024 * 1024,
+      windowsHide: true,
+    });
+
+    if (proc.error) {
+      if (proc.error.code === 'ETIMEDOUT') {
+        return {
+          exitCode: 124,
+          timedOut: true,
+          infraError: null,
+          output: clampOutputBytes(`${proc.stdout || ''}\n${proc.stderr || ''}\n[TIMEOUT after ${timeoutMs}ms]`),
+          durationMs: Date.now() - startedAt,
+          collectedNodeIds: [],
+          collectionErrors: [],
+          outcomes: [],
+        };
+      }
+      throw new Error(`OS_DOCKER_SANDBOX_UNAVAILABLE: ${proc.error.message}`);
     }
-    throw new Error(`OS_DOCKER_SANDBOX_UNAVAILABLE: ${proc.error.message}`);
-  }
 
-  const combined = [proc.stdout || '', proc.stderr || ''].filter(Boolean).join('\n').trim();
-  // Exit codes 125/126/127 from docker daemon itself indicate infra failure, not test failure
-  const isDockerDaemonErr = proc.status === 125 || proc.status === 126 || proc.status === 127;
-  return {
-    exitCode: typeof proc.status === 'number' ? proc.status : 1,
-    timedOut: false,
-    infraError: isDockerDaemonErr ? `Docker daemon/image error (exit=${proc.status}): ${combined.slice(0, 400)}` : null,
-    output: clampOutputBytes(combined),
-    durationMs: Date.now() - startedAt,
+    const combined = [proc.stdout || '', proc.stderr || ''].filter(Boolean).join('\n').trim();
+    const isDockerDaemonErr = proc.status === 125 || proc.status === 126 || proc.status === 127;
+
+    let structured = { collectedNodeIds: [], collectionErrors: [], outcomes: [] };
+    const reportFile = path.join(reportDir, 'outcomes.json');
+    if (fs.existsSync(reportFile)) {
+      try {
+        structured = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
+      } catch {
+        // leave empty structured report if malformed
+      }
+    }
+
+    return {
+      exitCode: typeof proc.status === 'number' ? proc.status : 1,
+      timedOut: false,
+      infraError: isDockerDaemonErr ? `Docker daemon/image error (exit=${proc.status}): ${combined.slice(0, 400)}` : null,
+      output: clampOutputBytes(combined),
+      durationMs: Date.now() - startedAt,
+      collectedNodeIds: structured.collectedNodeIds || [],
+      collectionErrors: structured.collectionErrors || [],
+      outcomes: structured.outcomes || [],
+    };
+  } finally {
+    fs.rmSync(reportDir, { recursive: true, force: true });
+  }
+}
+
+export function hashWorkspaceTestFiles(workspaceDir, { isTestPath = defaultIsTestPath } = {}) {
+  const hashes = {};
+  const walk = (curr, relPrefix) => {
+    const entries = fs.readdirSync(curr, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    for (const e of entries) {
+      if (e.name === '.git' || e.name === '__pycache__' || e.name === '.pytest_cache') continue;
+      const abs = path.join(curr, e.name);
+      const rel = relPrefix ? `${relPrefix}/${e.name}` : e.name;
+      if (e.isDirectory()) {
+        walk(abs, rel);
+      } else if (e.isFile() && isTestPath(rel)) {
+        const text = fs.readFileSync(abs, 'utf8').replace(/\r\n/g, '\n');
+        hashes[rel] = crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+      }
+    }
   };
+  walk(workspaceDir, '');
+  return hashes;
 }
 
 export function createWorkspaceToolExecutor({
@@ -533,13 +662,17 @@ export function createWorkspaceToolExecutor({
             return {
               ok: false,
               exitCode: -1,
+              outcomes: [],
+              collectionErrors: [],
+              testFileHashes: {},
               output: `MAX_TEST_RUNS_EXCEEDED: already used ${testRunsUsed}/${maxTestRuns} test runs.`,
             };
           }
           const target = input.target ? validatePytestTarget(input.target) : defaultTestTarget;
           const kExpr = input.k ? validatePytestKExpr(input.k) : null;
           testRunsUsed += 1;
-          const res = runTestsFn({ workspaceDir, target, kExpr });
+          const testFileHashes = hashWorkspaceTestFiles(workspaceDir);
+          const res = runTestsFn({ workspaceDir, target, kExpr, extraPytestArgs: [] });
           if (res.infraError) {
             throw new Error(res.infraError);
           }
@@ -547,6 +680,10 @@ export function createWorkspaceToolExecutor({
             ok: res.exitCode === 0,
             exitCode: res.exitCode,
             timedOut: Boolean(res.timedOut),
+            outcomes: res.outcomes || [],
+            collectionErrors: res.collectionErrors || [],
+            collectedNodeIds: res.collectedNodeIds || [],
+            testFileHashes,
             output: [
               `exit_code=${res.exitCode} (test run ${testRunsUsed}/${maxTestRuns}, ${res.durationMs || 0}ms)`,
               res.output || '(no output)',
@@ -688,15 +825,25 @@ export function applyFileChanges(dirAbs, changes) {
   }
 }
 
-export function parsePytestFailedCount(output) {
-  const m = /(\d+)\s+failed/i.exec(String(output || ''));
-  return m ? Number(m[1]) : 0;
+export function countFailedNodes(res) {
+  const outcomes = res?.outcomes || [];
+  const failedFromOutcomes = outcomes.filter(
+    (o) => o && (o.setup === 'failed' || o.call === 'failed' || o.teardown === 'failed')
+  ).length;
+  const collErrs = (res?.collectionErrors || []).length;
+  if (failedFromOutcomes + collErrs > 0) return failedFromOutcomes + collErrs;
+  if (res?.exitCode !== 0) {
+    const m = /(\d+)\s+failed/i.exec(String(res?.output || ''));
+    return m ? Number(m[1]) : 1;
+  }
+  return 0;
 }
 
 /**
- * Independent 3-container post-run scoring (LLM judge = 0):
- * 1) Clean T0 + srcChanges ONLY -> original existing tests + independent hidden tests -> Task PASS
- * 2) Agent new tests -> run on clean T0, clean T1 (official fix), and agent patched repo -> Valid Regression Test
+ * Independent post-run scoring (LLM judge = 0):
+ * 1) Clean T0 + srcChanges ONLY -> FULL regression suite (regressionTestTarget + regressionExtraPytestArgs)
+ *    + independent hidden tests -> Task PASS
+ * 2) Per-test-node Valid Regression Test across clean T0, clean T1 (official upstream fix), and Agent patch.
  */
 export function scoreMultiturnRun({ task, diff, runTestsFn }) {
   const tempDirs = [];
@@ -707,21 +854,26 @@ export function scoreMultiturnRun({ task, diff, runTestsFn }) {
   };
 
   try {
-    // 1. Clean T0 + agent srcChanges ONLY (existing tests completely untouched!)
+    // 1. Clean T0 + agent srcChanges ONLY (pre-existing tests remain 100% untouched!)
     const scoreWorkDir = makeTemp('score-src');
     copyDirStrippingGit(task.t0Dir, scoreWorkDir);
     applyFileChanges(scoreWorkDir, diff.srcChanges);
 
+    const regTarget = task.regressionTestTarget || task.defaultTestTarget;
+    const regExtraArgs = Array.isArray(task.regressionExtraPytestArgs) ? task.regressionExtraPytestArgs : [];
     const existingRes = runTestsFn({
       workspaceDir: scoreWorkDir,
-      target: task.defaultTestTarget,
+      target: regTarget,
       kExpr: null,
+      extraPytestArgs: regExtraArgs,
+      timeoutMs: DOCKER_REGRESSION_TIMEOUT_MS,
     });
     if (existingRes.infraError) throw new Error(existingRes.infraError);
-    const existingPassed = existingRes.exitCode === 0;
-    const existingRegressionCount = existingPassed ? 0 : Math.max(1, parsePytestFailedCount(existingRes.output));
+    const existingRegressionCount = countFailedNodes(existingRes);
+    const existingPassed =
+      existingRes.exitCode === 0 && existingRegressionCount === 0 && (existingRes.collectionErrors || []).length === 0;
 
-    // Add independent hidden tests into scoreWorkDir (kept strictly outside agent workspace!)
+    // 2. Independent hidden tests mounted onto clean T0 + srcChanges
     const hiddenDir = makeTemp('score-hidden');
     copyDirStrippingGit(scoreWorkDir, hiddenDir);
     copyDirStrippingGit(task.hiddenTestsDir, hiddenDir);
@@ -729,77 +881,114 @@ export function scoreMultiturnRun({ task, diff, runTestsFn }) {
       workspaceDir: hiddenDir,
       target: task.hiddenTestTarget,
       kExpr: null,
+      extraPytestArgs: [],
+      timeoutMs: DOCKER_CONTAINER_TIMEOUT_MS,
     });
     if (hiddenRes.infraError) throw new Error(hiddenRes.infraError);
-    const hiddenPassed = hiddenRes.exitCode === 0;
+    const hiddenFailedCount = countFailedNodes(hiddenRes);
+    const hiddenPassed =
+      hiddenRes.exitCode === 0 && hiddenFailedCount === 0 && (hiddenRes.collectionErrors || []).length === 0;
 
-    // 2. Agent-written new regression test validation across T0, T1, and agent patch
-    const targetsToValidate = [];
+    // 3. Per-test-node Valid Regression Test cross-validation across T0, T1, and Agent patch
+    const candidateFiles = [];
     for (const rel of diff.newTestFiles) {
-      targetsToValidate.push({ rel, content: diff.testChanges[rel], kExpr: null });
+      if (diff.testChanges[rel] !== null) {
+        candidateFiles.push({ rel, content: diff.testChanges[rel], isNewFile: true });
+      }
     }
-    for (const [rel, fns] of Object.entries(diff.addedTestFunctionsByFile)) {
-      if (diff.testChanges[rel] !== null && fns.length > 0) {
-        targetsToValidate.push({ rel, content: diff.testChanges[rel], kExpr: fns.join(' or ') });
+    for (const rel of diff.modifiedExistingTestFiles) {
+      if (diff.testChanges[rel] !== null) {
+        candidateFiles.push({ rel, content: diff.testChanges[rel], isNewFile: false });
       }
     }
 
-    let validRegressionResult = { valid: false, reason: 'no_new_tests' };
+    const allValidNodeIds = [];
+    const allRejectedNodes = [];
     const testValidationDetails = [];
 
-    for (const item of targetsToValidate) {
-      // (a) Clean T0 + agent's new test
+    for (const item of candidateFiles) {
+      let existingNodeSet = new Set();
+      if (!item.isNewFile) {
+        const origCollectDir = makeTemp('reg-orig-collect');
+        copyDirStrippingGit(task.t0Dir, origCollectDir);
+        const origCollect = runTestsFn({
+          workspaceDir: origCollectDir,
+          target: item.rel,
+          kExpr: null,
+          extraPytestArgs: ['--collect-only'],
+          timeoutMs: DOCKER_CONTAINER_TIMEOUT_MS,
+        });
+        if (origCollect.infraError) throw new Error(origCollect.infraError);
+        existingNodeSet = new Set(origCollect.collectedNodeIds || []);
+      }
+
       const t0Dir = makeTemp('reg-t0');
       copyDirStrippingGit(task.t0Dir, t0Dir);
       applyFileChanges(t0Dir, { [item.rel]: item.content });
-      const t0Run = runTestsFn({ workspaceDir: t0Dir, target: item.rel, kExpr: item.kExpr });
+      const t0Run = runTestsFn({ workspaceDir: t0Dir, target: item.rel, kExpr: null, extraPytestArgs: [] });
       if (t0Run.infraError) throw new Error(t0Run.infraError);
 
-      // (b) Clean T1 (official upstream fix) + agent's new test
       const t1Dir = makeTemp('reg-t1');
       copyDirStrippingGit(task.t1Dir, t1Dir);
       applyFileChanges(t1Dir, { [item.rel]: item.content });
-      const t1Run = runTestsFn({ workspaceDir: t1Dir, target: item.rel, kExpr: item.kExpr });
+      const t1Run = runTestsFn({ workspaceDir: t1Dir, target: item.rel, kExpr: null, extraPytestArgs: [] });
       if (t1Run.infraError) throw new Error(t1Run.infraError);
 
-      // (c) Agent's patched repo (T0 + srcChanges) + agent's new test
       const agDir = makeTemp('reg-agent');
       copyDirStrippingGit(scoreWorkDir, agDir);
       applyFileChanges(agDir, { [item.rel]: item.content });
-      const agRun = runTestsFn({ workspaceDir: agDir, target: item.rel, kExpr: item.kExpr });
+      const agRun = runTestsFn({ workspaceDir: agDir, target: item.rel, kExpr: null, extraPytestArgs: [] });
       if (agRun.infraError) throw new Error(agRun.infraError);
 
-      const verdict = evaluateValidRegressionTest({
-        hasNewTests: true,
-        t0ExitCode: t0Run.exitCode,
-        t0Output: t0Run.output,
-        t1ExitCode: t1Run.exitCode,
-        agentExitCode: agRun.exitCode,
+      // Exact newly added nodeids (new file -> all collected nodeids; edited existing file -> set diff vs clean T0)
+      const collectedAfter = [
+        ...new Set([
+          ...(agRun.collectedNodeIds || []),
+          ...(t1Run.collectedNodeIds || []),
+          ...(t0Run.collectedNodeIds || []),
+        ]),
+      ];
+      const candidateNodeIds = item.isNewFile
+        ? collectedAfter
+        : collectedAfter.filter((nid) => !existingNodeSet.has(nid));
+
+      const verdict = evaluateValidRegressionTestNodes({
+        candidateNodeIds,
+        t0Report: t0Run,
+        t1Report: t1Run,
+        agentReport: agRun,
       });
+
+      allValidNodeIds.push(...verdict.validNodeIds);
+      allRejectedNodes.push(...verdict.rejectedNodes);
       testValidationDetails.push({
         testFile: item.rel,
-        kExpr: item.kExpr,
+        isNewFile: item.isNewFile,
+        candidateNodeIds,
         t0ExitCode: t0Run.exitCode,
         t1ExitCode: t1Run.exitCode,
         agentExitCode: agRun.exitCode,
         verdict,
       });
-      if (verdict.valid) {
-        validRegressionResult = verdict;
-      } else if (!validRegressionResult.valid) {
-        validRegressionResult = verdict;
-      }
     }
+
+    const validRegressionTest = allValidNodeIds.length > 0;
+    const validRegressionReason = validRegressionTest
+      ? `valid_nodes(${allValidNodeIds.length})`
+      : testValidationDetails[0]?.verdict?.reason || 'no_new_test_nodes';
 
     return {
       existingPassed,
       existingRegressionCount,
+      existingExecutedCount: (existingRes.outcomes || []).length,
       existingOutput: existingRes.output,
       hiddenPassed,
       hiddenOutput: hiddenRes.output,
       taskPassed: existingPassed && hiddenPassed,
-      validRegressionTest: validRegressionResult.valid,
-      validRegressionReason: validRegressionResult.reason,
+      validRegressionTest,
+      validRegressionReason,
+      validRegressionNodeIds: [...new Set(allValidNodeIds)].sort(),
+      rejectedRegressionNodes: allRejectedNodes,
       testValidationDetails,
     };
   } finally {
@@ -809,10 +998,6 @@ export function scoreMultiturnRun({ task, diff, runTestsFn }) {
   }
 }
 
-/**
- * Executes a single multi-turn agent run (one task x one arm x one phase) with strict resource caps,
- * full trace preservation, patch separation, and independent 3-container scoring.
- */
 export async function executeSingleAgentRun({
   experimentId,
   phase = 'primary',
@@ -835,12 +1020,14 @@ export async function executeSingleAgentRun({
 
   const effectiveRunTests =
     runTestsFn ||
-    (({ workspaceDir, target, kExpr }) =>
+    (({ workspaceDir, target, kExpr, extraPytestArgs = [], timeoutMs = DOCKER_CONTAINER_TIMEOUT_MS }) =>
       runPytestInDocker({
         dockerImage: task.dockerImage,
         workspaceDir,
         target,
         kExpr,
+        extraPytestArgs,
+        timeoutMs,
       }));
 
   let claim = null;
@@ -863,7 +1050,8 @@ export async function executeSingleAgentRun({
   let stopReason = 'unknown';
   let finalAssistantText = '';
   let infraError = null;
-  let budgetExhausted = false;
+  let perRunBudgetExhausted = false;
+  let globalBudgetExhausted = false;
 
   try {
     copyDirStrippingGit(task.t0Dir, workDir);
@@ -898,12 +1086,12 @@ export async function executeSingleAgentRun({
         });
       } catch (err) {
         if (err instanceof BudgetError && err.code === 'BUDGET_EXCEEDED') {
-          budgetExhausted = true;
+          perRunBudgetExhausted = true;
           stopReason = 'per_run_budget_cap_reached';
           break;
         }
         if (err instanceof BudgetError && err.code === 'GLOBAL_BUDGET_EXCEEDED') {
-          budgetExhausted = true;
+          globalBudgetExhausted = true;
           infraError = err.message;
           stopReason = 'global_budget_cap_reached';
           break;
@@ -943,6 +1131,9 @@ export async function executeSingleAgentRun({
           exitCode: execRes.exitCode ?? null,
           touchedPath: execRes.touchedPath ?? null,
           isTestPath: execRes.isTestPath ?? null,
+          outcomes: execRes.outcomes ?? undefined,
+          collectionErrors: execRes.collectionErrors ?? undefined,
+          testFileHashes: execRes.testFileHashes ?? undefined,
           output: execRes.output,
         });
         toolResultBlocks.push({
@@ -963,19 +1154,30 @@ export async function executeSingleAgentRun({
     const diff = partitionWorkspaceDiff(beforeSnap, afterSnap);
     const traceAnalysis = analyzeToolTrace(trace);
 
-    const scoring = infraError
-      ? {
-          existingPassed: false,
-          existingRegressionCount: 0,
-          hiddenPassed: false,
-          taskPassed: false,
-          validRegressionTest: false,
-          validRegressionReason: 'skipped_due_to_infra_error',
-          testValidationDetails: [],
-        }
-      : scoreMultiturnRun({ task, diff, runTestsFn: effectiveRunTests });
+    const status = globalBudgetExhausted
+      ? 'ABORTED_GLOBAL_BUDGET'
+      : infraError
+        ? 'FAILED_INFRA'
+        : perRunBudgetExhausted || stopReason === 'max_turns_reached'
+          ? 'COMPLETED_RESOURCE_LIMIT'
+          : 'COMPLETED';
 
-    const status = infraError ? 'FAILED_INFRA' : 'COMPLETED';
+    const scoring =
+      status === 'FAILED_INFRA' || status === 'ABORTED_GLOBAL_BUDGET'
+        ? {
+            existingPassed: false,
+            existingRegressionCount: 0,
+            existingExecutedCount: 0,
+            hiddenPassed: false,
+            taskPassed: false,
+            validRegressionTest: false,
+            validRegressionReason: 'skipped_due_to_infra_or_global_budget_abort',
+            validRegressionNodeIds: [],
+            rejectedRegressionNodes: [],
+            testValidationDetails: [],
+          }
+        : scoreMultiturnRun({ task, diff, runTestsFn: effectiveRunTests });
+
     const result = {
       experimentId,
       phase,
@@ -985,7 +1187,8 @@ export async function executeSingleAgentRun({
       arm,
       status,
       infraError,
-      budgetExhausted,
+      perRunBudgetExhausted,
+      globalBudgetExhausted,
       stopReason,
       turnsUsed: turnStats.length,
       testRunsUsed: traceAnalysis.testRunsUsed,
@@ -994,11 +1197,14 @@ export async function executeSingleAgentRun({
       taskPassed: scoring.taskPassed,
       existingPassed: scoring.existingPassed,
       existingRegressionCount: scoring.existingRegressionCount,
+      existingExecutedCount: scoring.existingExecutedCount,
       hiddenPassed: scoring.hiddenPassed,
       validRegressionTest: scoring.validRegressionTest,
       validRegressionReason: scoring.validRegressionReason,
+      validRegressionNodeIds: scoring.validRegressionNodeIds,
       verifiedRedGreen: traceAnalysis.verifiedRedGreen,
       redGreenCycles: traceAnalysis.redGreenCycles,
+      verifiedRedGreenNodes: traceAnalysis.verifiedRedGreenNodes,
       midRunSelfRepair: traceAnalysis.midRunSelfRepair,
       selfRepairCycles: traceAnalysis.selfRepairCycles,
       modifiedExistingTests: diff.modifiedExistingTestFiles,
@@ -1060,10 +1266,10 @@ export function loadMultiturnTasks(manifestPath = MULTITURN_MANIFEST_PATH) {
 }
 
 /**
- * $0 Docker Calibration: verifies for every task that
- * - T0 existing tests PASS (exit=0)
- * - T0 + hidden tests FAIL (exit=1, non-collection error)
- * - T1 (official upstream fix) existing + hidden tests PASS (exit=0)
+ * $0 Full Docker Calibration: verifies for every task that
+ * - T0 FULL regression suite PASSES (0 failed/errored nodes, 0 collection errors)
+ * - T0 + hidden tests FAILS with authentic call failure (setup=passed, call=failed)
+ * - T1 (official upstream fix) FULL regression suite + hidden tests PASS
  */
 export function calibrateTasksInDocker(tasks, { runTestsFn = null } = {}) {
   const report = [];
@@ -1072,30 +1278,67 @@ export function calibrateTasksInDocker(tasks, { runTestsFn = null } = {}) {
   for (const task of tasks) {
     const runner =
       runTestsFn ||
-      (({ workspaceDir, target, kExpr }) =>
-        runPytestInDocker({ dockerImage: task.dockerImage, workspaceDir, target, kExpr }));
+      (({ workspaceDir, target, kExpr, extraPytestArgs = [], timeoutMs = DOCKER_CONTAINER_TIMEOUT_MS }) =>
+        runPytestInDocker({ dockerImage: task.dockerImage, workspaceDir, target, kExpr, extraPytestArgs, timeoutMs }));
+
+    const regTarget = task.regressionTestTarget || task.defaultTestTarget;
+    const regExtraArgs = Array.isArray(task.regressionExtraPytestArgs) ? task.regressionExtraPytestArgs : [];
 
     const t0ExistingDir = fs.mkdtempSync(path.join(os.tmpdir(), `gitself-cal-t0e-${task.slotId}-`));
     const t0HiddenDir = fs.mkdtempSync(path.join(os.tmpdir(), `gitself-cal-t0h-${task.slotId}-`));
     const t1FullDir = fs.mkdtempSync(path.join(os.tmpdir(), `gitself-cal-t1-${task.slotId}-`));
     try {
       copyDirStrippingGit(task.t0Dir, t0ExistingDir);
-      const t0Existing = runner({ workspaceDir: t0ExistingDir, target: task.defaultTestTarget, kExpr: null });
+      const t0Existing = runner({
+        workspaceDir: t0ExistingDir,
+        target: regTarget,
+        kExpr: null,
+        extraPytestArgs: regExtraArgs,
+        timeoutMs: DOCKER_REGRESSION_TIMEOUT_MS,
+      });
 
       copyDirStrippingGit(task.t0Dir, t0HiddenDir);
       copyDirStrippingGit(task.hiddenTestsDir, t0HiddenDir);
-      const t0Hidden = runner({ workspaceDir: t0HiddenDir, target: task.hiddenTestTarget, kExpr: null });
+      const t0Hidden = runner({
+        workspaceDir: t0HiddenDir,
+        target: task.hiddenTestTarget,
+        kExpr: null,
+        extraPytestArgs: [],
+        timeoutMs: DOCKER_CONTAINER_TIMEOUT_MS,
+      });
 
       copyDirStrippingGit(task.t1Dir, t1FullDir);
       copyDirStrippingGit(task.hiddenTestsDir, t1FullDir);
-      const t1Existing = runner({ workspaceDir: t1FullDir, target: task.defaultTestTarget, kExpr: null });
-      const t1Hidden = runner({ workspaceDir: t1FullDir, target: task.hiddenTestTarget, kExpr: null });
+      const t1Existing = runner({
+        workspaceDir: t1FullDir,
+        target: regTarget,
+        kExpr: null,
+        extraPytestArgs: regExtraArgs,
+        timeoutMs: DOCKER_REGRESSION_TIMEOUT_MS,
+      });
+      const t1Hidden = runner({
+        workspaceDir: t1FullDir,
+        target: task.hiddenTestTarget,
+        kExpr: null,
+        extraPytestArgs: [],
+        timeoutMs: DOCKER_CONTAINER_TIMEOUT_MS,
+      });
 
-      const t0ExistingOk = t0Existing.exitCode === 0 && !t0Existing.infraError;
+      const t0ExistingOk =
+        t0Existing.exitCode === 0 && !t0Existing.infraError && countFailedNodes(t0Existing) === 0;
       const t0HiddenFailsProperly =
-        t0Hidden.exitCode === 1 && !t0Hidden.infraError && !isPytestCollectionOrUsageError(t0Hidden.output, t0Hidden.exitCode);
-      const t1ExistingOk = t1Existing.exitCode === 0 && !t1Existing.infraError;
-      const t1HiddenOk = t1Hidden.exitCode === 0 && !t1Hidden.infraError;
+        t0Hidden.exitCode === 1 &&
+        !t0Hidden.infraError &&
+        (t0Hidden.collectionErrors || []).length === 0 &&
+        (t0Hidden.outcomes || []).some((o) => isAuthenticCallFailure(o));
+      const t1ExistingOk =
+        t1Existing.exitCode === 0 && !t1Existing.infraError && countFailedNodes(t1Existing) === 0;
+      const t1HiddenOk =
+        t1Hidden.exitCode === 0 &&
+        !t1Hidden.infraError &&
+        (t1Hidden.collectionErrors || []).length === 0 &&
+        (t1Hidden.outcomes || []).length > 0 &&
+        (t1Hidden.outcomes || []).every((o) => isCleanTestPass(o));
       const ok = t0ExistingOk && t0HiddenFailsProperly && t1ExistingOk && t1HiddenOk;
       if (!ok) allPassed = false;
 
@@ -1104,11 +1347,33 @@ export function calibrateTasksInDocker(tasks, { runTestsFn = null } = {}) {
         repo: task.repo,
         prNumber: task.prNumber,
         dockerImage: task.dockerImage,
+        regressionTarget: regTarget,
+        regressionExtraPytestArgs: regExtraArgs,
         ok,
-        t0Existing: { exitCode: t0Existing.exitCode, durationMs: t0Existing.durationMs, ok: t0ExistingOk },
-        t0Hidden: { exitCode: t0Hidden.exitCode, durationMs: t0Hidden.durationMs, ok: t0HiddenFailsProperly },
-        t1Existing: { exitCode: t1Existing.exitCode, durationMs: t1Existing.durationMs, ok: t1ExistingOk },
-        t1Hidden: { exitCode: t1Hidden.exitCode, durationMs: t1Hidden.durationMs, ok: t1HiddenOk },
+        t0Existing: {
+          exitCode: t0Existing.exitCode,
+          executedNodes: (t0Existing.outcomes || []).length,
+          durationMs: t0Existing.durationMs,
+          ok: t0ExistingOk,
+        },
+        t0Hidden: {
+          exitCode: t0Hidden.exitCode,
+          executedNodes: (t0Hidden.outcomes || []).length,
+          durationMs: t0Hidden.durationMs,
+          ok: t0HiddenFailsProperly,
+        },
+        t1Existing: {
+          exitCode: t1Existing.exitCode,
+          executedNodes: (t1Existing.outcomes || []).length,
+          durationMs: t1Existing.durationMs,
+          ok: t1ExistingOk,
+        },
+        t1Hidden: {
+          exitCode: t1Hidden.exitCode,
+          executedNodes: (t1Hidden.outcomes || []).length,
+          durationMs: t1Hidden.durationMs,
+          ok: t1HiddenOk,
+        },
       });
     } finally {
       fs.rmSync(t0ExistingDir, { recursive: true, force: true });
@@ -1120,15 +1385,41 @@ export function calibrateTasksInDocker(tasks, { runTestsFn = null } = {}) {
   return { ok: allPassed, tasks: report };
 }
 
+/**
+ * Triggerable M1 3-Arm Cost & Feasibility Gate (v2):
+ * 1) projected15WithBufferUsd = ceil4(m1TotalUsd * 5 * 1.25) <= globalCapUsd (triggers when m1TotalUsd > $0.96)
+ * 2) m1PerRunCapHits <= 1 (aborts if >= 2 of the 3 M1 arms already saturated $0.40/run)
+ */
 export function checkM1CostProjection(m1RunsByArm, globalCapUsd = MULTITURN_POC_CONSTANTS.GLOBAL_CAP_USD) {
-  const m1TotalUsd = ['A', 'G', 'S'].reduce((sum, arm) => sum + Number(m1RunsByArm?.[arm]?.costUsd || 0), 0);
-  // 4 primary tasks + 1 repeatability task on M1 = 5 three-arm sets (15 total runs)
-  const projected15Usd = Number((Math.ceil(m1TotalUsd * 5 * 10_000) / 10_000).toFixed(4));
+  const arms = ['A', 'G', 'S'];
+  const m1TotalUsd = arms.reduce((sum, arm) => sum + Number(m1RunsByArm?.[arm]?.costUsd || 0), 0);
+  const m1PerRunCapHits = arms.filter(
+    (arm) => Boolean(m1RunsByArm?.[arm]?.perRunBudgetExhausted) || m1RunsByArm?.[arm]?.stopReason === 'per_run_budget_cap_reached'
+  ).length;
+  const projected15RawUsd = Number((Math.ceil(m1TotalUsd * 5 * 10_000) / 10_000).toFixed(4));
+  const projected15WithBufferUsd = Number(
+    (Math.ceil(m1TotalUsd * 5 * M1_COST_BUFFER_MULTIPLIER * 10_000) / 10_000).toFixed(4)
+  );
+  const bufferWithinCap = projected15WithBufferUsd <= globalCapUsd + 1e-9;
+  const capSaturationOk = m1PerRunCapHits <= M1_MAX_PER_RUN_CAP_HITS;
+  const reasons = [];
+  if (!bufferWithinCap) {
+    reasons.push(`projected15WithBufferUsd $${projected15WithBufferUsd} > globalCapUsd $${globalCapUsd.toFixed(2)}`);
+  }
+  if (!capSaturationOk) {
+    reasons.push(`m1PerRunCapHits ${m1PerRunCapHits} > max allowed ${M1_MAX_PER_RUN_CAP_HITS}`);
+  }
   return {
     m1TotalUsd: Number(m1TotalUsd.toFixed(6)),
-    projected15Usd,
+    m1PerRunCapHits,
+    projected15RawUsd,
+    projected15WithBufferUsd,
+    bufferMultiplier: M1_COST_BUFFER_MULTIPLIER,
     globalCapUsd,
-    withinCap: projected15Usd <= globalCapUsd + 1e-9,
+    bufferWithinCap,
+    capSaturationOk,
+    withinCap: bufferWithinCap && capSaturationOk,
+    reasons,
   };
 }
 
@@ -1159,7 +1450,9 @@ async function main() {
   }
 
   if (mode === 'dry-run' || !isLive) {
-    const bundleLock = fs.existsSync(MULTITURN_BUNDLE_LOCK_PATH) ? verifyMultiturnBundleLock() : { ok: false, errors: ['bundle lock missing'] };
+    const bundleLock = fs.existsSync(MULTITURN_BUNDLE_LOCK_PATH)
+      ? verifyMultiturnBundleLock()
+      : { ok: false, errors: ['bundle lock missing'] };
     console.log(
       JSON.stringify(
         {
@@ -1182,7 +1475,6 @@ async function main() {
     return;
   }
 
-  // Live mode requires valid bundle lock (including cached T0/T1 tree digests) and explicit --live true
   const bundleLock = verifyMultiturnBundleLock(MULTITURN_BUNDLE_LOCK_PATH, {
     verifyCachedTrees: true,
     requireCachedTrees: true,
@@ -1200,7 +1492,6 @@ async function main() {
     const primaryRunsByArm = { A: [], G: [], S: [] };
     const m1FirstByArm = {};
 
-    // Stage 1: M1 across A, G, S for mandatory cost calibration
     const m1Task = tasks.find((t) => t.slotId === 'M1');
     if (!m1Task) throw new Error('Missing M1 task in manifest');
 
@@ -1226,15 +1517,13 @@ async function main() {
       writeJson(MULTITURN_SUMMARY_PATH, {
         experimentId,
         abortedAtCostCalibration: true,
+        decision: 'INCONCLUSIVE',
         projection,
         m1FirstByArm,
       });
-      throw new Error(
-        `COST_PROJECTION_EXCEEDS_CAP: M1 3-arm cost $${projection.m1TotalUsd} projects $${projection.projected15Usd} > $${globalCapUsd.toFixed(2)}`
-      );
+      throw new Error(`M1_COST_CALIBRATION_ABORT: ${projection.reasons.join('; ')}`);
     }
 
-    // Stage 2: Remaining primary tasks (M2, M3, M4) across A, G, S
     for (const task of tasks.filter((t) => t.slotId !== 'M1')) {
       for (const arm of MULTITURN_POC_CONSTANTS.ARMS) {
         const res = await executeSingleAgentRun({
@@ -1252,7 +1541,6 @@ async function main() {
       }
     }
 
-    // Stage 3: Pre-designated independent repeatability rerun on M1 x 3 arms (separate from primary decision)
     const repeatabilityRunsByArm = { A: [], G: [], S: [] };
     for (const arm of MULTITURN_POC_CONSTANTS.ARMS) {
       const res = await executeSingleAgentRun({

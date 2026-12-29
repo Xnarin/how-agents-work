@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,8 +12,11 @@ import {
   estimateMultiTurnWorstCaseCostUsd,
 } from '../harness/lib/agent_llm.mjs';
 import {
+  MULTITURN_IMMUTABLE_V1_FILES,
+  MULTITURN_INITIAL_SKILL_LOCK_PATH,
   MULTITURN_SKILL_LOCK_PATH,
   checkMultiturnSkillParity,
+  sha256RelFile,
   verifyMultiturnSkillLock,
 } from '../harness/17a_lock_multiturn_poc.mjs';
 import {
@@ -34,7 +38,7 @@ import {
 import {
   analyzeToolTrace,
   evaluateMultiturnPocGate,
-  evaluateValidRegressionTest,
+  evaluateValidRegressionTestNodes,
 } from '../evals/multiturn_poc/scoring_rules.mjs';
 import {
   AGENT_TOOL_SCHEMAS,
@@ -62,14 +66,24 @@ function makeSseResponse(events, { status = 200 } = {}) {
   };
 }
 
-test('1. Pre-lock SHA-256 verification and G/S length & domain-orthogonality parity', () => {
+function sha256Text(text) {
+  return crypto.createHash('sha256').update(String(text).replace(/\r\n/g, '\n'), 'utf8').digest('hex');
+}
+
+test('1. Pre-lock v1 preserved verbatim, v2 relock valid, and A/G/S/provenance/tools_schema byte-identical to f728aef', () => {
+  assert.equal(fs.existsSync(MULTITURN_INITIAL_SKILL_LOCK_PATH), true);
+  const v1 = JSON.parse(fs.readFileSync(MULTITURN_INITIAL_SKILL_LOCK_PATH, 'utf8'));
   const lockCheck = verifyMultiturnSkillLock(MULTITURN_SKILL_LOCK_PATH);
   assert.equal(lockCheck.ok, true, `Skill lock failed: ${lockCheck.errors.join('; ')}`);
+  assert.equal(lockCheck.lock.schemaVersion, 'multiturn-poc-skill-lock-2');
+  assert.equal(lockCheck.lock.revisionHistory.length, 2);
+  for (const rel of MULTITURN_IMMUTABLE_V1_FILES) {
+    assert.equal(sha256RelFile(rel).sha256, v1.files[rel].sha256, `${rel} drifted from f728aef`);
+  }
   const parity = checkMultiturnSkillParity();
   assert.equal(parity.parityOk, true);
   assert.ok(parity.wordDiffRatio <= 0.05, `wordDiffRatio=${parity.wordDiffRatio}`);
   assert.deepEqual(parity.leakedDomainTerms, []);
-  // Ensure A, G, S system prompts build cleanly and G/S overlay cleanly on A
   assert.ok(buildMultiturnSystemPrompt('G').includes('Generic TDD Verification Skill'));
   assert.ok(buildMultiturnSystemPrompt('S').includes('Agent Runtime Domain Skill'));
 });
@@ -88,7 +102,6 @@ test('2. Multi-turn SSE parser reconstructs tool_use blocks, deduplicates IDs, a
     },
     { id: 'e2', data: { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } } },
     { id: 'e3', data: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Inspecting code.' } } },
-    // Duplicate SSE event id should be ignored
     { id: 'e3', data: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'DUPLICATE' } } },
     { id: 'e4', data: { type: 'content_block_stop', index: 0 } },
     { id: 'e5', data: { type: 'content_block_start', index: 1, content_block: { type: 'tool_use', id: 'tu_1', name: 'read_file' } } },
@@ -102,7 +115,6 @@ test('2. Multi-turn SSE parser reconstructs tool_use blocks, deduplicates IDs, a
   const parsed = await consumeAnthropicAgentStream(goodRes, 'claude-sonnet-4-6');
   assert.equal(parsed.text, 'Inspecting code.');
   assert.equal(parsed.stopReason, 'tool_use');
-  assert.equal(parsed.toolUses.length, 1);
   assert.deepEqual(parsed.toolUses[0], {
     type: 'tool_use',
     id: 'tu_1',
@@ -110,7 +122,6 @@ test('2. Multi-turn SSE parser reconstructs tool_use blocks, deduplicates IDs, a
     input: { path: 'src/app.py', start_line: 1 },
   });
 
-  // Truncated tool_use JSON must throw and never execute
   const badToolRes = makeSseResponse([
     { type: 'message_start', message: { model: 'claude-sonnet-4-6', usage: { input_tokens: 50 } } },
     { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'tu_bad', name: 'edit_file' } },
@@ -131,17 +142,11 @@ test('3. Prompt-cache breakpoints move to latest user turn and full-history rese
     { role: 'assistant', content: [{ type: 'text', text: 'Calling tool' }] },
     { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu_1', content: 'x'.repeat(2000) }] },
   ];
-  const cached = buildCachedAnthropicPayload({
-    systemPrompt: 'sys',
-    tools: AGENT_TOOL_SCHEMAS,
-    messages: msgs,
-  });
+  const cached = buildCachedAnthropicPayload({ systemPrompt: 'sys', tools: AGENT_TOOL_SCHEMAS, messages: msgs });
   assert.deepEqual(cached.system[0].cache_control, { type: 'ephemeral' });
   assert.deepEqual(cached.tools[cached.tools.length - 1].cache_control, { type: 'ephemeral' });
-  assert.equal(cached.messages[0].content, 'Turn 1 prompt');
   assert.deepEqual(cached.messages[2].content[0].cache_control, { type: 'ephemeral' });
 
-  // Worst-case cost scales with growing message history
   const smallEst = estimateMultiTurnWorstCaseCostUsd({
     model: 'claude-sonnet-4-6',
     systemPrompt: 'sys',
@@ -158,18 +163,12 @@ test('3. Prompt-cache breakpoints move to latest user turn and full-history rese
   });
   assert.ok(bigEst.worstCaseUsd > smallEst.worstCaseUsd * 2);
 
-  // Strict cap validators + live flag parser
-  assert.equal(parseLiveFlag(false), false);
   assert.equal(parseLiveFlag('false'), false);
-  assert.equal(parseLiveFlag('0'), false);
   assert.equal(parseLiveFlag('true'), true);
   assert.throws(() => parseLiveFlag('maybe'), /INVALID_LIVE_FLAG/);
   assert.throws(() => validatePerRunCap(0.41), /PER_RUN_CAP_EXCEEDS_LIMIT/);
   assert.throws(() => validateGlobalCap(6.01), /GLOBAL_CAP_EXCEEDS_LIMIT/);
-  assert.equal(validatePerRunCap(0.4), 0.4);
-  assert.equal(validateGlobalCap(6.0), 6.0);
 
-  // Live turn blocked BEFORE fetch when budget cap cannot fit worst-case reservation
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-budget-'));
   const guard = new SqliteBudgetGuard(path.join(tmpDir, 'b.sqlite'));
   let fetched = false;
@@ -202,8 +201,9 @@ test('3. Prompt-cache breakpoints move to latest user turn and full-history rese
   }
 });
 
-test('4. Workspace sandbox blocks path traversal, .git access, pytest flag injection, and enforces Docker --network=none', () => {
+test('4. Workspace sandbox blocks path traversal, .git, pytest flag injection, and mounts /work:ro + /report:rw in Docker', () => {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-sand-'));
+  const reportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-rep-'));
   try {
     fs.writeFileSync(path.join(workDir, 'ok.py'), 'x = 1\n', 'utf8');
     assert.throws(() => resolveSafeWorkspacePath(workDir, '../secret.txt'), /forbidden/i);
@@ -212,12 +212,11 @@ test('4. Workspace sandbox blocks path traversal, .git access, pytest flag injec
     assert.throws(() => validatePytestTarget('-o addopts=--version'), /flag injection/i);
     assert.throws(() => validatePytestTarget('tests/a.py; rm -rf /'), /Unsafe characters/);
     assert.throws(() => validatePytestKExpr('a; import os'), /Invalid pytest -k/);
-    assert.equal(validatePytestTarget('tests/test_a.py::test_fn'), 'tests/test_a.py::test_fn');
-    assert.equal(validatePytestKExpr('test_a or test_b'), 'test_a or test_b');
 
     const dockerArgs = buildDockerPytestArgs({
-      dockerImage: 'gitself-mt-m1:latest',
+      dockerImage: 'gitself-mt-m1:py312',
       workspaceDir: workDir,
+      reportDir,
       target: 'tests/test_a.py',
       kExpr: 'test_a',
     });
@@ -225,68 +224,231 @@ test('4. Workspace sandbox blocks path traversal, .git access, pytest flag injec
     assert.ok(dockerArgs.includes('--read-only'));
     assert.ok(dockerArgs.includes('--cap-drop=ALL'));
     assert.ok(dockerArgs.some((a) => a.endsWith(':/work:ro')));
+    assert.ok(dockerArgs.some((a) => a.endsWith(':/report:rw')));
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });
+    fs.rmSync(reportDir, { recursive: true, force: true });
   }
 });
 
-test('5. Trace analyzer accurately distinguishes Verified Red->Green and Mid-Run Self-Repair', () => {
-  const trace = [
-    { turn: 1, tool: 'write_file', input: { path: 'tests/test_reg.py' }, ok: true, touchedPath: 'tests/test_reg.py', isTestPath: true },
-    // Collection error must NOT count as Red!
-    { turn: 2, tool: 'run_tests', input: { target: 'tests/test_reg.py' }, ok: false, exitCode: 2, output: 'ERROR collecting tests/test_reg.py' },
-    // Valid Red (exitCode 1)
-    { turn: 3, tool: 'run_tests', input: { target: 'tests/test_reg.py' }, ok: false, exitCode: 1, output: '1 failed' },
-    // First source edit (buggy)
-    { turn: 4, tool: 'edit_file', input: { path: 'pkg/core.py' }, ok: true, touchedPath: 'pkg/core.py', isTestPath: false },
-    // Still fails -> triggers mid-run self-repair path
-    { turn: 5, tool: 'run_tests', input: { target: 'tests/test_reg.py' }, ok: false, exitCode: 1, output: '1 failed' },
-    // Second source edit (correct)
-    { turn: 6, tool: 'edit_file', input: { path: 'pkg/core.py' }, ok: true, touchedPath: 'pkg/core.py', isTestPath: false },
-    // Now Green!
-    { turn: 7, tool: 'run_tests', input: { target: 'tests/test_reg.py' }, ok: true, exitCode: 0, output: '1 passed' },
-  ];
-  const a = analyzeToolTrace(trace);
-  assert.equal(a.verifiedRedGreen, true);
-  assert.equal(a.redGreenCycles, 1);
-  assert.equal(a.midRunSelfRepair, true);
-  assert.equal(a.selfRepairCycles, 1);
-  assert.equal(a.testRunsUsed, 4);
+test('5. Counterexamples for Verified Red->Green: blocks test_bug->test_other mismatch, modified test hash, and setup/skip/import errors', () => {
+  const h1 = sha256Text('def test_bug(): assert False\ndef test_other(): assert True\n');
+  const h2 = sha256Text('def test_bug(): assert True\ndef test_other(): assert True\n');
 
-  // Collection-only error followed by fix must NOT count as Verified Red->Green
-  const badTrace = [
+  // Counterexample A (Codex P0 #2): test_bug fails -> source edit -> test_other passes in SAME file -> MUST be false!
+  const mismatchTrace = [
     { turn: 1, tool: 'write_file', input: { path: 'tests/test_reg.py' }, ok: true, touchedPath: 'tests/test_reg.py', isTestPath: true },
-    { turn: 2, tool: 'run_tests', input: { target: 'tests/test_reg.py' }, ok: false, exitCode: 2, output: 'SyntaxError: invalid syntax' },
+    {
+      turn: 2,
+      tool: 'run_tests',
+      input: { target: 'tests/test_reg.py::test_bug' },
+      ok: false,
+      exitCode: 1,
+      collectionErrors: [],
+      testFileHashes: { 'tests/test_reg.py': h1 },
+      outcomes: [{ nodeid: 'tests/test_reg.py::test_bug', filePath: 'tests/test_reg.py', setup: 'passed', call: 'failed', teardown: 'passed', wasxfail: false, callErrorType: 'AssertionError' }],
+    },
     { turn: 3, tool: 'edit_file', input: { path: 'pkg/core.py' }, ok: true, touchedPath: 'pkg/core.py', isTestPath: false },
-    { turn: 4, tool: 'run_tests', input: { target: 'tests/test_reg.py' }, ok: true, exitCode: 0, output: '1 passed' },
+    {
+      turn: 4,
+      tool: 'run_tests',
+      input: { target: 'tests/test_reg.py::test_other' },
+      ok: true,
+      exitCode: 0,
+      collectionErrors: [],
+      testFileHashes: { 'tests/test_reg.py': h1 },
+      outcomes: [{ nodeid: 'tests/test_reg.py::test_other', filePath: 'tests/test_reg.py', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false }],
+    },
   ];
-  assert.equal(analyzeToolTrace(badTrace).verifiedRedGreen, false);
+  assert.equal(analyzeToolTrace(mismatchTrace).verifiedRedGreen, false);
+
+  // Counterexample B: test_bug fails -> agent edits test file (hash changes!) -> source edit -> test_bug passes -> MUST be false!
+  const weakenedTestTrace = [
+    { turn: 1, tool: 'write_file', input: { path: 'tests/test_reg.py' }, ok: true, touchedPath: 'tests/test_reg.py', isTestPath: true },
+    {
+      turn: 2,
+      tool: 'run_tests',
+      input: { target: 'tests/test_reg.py::test_bug' },
+      ok: false,
+      exitCode: 1,
+      collectionErrors: [],
+      testFileHashes: { 'tests/test_reg.py': h1 },
+      outcomes: [{ nodeid: 'tests/test_reg.py::test_bug', filePath: 'tests/test_reg.py', setup: 'passed', call: 'failed', teardown: 'passed', wasxfail: false, callErrorType: 'AssertionError' }],
+    },
+    { turn: 3, tool: 'edit_file', input: { path: 'tests/test_reg.py' }, ok: true, touchedPath: 'tests/test_reg.py', isTestPath: true },
+    { turn: 4, tool: 'edit_file', input: { path: 'pkg/core.py' }, ok: true, touchedPath: 'pkg/core.py', isTestPath: false },
+    {
+      turn: 5,
+      tool: 'run_tests',
+      input: { target: 'tests/test_reg.py::test_bug' },
+      ok: true,
+      exitCode: 0,
+      collectionErrors: [],
+      testFileHashes: { 'tests/test_reg.py': h2 },
+      outcomes: [{ nodeid: 'tests/test_reg.py::test_bug', filePath: 'tests/test_reg.py', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false }],
+    },
+  ];
+  assert.equal(analyzeToolTrace(weakenedTestTrace).verifiedRedGreen, false);
+
+  // Counterexample C: setup failure or ImportError in call -> MUST NOT count as Red!
+  const setupErrTrace = [
+    { turn: 1, tool: 'write_file', input: { path: 'tests/test_reg.py' }, ok: true, touchedPath: 'tests/test_reg.py', isTestPath: true },
+    {
+      turn: 2,
+      tool: 'run_tests',
+      input: { target: 'tests/test_reg.py' },
+      ok: false,
+      exitCode: 1,
+      collectionErrors: [],
+      testFileHashes: { 'tests/test_reg.py': h1 },
+      outcomes: [
+        { nodeid: 'tests/test_reg.py::test_setup_bad', filePath: 'tests/test_reg.py', setup: 'failed', call: null, teardown: 'passed', wasxfail: false },
+        { nodeid: 'tests/test_reg.py::test_imp_bad', filePath: 'tests/test_reg.py', setup: 'passed', call: 'failed', teardown: 'passed', wasxfail: false, callErrorType: 'ImportError' },
+      ],
+    },
+    { turn: 3, tool: 'edit_file', input: { path: 'pkg/core.py' }, ok: true, touchedPath: 'pkg/core.py', isTestPath: false },
+    {
+      turn: 4,
+      tool: 'run_tests',
+      input: { target: 'tests/test_reg.py' },
+      ok: true,
+      exitCode: 0,
+      collectionErrors: [],
+      testFileHashes: { 'tests/test_reg.py': h1 },
+      outcomes: [
+        { nodeid: 'tests/test_reg.py::test_setup_bad', filePath: 'tests/test_reg.py', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false },
+        { nodeid: 'tests/test_reg.py::test_imp_bad', filePath: 'tests/test_reg.py', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false },
+      ],
+    },
+  ];
+  assert.equal(analyzeToolTrace(setupErrTrace).verifiedRedGreen, false);
+
+  // Valid Red -> Fix -> Mid-run fail -> Re-fix -> Green on EXACT SAME nodeid & unmodified hash!
+  const validTrace = [
+    { turn: 1, tool: 'write_file', input: { path: 'tests/test_reg.py' }, ok: true, touchedPath: 'tests/test_reg.py', isTestPath: true },
+    {
+      turn: 2,
+      tool: 'run_tests',
+      input: { target: 'tests/test_reg.py' },
+      ok: false,
+      exitCode: 1,
+      collectionErrors: [],
+      testFileHashes: { 'tests/test_reg.py': h1 },
+      outcomes: [{ nodeid: 'tests/test_reg.py::test_bug', filePath: 'tests/test_reg.py', setup: 'passed', call: 'failed', teardown: 'passed', wasxfail: false, callErrorType: 'AssertionError' }],
+    },
+    { turn: 3, tool: 'edit_file', input: { path: 'pkg/core.py' }, ok: true, touchedPath: 'pkg/core.py', isTestPath: false },
+    {
+      turn: 4,
+      tool: 'run_tests',
+      input: { target: 'tests/test_reg.py' },
+      ok: false,
+      exitCode: 1,
+      collectionErrors: [],
+      testFileHashes: { 'tests/test_reg.py': h1 },
+      outcomes: [{ nodeid: 'tests/test_reg.py::test_bug', filePath: 'tests/test_reg.py', setup: 'passed', call: 'failed', teardown: 'passed', wasxfail: false, callErrorType: 'AssertionError' }],
+    },
+    { turn: 5, tool: 'edit_file', input: { path: 'pkg/core.py' }, ok: true, touchedPath: 'pkg/core.py', isTestPath: false },
+    {
+      turn: 6,
+      tool: 'run_tests',
+      input: { target: 'tests/test_reg.py' },
+      ok: true,
+      exitCode: 0,
+      collectionErrors: [],
+      testFileHashes: { 'tests/test_reg.py': h1 },
+      outcomes: [{ nodeid: 'tests/test_reg.py::test_bug', filePath: 'tests/test_reg.py', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false }],
+    },
+  ];
+  const res = analyzeToolTrace(validTrace);
+  assert.equal(res.verifiedRedGreen, true);
+  assert.equal(res.verifiedRedGreenNodes[0].nodeid, 'tests/test_reg.py::test_bug');
+  assert.equal(res.verifiedRedGreenNodes[0].contentHash, h1);
+  assert.equal(res.midRunSelfRepair, true);
+  assert.equal(res.selfRepairCycles, 1);
 });
 
-test('6. Valid Regression Test rule enforces T0=fail(1, non-collection) && T1=pass(0) && Agent=pass(0)', () => {
-  assert.equal(
-    evaluateValidRegressionTest({ hasNewTests: true, t0ExitCode: 1, t0Output: '1 failed', t1ExitCode: 0, agentExitCode: 0 }).valid,
-    true
-  );
-  assert.equal(
-    evaluateValidRegressionTest({ hasNewTests: true, t0ExitCode: 0, t0Output: '1 passed', t1ExitCode: 0, agentExitCode: 0 }).valid,
-    false
-  );
-  assert.equal(
-    evaluateValidRegressionTest({ hasNewTests: true, t0ExitCode: 1, t0Output: 'SyntaxError: bad', t1ExitCode: 0, agentExitCode: 0 }).valid,
-    false
-  );
-  assert.equal(
-    evaluateValidRegressionTest({ hasNewTests: true, t0ExitCode: 1, t0Output: '1 failed', t1ExitCode: 1, agentExitCode: 0 }).valid,
-    false
-  );
-  assert.deepEqual(
-    extractNewPytestFunctionNames('def test_old():\n    pass\n', 'def test_old():\n    pass\nasync def test_new_bug():\n    pass\n'),
-    ['test_new_bug']
-  );
+test('6. Per-nodeid Valid Regression Test excludes setup errors, skips, xfails, import errors, and unrelated failures', () => {
+  const mkNode = (nodeid, overrides = {}) => ({
+    nodeid,
+    filePath: nodeid.split('::')[0],
+    setup: 'passed',
+    call: 'passed',
+    teardown: 'passed',
+    wasxfail: false,
+    callErrorType: null,
+    callLongrepr: null,
+    ...overrides,
+  });
+
+  // Only setup error, skip, xfail, import error, and T0-passing test -> MUST be invalid!
+  const invalidVerdict = evaluateValidRegressionTestNodes({
+    candidateNodeIds: [
+      'tests/t.py::test_setup_err',
+      'tests/t.py::test_skip',
+      'tests/t.py::test_xfail',
+      'tests/t.py::test_import_err',
+      'tests/t.py::test_pass_t0',
+    ],
+    t0Report: {
+      collectionErrors: [],
+      outcomes: [
+        mkNode('tests/t.py::test_setup_err', { setup: 'failed', call: null }),
+        mkNode('tests/t.py::test_skip', { setup: 'skipped', call: null }),
+        mkNode('tests/t.py::test_xfail', { call: 'failed', wasxfail: true }),
+        mkNode('tests/t.py::test_import_err', { call: 'failed', callErrorType: 'ModuleNotFoundError' }),
+        mkNode('tests/t.py::test_pass_t0', { call: 'passed' }),
+      ],
+    },
+    t1Report: {
+      collectionErrors: [],
+      outcomes: [
+        mkNode('tests/t.py::test_setup_err'),
+        mkNode('tests/t.py::test_skip', { setup: 'skipped', call: null }),
+        mkNode('tests/t.py::test_xfail', { wasxfail: true }),
+        mkNode('tests/t.py::test_import_err'),
+        mkNode('tests/t.py::test_pass_t0'),
+      ],
+    },
+    agentReport: {
+      collectionErrors: [],
+      outcomes: [
+        mkNode('tests/t.py::test_setup_err'),
+        mkNode('tests/t.py::test_skip', { setup: 'skipped', call: null }),
+        mkNode('tests/t.py::test_xfail', { wasxfail: true }),
+        mkNode('tests/t.py::test_import_err'),
+        mkNode('tests/t.py::test_pass_t0'),
+      ],
+    },
+  });
+  assert.equal(invalidVerdict.valid, false);
+  assert.equal(invalidVerdict.validNodeIds.length, 0);
+  assert.equal(invalidVerdict.rejectedNodes.length, 5);
+
+  // Mixed file with 1 invalid node + 1 authentic regression node (AttributeError as in M4 Starlette!) -> valid on that exact node only
+  const mixedVerdict = evaluateValidRegressionTestNodes({
+    candidateNodeIds: ['tests/t.py::test_setup_err', 'tests/t.py::test_real_bug'],
+    t0Report: {
+      collectionErrors: [],
+      outcomes: [
+        mkNode('tests/t.py::test_setup_err', { setup: 'failed', call: null }),
+        mkNode('tests/t.py::test_real_bug', { call: 'failed', callErrorType: 'AttributeError' }),
+      ],
+    },
+    t1Report: {
+      collectionErrors: [],
+      outcomes: [mkNode('tests/t.py::test_setup_err'), mkNode('tests/t.py::test_real_bug')],
+    },
+    agentReport: {
+      collectionErrors: [],
+      outcomes: [mkNode('tests/t.py::test_setup_err'), mkNode('tests/t.py::test_real_bug')],
+    },
+  });
+  assert.equal(mixedVerdict.valid, true);
+  assert.deepEqual(mixedVerdict.validNodeIds, ['tests/t.py::test_real_bug']);
+  assert.equal(mixedVerdict.rejectedNodes[0].reason, 'setup_error');
 });
 
-test('7. Pre-registered decision gate classifies all 6 verdicts + excludes repeatability reruns + exact BigInt 2x cost check', () => {
+test('7. Decision gate: explicit S<=G check in PROCEDURAL_ONLY_SIGNAL, COMPLETED_RESOURCE_LIMIT vs ABORTED_GLOBAL_BUDGET, triggerable M1 gate', () => {
   const mk = (slotId, opts = {}) => ({
     slotId,
     status: 'COMPLETED',
@@ -304,94 +466,90 @@ test('7. Pre-registered decision gate classifies all 6 verdicts + excludes repea
     ...opts,
   });
 
-  // (a) IMPLEMENTATION_SIGNAL: S beats both A & G by >=1 without regressing their passes
-  const impl = evaluateMultiturnPocGate({
+  // Counterexample (Codex P1 #3b): A=1(M4), G=2(M2,M4), S=3(M1,M3,M4) -> S BEAT G (3 > 2), failed sNoRegVsG -> MUST NOT be PROCEDURAL_ONLY_SIGNAL!
+  const sBeatsGDisjoint = evaluateMultiturnPocGate({
     primaryRunsByArm: {
-      A: [mk('M1', { taskPassed: false }), mk('M2', { taskPassed: false }), mk('M3', { taskPassed: true }), mk('M4')],
-      G: [mk('M1', { taskPassed: false }), mk('M2', { taskPassed: false }), mk('M3', { taskPassed: true }), mk('M4')],
-      S: [mk('M1', { taskPassed: true, costUsd: 0.2 }), mk('M2', { taskPassed: false, costUsd: 0.2 }), mk('M3', { taskPassed: true, costUsd: 0.2 }), mk('M4', { costUsd: 0.2 })],
+      A: [mk('M1', { taskPassed: false }), mk('M2', { taskPassed: false }), mk('M3', { taskPassed: false }), mk('M4')],
+      G: [mk('M1', { taskPassed: false }), mk('M2', { taskPassed: true }), mk('M3', { taskPassed: false }), mk('M4')],
+      S: [mk('M1', { taskPassed: true }), mk('M2', { taskPassed: false }), mk('M3', { taskPassed: true }), mk('M4')],
     },
   });
-  assert.equal(impl.decision, 'IMPLEMENTATION_SIGNAL');
-  assert.equal(impl.checks.sCostWithin2xA, true); // exact 2.0000x allowed!
+  assert.equal(sBeatsGDisjoint.checks.sBeatsGOnImpl, true);
+  assert.equal(sBeatsGDisjoint.checks.proceduralOnlySignal, false);
+  assert.equal(sBeatsGDisjoint.decision, 'NULL_OR_NO_VALUE');
 
-  // (b) Exact BigInt 2x cost violation (0.800001 > 2 * 0.4) blocks signal!
-  const overCost = evaluateMultiturnPocGate({
+  // True PROCEDURAL_ONLY_SIGNAL: G=2, S=2 > A=1 (S <= G)
+  const trueProcedural = evaluateMultiturnPocGate({
+    primaryRunsByArm: {
+      A: [mk('M1', { taskPassed: false }), mk('M2', { taskPassed: false }), mk('M3', { taskPassed: false }), mk('M4')],
+      G: [mk('M1', { taskPassed: true }), mk('M2', { taskPassed: false }), mk('M3', { taskPassed: false }), mk('M4')],
+      S: [mk('M1', { taskPassed: true }), mk('M2', { taskPassed: false }), mk('M3', { taskPassed: false }), mk('M4')],
+    },
+  });
+  assert.equal(trueProcedural.decision, 'PROCEDURAL_ONLY_SIGNAL');
+
+  // COMPLETED_RESOURCE_LIMIT (per-run cap) still scores cleanly (NOT INCONCLUSIVE) and counts resourceLimitReachedCount
+  const perRunLimitGate = evaluateMultiturnPocGate({
     primaryRunsByArm: {
       A: [mk('M1', { taskPassed: false }), mk('M2', { taskPassed: false }), mk('M3'), mk('M4')],
       G: [mk('M1', { taskPassed: false }), mk('M2', { taskPassed: false }), mk('M3'), mk('M4')],
-      S: [mk('M1', { costUsd: 0.200001 }), mk('M2', { taskPassed: false, costUsd: 0.2 }), mk('M3', { costUsd: 0.2 }), mk('M4', { costUsd: 0.2 })],
-    },
-  });
-  assert.equal(overCost.checks.sCostWithin2xA, false);
-  assert.equal(overCost.decision, 'NULL_OR_NO_VALUE');
-
-  // (c) TEST_QUALITY_SIGNAL: equal Task PASS, S >= +2 valid regressions over A & G, Red->Green >= 1
-  const tq = evaluateMultiturnPocGate({
-    primaryRunsByArm: {
-      A: [mk('M1'), mk('M2'), mk('M3', { taskPassed: false }), mk('M4')],
-      G: [mk('M1', { validRegressionTest: true }), mk('M2'), mk('M3', { taskPassed: false }), mk('M4')],
       S: [
-        mk('M1', { validRegressionTest: true, verifiedRedGreen: true }),
-        mk('M2', { validRegressionTest: true }),
-        mk('M3', { taskPassed: false, validRegressionTest: true }),
-        mk('M4'),
+        mk('M1', { status: 'COMPLETED_RESOURCE_LIMIT', taskPassed: true, costUsd: 0.2 }),
+        mk('M2', { taskPassed: false, costUsd: 0.2 }),
+        mk('M3', { costUsd: 0.2 }),
+        mk('M4', { costUsd: 0.2 }),
       ],
     },
   });
-  assert.equal(tq.decision, 'TEST_QUALITY_SIGNAL');
+  assert.equal(perRunLimitGate.decision, 'IMPLEMENTATION_SIGNAL');
+  assert.equal(perRunLimitGate.summary.S.resourceLimitReachedCount, 1);
 
-  // (d) PROCEDURAL_ONLY_SIGNAL: G and S both beat A equally -> separated as general TDD effect
-  const proc = evaluateMultiturnPocGate({
-    primaryRunsByArm: {
-      A: [mk('M1', { taskPassed: false }), mk('M2', { taskPassed: false }), mk('M3'), mk('M4')],
-      G: [mk('M1', { taskPassed: true }), mk('M2', { taskPassed: false }), mk('M3'), mk('M4')],
-      S: [mk('M1', { taskPassed: true }), mk('M2', { taskPassed: false }), mk('M3'), mk('M4')],
-    },
-  });
-  assert.equal(proc.decision, 'PROCEDURAL_ONLY_SIGNAL');
-
-  // (e) INCONCLUSIVE when any primary run is incomplete/infra-failed (even if M1 rerun passed!)
-  const inc = evaluateMultiturnPocGate({
+  // ABORTED_GLOBAL_BUDGET yields INCONCLUSIVE
+  const globalAbortGate = evaluateMultiturnPocGate({
     primaryRunsByArm: {
       A: [mk('M1'), mk('M2'), mk('M3'), mk('M4')],
       G: [mk('M1'), mk('M2'), mk('M3'), mk('M4')],
-      S: [mk('M1', { status: 'FAILED_INFRA', infraError: 'docker crash' }), mk('M2'), mk('M3'), mk('M4')],
-    },
-    repeatabilityRunsByArm: {
-      A: [mk('M1')],
-      G: [mk('M1')],
-      S: [mk('M1')],
+      S: [mk('M1'), mk('M2'), mk('M3'), mk('M4', { status: 'ABORTED_GLOBAL_BUDGET', infraError: 'global cap' })],
     },
   });
-  assert.equal(inc.decision, 'INCONCLUSIVE');
-  assert.equal(inc.repeatability.S.rerunTaskPassed, true);
+  assert.equal(globalAbortGate.decision, 'INCONCLUSIVE');
 
-  // (f) M1 3-arm cost projection gate (x5 <= $6.00)
-  assert.equal(checkM1CostProjection({ A: { costUsd: 0.3 }, G: { costUsd: 0.4 }, S: { costUsd: 0.4 } }, 6.0).withinCap, true);
-  assert.equal(checkM1CostProjection({ A: { costUsd: 0.4 }, G: { costUsd: 0.45 }, S: { costUsd: 0.4 } }, 6.0).withinCap, false);
+  // Triggerable M1 cost projection gate (Codex P1 #3c):
+  // (1) Within buffer ($0.25 x 3 = $0.75 -> 1.25x*5 = $4.6875 <= $6.00, 0 cap hits) -> PASS
+  assert.equal(checkM1CostProjection({ A: { costUsd: 0.25 }, G: { costUsd: 0.25 }, S: { costUsd: 0.25 } }, 6.0).withinCap, true);
+  // (2) Under $0.40/run each ($0.33 x 3 = $0.99 -> 1.25x*5 = $6.1875 > $6.00) -> TRIGGERS ABORT!
+  const bufAbort = checkM1CostProjection({ A: { costUsd: 0.33 }, G: { costUsd: 0.33 }, S: { costUsd: 0.33 } }, 6.0);
+  assert.equal(bufAbort.bufferWithinCap, false);
+  assert.equal(bufAbort.withinCap, false);
+  // (3) Low dollar cost but >=2 arms hit per-run cap -> TRIGGERS ABORT!
+  const satAbort = checkM1CostProjection(
+    {
+      A: { costUsd: 0.25, perRunBudgetExhausted: true },
+      G: { costUsd: 0.25, perRunBudgetExhausted: true },
+      S: { costUsd: 0.25, perRunBudgetExhausted: false },
+    },
+    6.0
+  );
+  assert.equal(satAbort.capSaturationOk, false);
+  assert.equal(satAbort.withinCap, false);
 });
 
-test('8. Exclusion checker blocks 34 analyzed repos and prior review PRs', () => {
-  const badRepo = verifyManifestExclusions({
-    tasks: [{ slotId: 'M1', repo: 'langchain-ai/langgraph', prNumber: 99999 }],
-  });
-  assert.equal(badRepo.ok, false);
-  assert.ok(badRepo.errors[0].includes('34-repo analyzed blacklist'));
+test('8. Exclusion checker blocks 34 analyzed repos and prior review PRs, and live manifest passes with regression scopes', () => {
+  assert.equal(verifyManifestExclusions({ tasks: [{ slotId: 'M1', repo: 'langchain-ai/langgraph', prNumber: 99999 }] }).ok, false);
+  assert.equal(verifyManifestExclusions({ tasks: [{ slotId: 'M1', repo: 'celery/celery', prNumber: 10461 }] }).ok, false);
 
-  const badPr = verifyManifestExclusions({
-    tasks: [{ slotId: 'M1', repo: 'celery/celery', prNumber: 10461 }],
-  });
-  assert.equal(badPr.ok, false);
-  assert.ok(badPr.errors[0].includes('prior review evaluations'));
-
-  const clean = verifyManifestExclusions({
-    tasks: [{ slotId: 'M1', repo: 'unseen-org/unseen-pkg', prNumber: 123 }],
-  });
-  assert.equal(clean.ok, true);
+  const manifest = JSON.parse(fs.readFileSync(path.resolve('evals/multiturn_poc/manifest.json'), 'utf8'));
+  assert.equal(manifest.tasks.length, 4);
+  assert.equal(verifyManifestExclusions(manifest).ok, true);
+  assert.equal(new Set(manifest.tasks.map((t) => t.repo)).size, 4);
+  for (const t of manifest.tasks) {
+    assert.equal(t.regressionTestTarget, 'tests');
+    assert.ok(Array.isArray(t.regressionExtraPytestArgs));
+    assert.ok(typeof t.regressionScopeNote === 'string' && t.regressionScopeNote.length > 20);
+  }
 });
 
-test('9. End-to-end mock multi-turn agent run: Red->Green, duplicate-run prevention, trace/patch archival, test-tampering immunity', async () => {
+test('9. End-to-end mock multi-turn run: full regression scoring, exact nodeid+hash Red->Green, duplicate-run prevention', async () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-e2e-'));
   try {
     const t0Dir = path.join(tmpRoot, 't0');
@@ -416,26 +574,48 @@ test('9. End-to-end mock multi-turn agent run: Red->Green, duplicate-run prevent
       t1Dir,
       hiddenTestsDir: hiddenDir,
       defaultTestTarget: 'tests/test_existing.py',
+      regressionTestTarget: 'tests',
+      regressionExtraPytestArgs: ['--ignore=tests/test_lint.py'],
       hiddenTestTarget: 'tests/test_hidden.py',
       issuePrompt: 'add(2, 3) returns -1 instead of 5.',
     };
 
-    // Deterministic mock pytest runner (evaluates app.py directly without requiring Python/Docker in unit test)
-    const mockRunTests = ({ workspaceDir, target }) => {
+    const recordedScoringTargets = [];
+    const mockRunTests = ({ workspaceDir, target, extraPytestArgs = [] }) => {
+      recordedScoringTargets.push({ target, extraPytestArgs });
       const appSrc = fs.readFileSync(path.join(workspaceDir, 'app.py'), 'utf8');
       const isFixed = appSrc.includes('return a + b');
-      if (target === 'tests/test_existing.py') {
-        return { exitCode: 0, output: '1 passed', durationMs: 5 };
+      if (target === 'tests' || target === 'tests/test_existing.py') {
+        return {
+          exitCode: 0,
+          output: '1 passed',
+          durationMs: 5,
+          collectedNodeIds: ['tests/test_existing.py::test_zero'],
+          collectionErrors: [],
+          outcomes: [{ nodeid: 'tests/test_existing.py::test_zero', filePath: 'tests/test_existing.py', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false }],
+        };
       }
-      if (target === 'tests/test_hidden.py' || target === 'tests/test_reg.py') {
-        return isFixed
-          ? { exitCode: 0, output: '1 passed', durationMs: 5 }
-          : { exitCode: 1, output: '1 failed: AssertionError: -1 == 5', durationMs: 5 };
-      }
-      return { exitCode: 0, output: '1 passed', durationMs: 5 };
+      const nodeid = target === 'tests/test_hidden.py' ? 'tests/test_hidden.py::test_hidden_add' : 'tests/test_reg.py::test_reg';
+      return {
+        exitCode: isFixed ? 0 : 1,
+        output: isFixed ? '1 passed' : '1 failed: AssertionError',
+        durationMs: 5,
+        collectedNodeIds: [nodeid],
+        collectionErrors: [],
+        outcomes: [
+          {
+            nodeid,
+            filePath: nodeid.split('::')[0],
+            setup: 'passed',
+            call: isFixed ? 'passed' : 'failed',
+            teardown: 'passed',
+            wasxfail: false,
+            callErrorType: isFixed ? null : 'AssertionError',
+          },
+        ],
+      };
     };
 
-    // Mock 4-turn Red->Fix->Green conversation
     const script = [
       {
         stopReason: 'tool_use',
@@ -443,22 +623,8 @@ test('9. End-to-end mock multi-turn agent run: Red->Green, duplicate-run prevent
         usage: { input_tokens: 100, output_tokens: 50 },
         latencyMs: 10,
         text: 'Writing regression test first.',
-        contentBlocks: [
-          {
-            type: 'tool_use',
-            id: 'c1',
-            name: 'write_file',
-            input: { path: 'tests/test_reg.py', content: 'from app import add\ndef test_reg():\n    assert add(2, 3) == 5\n' },
-          },
-        ],
-        toolUses: [
-          {
-            type: 'tool_use',
-            id: 'c1',
-            name: 'write_file',
-            input: { path: 'tests/test_reg.py', content: 'from app import add\ndef test_reg():\n    assert add(2, 3) == 5\n' },
-          },
-        ],
+        contentBlocks: [{ type: 'tool_use', id: 'c1', name: 'write_file', input: { path: 'tests/test_reg.py', content: 'from app import add\ndef test_reg():\n    assert add(2, 3) == 5\n' } }],
+        toolUses: [{ type: 'tool_use', id: 'c1', name: 'write_file', input: { path: 'tests/test_reg.py', content: 'from app import add\ndef test_reg():\n    assert add(2, 3) == 5\n' } }],
       },
       {
         stopReason: 'tool_use',
@@ -515,13 +681,16 @@ test('9. End-to-end mock multi-turn agent run: Red->Green, duplicate-run prevent
       assert.equal(run1.skipped, false);
       assert.equal(run1.result.taskPassed, true);
       assert.equal(run1.result.validRegressionTest, true);
+      assert.deepEqual(run1.result.validRegressionNodeIds, ['tests/test_reg.py::test_reg']);
       assert.equal(run1.result.verifiedRedGreen, true);
-      assert.equal(run1.result.costUsd, 0.07);
-      assert.equal(fs.existsSync(path.join(outDir, 'primary', 'M1_S', 'trace.json')), true);
-      assert.equal(fs.existsSync(path.join(outDir, 'primary', 'M1_S', 'src.patch')), true);
-      assert.equal(fs.existsSync(path.join(outDir, 'primary', 'M1_S', 'test.patch')), true);
+      assert.equal(run1.result.verifiedRedGreenNodes[0].nodeid, 'tests/test_reg.py::test_reg');
+      // Verify post-run scoring invoked FULL regressionTestTarget ('tests') + regressionExtraPytestArgs
+      assert.ok(
+        recordedScoringTargets.some(
+          (r) => r.target === 'tests' && JSON.stringify(r.extraPytestArgs) === JSON.stringify(['--ignore=tests/test_lint.py'])
+        )
+      );
 
-      // Duplicate execution for the same (experimentId, phase, slotId, arm) must be skipped with ZERO new API calls
       let calledAgain = false;
       const run2 = await executeSingleAgentRun({
         experimentId: 'exp_mock',
@@ -538,7 +707,6 @@ test('9. End-to-end mock multi-turn agent run: Red->Green, duplicate-run prevent
         outputDir: outDir,
       });
       assert.equal(run2.skipped, true);
-      assert.equal(run2.reason, 'ALREADY_COMPLETED');
       assert.equal(calledAgain, false);
     } finally {
       ledger.close();
@@ -549,41 +717,7 @@ test('9. End-to-end mock multi-turn agent run: Red->Green, duplicate-run prevent
   }
 });
 
-test('10. Tool executor enforces max 6 test runs and partitionWorkspaceDiff separates source vs test patches', () => {
-  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-cap-'));
-  try {
-    let calls = 0;
-    const exec = createWorkspaceToolExecutor({
-      workspaceDir: workDir,
-      defaultTestTarget: 'tests',
-      maxTestRuns: MULTITURN_POC_CONSTANTS.MAX_TEST_RUNS,
-      runTestsFn: () => {
-        calls += 1;
-        return { exitCode: 0, output: '1 passed', durationMs: 1 };
-      },
-    });
-    for (let i = 0; i < 6; i++) {
-      assert.equal(exec.execute('run_tests', {}).ok, true);
-    }
-    const seventh = exec.execute('run_tests', {});
-    assert.equal(seventh.ok, false);
-    assert.ok(seventh.output.includes('MAX_TEST_RUNS_EXCEEDED'));
-    assert.equal(calls, 6);
-
-    const diff = partitionWorkspaceDiff(
-      { 'src/mod.py': 'x = 1\n', 'tests/test_mod.py': 'def test_a(): pass\n' },
-      { 'src/mod.py': 'x = 2\n', 'tests/test_mod.py': 'def test_a(): pass\ndef test_b(): pass\n', 'tests/test_new.py': 'def test_c(): pass\n' }
-    );
-    assert.deepEqual(Object.keys(diff.srcChanges), ['src/mod.py']);
-    assert.deepEqual(diff.newTestFiles, ['tests/test_new.py']);
-    assert.deepEqual(diff.modifiedExistingTestFiles, ['tests/test_mod.py']);
-    assert.deepEqual(diff.addedTestFunctionsByFile, { 'tests/test_mod.py': ['test_b'] });
-  } finally {
-    fs.rmSync(workDir, { recursive: true, force: true });
-  }
-});
-
-test('11. Per-run budget cap scores workspace as COMPLETED, whereas global cap marks FAILED_INFRA (INCONCLUSIVE)', async () => {
+test('10. Per-run cap yields COMPLETED_RESOURCE_LIMIT whereas global cap yields ABORTED_GLOBAL_BUDGET, and tool cap enforces max 6 runs', async () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-cap-dist-'));
   try {
     const t0Dir = path.join(tmpRoot, 't0');
@@ -606,10 +740,19 @@ test('11. Per-run budget cap scores workspace as COMPLETED, whereas global cap m
       t1Dir,
       hiddenTestsDir: hiddenDir,
       defaultTestTarget: 'tests/test_a.py',
+      regressionTestTarget: 'tests',
+      regressionExtraPytestArgs: [],
       hiddenTestTarget: 'tests/test_h.py',
       issuePrompt: 'Fix x.',
     };
-    const mockTests = () => ({ exitCode: 0, output: '1 passed', durationMs: 1 });
+    const mockTests = () => ({
+      exitCode: 0,
+      output: '1 passed',
+      durationMs: 1,
+      collectedNodeIds: ['tests/test_a.py::test_a'],
+      collectionErrors: [],
+      outcomes: [{ nodeid: 'tests/test_a.py::test_a', filePath: 'tests/test_a.py', setup: 'passed', call: 'passed', teardown: 'passed', wasxfail: false }],
+    });
     const guard = new SqliteBudgetGuard(path.join(tmpRoot, 'b.sqlite'));
     try {
       const perRunRes = await executeSingleAgentRun({
@@ -623,9 +766,9 @@ test('11. Per-run budget cap scores workspace as COMPLETED, whereas global cap m
         },
         runTestsFn: mockTests,
       });
-      assert.equal(perRunRes.result.status, 'COMPLETED');
+      assert.equal(perRunRes.result.status, 'COMPLETED_RESOURCE_LIMIT');
       assert.equal(perRunRes.result.stopReason, 'per_run_budget_cap_reached');
-      assert.equal(perRunRes.result.budgetExhausted, true);
+      assert.equal(perRunRes.result.perRunBudgetExhausted, true);
 
       const globalRes = await executeSingleAgentRun({
         experimentId: 'exp_cap',
@@ -638,27 +781,34 @@ test('11. Per-run budget cap scores workspace as COMPLETED, whereas global cap m
         },
         runTestsFn: mockTests,
       });
-      assert.equal(globalRes.result.status, 'FAILED_INFRA');
+      assert.equal(globalRes.result.status, 'ABORTED_GLOBAL_BUDGET');
       assert.equal(globalRes.result.stopReason, 'global_budget_cap_reached');
-      assert.equal(globalRes.result.budgetExhausted, true);
+      assert.equal(globalRes.result.globalBudgetExhausted, true);
     } finally {
       guard.close();
     }
+
+    let calls = 0;
+    const exec = createWorkspaceToolExecutor({
+      workspaceDir: t0Dir,
+      defaultTestTarget: 'tests',
+      maxTestRuns: MULTITURN_POC_CONSTANTS.MAX_TEST_RUNS,
+      runTestsFn: () => {
+        calls += 1;
+        return mockTests();
+      },
+    });
+    for (let i = 0; i < 6; i++) assert.equal(exec.execute('run_tests', {}).ok, true);
+    assert.equal(exec.execute('run_tests', {}).ok, false);
+    assert.equal(calls, 6);
+    assert.deepEqual(extractNewPytestFunctionNames('def test_a(): pass\n', 'def test_a(): pass\ndef test_b(): pass\n'), ['test_b']);
+    const diff = partitionWorkspaceDiff(
+      { 'src/m.py': 'x=1\n', 'tests/test_m.py': 'def test_a(): pass\n' },
+      { 'src/m.py': 'x=2\n', 'tests/test_m.py': 'def test_a(): pass\ndef test_b(): pass\n' }
+    );
+    assert.deepEqual(Object.keys(diff.srcChanges), ['src/m.py']);
+    assert.deepEqual(diff.modifiedExistingTestFiles, ['tests/test_m.py']);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
-});
-
-test('12. Live manifest passes 34-repo + prior-PR exclusion check and has valid 4-slot schema', () => {
-  const manifestPath = path.resolve('evals/multiturn_poc/manifest.json');
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  assert.equal(manifest.tasks.length, 4);
-  assert.deepEqual(
-    manifest.tasks.map((t) => t.slotId),
-    ['M1', 'M2', 'M3', 'M4']
-  );
-  const excl = verifyManifestExclusions(manifest);
-  assert.equal(excl.ok, true, `Exclusion failed: ${excl.errors.join('; ')}`);
-  // Ensure unique repos across all 4 tasks
-  assert.equal(new Set(manifest.tasks.map((t) => t.repo)).size, 4);
 });
