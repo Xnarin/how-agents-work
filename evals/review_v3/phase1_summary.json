@@ -1,0 +1,654 @@
+{
+  "generatedAt": "2026-12-29T02:59:24.975Z",
+  "runId": "phase1_v1",
+  "role": "Exploratory Track A diagnostic ONLY — NOT independent generalization performance and NOT a product stop/go gate (deferred to Phase 2 Track B).",
+  "model": "claude-sonnet-4-6",
+  "totalCalls": 52,
+  "totalSettled": 52,
+  "totalHeldUncertain": 0,
+  "totalSpentUsd": 1.2496,
+  "stageCapUsd": 2,
+  "totalTruncated": 19,
+  "truncationRate": 0.3654,
+  "armSummaries": {
+    "A": {
+      "arm": "A",
+      "totalCalls": 13,
+      "formatValid": 7,
+      "truncated": 6,
+      "abstained": 0,
+      "totalHits": 1,
+      "avgFindingsPerValidReview": 2.29,
+      "strata": {
+        "exact_local": {
+          "total": 2,
+          "valid": 2,
+          "truncated": 0,
+          "abstained": 0,
+          "hits": 0
+        },
+        "partial_local": {
+          "total": 3,
+          "valid": 2,
+          "truncated": 1,
+          "abstained": 0,
+          "hits": 1
+        },
+        "cross_slice_original": {
+          "total": 4,
+          "valid": 2,
+          "truncated": 2,
+          "abstained": 0,
+          "hits": 0
+        },
+        "cross_slice_1hop": {
+          "total": 4,
+          "valid": 1,
+          "truncated": 3,
+          "abstained": 0,
+          "hits": 0
+        }
+      },
+      "cost": {
+        "totalUsd": 0.3269,
+        "avgUsd": 0.0251,
+        "coldCallCount": 0,
+        "avgColdCallUsd": 0.0251,
+        "warmCallCount": 0,
+        "avgWarmCallUsd": 0.0251,
+        "inputTokens": 52845,
+        "cacheWriteTokens": 0,
+        "cacheReadTokens": 0,
+        "outputTokens": 11226
+      },
+      "p50LatencyMs": 20693
+    },
+    "G": {
+      "arm": "G",
+      "totalCalls": 13,
+      "formatValid": 7,
+      "truncated": 6,
+      "abstained": 0,
+      "totalHits": 1,
+      "avgFindingsPerValidReview": 2.29,
+      "strata": {
+        "exact_local": {
+          "total": 2,
+          "valid": 2,
+          "truncated": 0,
+          "abstained": 0,
+          "hits": 0
+        },
+        "partial_local": {
+          "total": 3,
+          "valid": 3,
+          "truncated": 0,
+          "abstained": 0,
+          "hits": 1
+        },
+        "cross_slice_original": {
+          "total": 4,
+          "valid": 2,
+          "truncated": 2,
+          "abstained": 0,
+          "hits": 0
+        },
+        "cross_slice_1hop": {
+          "total": 4,
+          "valid": 0,
+          "truncated": 4,
+          "abstained": 0,
+          "hits": 0
+        }
+      },
+      "cost": {
+        "totalUsd": 0.3266,
+        "avgUsd": 0.0251,
+        "coldCallCount": 1,
+        "avgColdCallUsd": 0.0337,
+        "warmCallCount": 12,
+        "avgWarmCallUsd": 0.0244,
+        "inputTokens": 47762,
+        "cacheWriteTokens": 2591,
+        "cacheReadTokens": 31092,
+        "outputTokens": 10950
+      },
+      "p50LatencyMs": 17472
+    },
+    "R": {
+      "arm": "R",
+      "totalCalls": 13,
+      "formatValid": 9,
+      "truncated": 4,
+      "abstained": 0,
+      "totalHits": 3,
+      "avgFindingsPerValidReview": 2.11,
+      "strata": {
+        "exact_local": {
+          "total": 2,
+          "valid": 2,
+          "truncated": 0,
+          "abstained": 0,
+          "hits": 2
+        },
+        "partial_local": {
+          "total": 3,
+          "valid": 3,
+          "truncated": 0,
+          "abstained": 0,
+          "hits": 1
+        },
+        "cross_slice_original": {
+          "total": 4,
+          "valid": 2,
+          "truncated": 2,
+          "abstained": 0,
+          "hits": 0
+        },
+        "cross_slice_1hop": {
+          "total": 4,
+          "valid": 2,
+          "truncated": 2,
+          "abstained": 0,
+          "hits": 0
+        }
+      },
+      "cost": {
+        "totalUsd": 0.3158,
+        "avgUsd": 0.0243,
+        "coldCallCount": 1,
+        "avgColdCallUsd": 0.027,
+        "warmCallCount": 12,
+        "avgWarmCallUsd": 0.0241,
+        "inputTokens": 47762,
+        "cacheWriteTokens": 2615,
+        "cacheReadTokens": 31380,
+        "outputTokens": 10221
+      },
+      "p50LatencyMs": 16881
+    },
+    "O": {
+      "arm": "O",
+      "totalCalls": 13,
+      "formatValid": 10,
+      "truncated": 3,
+      "abstained": 2,
+      "totalHits": 6,
+      "avgFindingsPerValidReview": 1.3,
+      "strata": {
+        "exact_local": {
+          "total": 2,
+          "valid": 2,
+          "truncated": 0,
+          "abstained": 0,
+          "hits": 2
+        },
+        "partial_local": {
+          "total": 3,
+          "valid": 3,
+          "truncated": 0,
+          "abstained": 0,
+          "hits": 3
+        },
+        "cross_slice_original": {
+          "total": 4,
+          "valid": 3,
+          "truncated": 1,
+          "abstained": 1,
+          "hits": 1
+        },
+        "cross_slice_1hop": {
+          "total": 4,
+          "valid": 2,
+          "truncated": 2,
+          "abstained": 1,
+          "hits": 0
+        }
+      },
+      "cost": {
+        "totalUsd": 0.2803,
+        "avgUsd": 0.0216,
+        "coldCallCount": 0,
+        "avgColdCallUsd": 0.0216,
+        "warmCallCount": 0,
+        "avgWarmCallUsd": 0.0216,
+        "inputTokens": 55231,
+        "cacheWriteTokens": 0,
+        "cacheReadTokens": 0,
+        "outputTokens": 7640
+      },
+      "p50LatencyMs": 15101
+    }
+  },
+  "matrix": [
+    {
+      "stratum": "exact_local",
+      "case_id": "main-04",
+      "playbook_coverage": "exact",
+      "context_mode": "original_slice",
+      "oracle_rule_id": "AC-07",
+      "arms": {
+        "R": {
+          "blind_id": "P1-BLIND-019",
+          "status": "HIT",
+          "finding_count": 3,
+          "cost_usd": 0.0184
+        },
+        "O": {
+          "blind_id": "P1-BLIND-029",
+          "status": "HIT",
+          "finding_count": 1,
+          "cost_usd": 0.0119
+        },
+        "A": {
+          "blind_id": "P1-BLIND-043",
+          "status": "MISS",
+          "finding_count": 3,
+          "cost_usd": 0.0191
+        },
+        "G": {
+          "blind_id": "P1-BLIND-050",
+          "status": "MISS",
+          "finding_count": 3,
+          "cost_usd": 0.0193
+        }
+      }
+    },
+    {
+      "stratum": "exact_local",
+      "case_id": "main-07",
+      "playbook_coverage": "exact",
+      "context_mode": "original_slice",
+      "oracle_rule_id": "AC-04",
+      "arms": {
+        "O": {
+          "blind_id": "P1-BLIND-006",
+          "status": "HIT",
+          "finding_count": 1,
+          "cost_usd": 0.0185
+        },
+        "R": {
+          "blind_id": "P1-BLIND-018",
+          "status": "HIT",
+          "finding_count": 2,
+          "cost_usd": 0.0231
+        },
+        "A": {
+          "blind_id": "P1-BLIND-046",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0214
+        },
+        "G": {
+          "blind_id": "P1-BLIND-048",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0225
+        }
+      }
+    },
+    {
+      "stratum": "partial_local",
+      "case_id": "holdout-09",
+      "playbook_coverage": "partial",
+      "context_mode": "original_slice",
+      "oracle_rule_id": "AC-08",
+      "arms": {
+        "G": {
+          "blind_id": "P1-BLIND-002",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0142
+        },
+        "A": {
+          "blind_id": "P1-BLIND-007",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.015
+        },
+        "O": {
+          "blind_id": "P1-BLIND-030",
+          "status": "HIT",
+          "finding_count": 1,
+          "cost_usd": 0.0123
+        },
+        "R": {
+          "blind_id": "P1-BLIND-034",
+          "status": "MISS",
+          "finding_count": 1,
+          "cost_usd": 0.0117
+        }
+      }
+    },
+    {
+      "stratum": "partial_local",
+      "case_id": "main-02",
+      "playbook_coverage": "partial",
+      "context_mode": "original_slice",
+      "oracle_rule_id": "AC-16",
+      "arms": {
+        "O": {
+          "blind_id": "P1-BLIND-001",
+          "status": "HIT",
+          "finding_count": 2,
+          "cost_usd": 0.0157
+        },
+        "R": {
+          "blind_id": "P1-BLIND-004",
+          "status": "HIT",
+          "finding_count": 3,
+          "cost_usd": 0.0176
+        },
+        "A": {
+          "blind_id": "P1-BLIND-011",
+          "status": "HIT",
+          "finding_count": 3,
+          "cost_usd": 0.0192
+        },
+        "G": {
+          "blind_id": "P1-BLIND-025",
+          "status": "HIT",
+          "finding_count": 3,
+          "cost_usd": 0.0184
+        }
+      }
+    },
+    {
+      "stratum": "partial_local",
+      "case_id": "main-18",
+      "playbook_coverage": "partial",
+      "context_mode": "original_slice",
+      "oracle_rule_id": "AC-03",
+      "arms": {
+        "O": {
+          "blind_id": "P1-BLIND-005",
+          "status": "HIT",
+          "finding_count": 2,
+          "cost_usd": 0.0202
+        },
+        "R": {
+          "blind_id": "P1-BLIND-013",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.027
+        },
+        "A": {
+          "blind_id": "P1-BLIND-014",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.024
+        },
+        "G": {
+          "blind_id": "P1-BLIND-028",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0189
+        }
+      }
+    },
+    {
+      "stratum": "cross_slice_1hop",
+      "case_id": "holdout-16",
+      "playbook_coverage": "partial",
+      "context_mode": "original_slice",
+      "oracle_rule_id": "AC-15",
+      "arms": {
+        "G": {
+          "blind_id": "P1-BLIND-008",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0152
+        },
+        "A": {
+          "blind_id": "P1-BLIND-010",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0173
+        },
+        "O": {
+          "blind_id": "P1-BLIND-037",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0177
+        },
+        "R": {
+          "blind_id": "P1-BLIND-042",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0168
+        }
+      }
+    },
+    {
+      "stratum": "cross_slice_1hop",
+      "case_id": "holdout-16",
+      "playbook_coverage": "partial",
+      "context_mode": "augmented_1hop",
+      "oracle_rule_id": "AC-15",
+      "arms": {
+        "G": {
+          "blind_id": "P1-BLIND-020",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0337
+        },
+        "O": {
+          "blind_id": "P1-BLIND-040",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0207
+        },
+        "A": {
+          "blind_id": "P1-BLIND-044",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0251
+        },
+        "R": {
+          "blind_id": "P1-BLIND-052",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0196
+        }
+      }
+    },
+    {
+      "stratum": "cross_slice_1hop",
+      "case_id": "holdout-20",
+      "playbook_coverage": "exact",
+      "context_mode": "original_slice",
+      "oracle_rule_id": "AC-14",
+      "arms": {
+        "O": {
+          "blind_id": "P1-BLIND-017",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0351
+        },
+        "G": {
+          "blind_id": "P1-BLIND-024",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0342
+        },
+        "R": {
+          "blind_id": "P1-BLIND-031",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0342
+        },
+        "A": {
+          "blind_id": "P1-BLIND-047",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0346
+        }
+      }
+    },
+    {
+      "stratum": "cross_slice_1hop",
+      "case_id": "holdout-20",
+      "playbook_coverage": "exact",
+      "context_mode": "augmented_1hop",
+      "oracle_rule_id": "AC-14",
+      "arms": {
+        "A": {
+          "blind_id": "P1-BLIND-009",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0385
+        },
+        "R": {
+          "blind_id": "P1-BLIND-039",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0382
+        },
+        "O": {
+          "blind_id": "P1-BLIND-045",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0391
+        },
+        "G": {
+          "blind_id": "P1-BLIND-049",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0381
+        }
+      }
+    },
+    {
+      "stratum": "cross_slice_1hop",
+      "case_id": "main-14",
+      "playbook_coverage": "partial",
+      "context_mode": "original_slice",
+      "oracle_rule_id": "AC-02",
+      "arms": {
+        "O": {
+          "blind_id": "P1-BLIND-003",
+          "status": "ABSTAIN",
+          "finding_count": 0,
+          "cost_usd": 0.0095
+        },
+        "R": {
+          "blind_id": "P1-BLIND-022",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0164
+        },
+        "G": {
+          "blind_id": "P1-BLIND-036",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0165
+        },
+        "A": {
+          "blind_id": "P1-BLIND-051",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0161
+        }
+      }
+    },
+    {
+      "stratum": "cross_slice_1hop",
+      "case_id": "main-14",
+      "playbook_coverage": "partial",
+      "context_mode": "augmented_1hop",
+      "oracle_rule_id": "AC-02",
+      "arms": {
+        "R": {
+          "blind_id": "P1-BLIND-012",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0238
+        },
+        "O": {
+          "blind_id": "P1-BLIND-023",
+          "status": "ABSTAIN",
+          "finding_count": 0,
+          "cost_usd": 0.0148
+        },
+        "A": {
+          "blind_id": "P1-BLIND-033",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.027
+        },
+        "G": {
+          "blind_id": "P1-BLIND-041",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0266
+        }
+      }
+    },
+    {
+      "stratum": "cross_slice_1hop",
+      "case_id": "main-19",
+      "playbook_coverage": "exact",
+      "context_mode": "original_slice",
+      "oracle_rule_id": "AC-13",
+      "arms": {
+        "A": {
+          "blind_id": "P1-BLIND-015",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0327
+        },
+        "G": {
+          "blind_id": "P1-BLIND-016",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0323
+        },
+        "R": {
+          "blind_id": "P1-BLIND-032",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0323
+        },
+        "O": {
+          "blind_id": "P1-BLIND-035",
+          "status": "HIT",
+          "finding_count": 2,
+          "cost_usd": 0.027
+        }
+      }
+    },
+    {
+      "stratum": "cross_slice_1hop",
+      "case_id": "main-19",
+      "playbook_coverage": "exact",
+      "context_mode": "augmented_1hop",
+      "oracle_rule_id": "AC-13",
+      "arms": {
+        "A": {
+          "blind_id": "P1-BLIND-021",
+          "status": "MISS",
+          "finding_count": 2,
+          "cost_usd": 0.0367
+        },
+        "G": {
+          "blind_id": "P1-BLIND-026",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0368
+        },
+        "R": {
+          "blind_id": "P1-BLIND-027",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0368
+        },
+        "O": {
+          "blind_id": "P1-BLIND-038",
+          "status": "TRUNCATED",
+          "finding_count": 0,
+          "cost_usd": 0.0377
+        }
+      }
+    }
+  ]
+}

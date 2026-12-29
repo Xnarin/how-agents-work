@@ -16,4 +16,6 @@ docs/public/study-textbook*.html
 # Review evaluation local code cache & runtime SQLite budget DB (do not commit)
 evals/review/.cache/
 evals/review/runs/
+evals/review_v3/.cache/
+evals/review_v3/runs/
 data/budget*.sqlite*

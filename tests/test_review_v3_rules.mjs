@@ -2,6 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {
+  PHASE1_DIAGNOSTIC_CASES,
+  buildPhase1Tasks,
+  buildV3ArmSystemPrompt,
+  extractVerbatimRuleCard,
+  mergeSlices,
+  sanitizeV3FindingForBlind,
+  stripRuleAndArmMarkers,
+  validateV3ReviewResponse,
+} from '../harness/14_phase1_diagnostic.mjs';
+import { DEFAULT_GOLD_PATH, DEFAULT_MANIFEST_PATH, readJsonl } from '../harness/11_review_eval.mjs';
 
 const ROOT = process.cwd();
 const V3_DIR = path.join(ROOT, 'evals', 'review_v3');
@@ -112,5 +123,88 @@ test('phase0_audit.json covers all 40 Main+Holdout cases with valid 3-axis value
     if (c.knowledgeCoverage !== 'absent') {
       assert.ok(c.playbookEvidence && c.playbookEvidence.includes('.md:L'), `${c.id} missing playbook line citation`);
     }
+  }
+});
+
+test('Phase 1 Oracle (O) extracts 100% verbatim rule cards from R with zero rewriting & neutral headers', () => {
+  const rText = fs.readFileSync(path.join(V3_DIR, 'rules_agent_contracts.md'), 'utf8').replace(/\r\n/g, '\n');
+  const gText = fs.readFileSync(path.join(V3_DIR, 'rules_generic_control.md'), 'utf8').replace(/\r\n/g, '\n');
+
+  for (const spec of PHASE1_DIAGNOSTIC_CASES) {
+    const card = extractVerbatimRuleCard(rText, spec.oracleRuleId);
+    assert.equal(rText.includes(card), true, `Oracle card ${spec.oracleRuleId} must be exact verbatim substring of R`);
+    const oPrompt = buildV3ArmSystemPrompt({ arm: 'O', rulesRMarkdown: rText, rulesGMarkdown: gText, oracleRuleId: spec.oracleRuleId });
+    assert.equal(oPrompt.includes(card), true);
+    // Must contain only that single rule heading
+    const acHeadings = oPrompt.match(/^### \[AC-\d{2}\]/gm) || [];
+    assert.equal(acHeadings.length, 1, `Arm O should contain exactly 1 rule, got ${acHeadings.length}`);
+  }
+
+  const gPrompt = buildV3ArmSystemPrompt({ arm: 'G', rulesRMarkdown: rText, rulesGMarkdown: gText });
+  const rPrompt = buildV3ArmSystemPrompt({ arm: 'R', rulesRMarkdown: rText, rulesGMarkdown: gText });
+  assert.doesNotMatch(gPrompt, /Matched Control/i, 'G runtime prompt must not reveal control label');
+  assert.doesNotMatch(rPrompt, /Fixed Prefix/i, 'R runtime prompt must not reveal experimental arm label');
+});
+
+test('Phase 1 helpers: mergeSlices, V3 response validator, and blind rule-ID sanitizer', () => {
+  assert.deepEqual(mergeSlices([[286, 385], [189, 285]]), [[189, 385]]);
+  assert.deepEqual(mergeSlices([[100, 120], [10, 20], [115, 140]]), [[10, 20], [100, 140]]);
+
+  const okAbstain = validateV3ReviewResponse('{"findings": [], "abstain_reason": "Caller not visible"}', 'end_turn');
+  assert.equal(okAbstain.format_valid, true);
+  assert.equal(okAbstain.findings.length, 0);
+
+  const trunc = validateV3ReviewResponse('{"findings": []}', 'max_tokens');
+  assert.equal(trunc.format_valid, false);
+  assert.equal(trunc.error, 'TRUNCATED_MAX_TOKENS');
+
+  const san = sanitizeV3FindingForBlind({
+    file: 'a.py',
+    function: 'foo',
+    severity: 'high',
+    evidence: 'Per [AC-07] on L144 in Arm R, see https://github.com/x/y/pull/99',
+    root_cause: 'Violates [GC-09] and Oracle-Rule',
+    failure_sequence: 'Step 1 -> Step 2',
+    minimal_regression_test: 'Test cancel',
+  });
+  assert.doesNotMatch(san.evidence, /AC-07|Arm R|https?:\/\//i);
+  assert.doesNotMatch(san.root_cause, /GC-09|Oracle-Rule/i);
+  const sanAbstain = stripRuleAndArmMarkers('The AC-02 rule in Arm O requires downstream consumer.');
+  assert.doesNotMatch(sanAbstain, /AC-02|Arm O/i);
+});
+
+test('Phase 1 task builder guarantees byte-identical userPrompt across A/G/R/O per (case, context)', (t) => {
+  const cacheProbe = path.join(ROOT, 'evals', 'review', '.cache', 'main-04');
+  if (!fs.existsSync(cacheProbe)) {
+    t.skip('Local .cache not present (CI environment)');
+    return;
+  }
+  const manifestById = new Map(readJsonl(DEFAULT_MANIFEST_PATH).map((m) => [m.id, m]));
+  const goldById = new Map(readJsonl(DEFAULT_GOLD_PATH).map((g) => [g.id, g]));
+  const rulesRMarkdown = fs.readFileSync(path.join(V3_DIR, 'rules_agent_contracts.md'), 'utf8');
+  const rulesGMarkdown = fs.readFileSync(path.join(V3_DIR, 'rules_generic_control.md'), 'utf8');
+
+  const tasks = buildPhase1Tasks({ manifestById, goldById, rulesRMarkdown, rulesGMarkdown, seed: 42 });
+  assert.equal(tasks.length, 52, `expected 52 Phase 1 calls (8 exact + 12 partial + 32 paired 1-hop), got ${tasks.length}`);
+
+  const byCaseContext = new Map();
+  for (const task of tasks) {
+    const ck = `${task.case_id}::${task.context_mode}`;
+    if (!byCaseContext.has(ck)) byCaseContext.set(ck, []);
+    byCaseContext.get(ck).push(task);
+  }
+  assert.equal(byCaseContext.size, 13);
+  for (const [ck, group] of byCaseContext.entries()) {
+    assert.equal(group.length, 4, `${ck} should have all 4 arms`);
+    const refPrompt = group[0].userPrompt;
+    for (const item of group) {
+      assert.equal(item.userPrompt, refPrompt, `${ck} arm ${item.arm} received different userPrompt!`);
+    }
+  }
+  // Paired 1-hop contexts must strictly expand shown_lines over original_slice
+  for (const id of ['main-14', 'main-19', 'holdout-16', 'holdout-20']) {
+    const orig = byCaseContext.get(`${id}::original_slice`)[0];
+    const aug = byCaseContext.get(`${id}::augmented_1hop`)[0];
+    assert.ok(aug.shown_lines > orig.shown_lines, `${id} augmented_1hop must expand lines`);
   }
 });
