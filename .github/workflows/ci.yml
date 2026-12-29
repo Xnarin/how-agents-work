@@ -42,6 +42,9 @@ jobs:
       - name: Run Code Review Evaluation harness & leakage tests
         run: npm run test:review
 
+      - name: Run Build-Time Guard Pilot (Phase 4A) lock, sandbox & calibration tests
+        run: npm run test:build-v1
+
       - name: Run Stream & Tool Reliability Lab tests
         run: npm run test:reliability
 

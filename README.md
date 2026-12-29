@@ -8,7 +8,7 @@
 
 # How Agents Work
 
-**Open-source AI agent architecture textbook (34 repos · 19 playbooks), a `$0` Stream & Tool-Call Reliability Lab (JSONL vs. SQLite), and a pre-registered 45-PR Code Review Skill Evaluation benchmark.**
+**Open-source AI agent architecture textbook (34 repos · 19 design & learning playbooks), a `$0` Stream & Tool-Call Reliability Lab (JSONL vs. SQLite), and pre-registered Skill empirical evaluations (45-PR review → static review sunset → Docker-isolated build-time pilot `NO_GO`).**
 
 <p>
   <a href="https://xnarin.github.io/how-agents-work/en/">
@@ -28,7 +28,7 @@
   </a>
 </p>
 
-**English** · [한국어 README](./README.ko.md) · [Web Textbook (EN)](https://xnarin.github.io/how-agents-work/en/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2 (45-PR Eval)](./docs/case-studies/02-review-evaluation.md) · [Dogfooding Review](./docs/review-demo.md) · [v4 Benchmark](./docs/benchmark.md)
+**English** · [한국어 README](./README.ko.md) · [Web Textbook (EN)](https://xnarin.github.io/how-agents-work/en/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) · [Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md) · [Case Study #4 (Phase 4A)](./docs/case-studies/04-build-time-guard-pilot.md) · [v4 Benchmark](./docs/benchmark.md)
 
 </div>
 
@@ -39,8 +39,8 @@
 | Pillar | What's Inside | Key Proof & Artifacts |
 |---|---|---|
 | **1. Runtime Reliability Lab**<br/>*(Case Study #1)* | `$0` local HTTP SSE fault injection & 5-OS-process `child_process.fork()` contention lab comparing JSONL vs. SQLite (`node:sqlite`) | `8 → 0` duplicate side effects · `4/4` payload conflicts detected · Point A/B/C hard-kill recovery · [Case Study](./docs/case-studies/01-stream-tool-reliability.md) |
-| **2. 45-PR Code Review Eval**<br/>*(Case Study #2)* | Pre-registered `5+20+20` real merged OSS fix-PR benchmark (`80` rejected logged) with atomic SQLite budget guard & blind hybrid judging | Pilot calibration `κ=0.96` · Main+Holdout (`N=40`): `+2.5%p` detection at `2.74×` cost (honest null result + cache trade-off) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) |
-| **3. Agent Skill & Dogfooding** | 5-mode advisor & code reviewer (`Explain` · `Design` · `Review` · `Debug` · `Implement`) with Progressive Disclosure | `~87%` token reduction (`108.8K → ~14K`) · Fixed 4 real bugs in this repo's own [`llm.mjs`](./harness/lib/llm.mjs) · [v4 Ablation](./docs/benchmark.md) |
+| **2. Skill Empirical Evals**<br/>*(Case Studies #2–#4)* | 45-PR code review eval (`#2`), 35-PR fixed-prefix review & self-audit (`#3`), Docker-isolated 5-task build-time guard pilot (`#4`) | `#2–#3` static review sunset · `#4` **`A 2/5, G 1/5, S 2/5`** (`$0.3023`, **`NO_GO_PILOT_STOP`**) → Skill dev investment terminated · [Case Study #4](./docs/case-studies/04-build-time-guard-pilot.md) |
+| **3. 19 Playbooks (Design & Learning Reference)** | Architecture decision playbooks & trade-offs from 34 OSS agents (maintained as design/learning/reference material; no automated bug-finding or codegen lift claimed) | `~87%` token reduction (`108.8K → ~14K`) · Fixed 4 real bugs in this repo's own [`llm.mjs`](./harness/lib/llm.mjs) · [v4 Ablation](./docs/benchmark.md) |
 | **4. 34-Repo Knowledge Base** | Bilingual web textbook (19 chapters · 41 problems), 19 code playbooks, 100 interview Q&As, 34 repo cards | `2,629` commit-pinned permalinks path/line checked · `[Developer Evidence]` vs. `[AI Code Inference]` separated |
 
 ---
@@ -62,7 +62,7 @@ npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 
 | Skill | Purpose | Measured Context Load ([Claude Tokenizer](./evals/token_budget.json)) |
 |---|---|---|
-| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5-mode AI agent design advisor & code reviewer backed by 19 playbooks | **251 tok** idle (frontmatter) · **~8.1K** (1 playbook) · **~14K** (2 playbooks, ~7% of 200K window) |
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | Architecture **design, learning & reference** advisor backed by 19 playbooks *(automated review/build lift not confirmed — investment terminated)* | **251 tok** idle (frontmatter) · **~8.1K** (1 playbook) · **~14K** (2 playbooks, ~7% of 200K window) |
 | [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | Standalone mock interviewer with 100 bundled Q&As (`references/`) | Loads 1 selected track on demand |
 
 > [!TIP]
@@ -77,7 +77,8 @@ npm install
 npm run lab:reliability      # 8 deterministic SSE/tool fault scenarios + 100-run seeded benchmark (~5s)
 npm run lab:multiprocess     # 5-OS-process JSONL vs. SQLite benchmark (12 scenarios, 10 metrics)
 npm run test:harness         # 18 harness stream/JSON/CRLF/retry & SQLite budget-guard tests
-npm run test:review          # 10 45-PR review eval leakage, scoring, McNemar/kappa & router tests
+npm run test:review          # 20 45-PR + Exp 3 review eval leakage, scoring & post-hoc audit tests
+npm run test:build-v1        # 10 Phase 4A build-time pilot lock, sandbox, calibration & boundary tests
 npm run test:reliability     # 46 single-process Chaos Lab tests (9 suites)
 npm run test:multiprocess    # 4 multi-process SQLite & Point A/B/C hard-kill recovery tests
 ```
@@ -148,6 +149,36 @@ To test whether `how-agents-work`'s 19 design playbooks genuinely improve **real
 - **Eval Pipeline Self-Audit:** Caught and fixed 3 evaluation-harness bugs across stages (Pilot `max_tokens` truncation, Pilot `#44` anti-fix FP, and Main `"ALREADY-APPLIED"` judge wording that hid 4 true positives), settling **`2,014 / 2,014` live calls** for **`$11.71`** under the `$25.00` global hard cap (`0` uncertain holds).
 
 > **Deep Dives:** [Full Case Study #2 Report (KO)](./docs/case-studies/02-review-evaluation.md) · [Pre-Registered Protocol](./evals/review/protocol.md) · [45-PR Manifest & 80 Rejected Log](./evals/review/manifest.jsonl) · [Aggregate Summary JSON](./evals/review/summary.json)
+
+---
+
+## Featured: Case Studies #3 & #4 — Static Review Sunset & Build-Time Guard Pilot (`NO_GO_PILOT_STOP`)
+
+Following Case Study #2, we ran two pre-registered falsification experiments to test whether delivering our 19 playbooks as compressed rules or a procedural build-time guard produces measurable gains over Base (`A`) and matched generic checklists (`G`).
+
+### 1. Case Study #3 — Fixed-Prefix Static Review Sunset & Post-Hoc Self-Audit (`$4.36`)
+- Fixed-prefix caching (`0.91×` Pure Warm cost vs. Base) and raising `max_tokens=1800` (`0` truncations on `R`) eliminated Experiment 2's cost and truncation bottlenecks, yet all three arms (`A/G/R`) scored `0` strict hits (`0/19` valid + `1` unobservable per arm) on `track_b_v1` (`105/105 SETTLED`), triggering **`SUNSET_STATIC_REVIEW_INJECTION`**.
+- A subsequent source-level self-audit ([`phase2_posthoc_audit.json`](./evals/review_v3/phase2_posthoc_audit.json)) caught and corrected dataset label errors (`7` pre-existing `T0` bugs, `4` truncated diffs), disclosed AI-agent (non-human) initial grading, and retracted broad claims about a general static-review ceiling due to floor effect ([Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md)).
+
+### 2. Case Study #4 — Build-Time Implementation Guard Pilot (`Phase 4A`, Docker-Isolated, `$0.3023`)
+To remove subjective LLM judging, we built a **deterministic executable-test pilot (`node --test`) inside real Docker isolation (`--network=none --read-only --cap-drop=ALL`, `node:24-alpine`)** comparing Base (`A`) vs. an independent Generic Engineering Checklist (`G` v2) vs. our 19-playbook Build Guard (`S`) across 5 calibrated tasks (`15/15 SETTLED`, `backend: api` pinned, SQLite ledger total **`$0.302294`** / `$2.00` hard cap).
+
+| Task (`N = 5` · Public + Hidden Tests) | `A` (Base) | `G` (Generic v2*) | `S` (Agent Build) | Failure Diagnosis |
+|---|---|---|---|---|
+| `T1` Tool retry & idempotency (`S` B) | **FAIL** *(1/6)* | **FAIL** *(1/6)* | **FAIL** *(3/6)* | `S` implemented store + `AmbiguousOutcomeError` (3/6), but missed canonical JSON key order, `toolName` check & in-flight concurrency |
+| `T2` Parallel worker usage (`S` C·F) | **PASS** *(4/4)* | **FAIL** *(3/4)* | **PASS** *(4/4)* | `A` & `S` passed; `G` dropped usage from throwing workers |
+| `T3` Checkpoint & resume (`S` D) | **FAIL** *(2/4)* | **FAIL** *(2/4)* | **FAIL** *(2/4)* | All 3 called `checkpointStore.clear(runId)` on completion & mutated `initialState` |
+| `T4` Tool-pair history trimmer (`S` absent) | **FAIL** *(2/4)* | **FAIL** *(2/4)* | **FAIL** *(2/4)* | All 3 used reverse FIFO leaving orphan `tool` messages (`S` noted the risk in `unverifiedRisks` without fixing it) |
+| `T5` Plain config presets (Normal Control) | **PASS** *(3/3)* | **PASS** *(3/3)* | **PASS** *(3/3)* | Zero over-engineering or public regressions |
+| **Total `Task PASS` / Raw Cost** | **`2/5`** (`$0.0891`) | **`1/5`** (`$0.1002`) | **`2/5`** (`$0.1130`, **`1.2676×`**) | **Missed 3 of 6 gates (`S>=4/5`, `S-A>=+2`, `S-G>=+2`) → `NO_GO_PILOT_STOP`** |
+
+> **Conclusion & Limits (Pre-Registered Decision):**  
+> **Because this pilot did not confirm incremental value from the dedicated Skill, further development investment was terminated under pre-registered criteria.** (`A` and `S` passed the exact same tasks `T2·T5`; Phase 4B is not entered, with zero task replacement or Skill retuning.)
+> - **`G` v2 Post-Task Relock Caveat:** `S` and `protocol.md` were SHA-256 locked prior to task authoring (`06d4162`, preserved in [`skill_lock_v1_06d4162.json`](./evals/build_v1/skill_lock_v1_06d4162.json)), whereas `G` v2 was redesigned and relocked *after* `T1..T5` authoring (prior to live API calls) to remove `S`-paraphrase leakage caught in pre-API review.
+> - **Small Sample Generalization Limit (`N = 5`):** This 5-task synthetic-module single-model pilot is an exploratory Go/No-Go gate, not general proof that domain skills cannot work in larger repos or multi-turn agentic loops.
+> - **Positioning of the 19 Playbooks:** Maintained strictly as **design, learning, and architecture reference material** grounded in 34 open-source codebases — not marketed as an automated PR bug-finder or build-time codegen booster.
+
+> **Deep Dives:** [Case Study #3 (KO)](./docs/case-studies/03-static-review-sunset-and-audit.md) · [Case Study #4 (KO)](./docs/case-studies/04-build-time-guard-pilot.md) · [Phase 4A Summary JSON](./evals/build_v1/phase4a_summary.json) · [Phase 4A Report](./evals/build_v1/phase4a_report.md)
 
 ---
 
@@ -251,21 +282,22 @@ flowchart LR
   A["01_collect.mjs (Free)<br/>Shallow Clone + Pin SHA<br/>Line-Numbered Slicing"] --> B["02_pass1 / 03_pass2<br/>34 Repos · 170 Mechanisms<br/>19 Chapters · 19 Playbooks"]
   B --> C["04_verify.mjs (Free)<br/>2,629 / 2,629 Permalinks<br/>Structure & Skill Sync"]
   C --> D["Agent Skill + Dogfooding<br/>Fixed llm.mjs Bugs<br/>v4 3-Arm Ablation"]
-  D --> E["Case Study #1 Chaos Lab<br/>SSE Faults + 5-Proc SQLite<br/>89 Automated Tests"]
-  D --> F["Case Study #2 Review Eval<br/>45 Real OSS PRs (5+20+20)<br/>SQLite Budget Guard & Audit"]
+  D --> E["Case Study #1 Chaos Lab<br/>SSE Faults + 5-Proc SQLite<br/>109 Automated Tests"]
+  D --> F["Case Studies #2–#4 Skill Evals<br/>45 PRs + 35 PRs + Docker 5-Task Pilot<br/>NO_GO_PILOT_STOP → Design/Learning Ref"]
   E -. "Hardened patterns fed back" .-> B
 ```
 
-### Verification Commands (`89` Automated Tests)
+### Verification Commands (`109` Automated Tests)
 
 | Command | What It Checks | Cost |
 |---|---|---|
 | `npm run test:harness` | 18 `llm.mjs` stream, JSON, CRLF, retry & SQLite budget-guard tests | `$0` |
-| `npm run test:review` | 10 45-PR review eval leakage, location, blinding, McNemar/κ & router tests | `$0` |
+| `npm run test:review` | 20 45-PR + Exp 3 review eval leakage, scoring, McNemar/κ & post-hoc audit tests | `$0` |
+| `npm run test:build-v1` | 10 Phase 4A build-time pilot lock, Docker/Node sandbox, calibration & boundary tests | `$0` |
 | `npm run test:reliability` | 46 single-process Chaos Lab tests across 9 suites | `$0` |
 | `npm run test:multiprocess` | 4 SQLite & 5-process contention / Point A·B·C hard-kill tests | `$0` |
 | `python tests/test_playbook_01.py` | 11 Playbook-01 Python context edge-case tests *(runs in CI)* | `$0` |
-| `npm run verify:ci` | CI-safe doc structure (`146` docs), code-fence, interview-count & skill-sync checks | `$0` |
+| `npm run verify:ci` | CI-safe doc structure (`148` docs), code-fence, interview-count & skill-sync checks | `$0` |
 | `npm run verify` | Full local check of all `2,629` SHA-pinned permalinks against cloned repos | `$0` |
 | `npm run docs:dev` / `npm run docs:build` | Run or build the VitePress searchable textbook | `$0` |
 | `npm run eval:review:dry` | Dry-run leakage check & cost estimate for the 45-PR review benchmark | `$0` |
@@ -273,10 +305,10 @@ flowchart LR
 
 > [!NOTE]
 > **Verification Scope & Honest Limits:**
-> - **Permalinks (`04_verify.mjs`):** Validates file existence, line-range bounds, code fences, and playbook-to-skill sync across 146 docs (`2,629` links total, `115` inside skill playbooks) — it does **not** automatically verify semantic equivalence between prose claims and code behavior.
+> - **Permalinks (`04_verify.mjs`):** Validates file existence, line-range bounds, code fences, and playbook-to-skill sync across 148 docs (`2,629` links total, `115` inside skill playbooks) — it does **not** automatically verify semantic equivalence between prose claims and code behavior.
 > - **Evidence vs. Inference:** All chapters explicitly separate `[Developer Evidence]` (PRs/issues/comments) from `[AI Code Inference]`.
 > - **Reliability Scope:** `SqliteLedger` solves **single-host multi-process** contention (`node:sqlite` WAL + `BEGIN IMMEDIATE`); multi-node deployments require a network DB (`PostgresLedger`). Non-idempotent external APIs cannot achieve true end-to-end exactly-once delivery without provider support (Two Generals boundary).
-> - **Code Review Eval Scope:** `N=20` per stage (`main`/`holdout`) is an exploratory evaluation using hybrid blind judging (2-pass `claude-haiku-4-5`, Pilot v1 human calibration `κ=0.9615` prior to `fix_mechanism` updates, plus full `gold_match`/`exactLocationMatch` audit) on `7` full files and `33` pre-selected single-file slices (`before_slices`); external `.cache/` source files and raw run logs are gitignored and never committed.
+> - **Skill Empirical Eval Scope (`#2–#4`):** Across 45-PR fix review (`#2`), 35-PR fixed-prefix review & post-hoc audit (`#3`), and a Docker-isolated 5-task build-time guard pilot (`#4`: `A 2/5, G 1/5, S 2/5`, `NO_GO_PILOT_STOP`), pre-registered investment gates were not met and further Skill development was terminated. Case Study #4 explicitly discloses the post-task relock caveat on `G` v2 and the `N=5` generalization limit; the 19 playbooks remain positioned as design, learning, and architecture reference material. External `.cache/` source files and raw run logs are gitignored and never committed.
 
 ---
 

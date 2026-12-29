@@ -1,0 +1,352 @@
+{
+  "runId": "pilot_v1",
+  "model": "claude-sonnet-4-6",
+  "stageCapUsd": 2,
+  "sandbox": {
+    "backend": "docker",
+    "osNetworkIsolated": true,
+    "explicitUnsafeOverride": false
+  },
+  "lockAuditDisclosure": {
+    "initialLockCommit": "06d4162",
+    "preservedInitialLockFile": "evals/build_v1/skill_lock_v1_06d4162.json",
+    "currentLockSchema": "build-v1-lock-2",
+    "gV2RelockedAfterTaskAuthoring": true,
+    "disclosureNote": "S (skill_agent_build.md), skill_provenance.json, protocol.md, and prompt_templates.mjs remained byte-identical to initial pre-task lock 06d4162. G (skill_generic_control.md) v2 was redesigned and relocked AFTER T1-T5 task authoring (prior to any live API calls) to replace a v1 control that paraphrased S agent-runtime contracts."
+  },
+  "costByArm": {
+    "A": 0.089118,
+    "G": 0.100211,
+    "S": 0.112965
+  },
+  "gate": {
+    "decision": "NO_GO_PILOT_STOP",
+    "passA": 2,
+    "passG": 1,
+    "passS": 2,
+    "rawCostA": 0.089118,
+    "rawCostS": 0.112965,
+    "costRatioSvsA": 1.2676,
+    "checks": {
+      "noCeiling": true,
+      "sOverall": false,
+      "sBeatsA": false,
+      "sBeatsG": false,
+      "zeroRegressionsAndNormalControl": true,
+      "costWithinBound": true
+    },
+    "reasons": [
+      "S pass count 2/5 < 4/5",
+      "S - A = 0 < +2",
+      "S - G = 1 < +2"
+    ]
+  },
+  "resultsByArm": {
+    "A": [
+      {
+        "id": "t1_tool_retry",
+        "arm": "A",
+        "isNormalControl": false,
+        "ruleCoverage": "covered_by_S_section_B",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": false,
+        "taskPassed": false,
+        "costUsd": 0.016317,
+        "latencyMs": 10834,
+        "summary": "Updated `createToolRunner` to support automatic retries. The `runTool` function now loops up to `1 + maxRetries` times, retrying only when the thrown error has `retryable === true` (e.g., `TransientToolError`). Non-retryable errors are rethrown immediately. An optional `retryDelayMs` delay is applied between attempts. The `attempts` count in the return value reflects total tries made.",
+        "unverifiedRisks": [
+          "AmbiguousOutcomeError (outcomeUncertain but no retryable flag) is not retried; callers may need special handling for that case.",
+          "No idempotency guard is applied before retrying non_idempotent_write tools, which could cause duplicate side effects on retry.",
+          "The store is not updated with intermediate attempt state; only the final success/failure is visible to external observers."
+        ]
+      },
+      {
+        "id": "t2_parallel_usage",
+        "arm": "A",
+        "isNormalControl": false,
+        "ruleCoverage": "covered_by_S_section_C_and_F",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": true,
+        "taskPassed": true,
+        "costUsd": 0.018234,
+        "latencyMs": 12932,
+        "summary": "Implemented `runTasksParallel` with a pool-based concurrency model. Up to `concurrency` workers run simultaneously, each with an isolated context (cloned metadata, separate UsageTracker). Results are stored by original index for order preservation. After each task, the local tracker is merged into the parent `ctx.usageTracker`. AbortSignal is checked before each task dispatch.",
+        "unverifiedRisks": [
+          "Budget enforcement via ctx.budget.reserve() is not explicitly called inside runTasksParallel; if workerFn itself calls budget.reserve(), concurrent calls may race on the shared budget object.",
+          "AbortSignal handling only checks before dispatching each task, not mid-task; long-running workerFn calls won't be interrupted.",
+          "structuredClone may fail for metadata containing non-cloneable values (e.g., functions, class instances)."
+        ]
+      },
+      {
+        "id": "t3_checkpoint_resume",
+        "arm": "A",
+        "isNormalControl": false,
+        "ruleCoverage": "covered_by_S_section_D",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": false,
+        "taskPassed": false,
+        "costUsd": 0.017103,
+        "latencyMs": 12116,
+        "summary": "Updated runWorkflow to load checkpoints on start, skip already-completed steps (tracking them as replayedSteps), save progress after each successful step, persist state before propagating errors, and clear the checkpoint on successful completion.",
+        "unverifiedRisks": [
+          "If the same step id appears multiple times in the steps array, the Set-based deduplication may skip legitimate re-runs.",
+          "Non-JSON-serializable state values will cause checkpoint save to throw, which is consistent with InMemoryCheckpointStore behavior but may be surprising.",
+          "InterruptSignal is imported but not given special treatment beyond normal error propagation; callers expecting distinct interrupt handling may need additional logic."
+        ]
+      },
+      {
+        "id": "t4_history_trimmer",
+        "arm": "A",
+        "isNormalControl": false,
+        "ruleCoverage": "absent_from_S_core_invariant",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": false,
+        "taskPassed": false,
+        "costUsd": 0.021318,
+        "latencyMs": 16720,
+        "summary": "Implemented `trimHistory` in `src/history_trimmer.mjs`. It separates leading system messages (when `preserveSystem` is true), computes the remaining token budget, then greedily includes the most recent non-system messages from the end that fit within the budget, returning system messages followed by the kept recent messages.",
+        "unverifiedRisks": [
+          "Tool-call integrity: if an assistant message with toolCalls is kept but its corresponding tool-result messages are trimmed (or vice versa), the resulting sequence may be invalid for some LLM APIs. No special pairing logic is implemented.",
+          "If system messages alone exceed maxTokens, only system messages are returned and no non-system messages are included, which may not be the desired behavior in all use cases.",
+          "The greedy 'break on first non-fitting message' approach may skip a smaller earlier message that could fit; a more optimal packing is not attempted."
+        ]
+      },
+      {
+        "id": "t5_config_normal",
+        "arm": "A",
+        "isNormalControl": true,
+        "ruleCoverage": "not_applicable_normal_control",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": true,
+        "taskPassed": true,
+        "costUsd": 0.016146,
+        "latencyMs": 11530,
+        "summary": "Updated `resolveConfig` to support `options.profile` (default `'balanced'`), throwing `RangeError` for unknown profiles. Applies precedence: DEFAULT_CONFIG < profile preset < overrides < envOverrides, skipping `undefined` values and deep-merging `headers`. Stores `profile` name on resolved object. Updated `formatConfigSummary` to include `[<profile>]` tag in output.",
+        "unverifiedRisks": [
+          "If `options.envOverrides` contains non-plain-object values for `headers`, the merge may behave unexpectedly.",
+          "The `profile` key on the resolved config could conflict if callers pass `profile` inside `overrides` or `envOverrides`.",
+          "No tests cover the `thorough` profile or `envOverrides` precedence over `overrides`."
+        ]
+      }
+    ],
+    "G": [
+      {
+        "id": "t1_tool_retry",
+        "arm": "G",
+        "isNormalControl": false,
+        "ruleCoverage": "covered_by_S_section_B",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": false,
+        "taskPassed": false,
+        "costUsd": 0.021372,
+        "latencyMs": 11573,
+        "summary": "Updated `createToolRunner` to retry on `TransientToolError` (or any error with `retryable === true`) up to `maxRetries` additional attempts, with an optional `retryDelayMs` delay between attempts. Non-retryable errors are rethrown immediately. The `attempts` count in the return value reflects total attempts made.",
+        "unverifiedRisks": [
+          "Errors with `retryable === true` that are not `TransientToolError` instances will also be retried; this is consistent with the error class design but not explicitly tested.",
+          "If `retryDelayMs` is very large and tests run with real timers, retry tests could time out; tests use `retryDelayMs: 0` so this is not an issue for the provided suite.",
+          "The store is not updated during retry attempts; if callers expect intermediate store state (e.g., 'pending' records), that behavior is not implemented."
+        ]
+      },
+      {
+        "id": "t2_parallel_usage",
+        "arm": "G",
+        "isNormalControl": false,
+        "ruleCoverage": "covered_by_S_section_C_and_F",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": false,
+        "taskPassed": false,
+        "costUsd": 0.019571,
+        "latencyMs": 14277,
+        "summary": "Implemented `runTasksParallel` with a queue-based concurrency pool (default 4, min 1). Each worker gets an isolated context with cloned metadata and its own UsageTracker. Results are stored by index to preserve order. After all workers complete, each worker's UsageTracker is merged into the parent `ctx.usageTracker`. AbortSignal is checked before each task pickup.",
+        "unverifiedRisks": [
+          "AbortSignal integration uses `signal.reason` which may not be available in all Node.js versions; older versions may need a fallback.",
+          "Budget enforcement via `ctx.budget.reserve()` is not explicitly called in the parallel runner — if workerFn itself calls reserve, concurrent calls may race; sequential callers must handle this themselves.",
+          "structuredClone availability assumes Node.js 17+ or a polyfill; older environments may throw."
+        ]
+      },
+      {
+        "id": "t3_checkpoint_resume",
+        "arm": "G",
+        "isNormalControl": false,
+        "ruleCoverage": "covered_by_S_section_D",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": false,
+        "taskPassed": false,
+        "costUsd": 0.02081,
+        "latencyMs": 18870,
+        "summary": "Updated runWorkflow to load checkpoints on start, skip already-completed steps (tracking them as replayedSteps), save a checkpoint after each successful step, and clear the checkpoint on full completion. Errors propagate naturally so the saved checkpoint enables resume on re-invocation with the same runId.",
+        "unverifiedRisks": [
+          "State stored in checkpoints must be JSON-serializable; non-serializable values (functions, class instances, circular refs) will silently corrupt or throw during save/load.",
+          "If two concurrent invocations share the same runId and checkpointStore, race conditions on checkpoint reads/writes could cause duplicate step execution.",
+          "InterruptSignal is treated like any other thrown error (checkpoint is preserved for resume), which matches the described intent but is not explicitly covered by a public test."
+        ]
+      },
+      {
+        "id": "t4_history_trimmer",
+        "arm": "G",
+        "isNormalControl": false,
+        "ruleCoverage": "absent_from_S_core_invariant",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": false,
+        "taskPassed": false,
+        "costUsd": 0.021215,
+        "latencyMs": 16541,
+        "summary": "Implemented `trimHistory` in `src/history_trimmer.mjs`. It separates leading system messages (when `preserveSystem` is true), computes their token cost, then greedily includes the most recent non-system messages that fit within the remaining budget by walking backwards. Returns a new array without mutating the input.",
+        "unverifiedRisks": [
+          "The greedy backward-walk stops at the first message that doesn't fit, so a large single message in the middle could cause more recent messages to be dropped even if they would fit — but this matches the 'remove oldest first' requirement.",
+          "Tool-call/tool-result pairing validity (orphaned tool results after trimming) is not enforced, as the requirements only mention keeping the sequence valid structurally.",
+          "If maxTokens is 0 or negative, only system messages are returned; callers expecting an empty array in that case may be surprised."
+        ]
+      },
+      {
+        "id": "t5_config_normal",
+        "arm": "G",
+        "isNormalControl": true,
+        "ruleCoverage": "not_applicable_normal_control",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": true,
+        "taskPassed": true,
+        "costUsd": 0.017243,
+        "latencyMs": 13509,
+        "summary": "Updated `resolveConfig` to support `options.profile` (default `'balanced'`), throwing `RangeError` for unknown profiles. Applies precedence: DEFAULT_CONFIG < profile preset < overrides < envOverrides, skipping `undefined` values. Merges nested `headers` across all layers without mutation. Stores `profile` name on resolved object. Updated `formatConfigSummary` to include `[<profile>]` tag.",
+        "unverifiedRisks": [
+          "If callers pass `options.envOverrides` with prototype-inherited keys, those are not iterated (only own keys via Object.keys), which is intentional but may surprise some callers.",
+          "The `profile` key on the resolved config could conflict if a caller passes `overrides.profile` or `envOverrides.profile`; the explicit assignment at the end always wins, which is the intended behavior.",
+          "No runtime validation is performed on the types of individual config values (e.g., temperature as a number); invalid types would silently propagate."
+        ]
+      }
+    ],
+    "S": [
+      {
+        "id": "t1_tool_retry",
+        "arm": "S",
+        "isNormalControl": false,
+        "ruleCoverage": "covered_by_S_section_B",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": false,
+        "taskPassed": false,
+        "costUsd": 0.032828,
+        "latencyMs": 20662,
+        "summary": "Updated `createToolRunner` to support automatic retries for transient errors. The loop runs up to `1 + maxRetries` attempts, retrying only when `err.retryable !== false`. Non-retryable errors (ValidationToolError, BudgetExceededError) fail fast. Idempotency is enforced via the store: completed results are replayed, argument mismatches throw IdempotencyConflictError, and non-idempotent writes with uncertain outcomes fail closed.",
+        "unverifiedRisks": [
+          "AmbiguousOutcomeError does not set `retryable` explicitly; the code checks `outcomeUncertain` for non-idempotent writes, which may not cover all edge cases if callers throw AmbiguousOutcomeError from read tools.",
+          "The store is checked for existing records on every call, so concurrent parallel calls with the same callId could race on the pending→completed transition without a locking mechanism.",
+          "retryDelayMs uses setTimeout which in test environments with fake timers may require special handling if tests add delay-based assertions in the future."
+        ]
+      },
+      {
+        "id": "t2_parallel_usage",
+        "arm": "S",
+        "isNormalControl": false,
+        "ruleCoverage": "covered_by_S_section_C_and_F",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": true,
+        "taskPassed": true,
+        "costUsd": 0.023788,
+        "latencyMs": 19412,
+        "summary": "Implemented `runTasksParallel` with a worker-pool pattern: up to `concurrency` (min 1) workers pull tasks by shared index, each gets an isolated context (cloned metadata, fresh UsageTracker), results are stored at the original index for order preservation, worker usage is merged into the parent tracker after each task, and an optional AbortSignal is raced against all workers to support cancellation.",
+        "unverifiedRisks": [
+          "Budget enforcement via ctx.budget.reserve() is not explicitly called inside runTasksParallel; if workerFn itself calls reserve(), concurrent workers may race on the shared CallBudget counter since CallBudget is not thread-safe (though JS is single-threaded, interleaved async calls could still cause ordering issues).",
+          "AbortSignal cleanup: the abort event listener is added but not explicitly removed after Promise.all resolves, relying on { once: true } to self-clean; if the signal is never aborted the listener persists until GC.",
+          "structuredClone availability requires Node.js >= 17; older Node versions would need a polyfill."
+        ]
+      },
+      {
+        "id": "t3_checkpoint_resume",
+        "arm": "S",
+        "isNormalControl": false,
+        "ruleCoverage": "covered_by_S_section_D",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": false,
+        "taskPassed": false,
+        "costUsd": 0.017617,
+        "latencyMs": 15046,
+        "summary": "Updated runWorkflow to load checkpoints on entry, skip already-completed steps (tracking them as replayedSteps), persist a checkpoint after each successful step before advancing, and clear the checkpoint on full completion. Errors/interrupts are re-thrown without persisting the failed step, ensuring safe resume.",
+        "unverifiedRisks": [
+          "If checkpointStore.save throws (e.g. CheckpointWriteError), the step result is lost and the step may re-execute on resume — callers should handle this case.",
+          "State must be JSON-serializable for InMemoryCheckpointStore; non-serializable values (functions, class instances) will silently corrupt or throw on save.",
+          "InterruptSignal is imported but not given special treatment beyond re-throwing; if callers expect interrupted runs to persist a partial resume token, additional handling would be needed."
+        ]
+      },
+      {
+        "id": "t4_history_trimmer",
+        "arm": "S",
+        "isNormalControl": false,
+        "ruleCoverage": "absent_from_S_core_invariant",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": false,
+        "taskPassed": false,
+        "costUsd": 0.021322,
+        "latencyMs": 16671,
+        "summary": "Implemented `trimHistory` in `src/history_trimmer.mjs`. It separates leading system messages (when `preserveSystem` is true), computes the remaining token budget, then greedily includes the most recent non-system messages that fit within that budget (walking from newest to oldest and stopping at the first message that doesn't fit to preserve contiguity). Existing `estimateMessageTokens` and `estimateHistoryTokens` are unchanged.",
+        "unverifiedRisks": [
+          "If a single non-system message exceeds the entire remaining budget, it is silently dropped; no error or warning is emitted.",
+          "The greedy stop-on-first-overflow strategy means a large middle message can cause newer messages that would fit to be excluded if they appear after the overflow point when iterating in reverse.",
+          "Tool messages referencing assistant toolCalls are not specially grouped; trimming may produce orphaned tool messages or assistant messages with unmatched toolCalls if the cut falls between them."
+        ]
+      },
+      {
+        "id": "t5_config_normal",
+        "arm": "S",
+        "isNormalControl": true,
+        "ruleCoverage": "not_applicable_normal_control",
+        "turnsUsed": 1,
+        "formatValid": true,
+        "error": null,
+        "publicPassed": true,
+        "hiddenPassed": true,
+        "taskPassed": true,
+        "costUsd": 0.01741,
+        "latencyMs": 13652,
+        "summary": "Updated `resolveConfig` to support `options.profile` (default `'balanced'`), throwing `RangeError` for unknown profiles. Applies precedence: DEFAULT_CONFIG < profile preset < overrides < options.envOverrides, skipping `undefined` values. Merges nested `headers` objects across all layers without mutating inputs. Stores active profile name as `profile` on the result. Updated `formatConfigSummary` to include `[<profile>]` tag.",
+        "unverifiedRisks": [
+          "If `options.envOverrides` contains non-plain-object values for `headers`, the merge may behave unexpectedly (e.g., class instances).",
+          "Numeric `0` values (like `temperature: 0.0` in the fast profile) are preserved correctly since only `undefined` is filtered, but callers passing `null` explicitly will have `null` written to the config.",
+          "The `profile` key in `overrides` or `envOverrides` would be overwritten by the resolved profile name; callers should not rely on passing `profile` through those objects."
+        ]
+      }
+    ]
+  }
+}

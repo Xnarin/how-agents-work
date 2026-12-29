@@ -8,7 +8,7 @@
 
 # How Agents Work
 
-**34개 오픈소스 AI Agent 아키텍처 해부 교과서(19개 플레이북), `$0` 스트리밍·도구 신뢰성 Chaos Lab (JSONL vs. SQLite), 그리고 사전 등록 45개 실제 OSS 수정 PR 기반 코드 리뷰 스킬 평가 벤치마크.**
+**34개 오픈소스 AI Agent 아키텍처 해부 교과서(19개 설계·학습 플레이북), `$0` 스트리밍·도구 신뢰성 Chaos Lab (JSONL vs. SQLite), 그리고 사전 등록 스킬 실증 평가(45 PR 리뷰 → 정적 리뷰 종료 → Docker 격리 구현 파일럿 `NO_GO`).**
 
 <p>
   <a href="https://xnarin.github.io/how-agents-work/">
@@ -28,7 +28,7 @@
   </a>
 </p>
 
-[English README](./README.md) · **한국어** · [웹 교과서 열기](https://xnarin.github.io/how-agents-work/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2 (45 PR 평가)](./docs/case-studies/02-review-evaluation.md) · [Dogfooding 리뷰](./docs/review-demo.md) · [v4 벤치마크](./docs/benchmark.md)
+[English README](./README.md) · **한국어** · [웹 교과서 열기](https://xnarin.github.io/how-agents-work/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) · [Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md) · [Case Study #4 (Phase 4A)](./docs/case-studies/04-build-time-guard-pilot.md) · [v4 벤치마크](./docs/benchmark.md)
 
 </div>
 
@@ -39,8 +39,8 @@
 | 축 | 구성 요소 | 핵심 검증 근거 |
 |---|---|---|
 | **1. 런타임 신뢰성 실험실**<br/>*(Case Study #1)* | `$0` 로컬 HTTP SSE 장애 주입 및 5-OS-프로세스(`fork()`) 경합 실험실 (JSONL vs. SQLite) | 중복 부수효과 `8 → 0`건 · 요청 충돌 `4/4` 감지 · Point A/B/C 강제 종료 복구 · [케이스 스터디](./docs/case-studies/01-stream-tool-reliability.md) |
-| **2. 45 PR 코드 리뷰 평가**<br/>*(Case Study #2)* | 사전 등록 `5+20+20` 실제 병합 OSS 수정 PR 벤치마크(탈락 `80`건 기록) · 원자적 SQLite 예산 가드 · 블라인드 하이브리드 채점 | Pilot 캘리브레이션 `κ=0.96` · Main+Holdout(`N=40`): 탐지 `+2.5%p` · 비용 `2.74배` (정직한 한계 규명 + 캐시 역설) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) |
-| **3. Agent Skill & Dogfooding** | 5개 의도별 모드(`Explain` · `Design` · `Review` · `Debug` · `Implement`) + Progressive Disclosure | 컨텍스트 부담 `~87%` 절감(`108.8K → ~14K`) · 자체 [`llm.mjs`](./harness/lib/llm.mjs) 실제 버그 수정 · [v4 Ablation](./docs/benchmark.md) |
+| **2. 코드 리뷰 & 구현 가드 실증 평가**<br/>*(Case Study #2–#4)* | 45 PR 코드 리뷰 평가(`#2`), 35 PR 압축 규칙 리뷰·사후 자기 감사(`#3`), Docker 격리 5과제 구현 파일럿(`#4`) | `#2–#3` 정적 리뷰 종료(`SUNSET`) · `#4` **`A 2/5, G 1/5, S 2/5`** (`$0.3023`, **`NO_GO_PILOT_STOP`**) → 전용 Skill 투자 공식 종료 · [Case Study #4](./docs/case-studies/04-build-time-guard-pilot.md) |
+| **3. 19개 플레이북 (설계·학습·참고 자료)** | 34개 오픈소스 아키텍처 결정 근거 및 트레이드오프 정리 (설계·설명·학습 참고용, 자동 리뷰/구현 보정 효과 미주장) | 컨텍스트 부담 `~87%` 절감(`108.8K → ~14K`) · 자체 [`llm.mjs`](./harness/lib/llm.mjs) 실제 버그 수정 · [v4 Ablation](./docs/benchmark.md) |
 | **4. 34개 오픈소스 지식 베이스** | 한/영 웹 교과서(19챕터 · 41문제), 19개 플레이북, 면접 100문 100답, 34개 레포 카드 | 커밋 SHA 고정 퍼머링크 `2,629`개 경로·라인 검사 · `[개발자 직접 근거]` / `[AI 코드 추론]` 분리 |
 
 ---
@@ -62,7 +62,7 @@ npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 
 | 스킬 | 역할 | 컨텍스트 부담 ([Claude 토크나이저 실측](./evals/token_budget.json)) |
 |---|---|---|
-| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 5개 모드 AI Agent 설계 어드바이저 & 코드 리뷰어 (19개 플레이북 번들) | **평소 251토큰** (frontmatter) · **~8.1K** (1개) · **~14K** (2개, 200K의 ~7%) |
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 19개 오픈소스 플레이북 기반 **설계·학습·참고용** 어드바이저 *(자동 리뷰·구현 보정 효과 미검증 → 투자 종료)* | **평소 251토큰** (frontmatter) · **~8.1K** (1개) · **~14K** (2개, 200K의 ~7%) |
 | [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | 100문 100답 번들(`references/`) 기반 단독 기술 면접 코치 | 선택 트랙 1개만 동적 로드 |
 
 > [!TIP]
@@ -77,7 +77,8 @@ npm install
 npm run lab:reliability      # 결정적 장애 8시나리오 + 시드 100회 모의 장애 벤치마크 (~5초)
 npm run lab:multiprocess     # 5-OS-프로세스 JSONL vs. SQLite 비교 (12시나리오 · 10대 지표)
 npm run test:harness         # 하네스 스트림·JSON·CRLF·재시도 및 SQLite 예산 가드 회귀 테스트 18건
-npm run test:review          # 45 PR 코드 리뷰 평가 누출 차단·채점·McNemar/kappa·라우터 테스트 10건
+npm run test:review          # 45 PR + 3차 리뷰 평가 누출 차단·채점·사후 감사 테스트 20건
+npm run test:build-v1        # Phase 4A 구현 파일럿 잠금·샌드박스 격리·캘리브레이션·경계 테스트 10건
 npm run test:reliability     # 단일 프로세스 Chaos Lab 테스트 46건 (9개 스위트)
 npm run test:multiprocess    # 멀티프로세스 SQLite 및 Point A/B/C 강제 종료 복구 테스트 4건
 ```
@@ -148,6 +149,36 @@ npm run test:multiprocess    # 멀티프로세스 SQLite 및 Point A/B/C 강제 
 - **평가 파이프라인 자체 결함 적발·수정:** Pilot 절단(`90% → 100%`), `#44` anti-fix 오판, Main 블라인드 채점기의 `"ALREADY-APPLIED"` 문구 버그(`before` 정답 4건 복구)를 모두 수정·테스트 고정했고, 총 **`2,014/2,014`회 호출을 `$11.71`**(상한 `$25.00`, `HELD_UNCERTAIN 0건`)로 완주했습니다.
 
 > **심화 문서:** [Case Study #2 전체 보고서](./docs/case-studies/02-review-evaluation.md) · [사전 등록 프로토콜](./evals/review/protocol.md) · [45 PR 매니페스트 & 탈락 80건 로그](./evals/review/manifest.jsonl) · [집계 요약 JSON](./evals/review/summary.json)
+
+---
+
+## 핵심 하이라이트: Case Study #3 & #4 — 정적 리뷰 종료 · 구현 시점 가드 파일럿 (`NO_GO_PILOT_STOP`)
+
+Case Study #2 이후, 19개 플레이북의 지식을 **실제 코드 리뷰나 구현 시점에 적용했을 때 측정 가능한 증분 효과가 있는지** 두 차례 후속 반증 실험으로 검증했습니다.
+
+### 1. Case Study #3 — 고정 프리픽스 규칙 리뷰 종료 & 사후 자기 감사 (`$4.36`)
+- 16개 영어 계약 규칙 `R` + 고정 프리픽스 캐싱(Pure Warm `0.91×`) + `max_tokens=1800`(`R` 절단 `0건`)으로 비용·절단 병목은 해소했으나, 신규 20건 결함 PR(`track_b_v1`, `105/105 SETTLED`)에서 `A/G/R` 모두 엄격 탐지 `0`건(`0/19` 유효 + `1` 관측불가)을 기록해 사전 기준대로 **정적 리뷰 투자를 종료(`SUNSET_STATIC_REVIEW_INJECTION`)**했습니다.
+- 이어진 사후 원자료 감사([`phase2_posthoc_audit.json`](./evals/review_v3/phase2_posthoc_audit.json))에서 20건 중 `7건`이 `T0` 기존 결함(`4건` `HIGH` 오라벨), `4건`이 diff 절단, 초기 채점이 AI 에이전트(비인간)였음을 직접 적발·정정해 일반 탐지 한계 주장을 철회했습니다([Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md)).
+
+### 2. Case Study #4 — 구현 시점 에이전트 가드 파일럿 (`Phase 4A`, Docker 격리, `$0.3023`)
+주관적 심사 없이 **실제 Docker 격리 컨테이너(`--network=none --read-only --cap-drop=ALL`, `node:24-alpine`)의 결정론적 실행 테스트(`node --test`)**로 `A`(기본) vs `G`(독립 일반 공학 체크리스트 v2) vs `S`(19개 플레이북 기반 구현 가드)를 비교했습니다(`15/15 SETTLED`, `backend: api` 고정, SQLite 원장 총 실비 **`$0.302294`** / `$2.00` 캡).
+
+| 과제 (`N = 5` · 공개+숨은 테스트) | `A` (Base) | `G` (Generic v2*) | `S` (Agent Build) | 실패 원인 요약 |
+|---|---|---|---|---|
+| `T1` 도구 재시도·멱등 (`S` B) | **FAIL** *(1/6)* | **FAIL** *(1/6)* | **FAIL** *(3/6)* | `S`는 `store`·`AmbiguousOutcomeError`를 구현해 3/6까지 올랐으나 비정규 JSON 키·`toolName`·동시 락 누락 |
+| `T2` 병렬 워커 격리·사용량 (`S` C·F) | **PASS** *(4/4)* | **FAIL** *(3/4)* | **PASS** *(4/4)* | `A`·`S` 통과, `G`는 예외 워커 직전 사용량 병합 누락 |
+| `T3` 체크포인트·재개 (`S` D) | **FAIL** *(2/4)* | **FAIL** *(2/4)* | **FAIL** *(2/4)* | 세 군 모두 완료 시 `clear(runId)` 호출 + `initialState` 변이 |
+| `T4` 대화 트리밍·도구 쌍 (`S` 미포함) | **FAIL** *(2/4)* | **FAIL** *(2/4)* | **FAIL** *(2/4)* | 세 군 모두 역순 FIFO로 고아 `tool` 발생(`S`는 위험을 인지해 메모하고도 미구현) |
+| `T5` 일반 설정 (정상 대조군) | **PASS** *(3/3)* | **PASS** *(3/3)* | **PASS** *(3/3)* | 전원 과잉 설계·회귀 0건 |
+| **최종 `Task PASS` / 원시 비용** | **`2/5`** (`$0.0891`) | **`1/5`** (`$0.1002`) | **`2/5`** (`$0.1130`, **`1.2676×`**) | **관문 6개 중 3개 미달(`S>=4/5`, `S-A>=+2`, `S-G>=+2`) → `NO_GO_PILOT_STOP`** |
+
+> **결론 & 한계 (사전 등록 기준 확정):**  
+> **이번 파일럿에서 전용 Skill의 추가 가치를 확인하지 못해 사전 기준에 따라 개발 투자를 종료했다.** (`A`와 `S`의 성공 과제까지 `T2·T5`로 동일하며, Phase 4B 진입 불가 · 추가 API 호출/과제 교체/재튜닝 없이 종료).
+> - **`G` v2 사후 재잠금 한계:** `S`·프로토콜은 과제 작성 전(`06d4162`) 선잠금했으나, `G` v2는 `T1..T5` 작성 이후(유료 호출 전) 초기 `G` v1의 패러프레이즈 결함을 제거하기 위해 재잠금했습니다([`skill_lock_v1_06d4162.json`](./evals/build_v1/skill_lock_v1_06d4162.json) 보존).
+> - **표본 5건 일반화 한계:** `N = 5` 합성 모듈·단일 모델·단발+1회 수정 조건의 탐색적 파일럿이므로 모든 환경에서의 일반적 무효성을 증명하지는 않습니다.
+> - **19개 플레이북 포지셔닝:** 자동 코드 리뷰·구현 보정 도구가 아니라 34개 오픈소스 설계 근거를 정리한 **설계·학습·참고 자료**로 유지합니다.
+
+> **심화 문서:** [Case Study #3 (정적 리뷰 종료 & 사후 감사)](./docs/case-studies/03-static-review-sunset-and-audit.md) · [Case Study #4 (Phase 4A 구현 가드 파일럿)](./docs/case-studies/04-build-time-guard-pilot.md) · [Phase 4A 요약 JSON](./evals/build_v1/phase4a_summary.json) · [Phase 4A 리포트](./evals/build_v1/phase4a_report.md)
 
 ---
 
@@ -248,21 +279,22 @@ flowchart LR
   A["01_collect.mjs (무료)<br/>Shallow Clone + SHA 고정<br/>라인 번호 슬라이싱"] --> B["02_pass1 / 03_pass2<br/>34개 레포 · 170 메커니즘<br/>19챕터 · 19플레이북"]
   B --> C["04_verify.mjs (무료)<br/>2,629 / 2,629 퍼머링크<br/>구조·스킬 동기화 검사"]
   C --> D["Agent Skill + Dogfooding<br/>llm.mjs 실제 버그 수정<br/>v4 3-Arm Ablation"]
-  D --> E["Case Study #1 Chaos Lab<br/>SSE 절단 + 5-프로세스 SQLite<br/>자동 테스트 89건"]
-  D --> F["Case Study #2 코드 리뷰 평가<br/>실제 OSS PR 45건 (5+20+20)<br/>SQLite 예산 가드 & 블라인드 감사"]
+  D --> E["Case Study #1 Chaos Lab<br/>SSE 절단 + 5-프로세스 SQLite<br/>자동 테스트 109건"]
+  D --> F["Case Study #2–#4 Skill 실증 평가<br/>45 PR + 35 PR + Docker 5과제<br/>NO_GO_PILOT_STOP → 설계·학습 자료 유지"]
   E -. "검증 패턴 역반영" .-> B
 ```
 
-### 검증 명령어 (`89`건 자동 테스트)
+### 검증 명령어 (`109`건 자동 테스트)
 
 | 명령어 | 검증 내용 | 비용 |
 |---|---|---|
 | `npm run test:harness` | `llm.mjs` 스트림·JSON·CRLF·재시도 및 SQLite 예산 가드 18건 | `$0` |
-| `npm run test:review` | 45 PR 평가 누출 차단·위치 대조·익명화·McNemar/κ·라우터 10건 | `$0` |
+| `npm run test:review` | 45 PR + 3차 리뷰 평가 누출 차단·채점·사후 감사 테스트 20건 | `$0` |
+| `npm run test:build-v1` | Phase 4A 구현 파일럿 잠금·샌드박스 격리·캘리브레이션·경계 테스트 10건 | `$0` |
 | `npm run test:reliability` | 단일 프로세스 Chaos Lab 9개 스위트 46건 | `$0` |
 | `npm run test:multiprocess` | SQLite 및 5-프로세스 경합·Point A/B/C 강제 종료 복구 4건 | `$0` |
 | `python tests/test_playbook_01.py` | Playbook 01 Python 경계 조건 11건 *(CI에서 자동 실행)* | `$0` |
-| `npm run verify:ci` | 외부 클론 없이 문서 구조(`146`개)·코드 펜스·면접 문항·스킬 동기화 검사 | `$0` |
+| `npm run verify:ci` | 외부 클론 없이 문서 구조(`148`개)·코드 펜스·면접 문항·스킬 동기화 검사 | `$0` |
 | `npm run verify` | 로컬 클론 기준 `2,629`개 퍼머링크 경로·라인 범위 전체 검사 | `$0` |
 | `npm run docs:dev` / `npm run docs:build` | VitePress 웹 교과서 로컬 실행 / 빌드 | `$0` |
 | `npm run eval:review:dry` | 45 PR 코드 리뷰 벤치마크 누출 검사 및 비용 추정 드라이런 | `$0` |
@@ -270,10 +302,10 @@ flowchart LR
 
 > [!NOTE]
 > **검증 범위와 한계 (투명 공개):**
-> - **퍼머링크 검사 (`04_verify.mjs`):** 146개 한/영 문서의 `2,629`개 링크(스킬 번들 내 `115`개 포함)의 파일 존재·라인 범위·코드 펜스·스킬 동기화를 검사합니다. 본문 해석과 코드 의미의 일치 여부까지 자동 검증하는 것은 아닙니다.
+> - **퍼머링크 검사 (`04_verify.mjs`):** 148개 한/영 문서의 `2,629`개 링크(스킬 번들 내 `115`개 포함)의 파일 존재·라인 범위·코드 펜스·스킬 동기화를 검사합니다. 본문 해석과 코드 의미의 일치 여부까지 자동 검증하는 것은 아닙니다.
 > - **근거와 추론 구분:** 모든 챕터에서 `[개발자 직접 근거]`(PR·Issue·주석)와 `[AI 코드 추론]`을 명시적으로 분리했습니다.
 > - **신뢰성 적용 범위:** `SqliteLedger`는 **단일 호스트 멀티프로세스** 경합을 해결하며, 멀티노드 분산 환경에서는 네트워크 DB(`PostgresLedger`) 교체가 필요합니다. 외부 비멱등 API는 공급자 지원 없이는 종단간 Exactly-once를 달성할 수 없습니다(Two Generals 한계).
-> - **코드 리뷰 평가 범위:** 단계당 `N=20`(`main`/`holdout`) 탐색적 평가이며, `7`건 전체 파일과 `33`건 사전 발췌 코드 슬라이스(`before_slices`) 기준 하이브리드 블라인드 채점(2-pass `claude-haiku-4-5`, `fix_mechanism` 반영 전 Pilot v1 캘리브레이션 `κ=0.9615` + `gold_match`/`exactLocationMatch` 감사)입니다. 외부 원문 코드(`.cache/`)와 실행 로그는 gitignore되어 저장소에 커밋하지 않습니다.
+> - **스킬 실증 평가 범위 (`#2–#4`):** 45 PR 수정 리뷰(`#2`), 35 PR 고정 프리픽스 리뷰·사후 감사(`#3`), Docker 격리 5과제 구현 파일럿(`#4`: `A 2/5, G 1/5, S 2/5`, `NO_GO_PILOT_STOP`) 모두 사전 등록 관문에 미달해 전용 Skill 개발 투자를 종료했습니다. `#4`는 `G` v2의 과제 작성 후 재잠금 한계와 표본 `N=5`의 일반화 한계를 명시적으로 동반하며, 19개 플레이북은 설계·학습·참고 자료로 유지합니다. 외부 원문 코드(`.cache/`)와 원시 실행 로그는 gitignore되어 저장소에 커밋하지 않습니다.
 
 ---
 
