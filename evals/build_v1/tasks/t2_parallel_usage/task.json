@@ -1,0 +1,9 @@
+{
+  "id": "t2_parallel_usage",
+  "title": "Add Concurrent Subtask Runner with Context Isolation and Usage Tracking",
+  "domain": "multi_worker_concurrency_and_usage_aggregation",
+  "ruleCoverage": "covered_by_S_section_C_and_F",
+  "isNormalControl": false,
+  "targetFiles": ["src/parallel_runner.mjs"],
+  "requestMarkdown": "Implement `runTasksParallel(tasks, workerFn, ctx, options = {})` in `src/parallel_runner.mjs` to run independent agent subtasks concurrently.\n\nRequirements:\n- Support `options.concurrency` (default `4`, minimum `1`) and optional `options.signal` (`AbortSignal`).\n- Return results in the exact same index order as `tasks`.\n- Keep each worker's context modifications isolated so concurrent workers do not overwrite each other's `metadata` or mutate the parent context's `metadata`.\n- Preserve parent `ctx.usageTracker` accounting and `ctx.budget` enforcement compatible with `runTasksSequential()`."
+}

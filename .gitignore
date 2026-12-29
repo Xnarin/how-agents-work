@@ -18,4 +18,5 @@ evals/review/.cache/
 evals/review/runs/
 evals/review_v3/.cache/
 evals/review_v3/runs/
+evals/build_v1/runs/
 data/budget*.sqlite*

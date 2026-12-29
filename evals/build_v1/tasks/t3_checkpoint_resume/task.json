@@ -1,0 +1,9 @@
+{
+  "id": "t3_checkpoint_resume",
+  "title": "Add Checkpoint Persistence and Resume to Workflow Runner",
+  "domain": "checkpointing_replay_and_interrupt_exclusion",
+  "ruleCoverage": "covered_by_S_section_D",
+  "isNormalControl": false,
+  "targetFiles": ["src/workflow_runner.mjs"],
+  "requestMarkdown": "Update `runWorkflow(runId, initialState, steps, options = {})` in `src/workflow_runner.mjs` to persist progress in the provided `checkpointStore` and resume from saved checkpoints when re-invoked with the same `runId`.\n\nRequirements:\n- Keep the exported `runWorkflow` signature and return shape `{ runId, status, state, executedSteps, replayedSteps }`.\n- Support `options.checkpointStore` (`InMemoryCheckpointStore`) and optional `options.resumePayload` passed to resumed step runs via `ctx.resumePayload`.\n- Preserve compatibility with `InterruptSignal` in `src/errors.mjs` and existing public tests."
+}

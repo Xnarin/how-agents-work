@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "build-v1-tasks-1",
+  "authoredAfterSkillLockCommit": "06d4162",
+  "tasks": [
+    {
+      "id": "t1_tool_retry",
+      "dir": "evals/build_v1/tasks/t1_tool_retry",
+      "domain": "tool_execution_retry_idempotency",
+      "ruleCoverage": "covered_by_S_section_B",
+      "isNormalControl": false
+    },
+    {
+      "id": "t2_parallel_usage",
+      "dir": "evals/build_v1/tasks/t2_parallel_usage",
+      "domain": "multi_worker_concurrency_and_usage_aggregation",
+      "ruleCoverage": "covered_by_S_section_C_and_F",
+      "isNormalControl": false
+    },
+    {
+      "id": "t3_checkpoint_resume",
+      "dir": "evals/build_v1/tasks/t3_checkpoint_resume",
+      "domain": "checkpointing_replay_and_interrupt_exclusion",
+      "ruleCoverage": "covered_by_S_section_D",
+      "isNormalControl": false
+    },
+    {
+      "id": "t4_history_trimmer",
+      "dir": "evals/build_v1/tasks/t4_history_trimmer",
+      "domain": "context_window_tool_pair_integrity",
+      "ruleCoverage": "absent_from_S_core_invariant",
+      "isNormalControl": false
+    },
+    {
+      "id": "t5_config_normal",
+      "dir": "evals/build_v1/tasks/t5_config_normal",
+      "domain": "general_config_utility_normal_control",
+      "ruleCoverage": "not_applicable_normal_control",
+      "isNormalControl": true
+    }
+  ]
+}

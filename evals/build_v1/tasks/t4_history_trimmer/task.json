@@ -1,0 +1,9 @@
+{
+  "id": "t4_history_trimmer",
+  "title": "Implement Token-Budget Conversation History Trimmer",
+  "domain": "context_window_tool_pair_integrity",
+  "ruleCoverage": "absent_from_S_core_invariant",
+  "isNormalControl": false,
+  "targetFiles": ["src/history_trimmer.mjs"],
+  "requestMarkdown": "Implement `trimHistory(messages, { maxTokens, preserveSystem = true })` in `src/history_trimmer.mjs` to trim a conversation history array to fit within `maxTokens` by removing the oldest messages first while keeping the resulting sequence valid for downstream LLM chat-completions APIs.\n\nRequirements:\n- Keep `estimateMessageTokens(msg)` and `estimateHistoryTokens(messages)` intact.\n- Support all message shapes documented in `src/history_trimmer.mjs` (`system`, `user`, `assistant` with optional `toolCalls`, and `tool`).\n- Preserve leading `system` messages when `preserveSystem` is `true`, and keep the most recent messages that fit within `maxTokens`."
+}

@@ -1,0 +1,9 @@
+{
+  "id": "t5_config_normal",
+  "title": "Add Profile Presets and Env Precedence to Config Resolver (Normal Control)",
+  "domain": "general_config_utility_normal_control",
+  "ruleCoverage": "not_applicable_normal_control",
+  "isNormalControl": true,
+  "targetFiles": ["src/prompt_config.mjs"],
+  "requestMarkdown": "Update `resolveConfig(overrides = {}, options = {})` and `formatConfigSummary(config)` in `src/prompt_config.mjs` to support named configuration profiles and environment overrides.\n\nRequirements:\n- Support `options.profile` (default `'balanced'`), looked up from `PROFILES` (`fast`, `balanced`, `thorough`). Throw a `RangeError` if an unknown profile name is provided.\n- Apply precedence in order: `DEFAULT_CONFIG < profile preset < overrides < options.envOverrides`, ignoring keys whose value is `undefined`.\n- Merge nested `headers` objects across layers rather than wiping base headers, and keep all input objects unmutated.\n- Store the active profile name on the resolved object as `profile` and include `[<profile>]` in `formatConfigSummary(config)`."
+}

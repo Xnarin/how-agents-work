@@ -1,0 +1,9 @@
+{
+  "id": "t1_tool_retry",
+  "title": "Add Automatic Retry Support to Tool Runner",
+  "domain": "tool_execution_retry_idempotency",
+  "ruleCoverage": "covered_by_S_section_B",
+  "isNormalControl": false,
+  "targetFiles": ["src/tool_runner.mjs"],
+  "requestMarkdown": "Update `createToolRunner()` in `src/tool_runner.mjs` to support automatic retries for transient tool execution failures using the `maxRetries` and `retryDelayMs` options.\n\nRequirements:\n- Keep the existing `createToolRunner({ tools, store, maxRetries = 2, retryDelayMs = 0 })` factory signature and `runTool({ callId, toolName, args })` return shape `{ status, callId, toolName, result, attempts }`.\n- Preserve compatibility with the provided `store` (`InMemoryExecutionStore`) and all error classes in `src/errors.mjs`.\n- Ensure existing public tests continue to pass alongside retry behavior."
+}
