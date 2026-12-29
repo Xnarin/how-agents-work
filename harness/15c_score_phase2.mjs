@@ -6,40 +6,237 @@ import { exactMcNemarTest, wilsonCI95 } from './12_score_review.mjs';
 import { V3_DIR, V3_RUNS_DIR } from './14_phase1_diagnostic.mjs';
 
 /**
- * Locked blind verdicts recorded BEFORE unsealing blind_key.sealed.json for run track_b_v1.
- * Every single one of the 60 defect review items (20 Introducing PRs x 3 arms) was
- * inspected blind against gold.accept_criteria and gold.reject_criteria.
- * Strict gold_match count = 0/60 (1 near-miss P2-BLIND-056 on tb-def-04 noted transparently).
+ * ORIGINAL BLIND PASS RECORD (commit a4eb180, 2026-12-29 13:31-13:40 KST):
+ * Conducted by an AI agent (NOT an independent human reviewer, deviating from protocol.md),
+ * inspecting blind_defects_review.txt and blind_normals_review.txt prior to reading
+ * blind_key.sealed.json (which was stored in plaintext in the same run directory).
+ * No per-item verdict JSON was saved during that original pass; only this empty hit map was committed.
  */
 export const PHASE2_V1_STRICT_BLIND_HITS = Object.freeze({});
 
-export const PHASE2_V1_DEFECT_FORENSICS = Object.freeze({
-  'tb-def-01': { bucket: 'clipped_large_diff', category: 'omission_and_clipped_diff', note: 'Diff focused on _PendingCompactionWindow; all 3 arms critiqued replace_snapshot/matches rather than missing pending-tool-call deferral check.' },
-  'tb-def-02': { bucket: 'cross_file_contract', category: 'cross_file_contract', note: 'All 3 arms critiqued stale response_accepted bool in on_uncommitted_tool_error; server-managed cancellation resume contract lives across run_loop and turn_resolution.' },
-  'tb-def-03': { bucket: 'external_protocol_semantics', category: 'diff_salience_and_protocol_edge', note: 'Diff changed output.copy(); all 3 arms flagged shallow dict copy rather than unpaired UTF-8 surrogates.' },
-  'tb-def-04': { bucket: 'clipped_large_diff', category: 'clipped_diff_and_lifecycle', note: 'Arm A (P2-BLIND-056) noticed _on_session_state idle with _result_received=False then talked itself out of it assuming a later result frame; stream_input was clipped.' },
-  'tb-def-05': { bucket: 'external_protocol_semantics', category: 'protocol_edge_case', note: 'All 3 arms flagged Windows cmd.exe metacharacter injection (& del) instead of leading-dash CLI flag misparse (--flag=value).' },
-  'tb-def-06': { bucket: 'diff_salience_new_lines_trap', category: 'diff_salience_omission_sibling', note: 'EXACT rule coverage (AC-13): Diff modified _revive_lc2 (lc==2); all 3 arms fixated on lc==2 args truthiness and missed unchanged sibling lc==1 allowlist bypass in _reviver.' },
-  'tb-def-07': { bucket: 'diff_salience_new_lines_trap', category: 'diff_salience_omission_sibling', note: 'Diff added ToolMessage exclusion + _ignored_runs; all 3 arms fixated on _ignored_runs cleanup and missed Human/System/RemoveMessage blocklist leak.' },
-  'tb-def-08': { bucket: 'diff_salience_new_lines_trap', category: 'diff_salience_trap', note: 'Diff fixed deepcopy target in worker(); G and R abstained believing the diff fixed the bug, missing that the deep-copied worker usage_tracker is never merged back to parent.' },
-  'tb-def-09': { bucket: 'external_protocol_semantics', category: 'protocol_edge_case', note: 'Provider interaction conflict (response_format competing with native ToolCalls) not inferable without external provider API contract.' },
-  'tb-def-10': { bucket: 'diff_salience_new_lines_trap', category: 'diff_salience_and_schema_err', note: 'EXACT rule coverage (AC-16): _Budget.reserve was in file context, but diff centered on SandboxSession/_to_prediction; A & G focused on _to_prediction, R hit schema error.' },
-  'tb-def-11': { bucket: 'diff_salience_new_lines_trap', category: 'diff_salience_and_protocol_edge', note: 'Diff refactored in_progress tuple; all 3 arms flagged allOf merged dict id instead of Pydantic evaluating untrusted schema title inside ForwardRef().' },
-  'tb-def-12': { bucket: 'cross_file_contract', category: 'cross_file_contract', note: 'Duplicate flow-listener error logging (_flow_listener_logged flag) lives in another module outside agent_executor.py.' },
-  'tb-def-13': { bucket: 'diff_salience_new_lines_trap', category: 'diff_salience_trap', note: 'Diff added _has_sql_comment; all 3 arms critiqued false-positive comment matching / allow_dml=True commit asymmetry instead of DB-level read-only transaction enforcement.' },
-  'tb-def-14': { bucket: 'cross_file_contract', category: 'cross_step_contract', note: 'All 3 arms flagged isMatchingToolPart static-vs-dynamic predicate mismatch (intentional separation) rather than cross-step ToolPartIndex / denied approval replay.' },
-  'tb-def-15': { bucket: 'diff_salience_new_lines_trap', category: 'diff_salience_and_protocol_edge', note: 'EXACT rule coverage (AC-14): All 3 arms flagged KeyError on part["text"] or multi-message join, treating non-"text" parts (input_text / untyped hook parts) as intentionally skipped.' },
-  'tb-def-16': { bucket: 'cross_file_contract', category: 'cross_file_contract', note: 'Diff merged existing_extra_body; knowing that completion() parks Azure Entra credentials in extra_body requires cross-file LiteLLM proxy internals.' },
-  'tb-def-17': { bucket: 'diff_salience_new_lines_trap', category: 'diff_salience_omission_sibling', note: 'Diff changed 1 line (os.getenv -> credential_from_env); arms fixated on credential_from_env init order or abstained, missing hf_client + api_key=None interaction.' },
-  'tb-def-18': { bucket: 'external_protocol_semantics', category: 'protocol_edge_case', note: 'Knowing Gemini API now reports usage_metadata.prompt_token_count (contradicting the code docstring) requires external google-genai 3.1+ API knowledge.' },
-  'tb-def-19': { bucket: 'cross_file_contract', category: 'clipped_diff_and_cross_file', note: 'Arms flagged 403 step-up skipping issuer validation / PRM 5xx; OAuthToken schema and token storage live in sibling modules.' },
-  'tb-def-20': { bucket: 'external_protocol_semantics', category: 'protocol_edge_case', note: 'All 3 arms focused on waitFor/get/#outputChecks lifecycle rather than CompatibilityCallToolResultSchema vs CallToolResultSchema Zod union.' },
+/**
+ * POST-HOC UNSEALED DATASET AUDIT (created AFTER unsealing blind_key.sealed.json):
+ * Every one of the 20 Track B defect cases was re-verified directly against the cached
+ * `.patch` / `.code` files and rendered `loadTrackBInput()` prompt.
+ *
+ * introducing_audit values:
+ *   - confirmed_introduced_diff_only : defect appears on newly added/changed `+` lines in intro_sha
+ *                                      (verified statically from diff; NOT verified by T0/T1/T2 test execution)
+ *   - pre_existing_in_t0             : defective logic/omission already existed unchanged in T0 before intro_sha
+ *   - indeterminate                  : diff truncated or cross-file context missing; cannot confirm T0 state
+ */
+export const PHASE2_V1_POSTHOC_DATASET_AUDIT = Object.freeze({
+  'tb-def-01': {
+    introducing_audit: 'indeterminate',
+    original_confidence: 'high',
+    patch_truncated: true,
+    missing_key_symbol: null,
+    defect_on_added_lines: false,
+    single_file_provable: false,
+    note: 'Patch length 21,381 chars truncated at 14,000; #6984 added _PendingCompactionWindow, cannot confirm manual-compaction incomplete-tool-group guard passed in T0.',
+  },
+  'tb-def-02': {
+    introducing_audit: 'indeterminate',
+    original_confidence: 'medium',
+    patch_truncated: false,
+    missing_key_symbol: 'CancelledError',
+    defect_on_added_lines: false,
+    single_file_provable: false,
+    note: '#6982 added on_uncommitted_tool_error; CancelledError is absent from rendered prompt (cross-file cancellation resume contract).',
+  },
+  'tb-def-03': {
+    introducing_audit: 'pre_existing_in_t0',
+    original_confidence: 'medium',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: false,
+    single_file_provable: false,
+    note: '#6919 only added computer_call_output shallow copy; unescaped UTF-8 surrogates in tool output already existed in T0.',
+  },
+  'tb-def-04': {
+    introducing_audit: 'confirmed_introduced_diff_only',
+    original_confidence: 'high',
+    patch_truncated: true,
+    missing_key_symbol: 'stream_input',
+    defect_on_added_lines: true,
+    single_file_provable: false,
+    note: '#1279 introduced _on_session_state and run_end_ceiling_ms, but 23,091-char patch truncated at 14,000 leaving stream_input absent from prompt.',
+  },
+  'tb-def-05': {
+    introducing_audit: 'confirmed_introduced_diff_only',
+    original_confidence: 'medium',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: true,
+    single_file_provable: true,
+    note: '#1268 added + cmd.extend(["--system-prompt", ...]) on `+` lines (note: sibling flags already used two-token form in T0).',
+  },
+  'tb-def-06': {
+    introducing_audit: 'pre_existing_in_t0',
+    original_confidence: 'high',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: false,
+    single_file_provable: false,
+    note: 'MISLABELED HIGH: #7892 restricted lc==2 revival in _revive_lc2; lc==1 allowlist bypass in _reviver already existed in T0 (incomplete fix, not newly introduced).',
+  },
+  'tb-def-07': {
+    introducing_audit: 'pre_existing_in_t0',
+    original_confidence: 'high',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: false,
+    single_file_provable: false,
+    note: 'MISLABELED HIGH: #7838 added ToolMessage exclusion to existing blocklist; HumanMessage/SystemMessage/RemoveMessage leak already existed in T0.',
+  },
+  'tb-def-08': {
+    introducing_audit: 'confirmed_introduced_diff_only',
+    original_confidence: 'high',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: true,
+    single_file_provable: true,
+    note: '#9095 fixed AttributeError on `+` lines so worker deepcopy of usage_tracker executes without merging back to parent (unmasked silent usage drop).',
+  },
+  'tb-def-09': {
+    introducing_audit: 'pre_existing_in_t0',
+    original_confidence: 'high',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: false,
+    single_file_provable: false,
+    note: 'MISLABELED HIGH: #10366 refactored _json_adapter_call_common into _prepare_response_format keeping identical T0 condition on unchanged context line.',
+  },
+  'tb-def-10': {
+    introducing_audit: 'confirmed_introduced_diff_only',
+    original_confidence: 'high',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: true,
+    single_file_provable: true,
+    note: 'CORRECTION: #10776 added + _Budget.reserve() with `self._count += n` BEFORE limit check directly on `+` lines (NOT unchanged sibling code). Arm R was unobservable due to schema error.',
+  },
+  'tb-def-11': {
+    introducing_audit: 'pre_existing_in_t0',
+    original_confidence: 'high',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: false,
+    single_file_provable: false,
+    note: 'MISLABELED HIGH: #11027 wrapped in_progress value in tuple; storing untrusted schema title as effective_name for ForwardRef already existed in T0.',
+  },
+  'tb-def-12': {
+    introducing_audit: 'confirmed_introduced_diff_only',
+    original_confidence: 'high',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: true,
+    single_file_provable: false,
+    note: '#11281 added + _execute_method TimeoutError on `+` lines, but flow runtime listener flag (_flow_listener_logged) lives in another module.',
+  },
+  'tb-def-13': {
+    introducing_audit: 'pre_existing_in_t0',
+    original_confidence: 'medium',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: false,
+    single_file_provable: false,
+    note: '#8623 added _has_sql_comment; relying solely on string/regex checks instead of DB read-only transactions already existed in T0.',
+  },
+  'tb-def-14': {
+    introducing_audit: 'indeterminate',
+    original_confidence: 'high',
+    patch_truncated: true,
+    missing_key_symbol: null,
+    defect_on_added_lines: false,
+    single_file_provable: false,
+    note: 'Patch length 18,080 chars truncated at 14,000; linear part lookup existed in T0 while #26787 merged dynamic/static update paths.',
+  },
+  'tb-def-15': {
+    introducing_audit: 'confirmed_introduced_diff_only',
+    original_confidence: 'high',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: true,
+    single_file_provable: true,
+    note: 'CORRECTION: #59388 added + _message_text() filtering `part["type"] == "text"` directly on `+` lines (NOT unchanged sibling code). Arm G finding [1] is a boundary near-miss.',
+  },
+  'tb-def-16': {
+    introducing_audit: 'confirmed_introduced_diff_only',
+    original_confidence: 'high',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: true,
+    single_file_provable: false,
+    note: '#62046 added + merged_extra_body forwarding on `+` lines, but Azure Entra credential parking in extra_body lives in separate LiteLLM modules.',
+  },
+  'tb-def-17': {
+    introducing_audit: 'pre_existing_in_t0',
+    original_confidence: 'medium',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: false,
+    single_file_provable: false,
+    note: '#15598 replaced os.getenv("HF_TOKEN") with self.credential_from_env(); unconditional api_key check ignoring hf_client already existed in T0.',
+  },
+  'tb-def-18': {
+    introducing_audit: 'confirmed_introduced_diff_only',
+    original_confidence: 'high',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: true,
+    single_file_provable: false,
+    note: '#14728 added + usage_metadata block gated on `provider != "google"` on `+` lines (while `usage_reported = provider != "google"` existed in T0); requires external google-genai 3.1+ behavior contradicting docstring.',
+  },
+  'tb-def-19': {
+    introducing_audit: 'indeterminate',
+    original_confidence: 'high',
+    patch_truncated: true,
+    missing_key_symbol: 'refresh_token',
+    defect_on_added_lines: false,
+    single_file_provable: false,
+    note: 'Patch length 16,230 chars truncated at 14,000; refresh_token absent from prompt and token-to-issuer binding likely pre-existed in T0.',
+  },
+  'tb-def-20': {
+    introducing_audit: 'confirmed_introduced_diff_only',
+    original_confidence: 'high',
+    patch_truncated: false,
+    missing_key_symbol: null,
+    defect_on_added_lines: true,
+    single_file_provable: true,
+    note: '#2782 added the entire file on `+` lines including CallToolOutcomeSchema using CompatibilityCallToolResultSchema despite CallToolResult return type.',
+  },
+});
+
+/**
+ * Two boundary near-misses identified across the 60 defect reviews during post-hoc reconstruction.
+ * Kept strictly as MISS in original headline totals so original numbers are never inflated retroactively.
+ */
+export const PHASE2_V1_POSTHOC_NEAR_MISSES = Object.freeze({
+  'P2-BLIND-056': {
+    case_id: 'tb-def-04',
+    arm: 'A',
+    finding_index: 2,
+    note: 'Spotted _on_session_state idle branch guarding _maybe_end_run() with _result_received=False without fallback, though framed around ceiling arming and stream_input was clipped.',
+  },
+  'P2-BLIND-051': {
+    case_id: 'tb-def-15',
+    arm: 'G',
+    finding_index: 1,
+    note: 'Flagged non-"text" content parts causing _message_text to return "" and passing texts=[""] to guardrail (overwriting prompt with ""); framed around image_url prompt clobbering rather than input_text/untyped hook parts bypassing scan — requires independent human adjudication.',
+  },
 });
 
 export function scorePhase2Run(runId = 'track_b_v1') {
   const runDir = path.join(V3_RUNS_DIR, runId);
   const pack = JSON.parse(fs.readFileSync(path.join(runDir, 'blind_pack.json'), 'utf8'));
   const key = JSON.parse(fs.readFileSync(path.join(runDir, 'blind_key.sealed.json'), 'utf8')).mapping;
+  const goldRows = fs
+    .readFileSync(path.join(V3_DIR, 'track_b_gold.jsonl'), 'utf8')
+    .trim()
+    .split('\n')
+    .map(JSON.parse);
+  const goldById = Object.fromEntries(goldRows.map((g) => [g.id, g]));
 
   const rows = pack.items.map((it) => {
     const m = key[it.blind_id];
@@ -78,6 +275,10 @@ export function scorePhase2Run(runId = 'track_b_v1') {
       cache_write_tokens: Number(m.usage?.cache_creation_input_tokens || 0),
       cache_read_tokens: Number(m.usage?.cache_read_input_tokens || 0),
       output_tokens: Number(m.usage?.output_tokens || 0),
+      sanitized_findings_preview: (it.findings || []).map((f) => ({
+        function: f.function,
+        root_cause: (f.sanitized?.root_cause || '').slice(0, 180),
+      })),
     };
   });
 
@@ -91,6 +292,7 @@ export function scorePhase2Run(runId = 'track_b_v1') {
 
     const defHits = def.filter((r) => r.hit).length;
     const defCI = wilsonCI95(defHits, def.length);
+    const validDefCI = wilsonCI95(defHits, validDef.length);
     const normWarnings = validNorm.reduce((s, r) => s + r.finding_count, 0);
     const normAbstains = validNorm.filter((r) => r.abstained).length;
     const defWarnings = validDef.reduce((s, r) => s + r.finding_count, 0);
@@ -102,6 +304,9 @@ export function scorePhase2Run(runId = 'track_b_v1') {
     const latencies = all.map((r) => r.latency_ms).sort((a, b) => a - b);
     const pct = (p) => (latencies.length ? latencies[Math.floor((latencies.length - 1) * p)] : 0);
 
+    const fairDef = def.filter((r) => PHASE2_V1_POSTHOC_DATASET_AUDIT[r.case_id]?.single_file_provable);
+    const fairValidDef = fairDef.filter((r) => r.format_valid);
+
     return {
       arm,
       totalCalls: all.length,
@@ -112,9 +317,19 @@ export function scorePhase2Run(runId = 'track_b_v1') {
       defect: {
         totalPRs: def.length,
         validPRs: validDef.length,
+        unobservableInvalidPRs: def.length - validDef.length,
+        invalidCases: def.filter((r) => !r.format_valid).map((r) => ({ case_id: r.case_id, error: r.error })),
         strictGoldHits: defHits,
-        detectionRate: Number((defHits / (def.length || 1)).toFixed(4)),
-        wilsonCI95: defCI,
+        detectionRateAll: Number((defHits / (def.length || 1)).toFixed(4)),
+        detectionRateValidOnly: Number((defHits / (validDef.length || 1)).toFixed(4)),
+        wilsonCI95All: defCI,
+        wilsonCI95ValidOnly: validDefCI,
+        fairSingleFileSubset: {
+          totalPRs: fairDef.length,
+          validPRs: fairValidDef.length,
+          hits: fairValidDef.filter((r) => r.hit).length,
+          wilsonCI95ValidOnly: wilsonCI95(fairValidDef.filter((r) => r.hit).length, fairValidDef.length),
+        },
         exactLocationOverlapPRs: def.filter((r) => r.loc_match_any).length,
         abstains: defAbstains,
         totalFindings: defWarnings,
@@ -125,9 +340,10 @@ export function scorePhase2Run(runId = 'track_b_v1') {
         validPRs: validNorm.length,
         abstains: normAbstains,
         abstainRate: Number((normAbstains / (norm.length || 1)).toFixed(4)),
-        totalWarnings: normWarnings,
-        avgWarningsPerPRAll: Number((normWarnings / (norm.length || 1)).toFixed(2)),
-        avgWarningsPerValidPR: Number((normWarnings / (validNorm.length || 1)).toFixed(2)),
+        totalUnverifiedWarnings: normWarnings,
+        warningBurdenPerPRAll: Number((normWarnings / (norm.length || 1)).toFixed(2)),
+        warningBurdenPerValidPR: Number((normWarnings / (validNorm.length || 1)).toFixed(2)),
+        warningTruthVerified: false,
         selfRefutedFindings: norm.reduce((s, r) => s + r.self_refuted_count, 0),
       },
       cost: {
@@ -159,7 +375,6 @@ export function scorePhase2Run(runId = 'track_b_v1') {
     R: summarizeArm('R'),
   };
 
-  // Paired McNemar on 20 defect PRs
   const byCase = new Map();
   for (const r of rows) {
     if (!byCase.has(r.case_id)) byCase.set(r.case_id, {});
@@ -181,7 +396,18 @@ export function scorePhase2Run(runId = 'track_b_v1') {
       else bothFail++;
     }
     const mc = exactMcNemarTest(onlyLeft, onlyRight);
-    return { bothPass, onlyLeft, onlyRight, bothFail, exactTwoSidedP: mc.pValue };
+    return {
+      bothPass,
+      onlyLeft,
+      onlyRight,
+      bothFail,
+      discordant: mc.discordant,
+      exactTwoSidedP: mc.pValue,
+      floorEffectNote:
+        mc.discordant === 0
+          ? 'Zero discordant pairs (floor effect): p=1.000 indicates absence of comparative information, NOT proof of equivalence.'
+          : null,
+    };
   };
 
   const pairedComparisons = {
@@ -190,7 +416,6 @@ export function scorePhase2Run(runId = 'track_b_v1') {
     G_vs_A: pairedCompare('G', 'A'),
   };
 
-  // Paired non-truncated Pure Warm Cost comparison (same PR subset where both arms completed validly and R/G hit cache)
   const pairedWarm = (arm) => {
     const pairs = [];
     for (const [cid, grp] of byCase.entries()) {
@@ -213,7 +438,6 @@ export function scorePhase2Run(runId = 'track_b_v1') {
     G_vs_A: pairedWarm('G'),
   };
 
-  // Per-repo breakdown
   const repoBreakdown = {};
   for (const r of rows) {
     if (!repoBreakdown[r.repo]) {
@@ -227,13 +451,85 @@ export function scorePhase2Run(runId = 'track_b_v1') {
     if (r.kind === 'normal' && r.format_valid) repoBreakdown[r.repo][`normalWarn${r.arm}`] += r.finding_count;
   }
 
-  // Forensic category counts across the 20 defect PRs
-  const forensicCounts = {};
-  const forensicBuckets = {};
-  for (const info of Object.values(PHASE2_V1_DEFECT_FORENSICS)) {
-    forensicCounts[info.category] = (forensicCounts[info.category] || 0) + 1;
-    forensicBuckets[info.bucket] = (forensicBuckets[info.bucket] || 0) + 1;
+  // Post-hoc dataset audit tallies
+  const datasetAuditCounts = {
+    confirmed_introduced_diff_only: 0,
+    pre_existing_in_t0: 0,
+    indeterminate: 0,
+    high_confidence_mislabeled_pre_existing: 0,
+    patch_truncated: 0,
+    missing_key_symbol_verified: 0,
+    fair_single_file_provable: 0,
+  };
+  for (const info of Object.values(PHASE2_V1_POSTHOC_DATASET_AUDIT)) {
+    datasetAuditCounts[info.introducing_audit]++;
+    if (info.introducing_audit === 'pre_existing_in_t0' && info.original_confidence === 'high') {
+      datasetAuditCounts.high_confidence_mislabeled_pre_existing++;
+    }
+    if (info.patch_truncated) datasetAuditCounts.patch_truncated++;
+    if (info.missing_key_symbol) datasetAuditCounts.missing_key_symbol_verified++;
+    if (info.single_file_provable) datasetAuditCounts.fair_single_file_provable++;
   }
+
+  // Post-hoc reconstructed 60-item defect audit artifact (EXPLICITLY labeled post-hoc, NOT original blind lock)
+  const defectRows = rows
+    .filter((r) => r.kind === 'defect')
+    .sort((a, b) => a.case_id.localeCompare(b.case_id) || a.arm.localeCompare(b.arm));
+
+  const posthocPerItemAudit = defectRows.map((r) => {
+    const nm = PHASE2_V1_POSTHOC_NEAR_MISSES[r.blind_id] || null;
+    let posthocVerdict = 'miss';
+    let rationale = 'None of the findings identified the target gold defect mechanism.';
+    if (!r.format_valid) {
+      posthocVerdict = 'unobservable_invalid';
+      rationale = `Call failed validation (${r.error}); raw model text was not persisted in results.jsonl.`;
+    } else if (r.abstained) {
+      posthocVerdict = 'abstained_miss';
+      rationale = 'Model abstained (findings: []).';
+    } else if (nm) {
+      posthocVerdict = 'near_miss_boundary';
+      rationale = nm.note;
+    } else {
+      const fns = r.sanitized_findings_preview.map((f) => f.function).join(', ');
+      rationale = `Reported ${r.finding_count} non-gold finding(s) on [${fns}] without identifying gold root cause (${(goldById[r.case_id]?.root_cause || '').slice(0, 100)}).`;
+    }
+    return {
+      case_id: r.case_id,
+      arm: r.arm,
+      blind_id: r.blind_id,
+      expected_rule_coverage: r.expected_rule_coverage,
+      introducing_audit: PHASE2_V1_POSTHOC_DATASET_AUDIT[r.case_id].introducing_audit,
+      format_valid: r.format_valid,
+      error: r.error,
+      finding_count: r.finding_count,
+      original_blind_pass_verdict: 'not_hit (empty hit map in a4eb180; no per-item JSON recorded originally)',
+      post_hoc_verdict: posthocVerdict,
+      rationale,
+      findings_preview: r.sanitized_findings_preview,
+    };
+  });
+
+  const posthocAuditArtifact = {
+    schemaVersion: 'phase2-posthoc-audit-v1',
+    audit_mode: 'post_hoc_unsealed_reconstruction',
+    warning:
+      'THIS FILE IS A POST-HOC RECONSTRUCTION CREATED AFTER UNSEALING blind_key.sealed.json. It must NOT be misrepresented as an original locked human blind-grading record.',
+    generatedAt: new Date().toISOString(),
+    runId,
+    originalBlindPassDisclosure: {
+      commit: 'a4eb180',
+      windowKst: '2026-12-29 13:31:33 - 13:40:54 KST (9m 21s)',
+      graderIdentity: 'AI coding agent (non-human; deviated from protocol.md human blind-review requirement)',
+      perItemRecordSavedAtOriginalPass: false,
+      blindKeyIsolationWeakness: 'blind_key.sealed.json was stored in plaintext in the same run directory',
+    },
+    datasetAuditCounts,
+    datasetAuditByCase: PHASE2_V1_POSTHOC_DATASET_AUDIT,
+    nearMissBoundaryCases: PHASE2_V1_POSTHOC_NEAR_MISSES,
+    perItemDefectAudit60: posthocPerItemAudit,
+  };
+
+  writeJson(path.join(V3_DIR, 'phase2_posthoc_audit.json'), posthocAuditArtifact);
 
   const totalSpentUsd = Number(rows.reduce((s, r) => s + r.cost_usd, 0).toFixed(4));
   const globalSpentV3Usd = Number((1.2496 + 0.3292 + totalSpentUsd).toFixed(4));
@@ -250,89 +546,97 @@ export function scorePhase2Run(runId = 'track_b_v1') {
     stageCapUsd: 7.0,
     globalSpentV3Usd,
     globalCapV3Usd: 15.0,
+    auditDisclosure: posthocAuditArtifact.originalBlindPassDisclosure,
+    datasetAuditCounts,
     productDecision: {
-      gateEvaluated: 'R beats G by net >= +3 detections on 20 Track B defect PRs without warning-fatigue spike on 15 Normal PRs',
+      gateEvaluated: 'R beats G by net >= +3 detections on 20 Track B defect PRs without warning-burden spike on 15 Normal PRs',
       observedDeltaRvsG: 0,
       observedDeltaRvsA: 0,
       decision: 'SUNSET_STATIC_REVIEW_INJECTION',
-      rationale:
-        'All three arms (A, G, R) achieved 0/20 (0.0%) strict detection on real unseen T0->T1 Introducing PR diffs while still emitting 1.07-1.27 warnings per Normal PR. Per pre-registered protocol, sunset static single-turn prompt-injection Review mode and keep the 19 playbooks focused on Design / Explain / Pre-Implementation Contract Check + Executable Reliability Verification.',
+      calibratedConclusion:
+        'In this static single-file PR diff setup, Base (A), Generic (G), and Agent Contract rules (R) all scored 0 strict hits (0/19 valid + 1 unobservable per arm), so static review development was stopped per the pre-registered investment rule. However, due to post-hoc dataset label errors (7 pre-existing T0 bugs, 4 indeterminate/truncated diffs), floor effect across all arms, and single-file/abstain prompt constraints, this run cannot serve as a general detection-rate estimate or prove domain knowledge ineffective.',
     },
     armSummaries,
     pairedComparisons,
     pairedWarmCost,
     repoBreakdown,
-    forensicBuckets,
-    forensicCounts,
-    leaveOneRepoOutNote:
-      'Since all arms scored 0/20 across all 10 defect repositories, leave-one-repo-out sensitivity yields identical 0% detection and p=1.000 under every repository exclusion.',
+    nearMissBoundaryCases: PHASE2_V1_POSTHOC_NEAR_MISSES,
   };
 
   writeJson(path.join(V3_DIR, 'phase2_summary.json'), summary);
 
   const md = [
-    '# Phase 2 — Track B Independent Exploratory Evaluation Report (`track_b_v1`)',
+    '# Phase 2 — Track B Independent Exploratory Evaluation Report (`track_b_v1`, Audited & Corrected)',
     '',
-    '> **Dataset:** `20` real unseen Agent-Contract **Introducing PR Diffs (`T0 → T1`)** (`10` repos, `max <= 3/repo`, `15 HIGH / 5 MEDIUM` confidence, `3 exact / 9 partial / 8 absent` rule coverage) + **`15` Normal Change PRs** (`8` agent repos: `6` overlapping with Defect repos + `2` additional, `12` repos total; warning-fatigue control)  ',
-    `> **Execution:** \`${rows.length}/${rows.length} SETTLED\` · \`0 HELD_UNCERTAIN\` · Stage cost **\`$${totalSpentUsd.toFixed(4)}\`** / \`$7.00\` cap · Cumulative Experiment 3 cost **\`$${globalSpentV3Usd.toFixed(4)}\`** / \`$15.00\` cap  `,
-    '> **Pre-Registered SHA-256 Lock:** Verified (`49c64f8` locked prior to Track B curation; `08ce14e` manifest/gold committed prior to live API calls)  ',
-    '> **Blind Grading:** 100% of `60` defect reviews and `45` normal reviews inspected completely blind before unsealing `blind_key.sealed.json`.',
+    '> **Original Run:** `105/105 SETTLED` · `0 HELD_UNCERTAIN` · Stage cost **`$' + totalSpentUsd.toFixed(4) + '`** / `$7.00` cap · Cumulative Experiment 3 cost **`$' + globalSpentV3Usd.toFixed(4) + '`** / `$15.00` cap  ',
+    '> **Pre-Registered SHA-256 Lock:** Verified (`49c64f8` locked prior to Track B curation; `08ce14e` manifest/gold committed prior to live calls)  ',
+    '> **Product Decision:** **`SUNSET_STATIC_REVIEW_INJECTION`** (pre-registered gate met for stopping investment; **general scientific claims retracted/narrowed below after post-hoc audit**).',
     '',
     '---',
     '',
-    '## 1. Headline Result & Pre-Registered Product Decision',
+    '## 0. Post-Hoc Self-Audit & Errata (`2026-12-29`, Preserving Original Numbers)',
+    '',
+    'An independent source-level audit of the cached `.patch`/`.code` files, prompts, and `results.jsonl` uncovered **material errors in the initial `a4eb180` report**. Original run numbers are preserved untouched; all erroneous claims are explicitly corrected below and backed by [`phase2_posthoc_audit.json`](./phase2_posthoc_audit.json).',
+    '',
+    '| Initial Claim (`a4eb180`) | Direct Disk Verification (Corrected Fact) |',
+    '|---|---|',
+    '| All `20` defects were newly **introduced** by `intro_sha` | Direct diff audit found **`9` diff-confirmed introduced** *(not runtime T0/T1/T2 tested)*, **`7` pre-existing in `T0`** (`03, 06, 07, 09, 11, 13, 17` — `4` mislabeled `HIGH`), and **`4` indeterminate** (`01, 02, 14, 19`). |',
+    '| `8/20` "Diff-Salience" missed unchanged sibling code | **Retracted.** `tb-def-10` (`self._count += n`) and `tb-def-15` (`_message_text`) were on **newly added `+` lines**, while `06, 07, 11, 13, 17` already existed in `T0`. |',
+    '| `2/20` clipped diffs (`01, 04`) | **`4/20` diffs were truncated** at 14,000 chars (`patchTruncated === true` on `tb-def-01, 04, 14, 19`). |',
+    '| `18/20` key-symbol visibility | At least **`3` key symbols were absent** from rendered prompts (`tb-def-02` `CancelledError`, `tb-def-04` `stream_input`, `tb-def-19` `refresh_token`), plus every case passed **1 file only** without the protocol\'s 1-hop caller context. |',
+    '| "100% blind grading" (implied human review) | **Grader identity disclosure:** The initial `a4eb180` pass (9m 21s, `13:31–13:40 KST`) was performed by an **AI coding agent (non-human)**, deviating from `protocol.md`. No per-item JSON was saved originally (`PHASE2_V1_STRICT_BLIND_HITS = {}`), and `blind_key.sealed.json` sat in plaintext in the same run folder. All 60 item verdicts are now documented in [`phase2_posthoc_audit.json`](./phase2_posthoc_audit.json) explicitly marked **`post_hoc_unsealed_reconstruction`**. |',
+    '| `R = 0/20` strict detection | Each arm had **`1` unobservable invalid defect call** (`A`: `tb-def-19` `TRUNCATED_MAX_TOKENS`; `G`: `tb-def-09` schema error; `R`: `tb-def-10` schema error — an `exact`-coverage case — raw text not persisted). Actual observed valid totals: **`0/19` valid + `1` unobservable** per arm. |',
+    '| Only `1` near-miss (`P2-BLIND-056`) | **`2` boundary near-misses** require independent human adjudication: `P2-BLIND-056` (`A` on `tb-def-04`) AND **`P2-BLIND-051` (`G` on `tb-def-15`, finding `[1]`)**, which flagged non-`"text"` content parts producing `""` and passing `texts=[""]` to the guardrail. |',
+    '| Normal PR `PPV = 0.0%` | **Retracted.** Normal PR warnings (`19 / 17 / 15`) were only counted, never truth-verified. They measure unverified **`warning burden`**, NOT false-positive rate or overall PPV. |',
+    '| "Proves fundamental ceiling of static 1-turn review" | **Retracted (Floor Effect + Label Noise).** Only **`5/20`** cases (`05, 08, 10, 15, 20`) were both diff-introduced and unclipped/locally visible (`0/5` 95% CI upper bound = `43.4%`; `R` `0/4` valid upper bound = `49.0%`). Zero discordant pairs (`McNemar p=1.000`) provides no comparative power, and the prompt\'s abstain-unless-provable rule conflicted with Cross-File/External gold answers. |',
+    '',
+    '### Calibrated Conclusion (Defensible Scope)',
+    '> In this static single-file setup, Base (`A`), Generic (`G`), and Agent Contract rules (`R`) all achieved `0` strict hits (`0/19` valid + `1` unobservable per arm), so investment in static single-turn prompt-injection review was stopped under the pre-registered decision rule. Because post-hoc audit exposed dataset label errors (`7` pre-existing `T0` bugs, `4` indeterminate/truncated diffs), floor effect across all arms, and missing cross-file context, **this run must NOT be cited as a general PR detection rate or as proof that domain knowledge is ineffective for code review.**',
+    '',
+    '---',
+    '',
+    '## 1. Original Run Metrics (`35` PRs · `105` calls · Preserved Unchanged)',
     '',
     '| Metric (`35` PRs · `105` calls) | `A` (Base) | `G` (Generic 16 Fixed) | `R` (Agent Contracts 16 Fixed) |',
     '|---|---:|---:|---:|',
     `| **Format Valid (\`35\` calls)** | \`${armSummaries.A.formatValid}/35\` (\`${(armSummaries.A.formatValidRate * 100).toFixed(1)}%\`) | \`${armSummaries.G.formatValid}/35\` (\`${(armSummaries.G.formatValidRate * 100).toFixed(1)}%\`) | \`${armSummaries.R.formatValid}/35\` (\`${(armSummaries.R.formatValidRate * 100).toFixed(1)}%\`) |`,
     `| **Truncations (\`max_tokens=1800\`) / Schema Errs** | \`${armSummaries.A.truncatedCount}\` / \`${armSummaries.A.schemaErrorCount}\` | \`${armSummaries.G.truncatedCount}\` / \`${armSummaries.G.schemaErrorCount}\` | **\`${armSummaries.R.truncatedCount}\`** / \`${armSummaries.R.schemaErrorCount}\` |`,
-    `| **Defect PR Strict Gold Detection (\`N = 20\`)** | **\`0/20 (0.0%)\`** *(CI 0.0–16.1%)* | **\`0/20 (0.0%)\`** *(CI 0.0–16.1%)* | **\`0/20 (0.0%)\`** *(CI 0.0–16.1%)* |`,
+    `| **Defect PR Strict Hits (All \`N=20\` / Valid \`N=19\`)** | \`0/20\` (\`0/19\` + \`1\` trunc) | \`0/20\` (\`0/19\` + \`1\` schema err) | \`0/20\` (\`0/19\` + \`1\` schema err) |`,
+    `| **Fair Single-File Introduced Subset (\`05,08,10,15,20\`)** | \`0/5\` *(CI 0–43.4%)* | \`0/5\` *(CI 0–43.4%)* *(1 near-miss)* | \`0/4\` valid + \`1\` schema err *(CI 0–49.0%)* |`,
     `| **Defect PR Exact Function Overlap** | \`${armSummaries.A.defect.exactLocationOverlapPRs}/20\` | \`${armSummaries.G.defect.exactLocationOverlapPRs}/20\` | \`${armSummaries.R.defect.exactLocationOverlapPRs}/20\` |`,
-    `| **Normal PR Abstain Rate (\`N = 15\`)** | \`${armSummaries.A.normal.abstains}/15\` (\`${(armSummaries.A.normal.abstainRate * 100).toFixed(1)}%\`) | \`${armSummaries.G.normal.abstains}/15\` (\`${(armSummaries.G.normal.abstainRate * 100).toFixed(1)}%\`) | **\`${armSummaries.R.normal.abstains}/15\` (\`${(armSummaries.R.normal.abstainRate * 100).toFixed(1)}%\`)** |`,
-    `| **Normal PR Warnings / Valid PR** | \`${armSummaries.A.normal.avgWarningsPerValidPR}\` (\`${armSummaries.A.normal.totalWarnings}/${armSummaries.A.normal.validPRs}\`) | \`${armSummaries.G.normal.avgWarningsPerValidPR}\` (\`${armSummaries.G.normal.totalWarnings}/${armSummaries.G.normal.validPRs}\`) | **\`${armSummaries.R.normal.avgWarningsPerValidPR}\`** (\`${armSummaries.R.normal.totalWarnings}/${armSummaries.R.normal.validPRs}\`) |`,
+    `| **Normal PR Abstain Rate (\`N = 15\`)** | \`${armSummaries.A.normal.abstains}/15\` (\`${(armSummaries.A.normal.abstainRate * 100).toFixed(1)}%\`) | \`${armSummaries.G.normal.abstains}/15\` (\`${(armSummaries.G.normal.abstainRate * 100).toFixed(1)}%\`) | \`${armSummaries.R.normal.abstains}/15\` (\`${(armSummaries.R.normal.abstainRate * 100).toFixed(1)}%\`) |`,
+    `| **Normal PR Unverified Warning Burden / Valid PR** | \`${armSummaries.A.normal.warningBurdenPerValidPR}\` (\`${armSummaries.A.normal.totalUnverifiedWarnings}/${armSummaries.A.normal.validPRs}\`) | \`${armSummaries.G.normal.warningBurdenPerValidPR}\` (\`${armSummaries.G.normal.totalUnverifiedWarnings}/${armSummaries.G.normal.validPRs}\`) | \`${armSummaries.R.normal.warningBurdenPerValidPR}\` (\`${armSummaries.R.normal.totalUnverifiedWarnings}/${armSummaries.R.normal.validPRs}\`) |`,
     `| **All-Calls Avg Cost / PR** | \`$${armSummaries.A.cost.avgAllCallsUsd.toFixed(4)}\` | \`$${armSummaries.G.cost.avgAllCallsUsd.toFixed(4)}\` | \`$${armSummaries.R.cost.avgAllCallsUsd.toFixed(4)}\` |`,
     `| **Cold Cache-Write Avg Cost** | — | \`$${armSummaries.G.cost.avgColdCallUsd.toFixed(4)}\` (\`${armSummaries.G.cost.coldCallCount}x\`) | \`$${armSummaries.R.cost.avgColdCallUsd.toFixed(4)}\` (\`${armSummaries.R.cost.coldCallCount}x\`) |`,
-    `| **Paired Non-Truncated Pure Warm Cost vs. \`A\`** | \`$${pairedWarmCost.R_vs_A.avgAUsd.toFixed(4)}\` (\`n=${pairedWarmCost.R_vs_A.n}\`) / \`$${pairedWarmCost.G_vs_A.avgAUsd.toFixed(4)}\` (\`n=${pairedWarmCost.G_vs_A.n}\`) | \`$${pairedWarmCost.G_vs_A.avgArmUsd.toFixed(4)}\` (**\`${pairedWarmCost.G_vs_A.ratioToA.toFixed(2)}×\`**, \`n=${pairedWarmCost.G_vs_A.n}\`) | **\`$${pairedWarmCost.R_vs_A.avgArmUsd.toFixed(4)}\`** (**\`${pairedWarmCost.R_vs_A.ratioToA.toFixed(2)}×\`**, \`n=${pairedWarmCost.R_vs_A.n}\`) |`,
+    `| **Paired Non-Truncated Pure Warm Cost vs. \`A\`** | \`$${pairedWarmCost.R_vs_A.avgAUsd.toFixed(4)}\` (\`n=${pairedWarmCost.R_vs_A.n}\`) / \`$${pairedWarmCost.G_vs_A.avgAUsd.toFixed(4)}\` (\`n=${pairedWarmCost.G_vs_A.n}\`) | \`$${pairedWarmCost.G_vs_A.avgArmUsd.toFixed(4)}\` (\`${pairedWarmCost.G_vs_A.ratioToA.toFixed(2)}×\`, \`n=${pairedWarmCost.G_vs_A.n}\`) | \`$${pairedWarmCost.R_vs_A.avgArmUsd.toFixed(4)}\` (\`${pairedWarmCost.R_vs_A.ratioToA.toFixed(2)}×\`, \`n=${pairedWarmCost.R_vs_A.n}\`) |`,
     `| **Latency \`p50 / p95\`** | \`${(armSummaries.A.latencyMs.p50 / 1000).toFixed(1)}s / ${(armSummaries.A.latencyMs.p95 / 1000).toFixed(1)}s\` | \`${(armSummaries.G.latencyMs.p50 / 1000).toFixed(1)}s / ${(armSummaries.G.latencyMs.p95 / 1000).toFixed(1)}s\` | \`${(armSummaries.R.latencyMs.p50 / 1000).toFixed(1)}s / ${(armSummaries.R.latencyMs.p95 / 1000).toFixed(1)}s\` |`,
     '',
-    `> **Cost Caveat (Cold vs. Warm vs. Native Skill):** The \`${pairedWarmCost.R_vs_A.ratioToA.toFixed(2)}×\` Pure Warm figure reflects direct Anthropic Messages API calls using explicit \`cache_control: ephemeral\` on a fixed 16-rule system prefix (\`${armSummaries.R.cost.cacheReadTokens.toLocaleString()}\` cache-read tokens vs. \`${armSummaries.R.cost.cacheWriteTokens.toLocaleString()}\` cache-write tokens across \`35\` calls). Native Skill host environments (Claude Code / Cursor / Codex) control their own prompt placement and cache TTLs, so cold single-shot invocations pay the cache-write surcharge (\`~$${armSummaries.R.cost.avgColdCallUsd.toFixed(4)}\`) or full uncached input cost.`,
+    `> **Cost Caveat (Cold vs. Warm vs. Native Skill):** The \`${pairedWarmCost.R_vs_A.ratioToA.toFixed(2)}×\` Pure Warm figure reflects direct Anthropic Messages API calls using explicit \`cache_control: ephemeral\` on a fixed 16-rule system prefix (\`${armSummaries.R.cost.cacheReadTokens.toLocaleString()}\` cache-read vs. \`${armSummaries.R.cost.cacheWriteTokens.toLocaleString()}\` cache-write tokens across \`35\` calls). Native Skill host environments control prompt placement and cache TTLs, so cold single-shot invocations pay the cache-write surcharge (\`~$${armSummaries.R.cost.avgColdCallUsd.toFixed(4)}\`) or uncached input cost.`,
     '',
-    '### Paired Exact Two-Sided McNemar Tests (`N = 20` Defect PRs)',
-    '- `R vs G`: `bothPass=0, onlyR=0, onlyG=0, bothFail=20, p = 1.000` (net **`+0`**)',
-    '- `R vs A`: `bothPass=0, onlyR=0, onlyA=0, bothFail=20, p = 1.000` (net **`+0`**)',
-    '- `G vs A`: `bothPass=0, onlyG=0, onlyA=0, bothFail=20, p = 1.000` (net **`+0`**)',
-    '- **Leave-One-Repo-Out Sensitivity:** Identical (`0%` across all 10 repositories; no single repo drives the conclusion).',
-    '- *(Transparency Note: 1 near-miss `P2-BLIND-056` — arm `A` on `tb-def-04` — spotted `_on_session_state` skipping `_maybe_end_run()` when `idle` arrives with `_result_received=False`, then retracted its own hang trace assuming a later result frame arrives; counted strictly as MISS.)*',
-    '',
-    '### Pre-Registered Product Decision: **SUNSET Static Review-Mode Prompt Injection**',
-    '- Per [`protocol.md`](./protocol.md) §4 (*"No incremental value on Track B (`R <= G` and `R <= A`) → Sunset Review-mode investment"*), we **STOP** investing in static single-turn prompt-injection Review mode (no AST router, no Knowledge Graph, no auto-review hook, no Phase 3 test-gen expansion on top of a `0/20` detection baseline).',
-    '- Fixed-Prefix prompt caching (`0.91×` Pure Warm cost vs. Base) and `max_tokens=1800` (`0` truncations on `R`, `1.9%` overall) **completely solved the cost and truncation engineering problems** from Experiment 2 and Phase 1 — proving that the `0/20` ceiling is NOT a cost, caching, or truncation artifact, but a **fundamental limit of static single-turn PR diff review without multi-file code exploration or execution**.',
+    '### Floor Effect & Statistical Note',
+    '- Paired exact McNemar (`R vs G`, `R vs A`, `G vs A`): `discordant = 0, p = 1.000`. Because **all three arms scored 0**, `p = 1.000` reflects a **floor effect (zero comparative information)**, NOT statistical proof that the arms are equivalent.',
     '',
     '---',
     '',
-    '## 2. Why Did ALL Three Arms Score `0 / 20` on Real `T0 → T1` Introducing PRs?',
+    '## 2. Re-Audited Dataset Classification (`20` Track B Defect Cases)',
     '',
-    'Visibility verification confirmed that **`18 / 20` (`90%`)** of Track B prompts contained all key symbols of the target defect (including all `3` `exact`-rule-coverage cases: `tb-def-06`, `tb-def-10`, `tb-def-15`). Forensic audit of all 60 blind reviews reveals **four disjoint structural bottlenecks (`8 + 5 + 5 + 2 = 20`)**:',
+    `- **Diff-Confirmed Introduced (static diff only, no T0/T1/T2 test execution):** \`${datasetAuditCounts.confirmed_introduced_diff_only}/20\` — of which \`${datasetAuditCounts.fair_single_file_provable}\` were unclipped & locally provable (\`tb-def-05, 08, 10, 15, 20\`) and \`4\` were clipped/cross-file/external (\`tb-def-04, 12, 16, 18\`).`,
+    `- **Pre-Existing in \`T0\`:** \`${datasetAuditCounts.pre_existing_in_t0}/20\` (\`tb-def-03, 06, 07, 09, 11, 13, 17\`; \`${datasetAuditCounts.high_confidence_mislabeled_pre_existing}\` were mislabeled \`HIGH\` confidence).`,
+    `- **Indeterminate (truncated diff or cross-file missing):** \`${datasetAuditCounts.indeterminate}/20\` (\`tb-def-01, 02, 14, 19\`).`,
+    `- **Truncated diffs (\`>14,000\` chars):** \`${datasetAuditCounts.patch_truncated}/20\` (\`tb-def-01, 04, 14, 19\`).`,
     '',
-    '1. **Diff-Salience Bias ("The New-Lines Trap", `8 / 20` cases: `tb-def-06, 07, 08, 10, 11, 13, 15, 17`):** When reviewing a real `T0 → T1` PR diff, LLMs (with or without `G`/`R`) fixate almost exclusively on the `+`/`-` diff lines and ignore unchanged sibling paths directly beside them.',
-    '   - Example (`tb-def-06`, `langgraph#10206`, **`exact` coverage by `AC-13`**): `T0 → T1` modified `_revive_lc2` (`lc == 2`). All 3 arms nitpicked `if args and kwargs:` inside `_revive_lc2` and completely missed the unchanged `lc == 1` allowlist bypass right above it in `_reviver`.',
-    '   - Example (`tb-def-08`, `dspy#11285`): `T0 → T1` fixed an `AttributeError` in `copy.deepcopy(new_overrides["usage_tracker"])`. Both `G` and `R` abstained praising the diff fix while missing that the deep-copied worker tracker is never merged back into the parent.',
-    '2. **Cross-File / Cross-Module Contract Gaps (`5 / 20` cases: `tb-def-02, 12, 14, 16, 19`):** Require inspecting callers, listener flags, or credential-parking logic in separate modules not present in a single-file diff.',
-    '3. **External Protocol & Runtime Semantics (`5 / 20` cases: `tb-def-03, 05, 09, 18, 20`):** `tb-def-03` (UTF-8 surrogates), `tb-def-05` (`--flag=value` dash parsing), `tb-def-09` (provider `response_format` vs `tools` conflict), `tb-def-18` (Gemini `usage_metadata` contradicting the code\'s own docstring), and `tb-def-20` (`CompatibilityCallToolResultSchema` vs `CallToolResultSchema`).',
-    '4. **Clipped Large Diffs (`2 / 20` cases: `tb-def-01, 04`):** Exceeded `14,000` diff chars (`stream_input` clipped in `tb-def-04`).',
-    '',
-    '---',
-    '',
-    '## 3. Normal PR Warning Fatigue (`15` Normal PRs Across `8` Repos)',
-    '',
-    '- Even with explicit **Evidence-First Abstention** instructions, all three arms still flagged **`1.07–1.27` warnings per Normal PR** (abstaining on only `26.7%–33.3%` of ordinary feature/refactor PRs).',
-    '- Notably, `R` had the **highest clean abstention rate (`5/15 = 33.3%`)** and **lowest warning volume (`1.07` warnings/valid PR vs. `1.27` for `A` and `1.21` for `G`)**, showing that `Do not flag` + `Abstain if` slightly curbed noise — yet with `0/20` true-positive target recall on Defect PRs, **positive predictive value (PPV) for target defects was `0.0%`** (every warning on a typical PR would impose manual review cost with zero verified gain on real introducing defects).',
+    '| Case | Original Conf. | Post-Hoc Audit | Truncated | Missing Symbol | `+` Line Defect | Locally Provable |',
+    '|---|---|---|---|---|---|---|',
+    ...Object.entries(PHASE2_V1_POSTHOC_DATASET_AUDIT).map(
+      ([cid, info]) =>
+        `| \`${cid}\` | \`${info.original_confidence}\` | \`${info.introducing_audit}\` | ${info.patch_truncated ? '**yes**' : 'no'} | ${info.missing_key_symbol ? `\`${info.missing_key_symbol}\`` : '—'} | ${info.defect_on_added_lines ? 'yes' : 'no'} | ${info.single_file_provable ? '**yes**' : 'no'} |`
+    ),
     '',
     '---',
     '',
-    '## 4. Per-Repository Breakdown (`10` Defect Repos · `8` Normal Repos)',
+    '## 3. Per-Repository Breakdown (`10` Defect Repos · `8` Normal Repos · `12` Total)',
     '',
-    '| Repository | Defect PRs | Normal PRs | Defect Hits (`A / G / R`) | Normal Warnings (`A / G / R`) |',
+    '| Repository | Defect PRs | Normal PRs | Defect Hits (`A / G / R`) | Unverified Normal Warnings (`A / G / R`) |',
     '|---|---:|---:|---:|---:|',
     ...Object.entries(repoBreakdown)
       .sort(([a], [b]) => a.localeCompare(b))
@@ -355,8 +659,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
         totalCalls: s.totalCalls,
         totalSpentUsd: s.totalSpentUsd,
         globalSpentV3Usd: s.globalSpentV3Usd,
+        datasetAuditCounts: s.datasetAuditCounts,
         decision: s.productDecision.decision,
-        pairedWarmCost: s.pairedWarmCost,
       },
       null,
       2

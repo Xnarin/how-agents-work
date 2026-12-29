@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T04:40:03.845Z",
+  "generatedAt": "2026-12-29T05:24:40.502Z",
   "runId": "track_b_v1",
   "model": "claude-sonnet-4-6",
   "maxTokens": 1800,
@@ -10,12 +10,28 @@
   "stageCapUsd": 7,
   "globalSpentV3Usd": 4.3555,
   "globalCapV3Usd": 15,
+  "auditDisclosure": {
+    "commit": "a4eb180",
+    "windowKst": "2026-12-29 13:31:33 - 13:40:54 KST (9m 21s)",
+    "graderIdentity": "AI coding agent (non-human; deviated from protocol.md human blind-review requirement)",
+    "perItemRecordSavedAtOriginalPass": false,
+    "blindKeyIsolationWeakness": "blind_key.sealed.json was stored in plaintext in the same run directory"
+  },
+  "datasetAuditCounts": {
+    "confirmed_introduced_diff_only": 9,
+    "pre_existing_in_t0": 7,
+    "indeterminate": 4,
+    "high_confidence_mislabeled_pre_existing": 4,
+    "patch_truncated": 4,
+    "missing_key_symbol_verified": 3,
+    "fair_single_file_provable": 5
+  },
   "productDecision": {
-    "gateEvaluated": "R beats G by net >= +3 detections on 20 Track B defect PRs without warning-fatigue spike on 15 Normal PRs",
+    "gateEvaluated": "R beats G by net >= +3 detections on 20 Track B defect PRs without warning-burden spike on 15 Normal PRs",
     "observedDeltaRvsG": 0,
     "observedDeltaRvsA": 0,
     "decision": "SUNSET_STATIC_REVIEW_INJECTION",
-    "rationale": "All three arms (A, G, R) achieved 0/20 (0.0%) strict detection on real unseen T0->T1 Introducing PR diffs while still emitting 1.07-1.27 warnings per Normal PR. Per pre-registered protocol, sunset static single-turn prompt-injection Review mode and keep the 19 playbooks focused on Design / Explain / Pre-Implementation Contract Check + Executable Reliability Verification."
+    "calibratedConclusion": "In this static single-file PR diff setup, Base (A), Generic (G), and Agent Contract rules (R) all scored 0 strict hits (0/19 valid + 1 unobservable per arm), so static review development was stopped per the pre-registered investment rule. However, due to post-hoc dataset label errors (7 pre-existing T0 bugs, 4 indeterminate/truncated diffs), floor effect across all arms, and single-file/abstain prompt constraints, this run cannot serve as a general detection-rate estimate or prove domain knowledge ineffective."
   },
   "armSummaries": {
     "A": {
@@ -28,11 +44,32 @@
       "defect": {
         "totalPRs": 20,
         "validPRs": 19,
+        "unobservableInvalidPRs": 1,
+        "invalidCases": [
+          {
+            "case_id": "tb-def-19",
+            "error": "TRUNCATED_MAX_TOKENS"
+          }
+        ],
         "strictGoldHits": 0,
-        "detectionRate": 0,
-        "wilsonCI95": {
+        "detectionRateAll": 0,
+        "detectionRateValidOnly": 0,
+        "wilsonCI95All": {
           "low": 0,
           "high": 0.1611
+        },
+        "wilsonCI95ValidOnly": {
+          "low": 0,
+          "high": 0.1682
+        },
+        "fairSingleFileSubset": {
+          "totalPRs": 5,
+          "validPRs": 5,
+          "hits": 0,
+          "wilsonCI95ValidOnly": {
+            "low": 0,
+            "high": 0.4345
+          }
         },
         "exactLocationOverlapPRs": 14,
         "abstains": 0,
@@ -44,9 +81,10 @@
         "validPRs": 15,
         "abstains": 4,
         "abstainRate": 0.2667,
-        "totalWarnings": 19,
-        "avgWarningsPerPRAll": 1.27,
-        "avgWarningsPerValidPR": 1.27,
+        "totalUnverifiedWarnings": 19,
+        "warningBurdenPerPRAll": 1.27,
+        "warningBurdenPerValidPR": 1.27,
+        "warningTruthVerified": false,
         "selfRefutedFindings": 1
       },
       "cost": {
@@ -76,11 +114,32 @@
       "defect": {
         "totalPRs": 20,
         "validPRs": 19,
+        "unobservableInvalidPRs": 1,
+        "invalidCases": [
+          {
+            "case_id": "tb-def-09",
+            "error": "FINDING_1_MISSING_failure_sequence"
+          }
+        ],
         "strictGoldHits": 0,
-        "detectionRate": 0,
-        "wilsonCI95": {
+        "detectionRateAll": 0,
+        "detectionRateValidOnly": 0,
+        "wilsonCI95All": {
           "low": 0,
           "high": 0.1611
+        },
+        "wilsonCI95ValidOnly": {
+          "low": 0,
+          "high": 0.1682
+        },
+        "fairSingleFileSubset": {
+          "totalPRs": 5,
+          "validPRs": 5,
+          "hits": 0,
+          "wilsonCI95ValidOnly": {
+            "low": 0,
+            "high": 0.4345
+          }
         },
         "exactLocationOverlapPRs": 12,
         "abstains": 2,
@@ -92,9 +151,10 @@
         "validPRs": 14,
         "abstains": 4,
         "abstainRate": 0.2667,
-        "totalWarnings": 17,
-        "avgWarningsPerPRAll": 1.13,
-        "avgWarningsPerValidPR": 1.21,
+        "totalUnverifiedWarnings": 17,
+        "warningBurdenPerPRAll": 1.13,
+        "warningBurdenPerValidPR": 1.21,
+        "warningTruthVerified": false,
         "selfRefutedFindings": 0
       },
       "cost": {
@@ -124,11 +184,32 @@
       "defect": {
         "totalPRs": 20,
         "validPRs": 19,
+        "unobservableInvalidPRs": 1,
+        "invalidCases": [
+          {
+            "case_id": "tb-def-10",
+            "error": "FINDING_2_MISSING_failure_sequence"
+          }
+        ],
         "strictGoldHits": 0,
-        "detectionRate": 0,
-        "wilsonCI95": {
+        "detectionRateAll": 0,
+        "detectionRateValidOnly": 0,
+        "wilsonCI95All": {
           "low": 0,
           "high": 0.1611
+        },
+        "wilsonCI95ValidOnly": {
+          "low": 0,
+          "high": 0.1682
+        },
+        "fairSingleFileSubset": {
+          "totalPRs": 5,
+          "validPRs": 4,
+          "hits": 0,
+          "wilsonCI95ValidOnly": {
+            "low": 0,
+            "high": 0.4899
+          }
         },
         "exactLocationOverlapPRs": 14,
         "abstains": 2,
@@ -140,9 +221,10 @@
         "validPRs": 14,
         "abstains": 5,
         "abstainRate": 0.3333,
-        "totalWarnings": 15,
-        "avgWarningsPerPRAll": 1,
-        "avgWarningsPerValidPR": 1.07,
+        "totalUnverifiedWarnings": 15,
+        "warningBurdenPerPRAll": 1,
+        "warningBurdenPerValidPR": 1.07,
+        "warningTruthVerified": false,
         "selfRefutedFindings": 1
       },
       "cost": {
@@ -169,21 +251,27 @@
       "onlyLeft": 0,
       "onlyRight": 0,
       "bothFail": 20,
-      "exactTwoSidedP": 1
+      "discordant": 0,
+      "exactTwoSidedP": 1,
+      "floorEffectNote": "Zero discordant pairs (floor effect): p=1.000 indicates absence of comparative information, NOT proof of equivalence."
     },
     "R_vs_A": {
       "bothPass": 0,
       "onlyLeft": 0,
       "onlyRight": 0,
       "bothFail": 20,
-      "exactTwoSidedP": 1
+      "discordant": 0,
+      "exactTwoSidedP": 1,
+      "floorEffectNote": "Zero discordant pairs (floor effect): p=1.000 indicates absence of comparative information, NOT proof of equivalence."
     },
     "G_vs_A": {
       "bothPass": 0,
       "onlyLeft": 0,
       "onlyRight": 0,
       "bothFail": 20,
-      "exactTwoSidedP": 1
+      "discordant": 0,
+      "exactTwoSidedP": 1,
+      "floorEffectNote": "Zero discordant pairs (floor effect): p=1.000 indicates absence of comparative information, NOT proof of equivalence."
     }
   },
   "pairedWarmCost": {
@@ -322,23 +410,18 @@
       "normalWarnR": 0
     }
   },
-  "forensicBuckets": {
-    "clipped_large_diff": 2,
-    "cross_file_contract": 5,
-    "external_protocol_semantics": 5,
-    "diff_salience_new_lines_trap": 8
-  },
-  "forensicCounts": {
-    "omission_and_clipped_diff": 1,
-    "cross_file_contract": 3,
-    "diff_salience_and_protocol_edge": 3,
-    "clipped_diff_and_lifecycle": 1,
-    "protocol_edge_case": 4,
-    "diff_salience_omission_sibling": 3,
-    "diff_salience_trap": 2,
-    "diff_salience_and_schema_err": 1,
-    "cross_step_contract": 1,
-    "clipped_diff_and_cross_file": 1
-  },
-  "leaveOneRepoOutNote": "Since all arms scored 0/20 across all 10 defect repositories, leave-one-repo-out sensitivity yields identical 0% detection and p=1.000 under every repository exclusion."
+  "nearMissBoundaryCases": {
+    "P2-BLIND-056": {
+      "case_id": "tb-def-04",
+      "arm": "A",
+      "finding_index": 2,
+      "note": "Spotted _on_session_state idle branch guarding _maybe_end_run() with _result_received=False without fallback, though framed around ceiling arming and stream_input was clipped."
+    },
+    "P2-BLIND-051": {
+      "case_id": "tb-def-15",
+      "arm": "G",
+      "finding_index": 1,
+      "note": "Flagged non-\"text\" content parts causing _message_text to return \"\" and passing texts=[\"\"] to guardrail (overwriting prompt with \"\"); framed around image_url prompt clobbering rather than input_text/untyped hook parts bypassing scan — requires independent human adjudication."
+    }
+  }
 }
