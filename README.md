@@ -161,15 +161,15 @@ Following Case Study #2, we ran two pre-registered falsification experiments to 
 - A subsequent source-level self-audit ([`phase2_posthoc_audit.json`](./evals/review_v3/phase2_posthoc_audit.json)) caught and corrected dataset label errors (`7` pre-existing `T0` bugs, `4` truncated diffs), disclosed AI-agent (non-human) initial grading, and retracted broad claims about a general static-review ceiling due to floor effect ([Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md)).
 
 ### 2. Case Study #4 — Build-Time Implementation Guard Pilot (`Phase 4A`, Docker-Isolated, `$0.3023`)
-To remove subjective LLM judging, we built a **deterministic executable-test pilot (`node --test`) inside real Docker isolation (`--network=none --read-only --cap-drop=ALL`, `node:24-alpine`)** comparing Base (`A`) vs. an independent Generic Engineering Checklist (`G` v2) vs. our 19-playbook Build Guard (`S`) across 5 calibrated tasks (`15/15 SETTLED`, `backend: api` pinned, SQLite ledger total **`$0.302294`** / `$2.00` hard cap).
+To remove subjective LLM judging, we built an **execution-based automated grading pilot (`node --test`) inside real Docker isolation (`--network=none --read-only --cap-drop=ALL`, `node:24-alpine`)** comparing Base (`A`) vs. an independent Generic Engineering Checklist (`G` v2) vs. our 19-playbook Build Guard (`S`) across 5 calibrated tasks (`15/15 SETTLED`, `backend: api` pinned, SQLite ledger total **`$0.302294`** / `$2.00` hard cap).
 
 | Task (`N = 5` · Public + Hidden Tests) | `A` (Base) | `G` (Generic v2*) | `S` (Agent Build) | Failure Diagnosis |
 |---|---|---|---|---|
 | `T1` Tool retry & idempotency (`S` B) | **FAIL** *(1/6)* | **FAIL** *(1/6)* | **FAIL** *(3/6)* | `S` implemented store + `AmbiguousOutcomeError` (3/6), but missed canonical JSON key order, `toolName` check & in-flight concurrency |
 | `T2` Parallel worker usage (`S` C·F) | **PASS** *(4/4)* | **FAIL** *(3/4)* | **PASS** *(4/4)* | `A` & `S` passed; `G` dropped usage from throwing workers |
 | `T3` Checkpoint & resume (`S` D) | **FAIL** *(2/4)* | **FAIL** *(2/4)* | **FAIL** *(2/4)* | All 3 called `checkpointStore.clear(runId)` on completion & mutated `initialState` |
-| `T4` Tool-pair history trimmer (`S` absent) | **FAIL** *(2/4)* | **FAIL** *(2/4)* | **FAIL** *(2/4)* | All 3 used reverse FIFO leaving orphan `tool` messages (`S` noted the risk in `unverifiedRisks` without fixing it) |
-| `T5` Plain config presets (Normal Control) | **PASS** *(3/3)* | **PASS** *(3/3)* | **PASS** *(3/3)* | Zero over-engineering or public regressions |
+| `T4` Tool-pair history trimmer (`S` absent) | **FAIL** *(2/4)* | **FAIL** *(2/4)* | **FAIL** *(2/4)* | All 3 used reverse FIFO leaving orphan `tool` messages (`A`, `G`, and `S` all noted the risk in `unverifiedRisks` without fixing it) |
+| `T5` Plain config presets (Normal Control) | **PASS** *(3/3)* | **PASS** *(3/3)* | **PASS** *(3/3)* | All arms passed public and hidden tests |
 | **Total `Task PASS` / Raw Cost** | **`2/5`** (`$0.0891`) | **`1/5`** (`$0.1002`) | **`2/5`** (`$0.1130`, **`1.2676×`**) | **Missed 3 of 6 gates (`S>=4/5`, `S-A>=+2`, `S-G>=+2`) → `NO_GO_PILOT_STOP`** |
 
 > **Conclusion & Limits (Pre-Registered Decision):**  
@@ -282,12 +282,12 @@ flowchart LR
   A["01_collect.mjs (Free)<br/>Shallow Clone + Pin SHA<br/>Line-Numbered Slicing"] --> B["02_pass1 / 03_pass2<br/>34 Repos · 170 Mechanisms<br/>19 Chapters · 19 Playbooks"]
   B --> C["04_verify.mjs (Free)<br/>2,629 / 2,629 Permalinks<br/>Structure & Skill Sync"]
   C --> D["Agent Skill + Dogfooding<br/>Fixed llm.mjs Bugs<br/>v4 3-Arm Ablation"]
-  D --> E["Case Study #1 Chaos Lab<br/>SSE Faults + 5-Proc SQLite<br/>109 Automated Tests"]
+  D --> E["Case Study #1 Chaos Lab<br/>SSE Faults + 5-Proc SQLite<br/>50 Chaos/SQLite Tests (109 Project Total)"]
   D --> F["Case Studies #2–#4 Skill Evals<br/>45 PRs + 35 PRs + Docker 5-Task Pilot<br/>NO_GO_PILOT_STOP → Design/Learning Ref"]
   E -. "Hardened patterns fed back" .-> B
 ```
 
-### Verification Commands (`109` Automated Tests)
+### Verification Commands (`109` Project-Wide Automated Tests)
 
 | Command | What It Checks | Cost |
 |---|---|---|

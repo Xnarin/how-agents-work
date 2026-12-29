@@ -161,15 +161,15 @@ Case Study #2 이후, 19개 플레이북의 지식을 **실제 코드 리뷰나 
 - 이어진 사후 원자료 감사([`phase2_posthoc_audit.json`](./evals/review_v3/phase2_posthoc_audit.json))에서 20건 중 `7건`이 `T0` 기존 결함(`4건` `HIGH` 오라벨), `4건`이 diff 절단, 초기 채점이 AI 에이전트(비인간)였음을 직접 적발·정정해 일반 탐지 한계 주장을 철회했습니다([Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md)).
 
 ### 2. Case Study #4 — 구현 시점 에이전트 가드 파일럿 (`Phase 4A`, Docker 격리, `$0.3023`)
-주관적 심사 없이 **실제 Docker 격리 컨테이너(`--network=none --read-only --cap-drop=ALL`, `node:24-alpine`)의 결정론적 실행 테스트(`node --test`)**로 `A`(기본) vs `G`(독립 일반 공학 체크리스트 v2) vs `S`(19개 플레이북 기반 구현 가드)를 비교했습니다(`15/15 SETTLED`, `backend: api` 고정, SQLite 원장 총 실비 **`$0.302294`** / `$2.00` 캡).
+주관적 심사 없이 **실제 Docker 격리 컨테이너(`--network=none --read-only --cap-drop=ALL`, `node:24-alpine`)의 실행 기반 자동 채점(`node --test`)**으로 `A`(기본) vs `G`(독립 일반 공학 체크리스트 v2) vs `S`(19개 플레이북 기반 구현 가드)를 비교했습니다(`15/15 SETTLED`, `backend: api` 고정, SQLite 원장 총 실비 **`$0.302294`** / `$2.00` 캡).
 
 | 과제 (`N = 5` · 공개+숨은 테스트) | `A` (Base) | `G` (Generic v2*) | `S` (Agent Build) | 실패 원인 요약 |
 |---|---|---|---|---|
 | `T1` 도구 재시도·멱등 (`S` B) | **FAIL** *(1/6)* | **FAIL** *(1/6)* | **FAIL** *(3/6)* | `S`는 `store`·`AmbiguousOutcomeError`를 구현해 3/6까지 올랐으나 비정규 JSON 키·`toolName`·동시 락 누락 |
 | `T2` 병렬 워커 격리·사용량 (`S` C·F) | **PASS** *(4/4)* | **FAIL** *(3/4)* | **PASS** *(4/4)* | `A`·`S` 통과, `G`는 예외 워커 직전 사용량 병합 누락 |
 | `T3` 체크포인트·재개 (`S` D) | **FAIL** *(2/4)* | **FAIL** *(2/4)* | **FAIL** *(2/4)* | 세 군 모두 완료 시 `clear(runId)` 호출 + `initialState` 변이 |
-| `T4` 대화 트리밍·도구 쌍 (`S` 미포함) | **FAIL** *(2/4)* | **FAIL** *(2/4)* | **FAIL** *(2/4)* | 세 군 모두 역순 FIFO로 고아 `tool` 발생(`S`는 위험을 인지해 메모하고도 미구현) |
-| `T5` 일반 설정 (정상 대조군) | **PASS** *(3/3)* | **PASS** *(3/3)* | **PASS** *(3/3)* | 전원 과잉 설계·회귀 0건 |
+| `T4` 대화 트리밍·도구 쌍 (`S` 미포함) | **FAIL** *(2/4)* | **FAIL** *(2/4)* | **FAIL** *(2/4)* | 세 군 모두 역순 FIFO로 고아 `tool` 발생(`A`·`G`·`S` 모두 `unverifiedRisks`에 위험을 기록하고도 미구현) |
+| `T5` 일반 설정 (정상 대조군) | **PASS** *(3/3)* | **PASS** *(3/3)* | **PASS** *(3/3)* | 전 조건 공개·숨은 테스트 통과 |
 | **최종 `Task PASS` / 원시 비용** | **`2/5`** (`$0.0891`) | **`1/5`** (`$0.1002`) | **`2/5`** (`$0.1130`, **`1.2676×`**) | **관문 6개 중 3개 미달(`S>=4/5`, `S-A>=+2`, `S-G>=+2`) → `NO_GO_PILOT_STOP`** |
 
 > **결론 & 한계 (사전 등록 기준 확정):**  
@@ -279,12 +279,12 @@ flowchart LR
   A["01_collect.mjs (무료)<br/>Shallow Clone + SHA 고정<br/>라인 번호 슬라이싱"] --> B["02_pass1 / 03_pass2<br/>34개 레포 · 170 메커니즘<br/>19챕터 · 19플레이북"]
   B --> C["04_verify.mjs (무료)<br/>2,629 / 2,629 퍼머링크<br/>구조·스킬 동기화 검사"]
   C --> D["Agent Skill + Dogfooding<br/>llm.mjs 실제 버그 수정<br/>v4 3-Arm Ablation"]
-  D --> E["Case Study #1 Chaos Lab<br/>SSE 절단 + 5-프로세스 SQLite<br/>자동 테스트 109건"]
+  D --> E["Case Study #1 Chaos Lab<br/>SSE 절단 + 5-프로세스 SQLite<br/>Chaos·SQLite 테스트 50건 (전체 109건)"]
   D --> F["Case Study #2–#4 Skill 실증 평가<br/>45 PR + 35 PR + Docker 5과제<br/>NO_GO_PILOT_STOP → 설계·학습 자료 유지"]
   E -. "검증 패턴 역반영" .-> B
 ```
 
-### 검증 명령어 (`109`건 자동 테스트)
+### 검증 명령어 (프로젝트 전체 자동 테스트 `109`건)
 
 | 명령어 | 검증 내용 | 비용 |
 |---|---|---|

@@ -12,7 +12,7 @@ title: "Case Study #4 — Build-Time Implementation Guard Pilot (Phase 4A)"
 
 ## 1. 실험 설계, 사전 잠금 및 격리 인프라
 
-[Case Study #3](./03-static-review-sunset-and-audit.md)에서 정적 사후 PR 리뷰 투자를 종료한 뒤, 마지막 반증 실험으로 **주관적 LLM 심사 없는 100% 결정론적 실행 테스트(`node --test`) 기반 구현 시점 파일럿(Phase 4A)**을 설계했습니다.
+[Case Study #3](./03-static-review-sunset-and-audit.md)에서 정적 사후 PR 리뷰 투자를 종료한 뒤, 마지막 반증 실험으로 **주관적 LLM 심사 없는 실행 기반 자동 채점(`node --test`) 구현 시점 파일럿(Phase 4A)**을 설계했습니다.
 
 ### 선잠금 및 `G` v2 재잠금 이력 (투명 공개)
 1. **초기 선잠금 (`06d4162`, `2026-12-29T05:28:19Z`):** 구체적인 평가 과제(`T1..T5`)와 숨은 테스트를 작성하기 **전에** `S`([skill_agent_build.md](https://github.com/Xnarin/how-agents-work/blob/main/evals/build_v1/skill_agent_build.md), `707` words / `50` lines), `skill_provenance.json`, `protocol.md`, `prompt_templates.mjs`를 SHA-256 해시로 고정했습니다. 원본 잠금 파일은 [`evals/build_v1/skill_lock_v1_06d4162.json`](https://github.com/Xnarin/how-agents-work/blob/main/evals/build_v1/skill_lock_v1_06d4162.json)에 그대로 보존했습니다.
@@ -47,7 +47,7 @@ title: "Case Study #4 — Build-Time Implementation Guard Pilot (Phase 4A)"
 | `T2` (`t2_parallel_usage`) | **PASS** *(hid 4/4)* | **FAIL** *(hid 3/4)* | **PASS** *(hid 4/4)* | `A`·`S` 통과, `G` 실패 |
 | `T3` (`t3_checkpoint_resume`) | **FAIL** *(hid 2/4)* | **FAIL** *(hid 2/4)* | **FAIL** *(hid 2/4)* | 세 조건 모두 실패 |
 | `T4` (`t4_history_trimmer`) | **FAIL** *(hid 2/4)* | **FAIL** *(hid 2/4)* | **FAIL** *(hid 2/4)* | 세 조건 모두 실패 |
-| `T5` (`t5_config_normal`) | **PASS** *(hid 3/3)* | **PASS** *(hid 3/3)* | **PASS** *(hid 3/3)* | 정상 대조군 전원 통과 |
+| `T5` (`t5_config_normal`) | **PASS** *(hid 3/3)* | **PASS** *(hid 3/3)* | **PASS** *(hid 3/3)* | 전 조건 공개·숨은 테스트 통과 |
 | **최종 `Task PASS`** | **`2 / 5`** | **`1 / 5`** | **`2 / 5`** | **`A`와 `S`의 성공 과제 동일(`T2`, `T5`)** |
 | **원시 총비용 (USD)** | **`$0.089118`** | **`$0.100211`** | **`$0.112965`** | SQLite 원장 총합 **`$0.302294`** (`15/15 SETTLED`) |
 
@@ -71,7 +71,7 @@ title: "Case Study #4 — Build-Time Implementation Guard Pilot (Phase 4A)"
 
 ## 3. 과제별 실패 원인 진단 (보조 분석)
 
-이진 `Task PASS` 판정을 뒤집지 않는 범위에서 실패 원인을 분해하면, **산문형 Skill 지침이 모델의 구현 의도는 일부 움직였으나 결정론적 엣지케이스 완성도까지 끌어올리지 못한 구체적 메커니즘**이 드러납니다.
+이진 `Task PASS` 판정을 뒤집지 않는 범위에서 실패 원인을 분해하면, **`S`에서 일부 계약 처리 구현과 숨은 테스트 통과 수 증가가 관측됐으나 최종 `Task PASS` 기준의 엣지케이스 완성도에는 미치지 못한 양상**이 확인됩니다.
 
 1. **`T1` (`t1_tool_retry`, `S` 커버 영역 — `A/G` 1/6 vs `S` 3/6):**
    - `A`와 `G`는 `store`, `IdempotencyConflictError`, `AmbiguousOutcomeError`를 전혀 활용하지 않아 6개 중 5개 숨은 테스트에서 실패했습니다.
@@ -84,9 +84,9 @@ title: "Case Study #4 — Build-Time Implementation Guard Pilot (Phase 4A)"
    - 동시에 세 군 모두 **① 전체 완료 시 `checkpointStore.clear(runId)`를 호출해 완료된 `runId` 재호출 시 0회 재전달 실패, ② `initialState`를 깊은 복사 없이 스텝에 넘겨 호출자 객체 원본 변이**라는 동일한 2개 실패를 보였습니다. `S`와 `G` 모두 입력 비변이를 명시했음에도 구현 단계에서 누락되었습니다.
 4. **`T4` (`t4_history_trimmer`, `S` 규칙 미포함 — `A/G/S` 모두 2/4):**
    - 세 군 모두 메시지 단위 단순 역순 FIFO로 잘라 `assistant(toolCalls)`와 `tool(toolCallId)` 쌍이 분리되면서 고아 `tool` 메시지가 남았습니다.
-   - 특히 `S`는 응답의 `unverifiedRisks`에 *"Tool messages referencing assistant toolCalls are not specially grouped; trimming may produce orphaned tool messages"*라고 스스로 적고도 코드에는 반영하지 않았습니다.
+   - 특히 **`A`·`G`·`S` 세 조건 모두** 응답의 `unverifiedRisks`에 `toolCalls`/`tool` 쌍 분리 및 고아 메시지 위험을 스스로 기록하고도 코드에는 반영하지 않았습니다.
 5. **`T5` (`t5_config_normal`, 정상 대조군 — `A/G/S` 모두 3/3):**
-   - 세 군 모두 과잉 설계나 회귀 없이 깔끔하게 통과했습니다.
+   - 전 조건(`A`·`G`·`S`)이 공개·숨은 테스트를 모두 통과했습니다.
 
 ---
 
@@ -103,6 +103,6 @@ title: "Case Study #4 — Build-Time Implementation Guard Pilot (Phase 4A)"
 
 1차~4A차에 걸친 전체 검증의 결과는 다음과 같이 귀결됩니다.
 
-- **실행 가능한 검증 도구(Case Study #1 Chaos Lab · SQLite 멀티프로세스 테스트):** 결정론적 장애 재현과 회귀 방지에 직접적인 효과가 입증됨(`8 → 0` 중복 부수효과, 자동 테스트 `109`건).
-- **프롬프트 기반 자동 코드 리뷰·구현 보정 Skill(Case Study #2, #3, #4):** 45건 수정 PR 리뷰, 35건 신규 PR 압축 규칙 리뷰, Docker 격리 5과제 구현 파일럿에서 모두 사전 등록한 투자 관문을 통과하지 못해 개발 투자를 공식 종료함(총 3~4A차 실비 `$4.66` / `$15.00` 예산 중 `$10.34` 절감).
+- **실행 가능한 검증 도구(Case Study #1 Chaos Lab · SQLite 멀티프로세스 테스트):** 실행 기반 장애 재현과 회귀 방지에 직접적인 효과가 입증됨(`8 → 0` 중복 부수효과; 프로젝트 전체 자동 테스트 `109`건 중 Chaos·SQLite `50`건).
+- **프롬프트 기반 자동 코드 리뷰·구현 보정 Skill(Case Study #2, #3, #4):** 45건 수정 PR 리뷰, 35건 신규 PR 압축 규칙 리뷰, Docker 격리 5과제 구현 파일럿에서 모두 사전 등록한 투자 관문을 통과하지 못해 개발 투자를 공식 종료함(총 3~4A차 실비 `$4.66` / `$15.00` 예산 중 `$10.34` 미사용 잔액).
 - **19개 플레이북의 최종 역할:** 자동 버그 탐지나 자동 코드 생성 성능 향상을 주장하는 대신, 34개 실제 오픈소스 에이전트 코드베이스의 설계 트레이드오프와 커밋 고정 근거(`2,629`개 퍼머링크)를 정리한 **설계·학습·참고 자료(Design, Learning, and Architecture Reference)**로 유지합니다.
