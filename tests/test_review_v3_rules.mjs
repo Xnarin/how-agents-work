@@ -13,6 +13,8 @@ import {
   validateV3ReviewResponse,
 } from '../harness/14_phase1_diagnostic.mjs';
 import { PHASE2_LOCK_PATH, computeLivePhase2Hashes } from '../harness/15a_lock_phase2.mjs';
+import { TRACK_B_CACHE_DIR, TRACK_B_GOLD_PATH, TRACK_B_MANIFEST_PATH } from '../harness/15b_build_track_b.mjs';
+import { assertPhase2LockValid, buildPhase2Tasks } from '../harness/15_phase2_eval.mjs';
 import { DEFAULT_GOLD_PATH, DEFAULT_MANIFEST_PATH, readJsonl } from '../harness/11_review_eval.mjs';
 
 const ROOT = process.cwd();
@@ -217,4 +219,70 @@ test('Phase 2 lock integrity: rules R, control G, provenance, protocol, and V3 p
   assert.equal(lock.lockedBeforeTrackBCuration, true);
   assert.equal(lock.modelConfiguration.maxTokens, 1800);
   assert.deepEqual(lock.hashes, live, 'Frozen Phase 2 rules/prompt/protocol drifted from phase2_lock.json!');
+});
+
+test('Track B manifest & gold invariants: 20 defects + 15 normals, zero overlap with Exp 2, max <= 3/repo', () => {
+  const exp2 = readJsonl(DEFAULT_MANIFEST_PATH);
+  const exp2Keys = new Set(exp2.map((r) => `${r.repo}#${r.pr_number}`));
+
+  const tbManifest = readJsonl(TRACK_B_MANIFEST_PATH);
+  const tbGold = readJsonl(TRACK_B_GOLD_PATH);
+  const defects = tbManifest.filter((r) => r.status === 'selected' && r.kind === 'defect');
+  const normals = tbManifest.filter((r) => r.status === 'selected' && r.kind === 'normal');
+  const rejected = tbManifest.filter((r) => r.status === 'rejected');
+
+  assert.equal(defects.length, 20, `expected 20 Track B defects, got ${defects.length}`);
+  assert.equal(normals.length, 15, `expected 15 Track B normals, got ${normals.length}`);
+  assert.equal(tbGold.length, 20, `expected 20 Track B gold rubrics, got ${tbGold.length}`);
+  assert.ok(rejected.length >= 20, `expected logged rejections, got ${rejected.length}`);
+
+  const defByRepo = new Map();
+  const seenKeys = new Set();
+  for (const r of [...defects, ...normals]) {
+    const k = `${r.repo}#${r.pr_number}`;
+    assert.equal(exp2Keys.has(k), false, `Track B PR overlaps Experiment 2: ${k}`);
+    assert.equal(seenKeys.has(k), false, `Duplicate Track B PR: ${k}`);
+    seenKeys.add(k);
+    if (r.kind === 'defect') {
+      defByRepo.set(r.repo, (defByRepo.get(r.repo) || 0) + 1);
+      assert.equal(r.task_type, 'PR_REVIEW_INTRODUCING_DIFF');
+      assert.ok(['high', 'medium'].includes(r.introducing_commit_confidence));
+    }
+  }
+  for (const [repo, count] of defByRepo.entries()) {
+    assert.ok(count <= 3, `Repo ${repo} exceeds max 3 defects (${count})`);
+  }
+  assert.ok(defByRepo.size >= 8, `Expected >= 8 distinct defect repos, got ${defByRepo.size}`);
+  // Must include rule-absent defects (anti-selection-bias invariant)
+  const absentCount = defects.filter((d) => d.expected_rule_coverage === 'absent').length;
+  assert.ok(absentCount >= 5, `Expected >= 5 rule-absent defects to avoid selection bias, got ${absentCount}`);
+});
+
+test('Phase 2 task builder guarantees lock validity, zero leakage, and byte-identical A/G/R inputs across all 35 PRs', (t) => {
+  if (!fs.existsSync(path.join(TRACK_B_CACHE_DIR, 'tb-def-01'))) {
+    t.skip('Local Track B .cache not present (CI environment)');
+    return;
+  }
+  assertPhase2LockValid();
+  const manifestRows = readJsonl(TRACK_B_MANIFEST_PATH);
+  const goldById = new Map(readJsonl(TRACK_B_GOLD_PATH).map((g) => [g.id, g]));
+  const rulesRMarkdown = fs.readFileSync(path.join(V3_DIR, 'rules_agent_contracts.md'), 'utf8');
+  const rulesGMarkdown = fs.readFileSync(path.join(V3_DIR, 'rules_generic_control.md'), 'utf8');
+
+  const tasks = buildPhase2Tasks({ manifestRows, goldById, rulesRMarkdown, rulesGMarkdown, seed: 42 });
+  assert.equal(tasks.length, 105, `expected 105 Phase 2 calls (35 PRs x 3 arms), got ${tasks.length}`);
+
+  const byCase = new Map();
+  for (const task of tasks) {
+    if (!byCase.has(task.case_id)) byCase.set(task.case_id, []);
+    byCase.get(task.case_id).push(task);
+  }
+  assert.equal(byCase.size, 35);
+  for (const [cid, group] of byCase.entries()) {
+    assert.equal(group.length, 3);
+    const ref = group[0].userPrompt;
+    for (const item of group) {
+      assert.equal(item.userPrompt, ref, `${cid} arm ${item.arm} received different userPrompt!`);
+    }
+  }
 });
