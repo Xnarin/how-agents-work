@@ -1134,3 +1134,102 @@ test('13. Counterexample: in-loop run_tests PYTEST_OUTCOMES_REPORT_MISSING propa
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test('14. Counterexample: run_tests internal ENOSPC exception propagates as InfraError (1 model call, 0 follow-ups -> INCONCLUSIVE) while invalid target stays normal tool error', async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitself-mt-enospc-'));
+  try {
+    const t0Dir = path.join(tmpRoot, 't0');
+    const t1Dir = path.join(tmpRoot, 't1');
+    const hiddenDir = path.join(tmpRoot, 'hidden');
+    fs.mkdirSync(path.join(t0Dir, 'tests'), { recursive: true });
+    fs.mkdirSync(path.join(t1Dir, 'tests'), { recursive: true });
+    fs.mkdirSync(path.join(hiddenDir, 'tests'), { recursive: true });
+    fs.writeFileSync(path.join(t0Dir, 'app.py'), 'x = 1\n', 'utf8');
+    fs.writeFileSync(path.join(t0Dir, 'tests', 'test_a.py'), 'def test_a(): pass\n', 'utf8');
+    fs.writeFileSync(path.join(t1Dir, 'app.py'), 'x = 2\n', 'utf8');
+    fs.writeFileSync(path.join(hiddenDir, 'tests', 'test_h.py'), 'def test_h(): pass\n', 'utf8');
+
+    // (a) Input validation error (pytest flag injection) still returns normal tool error, does NOT throw InfraError
+    const exec = createWorkspaceToolExecutor({
+      workspaceDir: t0Dir,
+      defaultTestTarget: 'tests/test_a.py',
+      runTestsFn: () => {
+        throw new Error('should not invoke runner on invalid target');
+      },
+    });
+    const badInputRes = exec.execute('run_tests', { target: '-o addopts=--version' });
+    assert.equal(badInputRes.ok, false);
+    assert.ok(badInputRes.output.includes('Tool error (run_tests)'));
+    assert.equal(exec.getTestRunsUsed(), 0);
+
+    // (b) Internal ENOSPC exception inside runTestsFn propagates as InfraError -> FAILED_INFRA -> INCONCLUSIVE with 1 model call and 0 follow-ups
+    const mkTask = (slotId) => ({
+      slotId,
+      repo: 'mock/repo',
+      prNumber: 1,
+      dockerImage: 'mock:latest',
+      t0Dir,
+      t1Dir,
+      hiddenTestsDir: hiddenDir,
+      defaultTestTarget: 'tests/test_a.py',
+      regressionTestTarget: 'tests',
+      regressionExtraPytestArgs: [],
+      existingRegressionBaseline: { totalNodes: 1, passedCount: 1, skippedCount: 0 },
+      expectedHiddenNodeIds: ['tests/test_h.py::test_h'],
+      hiddenTestTarget: 'tests/test_h.py',
+      issuePrompt: 'Fix x.',
+    });
+
+    const guard = new SqliteBudgetGuard(path.join(tmpRoot, 'b.sqlite'));
+    const ledger = new MultiturnRunLedger(path.join(tmpRoot, 'b.sqlite'));
+    let totalModelCalls = 0;
+    try {
+      const summary = await runPocOrchestration({
+        experimentId: 'exp_enospc',
+        tasks: [mkTask('M1'), mkTask('M2'), mkTask('M3'), mkTask('M4')],
+        executeRunFn: ({ phase, task, arm }) =>
+          executeSingleAgentRun({
+            experimentId: 'exp_enospc',
+            phase,
+            task,
+            arm,
+            budgetGuard: guard,
+            runLedger: ledger,
+            callTurnImpl: async () => {
+              totalModelCalls += 1;
+              return {
+                stopReason: 'tool_use',
+                costUsd: 0.01,
+                usage: { input_tokens: 50, output_tokens: 20 },
+                latencyMs: 5,
+                text: 'Running tests.',
+                contentBlocks: [{ type: 'tool_use', id: 'tu_enospc', name: 'run_tests', input: {} }],
+                toolUses: [{ type: 'tool_use', id: 'tu_enospc', name: 'run_tests', input: {} }],
+              };
+            },
+            runTestsFn: () => {
+              const err = new Error('ENOSPC: no space left on device, mkdtemp');
+              err.code = 'ENOSPC';
+              throw err;
+            },
+          }),
+      });
+
+      assert.equal(totalModelCalls, 1);
+      assert.equal(summary.decision, 'INCONCLUSIVE');
+      assert.equal(summary.abortedEarly, true);
+      assert.equal(summary.primaryRunsByArm.A.length, 1);
+      assert.equal(summary.primaryRunsByArm.G.length, 0);
+      assert.equal(summary.primaryRunsByArm.S.length, 0);
+      assert.equal(summary.primaryRunsByArm.A[0].status, 'FAILED_INFRA');
+      assert.equal(summary.primaryRunsByArm.A[0].stopReason, 'tool_infra_error');
+      assert.equal(summary.primaryRunsByArm.A[0].taskPassed, false);
+      assert.ok(String(summary.primaryRunsByArm.A[0].infraError).includes('ENOSPC'));
+    } finally {
+      ledger.close();
+      guard.close();
+    }
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

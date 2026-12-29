@@ -691,8 +691,16 @@ export function createWorkspaceToolExecutor({
           const target = input.target ? validatePytestTarget(input.target) : defaultTestTarget;
           const kExpr = input.k ? validatePytestKExpr(input.k) : null;
           testRunsUsed += 1;
-          const testFileHashes = hashWorkspaceTestFiles(workspaceDir);
-          const res = runTestsFn({ workspaceDir, target, kExpr, extraPytestArgs: [] });
+          let testFileHashes;
+          let res;
+          try {
+            testFileHashes = hashWorkspaceTestFiles(workspaceDir);
+            res = runTestsFn({ workspaceDir, target, kExpr, extraPytestArgs: [] });
+          } catch (runnerErr) {
+            throw runnerErr instanceof InfraError
+              ? runnerErr
+              : new InfraError(`TEST_RUNNER_INFRA_ERROR: ${runnerErr?.message || String(runnerErr)}`);
+          }
           if (res?.infraError) {
             throw new InfraError(String(res.infraError));
           }

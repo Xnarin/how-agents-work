@@ -1,6 +1,6 @@
 {
   "schemaVersion": "multiturn-poc-bundle-lock-2",
-  "lockedAt": "2026-12-29T16:47:36.380Z",
+  "lockedAt": "2026-12-29T16:54:09.202Z",
   "lockedBeforeLiveApiCalls": true,
   "skillLockSha256": "af0bddd5b41c1612d7a5a6304e906848ffcc3bb68fbb04065ecaf1b9b85dca65",
   "fileCount": 15,
@@ -98,10 +98,10 @@
       "lines": 14
     },
     "harness/17_multiturn_poc.mjs": {
-      "sha256": "069073a0915a10178a61cfe8cdd87686decffb30916cfb0a744f2578601fff93",
-      "bytes": 68178,
-      "words": 6239,
-      "lines": 1892
+      "sha256": "09ae285827b41af843c71324af28a0dccffb2a964651a455b7c58d31e2af1524",
+      "bytes": 68458,
+      "words": 6260,
+      "lines": 1900
     },
     "harness/17a_lock_multiturn_poc.mjs": {
       "sha256": "e94444dfef720bba0114d5c5f202571c67be1c2b62800d7be0cc14f76646c06f",
