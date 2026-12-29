@@ -1,0 +1,142 @@
+{
+  "version": "3.0.0-draft",
+  "note": "Out-of-band provenance mapping each runtime Agent Contract Rule (AC-01..AC-16) to its source playbooks and open-source precedents. Kept separate from runtime prompts to avoid citation bias and token bloat.",
+  "rules": [
+    {
+      "id": "AC-01",
+      "title": "Explicit Stream Completion Contract",
+      "playbooks": ["skills/how-agents-work/references/18-streaming-and-production-gateway.md:L27,L177"],
+      "labs": ["labs/01-stream-tool-reliability/ (S1a, S1b, Review #3a-c)"],
+      "precedents": ["browser-use (stream billing gap)", "OpenCode", "Gemini CLI"]
+    },
+    {
+      "id": "AC-02",
+      "title": "Deferred Validation of Streaming Tool Arguments",
+      "playbooks": [
+        "skills/how-agents-work/references/18-streaming-and-production-gateway.md:L19,L27,L105",
+        "skills/how-agents-work/references/04-tool-calling.md:L27,L85"
+      ],
+      "labs": ["labs/01-stream-tool-reliability/ (S2, Review #8)"],
+      "precedents": ["Vercel AI SDK (retry-boundary deferred execution)", "PydanticAI RawToolArgs"]
+    },
+    {
+      "id": "AC-03",
+      "title": "Stream Disconnect & Close-Error Handling",
+      "playbooks": ["skills/how-agents-work/references/18-streaming-and-production-gateway.md:L21,L189"],
+      "labs": ["labs/01-stream-tool-reliability/ (S1, S6)"],
+      "precedents": ["Mastra", "Vercel AI SDK"]
+    },
+    {
+      "id": "AC-04",
+      "title": "Tool-Call ID Correlation & Ordering",
+      "playbooks": [
+        "skills/how-agents-work/references/14-concurrency.md:L26,L139",
+        "skills/how-agents-work/references/04-tool-calling.md:L32",
+        "skills/how-agents-work/references/07-state-management.md:L138"
+      ],
+      "labs": [],
+      "precedents": ["OpenAI Agents SDK PR #5332", "Codex FuturesOrdered", "AutoGen"]
+    },
+    {
+      "id": "AC-05",
+      "title": "Side-Effect Idempotency & Payload Conflict Guard",
+      "playbooks": ["skills/how-agents-work/references/15-reliability.md:L20,L29,L30,L145-L151"],
+      "labs": ["labs/01-stream-tool-reliability/ (S3a, S3b, S3c, S4, S5, SqliteLedger)"],
+      "precedents": ["Codex PR #25147 (no tools/call retry)", "OpenHands single-flight + CAS"]
+    },
+    {
+      "id": "AC-06",
+      "title": "Failure Classification & Retry Budget Propagation",
+      "playbooks": ["skills/how-agents-work/references/04-tool-calling.md:L19,L27,L28,L117-L120"],
+      "labs": [],
+      "precedents": ["PydanticAI ModelRetry vs ToolFailed", "SWE-agent PR #682 (CostLimitExceeded)"]
+    },
+    {
+      "id": "AC-07",
+      "title": "Shared Future / Lock Shielding on Await",
+      "playbooks": ["skills/how-agents-work/references/14-concurrency.md:L30,L46"],
+      "labs": [],
+      "precedents": ["LightRAG asyncio.shield around shared lock/waiter"]
+    },
+    {
+      "id": "AC-08",
+      "title": "Cancellation Propagation & In-Flight RPC Cleanup",
+      "playbooks": [
+        "skills/how-agents-work/references/14-concurrency.md:L30,L141",
+        "skills/how-agents-work/references/16-mcp-and-tool-ecosystem.md:L138",
+        "skills/how-agents-work/references/18-streaming-and-production-gateway.md:L189"
+      ],
+      "labs": [],
+      "precedents": ["LightRAG cancel hygiene", "MCP SDK discovery abort"]
+    },
+    {
+      "id": "AC-09",
+      "title": "Async Initialization Ordering Before Protocol Calls",
+      "playbooks": ["skills/how-agents-work/references/16-mcp-and-tool-ecosystem.md:L15,L17,L137"],
+      "labs": [],
+      "precedents": ["MCP SDK connect/discover state machine"]
+    },
+    {
+      "id": "AC-10",
+      "title": "Deterministic Overflow Recovery & Bounded Compaction",
+      "playbooks": ["skills/how-agents-work/references/01-context-engineering.md:L9,L21,L196"],
+      "labs": ["tests/test_playbook_01.py"],
+      "precedents": ["Cline PR #10651 (no LLM summary during overflowRecovery)", "OpenCode SHRINK_STEPS"]
+    },
+    {
+      "id": "AC-11",
+      "title": "Ephemeral Marker & Immutable Transcript Hygiene",
+      "playbooks": [
+        "skills/how-agents-work/references/01-context-engineering.md:L21,L197",
+        "skills/how-agents-work/references/13-cost-optimization.md:L15,L126"
+      ],
+      "labs": [],
+      "precedents": ["SWE-agent rolling ephemeral cache_control cleanup", "Cline immutable messages.json"]
+    },
+    {
+      "id": "AC-12",
+      "title": "Checkpoint Replay & Error-Cache Exclusion",
+      "playbooks": [
+        "skills/how-agents-work/references/07-state-management.md:L44,L46",
+        "skills/how-agents-work/references/15-reliability.md:L22,L43"
+      ],
+      "labs": [],
+      "precedents": ["LangGraph PR #4486 (_cacheable excludes ERROR/INTERRUPT)", "LangGraph checkpoint durability invariant"]
+    },
+    {
+      "id": "AC-13",
+      "title": "Fail-Closed Authorization & Default Deny",
+      "playbooks": [
+        "skills/how-agents-work/references/09-human-in-the-loop.md:L10,L15,L40,L130-L131",
+        "skills/how-agents-work/references/15-reliability.md:L23,L152"
+      ],
+      "labs": [],
+      "precedents": ["Codex PR #24482 (deny config mismatch)", "Codex BUILT_IN_READ_ONLY_PROFILE"]
+    },
+    {
+      "id": "AC-14",
+      "title": "Cross-Hook & Multi-Endpoint Guardrail Parity",
+      "playbooks": ["skills/how-agents-work/references/17-security-and-guardrails.md:L20,L113"],
+      "labs": [],
+      "precedents": ["LiteLLM multi-endpoint guardrail normalization & no silent bypass matrix"]
+    },
+    {
+      "id": "AC-15",
+      "title": "Subagent / Handoff State & Routing Isolation",
+      "playbooks": ["skills/how-agents-work/references/08-multi-agent.md:L9,L26,L165,L168"],
+      "labs": [],
+      "precedents": ["ADK isolation_scope", "Deep Agents subagent view filtering"]
+    },
+    {
+      "id": "AC-16",
+      "title": "Pre-Step Loop Bounds & Canonical Session Budget Identity",
+      "playbooks": [
+        "skills/how-agents-work/references/06-loop-control.md:L21,L23,L156",
+        "skills/how-agents-work/references/13-cost-optimization.md:L9,L130,L139",
+        "skills/how-agents-work/references/18-streaming-and-production-gateway.md:L23"
+      ],
+      "labs": [],
+      "precedents": ["OpenCode pre-resume counter increment", "PydanticAI UsageLimits", "LiteLLM Key/Team/Model-Group budget inheritance"]
+    }
+  ]
+}
