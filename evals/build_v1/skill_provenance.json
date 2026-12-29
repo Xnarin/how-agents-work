@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "build-v1-provenance-1",
+  "note": "Every section of S (skill_agent_build.md) is distilled exclusively from the existing 19 repository playbooks prior to designing any Phase 4A evaluation task.",
+  "sections": {
+    "A_streaming_completion_and_teardown": [
+      "skills/how-agents-work/references/01-context-engineering.md",
+      "skills/how-agents-work/references/18-streaming-and-production-gateway.md"
+    ],
+    "B_tool_execution_retries_and_idempotency": [
+      "skills/how-agents-work/references/04-tool-calling.md",
+      "skills/how-agents-work/references/05-error-recovery.md",
+      "skills/how-agents-work/references/15-reliability.md"
+    ],
+    "C_concurrency_cancellation_and_multi_worker_state": [
+      "skills/how-agents-work/references/08-multi-agent.md",
+      "skills/how-agents-work/references/14-concurrency.md"
+    ],
+    "D_checkpointing_replay_and_history_hygiene": [
+      "skills/how-agents-work/references/01-context-engineering.md",
+      "skills/how-agents-work/references/07-state-management.md",
+      "skills/how-agents-work/references/13-cost-optimization.md"
+    ],
+    "E_permissions_guardrails_and_subagent_isolation": [
+      "skills/how-agents-work/references/08-multi-agent.md",
+      "skills/how-agents-work/references/09-human-in-the-loop.md",
+      "skills/how-agents-work/references/17-security-and-guardrails.md"
+    ],
+    "F_loop_bounds_and_budget_accounting": [
+      "skills/how-agents-work/references/06-loop-control.md",
+      "skills/how-agents-work/references/13-cost-optimization.md"
+    ]
+  }
+}
