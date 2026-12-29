@@ -19,4 +19,6 @@ evals/review/runs/
 evals/review_v3/.cache/
 evals/review_v3/runs/
 evals/build_v1/runs/
+evals/multiturn_poc/.cache/
+evals/multiturn_poc/runs/
 data/budget*.sqlite*

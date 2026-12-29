@@ -137,11 +137,51 @@ export function listMultiturnBundleFiles() {
     'evals/multiturn_poc/manifest.json',
     'harness/lib/agent_llm.mjs',
     'harness/17a_lock_multiturn_poc.mjs',
+    'harness/17b_prepare_multiturn_tasks.mjs',
     'harness/17_multiturn_poc.mjs',
   ].filter((rel) => fs.existsSync(path.join(ROOT_DIR, rel)));
 
   const dynamic = [...collectFilesRecursive('evals/multiturn_poc/tasks')];
   return [...new Set([...fixed, ...dynamic])].sort();
+}
+
+function computeCachedTreeSha256(absDir) {
+  const hash = crypto.createHash('sha256');
+  const walk = (curr, relPrefix) => {
+    const entries = fs.readdirSync(curr, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    for (const e of entries) {
+      if (e.name === '.git' || e.name === '__pycache__' || e.name === '.pytest_cache') continue;
+      const abs = path.join(curr, e.name);
+      const rel = relPrefix ? `${relPrefix}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(abs, rel);
+      else if (e.isFile()) {
+        const fh = crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+        hash.update(`${rel}:${fh}\n`, 'utf8');
+      }
+    }
+  };
+  walk(absDir, '');
+  return hash.digest('hex');
+}
+
+function getCachedSnapshotDigests() {
+  const manifestPath = path.join(MULTITURN_POC_DIR, 'manifest.json');
+  if (!fs.existsSync(manifestPath)) return {};
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const out = {};
+  for (const t of manifest.tasks || []) {
+    const t0Abs = path.join(ROOT_DIR, t.t0Dir);
+    const t1Abs = path.join(ROOT_DIR, t.t1Dir);
+    if (fs.existsSync(t0Abs) && fs.existsSync(t1Abs)) {
+      out[t.slotId] = {
+        baseCommitSha: t.baseCommitSha,
+        fixCommitSha: t.fixCommitSha,
+        t0TreeSha256: computeCachedTreeSha256(t0Abs),
+        t1TreeSha256: computeCachedTreeSha256(t1Abs),
+      };
+    }
+  }
+  return out;
 }
 
 export function createMultiturnBundleLock() {
@@ -153,19 +193,24 @@ export function createMultiturnBundleLock() {
   for (const rel of listMultiturnBundleFiles()) {
     files[rel] = sha256RelFile(rel);
   }
+  const cachedSnapshots = getCachedSnapshotDigests();
   const lock = {
     schemaVersion: 'multiturn-poc-bundle-lock-1',
     lockedAt: new Date().toISOString(),
     lockedBeforeLiveApiCalls: true,
     skillLockSha256: sha256RelFile('evals/multiturn_poc/skill_lock.json').sha256,
     fileCount: Object.keys(files).length,
+    cachedSnapshots,
     files,
   };
   writeJson(MULTITURN_BUNDLE_LOCK_PATH, lock);
   return lock;
 }
 
-export function verifyMultiturnBundleLock(lockPath = MULTITURN_BUNDLE_LOCK_PATH) {
+export function verifyMultiturnBundleLock(
+  lockPath = MULTITURN_BUNDLE_LOCK_PATH,
+  { verifyCachedTrees = true, requireCachedTrees = false } = {}
+) {
   if (!fs.existsSync(lockPath)) {
     return { ok: false, errors: [`Missing bundle lock: ${lockPath}`] };
   }
@@ -191,6 +236,24 @@ export function verifyMultiturnBundleLock(lockPath = MULTITURN_BUNDLE_LOCK_PATH)
     : null;
   if (lock.skillLockSha256 && currentSkillLockSha !== lock.skillLockSha256) {
     errors.push(`skill_lock.json hash drift: bundle references ${lock.skillLockSha256}, live is ${currentSkillLockSha}`);
+  }
+  if (verifyCachedTrees && lock.cachedSnapshots) {
+    const liveSnaps = getCachedSnapshotDigests();
+    for (const [slotId, expected] of Object.entries(lock.cachedSnapshots)) {
+      const actual = liveSnaps[slotId];
+      if (!actual) {
+        if (requireCachedTrees) {
+          errors.push(`Missing cached T0/T1 snapshot tree for ${slotId}`);
+        }
+        continue;
+      }
+      if (actual.t0TreeSha256 !== expected.t0TreeSha256) {
+        errors.push(`Cached T0 tree SHA-256 mismatch for ${slotId}`);
+      }
+      if (actual.t1TreeSha256 !== expected.t1TreeSha256) {
+        errors.push(`Cached T1 tree SHA-256 mismatch for ${slotId}`);
+      }
+    }
   }
   return { ok: errors.length === 0, errors, lock };
 }
