@@ -1,0 +1,142 @@
+{
+  "schemaVersion": "mutation-v1-generation-spec-1",
+  "lockedBeforeOssSearch": true,
+  "basePrngSeedPrefix": "mutation_v1_seed_42",
+  "moduleEligibility": {
+    "allowedLicenses": ["MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC"],
+    "minStars": 500,
+    "archivedAllowed": false,
+    "targetModuleMinLoc": 150,
+    "targetModuleMaxLoc": 500,
+    "existingTestFileMaxLoc": 600,
+    "maxExistingSuiteDurationSec": 60,
+    "excludeFilenames": ["setup.py", "conftest.py", "_version.py", "__main__.py"],
+    "moduleSelectionOrder": "lexicographical_relative_path_first_meeting_mutant_floor"
+  },
+  "slotSearchQueries": {
+    "M1": {
+      "category": "runtime_domain_async_concurrency",
+      "domainCoveredByS": true,
+      "query": "language:python stars:>500 archived:false (asyncio OR concurrency OR semaphore OR lock OR taskgroup OR limiter)",
+      "sort": "stars:desc",
+      "maxInspect": 15,
+      "targetStratum1": 4,
+      "targetStratum2a": 3,
+      "targetStratum2b": 1,
+      "minStratum1": 3,
+      "minStratum2a": 2,
+      "minStratum2b": 1
+    },
+    "M2": {
+      "category": "runtime_domain_state_cache_queue",
+      "domainCoveredByS": true,
+      "query": "language:python stars:>500 archived:false (\"state machine\" OR \"rate limit\" OR \"circuit breaker\" OR \"token bucket\" OR ttlcache)",
+      "sort": "stars:desc",
+      "maxInspect": 15,
+      "targetStratum1": 4,
+      "targetStratum2a": 3,
+      "targetStratum2b": 1,
+      "minStratum1": 3,
+      "minStratum2a": 2,
+      "minStratum2b": 1
+    },
+    "M3": {
+      "category": "runtime_domain_retry_stream_timeout",
+      "domainCoveredByS": true,
+      "query": "language:python stars:>500 archived:false (retry OR backoff OR sse OR \"event stream\" OR tenacity OR stamina)",
+      "sort": "stars:desc",
+      "maxInspect": 15,
+      "targetStratum1": 4,
+      "targetStratum2a": 3,
+      "targetStratum2b": 1,
+      "minStratum1": 3,
+      "minStratum2a": 2,
+      "minStratum2b": 1
+    },
+    "M4": {
+      "category": "out_of_skill_domain_parsing_protocol",
+      "domainCoveredByS": false,
+      "query": "language:python stars:>500 archived:false (parser OR semver OR cron OR uri OR toml OR url OR glob)",
+      "sort": "stars:desc",
+      "maxInspect": 15,
+      "targetStratum1": 4,
+      "targetStratum2a": 0,
+      "targetStratum2b": 4,
+      "minStratum1": 3,
+      "minStratum2a": 0,
+      "minStratum2b": 3
+    },
+    "M5": {
+      "category": "general_control_utility_config",
+      "domainCoveredByS": false,
+      "query": "language:python stars:>500 archived:false (dotenv OR humanize OR slugify OR tabulate OR inflect OR environ)",
+      "sort": "stars:desc",
+      "maxInspect": 15,
+      "targetStratum1": 4,
+      "targetStratum2a": 0,
+      "targetStratum2b": 4,
+      "minStratum1": 3,
+      "minStratum2a": 0,
+      "minStratum2b": 3
+    }
+  },
+  "minimumValidMutants": {
+    "perModule": 6,
+    "maxPerModule": 10,
+    "totalAllModules": 30,
+    "totalStratum1": 15,
+    "totalStratum2a": 6,
+    "totalStratum2b": 9,
+    "targetTotalAllModules": 40
+  },
+  "stratum1Operators": [
+    { "id": "OP-01", "name": "arithmetic_swap", "rules": ["+ <-> -", "* <-> //"] },
+    { "id": "OP-02", "name": "comparison_swap", "rules": ["< <-> <=", "> <-> >=", "== <-> !=", "is <-> is not"] },
+    { "id": "OP-03", "name": "boolean_logic", "rules": ["and <-> or", "remove unary not", "True <-> False"] },
+    { "id": "OP-04", "name": "boundary_integer", "rules": ["0 <-> 1", "int n -> n+1 or n-1"] },
+    { "id": "OP-05", "name": "return_none", "rules": ["return expr -> return None (non-None expr)"] },
+    { "id": "OP-06", "name": "branch_and_reraise", "rules": ["negate if condition", "replace bare raise in except with pass"] },
+    { "id": "OP-07", "name": "slice_bound", "rules": ["a[i:] -> a[i+1:]", "a[:j] -> a[:j-1]"] }
+  ],
+  "stratum1Exclusions": [
+    "docstrings",
+    "type_annotations",
+    "__repr__ and __str__ bodies",
+    "logging.* / warnings.warn string messages"
+  ],
+  "stratum2aFaultTaxonomy": [
+    { "id": "FLT-D1", "name": "async_cancel_or_exception_suppression", "astSites": ["ExceptHandler", "AsyncFunctionDef", "Await"] },
+    { "id": "FLT-D2", "name": "finally_or_context_cleanup_omission", "astSites": ["Try.finalbody", "With", "AsyncWith", "__exit__", "__aexit__"] },
+    { "id": "FLT-D3", "name": "cross_call_mutable_state_leak", "astSites": ["Assign/AugAssign on self/class attrs", "cache/dict/list mutation"] },
+    { "id": "FLT-D4", "name": "incomplete_or_partial_stream_acceptance", "astSites": ["EOF/buffer/stop-signal/flush checks"] },
+    { "id": "FLT-D5", "name": "policy_or_validation_fail_open", "astSites": ["empty/missing guard returning True/allowing action"] },
+    { "id": "FLT-D6", "name": "loop_retry_timeout_budget_off_by_one", "astSites": ["While/For/attempt/count/timeout/quota comparison or update order"] }
+  ],
+  "stratum2bFaultTaxonomy": [
+    { "id": "FLT-G1", "name": "falsy_vs_none_conflation", "astSites": ["Compare(Is/IsNot None) -> truthiness check or vice versa"] },
+    { "id": "FLT-G2", "name": "caller_collection_inplace_mutation", "astSites": [".copy()/dict()/list() defensive copy removal"] },
+    { "id": "FLT-G3", "name": "equality_or_comparison_protocol_defect", "astSites": ["__eq__/__ne__/__lt__/NotImplemented/isinstance checks"] },
+    { "id": "FLT-G4", "name": "string_encoding_newline_normalization_drop", "astSites": ["strip/lower/upper/replace/encode/decode/split calls"] },
+    { "id": "FLT-G5", "name": "config_default_override_precedence_bug", "astSites": ["default/override dict merge, fallback order"] },
+    { "id": "FLT-G6", "name": "empty_input_or_boundary_index_defect", "astSites": ["len()==0 guard, empty sequence/range/index check"] }
+  ],
+  "selectionAndDeduplicationRules": {
+    "prngAlgorithm": "sha256_seeded_xorshift128plus_fisher_yates",
+    "seedFormatStratum1": "mutation_v1_seed_42:<slotId>:S1",
+    "seedFormatStratum2a": "mutation_v1_seed_42:<slotId>:S2a",
+    "seedFormatStratum2b": "mutation_v1_seed_42:<slotId>:S2b",
+    "deduplicationRule": "Reject any candidate whose normalized unified diff matches an already-accepted mutant OR whose mutated line range overlaps an already-accepted mutant's AST statement line span in the same module (REJECT_DUPLICATE_MUTANT).",
+    "sequentialNoSkip": true,
+    "stratum2SkillIsolation": "Stratum 2 candidate sites are mechanically enumerated by harness/18b_generate_mutants.mjs without importing or reading skill_agent_domain.md or any playbook files, shuffled by fixed seed, and verified sequentially. Single-session author awareness of prior skill design is explicitly disclosed in protocol.md."
+  },
+  "candidateStatusCodes": [
+    "ACCEPTED_VALID",
+    "REJECT_UNEXECUTABLE",
+    "REJECT_KILLED_BY_EXISTING_TESTS",
+    "REJECT_TRIVIAL_NON_BEHAVIORAL",
+    "REJECT_DUPLICATE_MUTANT",
+    "REJECT_PROVEN_EQUIVALENT",
+    "REJECT_WITNESS_UNRESOLVED",
+    "REJECT_UNOBSERVABLE_PUBLIC_API"
+  ]
+}
