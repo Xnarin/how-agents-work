@@ -20,6 +20,7 @@
     "test:harness": "node --test tests/test_llm_harness.mjs",
     "test:review": "node --test tests/test_review_eval.mjs tests/test_review_v3_rules.mjs",
     "test:build-v1": "node --test tests/test_build_v1_eval.mjs",
+    "test:multiturn-poc": "node --test tests/test_multiturn_poc.mjs",
     "test:reliability": "node --test tests/test_stream_reliability_lab.mjs",
     "test:multiprocess": "node --test tests/test_multiprocess_sqlite_reliability.mjs",
     "lab:reliability": "node labs/01-stream-tool-reliability/run_lab.mjs",

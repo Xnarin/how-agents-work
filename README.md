@@ -8,7 +8,7 @@
 
 # How Agents Work
 
-**Open-source AI agent architecture textbook (34 repos · 19 design & learning playbooks), a `$0` Stream & Tool-Call Reliability Lab (JSONL vs. SQLite), and pre-registered Skill empirical evaluations (45-PR review → static review sunset → Docker-isolated build-time pilot `NO_GO`).**
+**Open-source AI agent architecture textbook (34 repos · 19 design & learning playbooks), a `$0` Stream & Tool-Call Reliability Lab (JSONL vs. SQLite), and pre-registered Skill empirical evaluations (45-PR review → static review sunset → build-time pilot `NO_GO` → multi-turn PoC `NULL_OR_NO_VALUE`).**
 
 <p>
   <a href="https://xnarin.github.io/how-agents-work/en/">
@@ -28,7 +28,7 @@
   </a>
 </p>
 
-**English** · [한국어 README](./README.ko.md) · [Web Textbook (EN)](https://xnarin.github.io/how-agents-work/en/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) · [Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md) · [Case Study #4 (Phase 4A)](./docs/case-studies/04-build-time-guard-pilot.md) · [v4 Benchmark](./docs/benchmark.md)
+**English** · [한국어 README](./README.ko.md) · [Web Textbook (EN)](https://xnarin.github.io/how-agents-work/en/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) · [Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md) · [Case Study #4](./docs/case-studies/04-build-time-guard-pilot.md) · [Case Study #5 (Multi-Turn PoC)](./docs/case-studies/05-multiturn-skill-poc.md) · [v4 Benchmark](./docs/benchmark.md)
 
 </div>
 
@@ -39,7 +39,7 @@
 | Pillar | What's Inside | Key Proof & Artifacts |
 |---|---|---|
 | **1. Runtime Reliability Lab**<br/>*(Case Study #1)* | `$0` local HTTP SSE fault injection & 5-OS-process `child_process.fork()` contention lab comparing JSONL vs. SQLite (`node:sqlite`) | `8 → 0` duplicate side effects · `4/4` payload conflicts detected · Point A/B/C hard-kill recovery · [Case Study](./docs/case-studies/01-stream-tool-reliability.md) |
-| **2. Skill Empirical Evals**<br/>*(Case Studies #2–#4)* | 45-PR code review eval (`#2`), 35-PR fixed-prefix review & self-audit (`#3`), Docker-isolated 5-task build-time guard pilot (`#4`) | `#2–#3` static review sunset · `#4` **`A 2/5, G 1/5, S 2/5`** (`$0.3023`, **`NO_GO_PILOT_STOP`**) → Skill dev investment terminated · [Case Study #4](./docs/case-studies/04-build-time-guard-pilot.md) |
+| **2. Skill Empirical Evals**<br/>*(Case Studies #2–#5)* | 45-PR review (`#2`), 35-PR fixed-prefix review & audit (`#3`), Docker build-time pilot (`#4`), Docker 4-OSS multi-turn PoC (`#5`) | `#2–#3` static review sunset · `#4` **`NO_GO_PILOT_STOP`** (`2/5·1/5·2/5`) · `#5` **`PoC v1 INCONCLUSIVE`** (`$0.4632`) → **`PoC v2 NULL_OR_NO_VALUE`** (`3/4·2/4·3/4`, `$2.5258`) → eval series closed · [Case Study #5](./docs/case-studies/05-multiturn-skill-poc.md) |
 | **3. 19 Playbooks (Design & Learning Reference)** | Architecture decision playbooks & trade-offs from 34 OSS agents (maintained as design/learning/reference material; no automated bug-finding or codegen lift claimed) | `~87%` token reduction (`108.8K → ~14K`) · Fixed 4 real bugs in this repo's own [`llm.mjs`](./harness/lib/llm.mjs) · [v4 Ablation](./docs/benchmark.md) |
 | **4. 34-Repo Knowledge Base** | Bilingual web textbook (19 chapters · 41 problems), 19 code playbooks, 100 interview Q&As, 34 repo cards | `2,629` commit-pinned permalinks path/line checked · `[Developer Evidence]` vs. `[AI Code Inference]` separated |
 
@@ -79,6 +79,7 @@ npm run lab:multiprocess     # 5-OS-process JSONL vs. SQLite benchmark (12 scena
 npm run test:harness         # 18 harness stream/JSON/CRLF/retry & SQLite budget-guard tests
 npm run test:review          # 20 45-PR + Exp 3 review eval leakage, scoring & post-hoc audit tests
 npm run test:build-v1        # 10 Phase 4A build-time pilot lock, sandbox, calibration & boundary tests
+npm run test:multiturn-poc   # 16 multi-turn PoC lock, tool cap, nodeid scoring & telemetry tests
 npm run test:reliability     # 46 single-process Chaos Lab tests (9 suites)
 npm run test:multiprocess    # 4 multi-process SQLite & Point A/B/C hard-kill recovery tests
 ```
@@ -182,6 +183,28 @@ To remove subjective LLM judging, we built an **execution-based automated gradin
 
 ---
 
+## Featured: Case Study #5 — Multi-Turn Agent Skill Real-Use PoC (`NULL_OR_NO_VALUE`)
+
+Because Phase 4A (`NO_GO_PILOT_STOP`, preserved unchanged) effectively ran as a single-turn generation benchmark, we built a separate **offline Docker multi-turn Python OSS PoC (`M1–M4`)** comparing Agentic Base (`A`), length-/procedure-matched Generic TDD (`G`), and our 19-playbook Agent Domain Skill (`S`) with SHA-256 pre-locks and per-`nodeid` execution grading (`OutcomeCollector`).
+
+- **PoC v1 Abort & PoC v2 Resource Redesign:** The initial `poc_v1` (`6293e6d`) spent `$0.463210` (`28/28 SETTLED`, `$0.148–$0.162/arm`) on `M1`, but full-history worst-case reservations (`$0.249–$0.254`) saturated the `$0.40/run` cap and cleanly triggered the pre-registered M1 gate (**`INCONCLUSIVE`**, permanently archived in [`poc_v1_inconclusive_summary.json`](./evals/multiturn_poc/poc_v1_inconclusive_summary.json)). Keeping the worst-case reservation guard and all `A`/`G`/`S` prompts, tasks, and scoring thresholds **byte-identical**, we ran one strictly bounded rerun (`poc_v2`) adjusting only arm-neutral resources (`$0.40 → $0.70/run`, `$6.00` global cap, `12 → 16` turns, `read_file` default `300 → 100L` / max `150L`, tighter search/list/test output caps) plus per-turn telemetry — completing all `15/15` runs (`225/225 SETTLED`, **`$2.525778`**, `0` budget-cap hits).
+
+| Slice | Arms (`A` / `G` / `S`) | `Task PASS` | `Valid Regression` | `Verified Red→Green` | `run_tests` | 16-Turn Cap Hits | Raw Cost (vs. `A`) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **Primary 4 Tasks** *(prior-exposed `M1` + unseen `M2–M4`)* | `A` / `G` / `S` | **`3/4` · `2/4` · `3/4`** | **`2/4` · `2/4` · `2/4`** | **`0/4` · `2/4` · `2/4`** | `3 · 9 · 10` | `9/12` | `$0.5887` · `$0.6299` (`1.0700×`) · **`$0.6475` (`1.0998×`)** |
+| **Unseen-Only `M2–M4`** *(excluding `M1`)* | `A` / `G` / `S` | **`3/3` · `2/3` · `3/3`** | **`2/3` · `2/3` · `2/3`** | **`0/3` · `2/3` · `2/3`** | `3 · 9 · 10` | `6/9` | `$0.3789` · `$0.4268` (`1.1264×`) · **`$0.4347` (`1.1472×`)** |
+| **`M1` Repeatability (`3` runs, excluded from gate)** | `A` / `G` / `S` | **`0/3` all failed** *(consistent)* | `0/3` *(consistent)* | `0/3` | `1 · 0 · 0` | `3/3` | `$0.6597` (`$0.1971` · `$0.2447` · `$0.2179`) |
+
+- **Verdict (`NULL_OR_NO_VALUE`):** Both `G` and `S` increased verification behavior (`Verified Red→Green` `0/4 → 2/4` with 9 verified nodes each, `run_tests` `3 → 9–10`), **yet incremental value from domain knowledge (`S`) and final implementation quality improvement over Base (`A`) were not confirmed.**
+- **Key Failure & Limit Analysis:**
+  - **`9/12` primary runs hit the 16-turn cap:** Only `M4` ended via `end_turn`; all 3 arms on prior-exposed `M1` (742L/799L) exhausted 16 turns reading in 100–150L chunks with `0` source edits, and `M2/G` hit turn 16 while refining its Red test before editing source code.
+  - **`M2/S` inverted-test failure:** On `M2` (`cachetools#489`), `S`'s final source patch passed all 497 existing + hidden tests (`Task PASS = true`), but its earlier 5 authored tests asserted the *opposite* expiration contract and therefore failed even against official upstream `T1` (`failed_on_official_t1`) before turn 16 ended.
+  - **Generalization Limits:** Small unseen sample (`N = 3`, where Base `A` hit a `3/3` ceiling), single model (`claude-sonnet-4-6`), and a controlled 6-tool API harness without `bash`/LSP. With zero further experiments, retuning, or paid calls, this closes the empirical evaluation series while preserving Phase 4A (`NO_GO_PILOT_STOP`) and PoC v1 (`INCONCLUSIVE`) verdicts unchanged.
+
+> **Deep Dives:** [Case Study #5 Full Report (KO)](./docs/case-studies/05-multiturn-skill-poc.md) · [PoC v2 Protocol](./evals/multiturn_poc/protocol.md) · [PoC v2 Summary JSON](./evals/multiturn_poc/poc_v2_summary.json) · [Archived PoC v1 INCONCLUSIVE JSON](./evals/multiturn_poc/poc_v1_inconclusive_summary.json) · [Simulation JSON](./evals/multiturn_poc/poc_v2_simulation.json)
+
+---
+
 ## Dogfooding — Catching Real Bugs in This Repo's Own Harness
 
 Before publishing the skill, we ran `how-agents-work` (`Review` mode) on this repository's own [`harness/lib/llm.mjs`](./harness/lib/llm.mjs) & [`harness/02_pass1.mjs`](./harness/02_pass1.mjs), found **6 concrete defects** ([full report](./docs/review-demo.md)), fixed the core runtime bugs directly in `llm.mjs`, and locked them alongside atomic SQLite budget guards in [`tests/test_llm_harness.mjs`](./tests/test_llm_harness.mjs) (`18/18` passing):
@@ -282,22 +305,23 @@ flowchart LR
   A["01_collect.mjs (Free)<br/>Shallow Clone + Pin SHA<br/>Line-Numbered Slicing"] --> B["02_pass1 / 03_pass2<br/>34 Repos · 170 Mechanisms<br/>19 Chapters · 19 Playbooks"]
   B --> C["04_verify.mjs (Free)<br/>2,629 / 2,629 Permalinks<br/>Structure & Skill Sync"]
   C --> D["Agent Skill + Dogfooding<br/>Fixed llm.mjs Bugs<br/>v4 3-Arm Ablation"]
-  D --> E["Case Study #1 Chaos Lab<br/>SSE Faults + 5-Proc SQLite<br/>50 Chaos/SQLite Tests (109 Project Total)"]
-  D --> F["Case Studies #2–#4 Skill Evals<br/>45 PRs + 35 PRs + Docker 5-Task Pilot<br/>NO_GO_PILOT_STOP → Design/Learning Ref"]
+  D --> E["Case Study #1 Chaos Lab<br/>SSE Faults + 5-Proc SQLite<br/>50 Chaos/SQLite Tests (125 Project Total)"]
+  D --> F["Case Studies #2–#5 Skill Evals<br/>45 PRs + 35 PRs + 5-Task + Multi-Turn PoC<br/>NO_GO / NULL_OR_NO_VALUE → Design/Learning Ref"]
   E -. "Hardened patterns fed back" .-> B
 ```
 
-### Verification Commands (`109` Project-Wide Automated Tests)
+### Verification Commands (`125` Project-Wide Automated Tests)
 
 | Command | What It Checks | Cost |
 |---|---|---|
 | `npm run test:harness` | 18 `llm.mjs` stream, JSON, CRLF, retry & SQLite budget-guard tests | `$0` |
 | `npm run test:review` | 20 45-PR + Exp 3 review eval leakage, scoring, McNemar/κ & post-hoc audit tests | `$0` |
 | `npm run test:build-v1` | 10 Phase 4A build-time pilot lock, Docker/Node sandbox, calibration & boundary tests | `$0` |
+| `npm run test:multiturn-poc` | 16 multi-turn PoC lock, tool output cap, per-nodeid scoring & telemetry tests | `$0` |
 | `npm run test:reliability` | 46 single-process Chaos Lab tests across 9 suites | `$0` |
 | `npm run test:multiprocess` | 4 SQLite & 5-process contention / Point A·B·C hard-kill tests | `$0` |
 | `python tests/test_playbook_01.py` | 11 Playbook-01 Python context edge-case tests *(runs in CI)* | `$0` |
-| `npm run verify:ci` | CI-safe doc structure (`148` docs), code-fence, interview-count & skill-sync checks | `$0` |
+| `npm run verify:ci` | CI-safe doc structure (`149` docs), code-fence, interview-count & skill-sync checks | `$0` |
 | `npm run verify` | Full local check of all `2,629` SHA-pinned permalinks against cloned repos | `$0` |
 | `npm run docs:dev` / `npm run docs:build` | Run or build the VitePress searchable textbook | `$0` |
 | `npm run eval:review:dry` | Dry-run leakage check & cost estimate for the 45-PR review benchmark | `$0` |
@@ -305,10 +329,10 @@ flowchart LR
 
 > [!NOTE]
 > **Verification Scope & Honest Limits:**
-> - **Permalinks (`04_verify.mjs`):** Validates file existence, line-range bounds, code fences, and playbook-to-skill sync across 148 docs (`2,629` links total, `115` inside skill playbooks) — it does **not** automatically verify semantic equivalence between prose claims and code behavior.
+> - **Permalinks (`04_verify.mjs`):** Validates file existence, line-range bounds, code fences, and playbook-to-skill sync across 149 docs (`2,629` links total, `115` inside skill playbooks) — it does **not** automatically verify semantic equivalence between prose claims and code behavior.
 > - **Evidence vs. Inference:** All chapters explicitly separate `[Developer Evidence]` (PRs/issues/comments) from `[AI Code Inference]`.
 > - **Reliability Scope:** `SqliteLedger` solves **single-host multi-process** contention (`node:sqlite` WAL + `BEGIN IMMEDIATE`); multi-node deployments require a network DB (`PostgresLedger`). Non-idempotent external APIs cannot achieve true end-to-end exactly-once delivery without provider support (Two Generals boundary).
-> - **Skill Empirical Eval Scope (`#2–#4`):** Across 45-PR fix review (`#2`), 35-PR fixed-prefix review & post-hoc audit (`#3`), and a Docker-isolated 5-task build-time guard pilot (`#4`: `A 2/5, G 1/5, S 2/5`, `NO_GO_PILOT_STOP`), pre-registered investment gates were not met and further Skill development was terminated. Case Study #4 explicitly discloses the post-task relock caveat on `G` v2 and the `N=5` generalization limit; the 19 playbooks remain positioned as design, learning, and architecture reference material. External `.cache/` source files and raw run logs are gitignored and never committed.
+> - **Skill Empirical Eval Scope (`#2–#5`):** Across 45-PR fix review (`#2`), 35-PR fixed-prefix review & post-hoc audit (`#3`), a Docker-isolated 5-task build-time guard pilot (`#4`: `NO_GO_PILOT_STOP`), and a Docker-isolated 4-OSS multi-turn PoC (`#5`: `PoC v1 INCONCLUSIVE` → `PoC v2 NULL_OR_NO_VALUE`; primary `3/4·2/4·3/4`, unseen `M2–M4` `3/3·2/3·3/3`), pre-registered gates did not confirm incremental Skill value and the evaluation project is formally closed. The 19 playbooks remain positioned as design, learning, and architecture reference material. External `.cache/` source files and raw run logs are gitignored and never committed.
 
 ---
 

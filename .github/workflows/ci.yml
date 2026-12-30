@@ -45,6 +45,9 @@ jobs:
       - name: Run Build-Time Guard Pilot (Phase 4A) lock, sandbox & calibration tests
         run: npm run test:build-v1
 
+      - name: Run Multi-Turn Agent Skill PoC lock, tool cap, scoring & telemetry tests
+        run: npm run test:multiturn-poc
+
       - name: Run Stream & Tool Reliability Lab tests
         run: npm run test:reliability
 
