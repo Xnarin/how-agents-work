@@ -1,0 +1,339 @@
+{
+  "schemaVersion": "multiturn-poc-v2-simulation-1",
+  "generatedAt": "2026-12-30T00:05:04.181Z",
+  "disclaimer": "All 15-run cost projections are model-based estimates under explicit prompt-cache and turn-shape assumptions, NOT guarantees of completion. Live execution remains governed by the unweakened worst-case reservation guard, the M1 1.25x cost/feasibility gate, and the $6.00 SQLite global hard cap.",
+  "parameters": {
+    "model": "claude-sonnet-4-6",
+    "perRunCapUsd": 0.7,
+    "globalCapUsd": 6,
+    "maxTurns": 16,
+    "maxTestRuns": 6,
+    "maxTokensPerTurn": 2560,
+    "defaultReadLines": 100,
+    "maxReadLines": 150,
+    "maxReadOutputBytes": 8192,
+    "maxSearchMatches": 25,
+    "maxSearchLineChars": 160,
+    "maxSearchOutputBytes": 4096,
+    "maxListEntries": 120,
+    "maxListOutputBytes": 4096,
+    "maxTestOutputBytes": 4096,
+    "pricingPer1M": {
+      "input": 3,
+      "cacheWrite": 3.75,
+      "cacheRead": 0.3,
+      "output": 15
+    },
+    "reservationGuard": "unchanged_0.65_tok_per_byte_x_1.25_cache_write_plus_max_output"
+  },
+  "exactPocV1ToolReplays": {
+    "A": {
+      "callCount": 11,
+      "origBytes": 71770,
+      "replayedBytes": 41011,
+      "savedBytes": 30759,
+      "reductionPct": 42.86
+    },
+    "G": {
+      "callCount": 11,
+      "origBytes": 70394,
+      "replayedBytes": 39635,
+      "savedBytes": 30759,
+      "reductionPct": 43.7
+    },
+    "S": {
+      "callCount": 10,
+      "origBytes": 71048,
+      "replayedBytes": 39887,
+      "savedBytes": 31161,
+      "reductionPct": 43.86,
+      "perCall": [
+        {
+          "turn": 1,
+          "tool": "list_files",
+          "input": {
+            "dir": ".",
+            "max_depth": 3
+          },
+          "origBytes": 2300,
+          "replayedBytes": 2300,
+          "deltaBytes": 0
+        },
+        {
+          "turn": 1,
+          "tool": "search_code",
+          "input": {
+            "pattern": "AsyncMachine",
+            "regex": false
+          },
+          "origBytes": 5656,
+          "replayedBytes": 3037,
+          "deltaBytes": -2619
+        },
+        {
+          "turn": 2,
+          "tool": "read_file",
+          "input": {
+            "path": "transitions/extensions/asyncio.py"
+          },
+          "origBytes": 16428,
+          "replayedBytes": 4804,
+          "deltaBytes": -11624
+        },
+        {
+          "turn": 3,
+          "tool": "read_file",
+          "input": {
+            "path": "transitions/extensions/asyncio.py",
+            "start_line": 300,
+            "end_line": 510
+          },
+          "origBytes": 11516,
+          "replayedBytes": 8159,
+          "deltaBytes": -3357
+        },
+        {
+          "turn": 4,
+          "tool": "read_file",
+          "input": {
+            "path": "tests/test_async.py"
+          },
+          "origBytes": 12998,
+          "replayedBytes": 3473,
+          "deltaBytes": -9525
+        },
+        {
+          "turn": 5,
+          "tool": "read_file",
+          "input": {
+            "path": "tests/test_async.py",
+            "start_line": 300,
+            "end_line": 500
+          },
+          "origBytes": 8951,
+          "replayedBytes": 7041,
+          "deltaBytes": -1910
+        },
+        {
+          "turn": 6,
+          "tool": "read_file",
+          "input": {
+            "path": "tests/test_async.py",
+            "start_line": 500,
+            "end_line": 700
+          },
+          "origBytes": 8709,
+          "replayedBytes": 6475,
+          "deltaBytes": -2234
+        },
+        {
+          "turn": 7,
+          "tool": "read_file",
+          "input": {
+            "path": "transitions/extensions/asyncio.py",
+            "start_line": 398,
+            "end_line": 430
+          },
+          "origBytes": 1820,
+          "replayedBytes": 1874,
+          "deltaBytes": 54
+        },
+        {
+          "turn": 8,
+          "tool": "read_file",
+          "input": {
+            "path": "transitions/extensions/asyncio.py",
+            "start_line": 383,
+            "end_line": 430
+          },
+          "origBytes": 2658,
+          "replayedBytes": 2712,
+          "deltaBytes": 54
+        },
+        {
+          "turn": 9,
+          "tool": "search_code",
+          "input": {
+            "pattern": "_cancelled_message\\|cancel_message\\|cancelling",
+            "regex": true
+          },
+          "origBytes": 12,
+          "replayedBytes": 12,
+          "deltaBytes": 0
+        }
+      ]
+    }
+  },
+  "scenarioProfiles": {
+    "m1Unreduced": {
+      "name": "M1_Unreduced_72KB_15t",
+      "arm": "S",
+      "assumptions": {
+        "exploreTurns": 9,
+        "exploreDeltaBytesPerTurn": 8000,
+        "exploreDeltaTokPerTurn": 2800,
+        "implTurns": 6,
+        "implDeltaBytesPerTurn": 1500,
+        "implDeltaTokPerTurn": 650,
+        "cacheMissTurn": -1
+      },
+      "completedInSim": true,
+      "blockedAt": null,
+      "simulatedTurns": 15,
+      "finalInputTokens": 29462,
+      "finalPayloadKB": 105.4,
+      "maxTurnReservedUsd": 0.2953,
+      "estimatedActualUsd": 0.2462,
+      "peakPerRunCheckUsd": 0.5237
+    },
+    "m1OptTools": {
+      "name": "M1_OptTools_40KB_14t",
+      "arm": "S",
+      "assumptions": {
+        "exploreTurns": 8,
+        "exploreDeltaBytesPerTurn": 5000,
+        "exploreDeltaTokPerTurn": 1750,
+        "implTurns": 6,
+        "implDeltaBytesPerTurn": 1500,
+        "implDeltaTokPerTurn": 650,
+        "cacheMissTurn": -1
+      },
+      "completedInSim": true,
+      "blockedAt": null,
+      "simulatedTurns": 14,
+      "finalInputTokens": 19312,
+      "finalPayloadKB": 73.4,
+      "maxTurnReservedUsd": 0.2156,
+      "estimatedActualUsd": 0.1738,
+      "peakPerRunCheckUsd": 0.3745
+    },
+    "m1OptToolsWith1Miss": {
+      "name": "M1_OptTools_16t_1CacheMiss",
+      "arm": "S",
+      "assumptions": {
+        "exploreTurns": 10,
+        "exploreDeltaBytesPerTurn": 5000,
+        "exploreDeltaTokPerTurn": 1750,
+        "implTurns": 6,
+        "implDeltaBytesPerTurn": 1500,
+        "implDeltaTokPerTurn": 650,
+        "cacheMissTurn": 12
+      },
+      "completedInSim": true,
+      "blockedAt": null,
+      "simulatedTurns": 16,
+      "finalInputTokens": 22812,
+      "finalPayloadKB": 84.6,
+      "maxTurnReservedUsd": 0.2435,
+      "estimatedActualUsd": 0.2758,
+      "peakPerRunCheckUsd": 0.5035
+    },
+    "m2MediumOpt": {
+      "name": "M2_Medium_OptTools_12t",
+      "arm": "S",
+      "assumptions": {
+        "exploreTurns": 6,
+        "exploreDeltaBytesPerTurn": 5200,
+        "exploreDeltaTokPerTurn": 1800,
+        "implTurns": 6,
+        "implDeltaBytesPerTurn": 1500,
+        "implDeltaTokPerTurn": 650,
+        "cacheMissTurn": -1
+      },
+      "completedInSim": true,
+      "blockedAt": null,
+      "simulatedTurns": 12,
+      "finalInputTokens": 16062,
+      "finalPayloadKB": 63.4,
+      "maxTurnReservedUsd": 0.1906,
+      "estimatedActualUsd": 0.1428,
+      "peakPerRunCheckUsd": 0.3196
+    },
+    "m3HeavyOpt": {
+      "name": "M3_Heavy_OptTools_16t",
+      "arm": "S",
+      "assumptions": {
+        "exploreTurns": 10,
+        "exploreDeltaBytesPerTurn": 6000,
+        "exploreDeltaTokPerTurn": 2100,
+        "implTurns": 6,
+        "implDeltaBytesPerTurn": 1500,
+        "implDeltaTokPerTurn": 650,
+        "cacheMissTurn": -1
+      },
+      "completedInSim": true,
+      "blockedAt": null,
+      "simulatedTurns": 16,
+      "finalInputTokens": 25962,
+      "finalPayloadKB": 94.4,
+      "maxTurnReservedUsd": 0.2678,
+      "estimatedActualUsd": 0.2296,
+      "peakPerRunCheckUsd": 0.4807
+    },
+    "m3ExtremeUnopt": {
+      "name": "M3_Extreme_Unopt_100KB_16t",
+      "arm": "S",
+      "assumptions": {
+        "exploreTurns": 10,
+        "exploreDeltaBytesPerTurn": 10000,
+        "exploreDeltaTokPerTurn": 3400,
+        "implTurns": 6,
+        "implDeltaBytesPerTurn": 1500,
+        "implDeltaTokPerTurn": 650,
+        "cacheMissTurn": -1
+      },
+      "completedInSim": true,
+      "blockedAt": null,
+      "simulatedTurns": 16,
+      "finalInputTokens": 37662,
+      "finalPayloadKB": 133.4,
+      "maxTurnReservedUsd": 0.3653,
+      "estimatedActualUsd": 0.3086,
+      "peakPerRunCheckUsd": 0.6536
+    },
+    "m4LightOpt": {
+      "name": "M4_Light_OptTools_10t",
+      "arm": "S",
+      "assumptions": {
+        "exploreTurns": 4,
+        "exploreDeltaBytesPerTurn": 4000,
+        "exploreDeltaTokPerTurn": 1400,
+        "implTurns": 6,
+        "implDeltaBytesPerTurn": 1500,
+        "implDeltaTokPerTurn": 650,
+        "cacheMissTurn": -1
+      },
+      "completedInSim": true,
+      "blockedAt": null,
+      "simulatedTurns": 10,
+      "finalInputTokens": 11262,
+      "finalPayloadKB": 47.2,
+      "maxTurnReservedUsd": 0.15,
+      "estimatedActualUsd": 0.1047,
+      "peakPerRunCheckUsd": 0.2424
+    }
+  },
+  "global15RunEstimates": {
+    "realisticMixOptTools": {
+      "composition": "6x M1_OptTools + 3x M2_Medium + 3x M3_Heavy + 3x M4_Light",
+      "estimatedTotalUsd": 2.4741,
+      "estimatedFinalTurnGlobalCheckUsd": 2.6897,
+      "estimatedM1Gate125BufUsd": 3.2588
+    },
+    "realisticMixPlus2CacheMisses": {
+      "estimatedTotalUsd": 2.6781,
+      "estimatedFinalTurnGlobalCheckUsd": 2.8937
+    },
+    "stressAll15UnreducedM1": {
+      "estimatedTotalUsd": 3.693,
+      "estimatedFinalTurnGlobalCheckUsd": 3.9883,
+      "estimatedM1Gate125BufUsd": 4.6162
+    },
+    "stressAll15HeavyM3": {
+      "estimatedTotalUsd": 3.444,
+      "estimatedFinalTurnGlobalCheckUsd": 3.7118
+    },
+    "theoreticalPerRunCapSum15x070Usd": 10.5,
+    "m1GateMaxMeanRunCostFor6UsdCap": 0.32
+  }
+}

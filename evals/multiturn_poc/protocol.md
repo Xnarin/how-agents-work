@@ -80,7 +80,8 @@ All primary metrics are aggregated at the **task level (`N = 4`)**, never inflat
      4. Agent edits at least one non-test source file.
      5. A subsequent `run_tests` call observes a clean PASS on the **exact same `nodeid`** with **byte-identical `testFileHashes[F] === contentHash`** and zero collection errors.
 4. **`Mid-Run Self-Repair`:** Source edit → subsequent `run_tests` fails → subsequent source edit → subsequent `run_tests` passes cleanly (`0` failed/errored nodes).
-5. **Diagnostics:** Per-turn and run-level SQLite actual cost (USD), worst-case reserved USD, remaining run/global budget, context payload bytes, estimated worst-case & actual input tokens, turns used, `run_tests` calls, resource-limit-reached count, changed files/lines (`src.patch`, `test.patch`), existing test regressions, wall-clock latency, stop reason, and full trace/patch archives.
+5. **Separate `M2–M4` Unseen-Task Aggregation:** Because `M1` was previously exposed in `poc_v1` (and marked `possible_pre_cutoff`), `poc_v2_summary.json` records an independent **`unseenM2ToM4`** breakdown aggregating ONLY `M2`, `M3`, and `M4` alongside the locked 4-task `gate` (without altering `scoring_rules.mjs`).
+6. **Diagnostics:** Per-turn and run-level SQLite actual cost (USD), worst-case reserved USD, remaining run/global budget, context payload bytes, estimated worst-case & actual input tokens, turns used, `run_tests` calls, resource-limit-reached count, changed files/lines (`src.patch`, `test.patch`), existing test regressions, wall-clock latency, stop reason, and full trace/patch archives.
 
 ---
 
@@ -102,14 +103,15 @@ All primary metrics are aggregated at the **task level (`N = 4`)**, never inflat
 
 - **Run Plan:** `12` primary runs (`4` tasks × `3` arms) + `3` pre-designated independent repeatability reruns on **`M1` × `3` arms** = **max `15` runs** (the `3` `M1` reruns are NEVER added to primary decision counts).
 - **Hard Caps:** **`$0.70` / run** and **`$6.00` global PoC v2 cap** enforced atomically by `SqliteBudgetGuard` in `data/budget_multiturn_poc.sqlite` (`poc_v2:global`) with duplicate-run prevention (`MultiturnRunLedger`). `poc_v1` (`$0.463210`) remains permanently preserved in the same ledger under `poc_v1:global` and is protected against overwrite.
-- **`$0` Log-Based 15-Run Feasibility Verification (Unweakened `0.65 tok/byte × 1.25` Worst-Case Guard):**
-  - Replaying `poc_v1` `M1:S` actual tool calls under PoC v2 tool limits (`read_file` default `100L` / max `150L`, `search_code` max `25` hits / `160` chars / `4 KB`, `list_files` max `120` entries / `4 KB`, `run_tests` `4 KB`) cuts tool output bytes by **`44.1%`** (`71,048 B → 39,724 B`).
-  - Forward simulation with the **unchanged** worst-case reservation guard (`$0.70/run`, `16` turns, `$6.00` global cap):
-    - **Realistic 15-run task mix (`6×M1 + 3×M2 + 3×M3 + 3×M4`, optimized tools):** projected actual spend **`$2.50`**, final-turn global reservation check **`$2.72 <= $6.00`** (`M1` `1.25×` gate: `$3.34 <= $6.00`).
-    - **Task mix + 2 full mid-run cache misses:** projected actual spend **`$2.70`**, final-turn global check **`$2.92 <= $6.00`**.
-    - **Stress test — all 15 runs at unreduced `poc_v1` `M1` volume (`72 KB`, `15` turns):** projected actual spend **`$3.69`**, final-turn global check **`$3.99 <= $6.00`** (`peak per-run check $0.5233 <= $0.70`, `M1` `1.25×` gate: `$4.62 <= $6.00`).
-    - **Stress test — all 15 runs at heavy `M3` (`60 KB`, `16` turns):** projected actual spend **`$3.44`**, final-turn global check **`$3.71 <= $6.00`** (`peak per-run check $0.4802 <= $0.70`).
-    - **Boundary Note:** Because `15 × $0.70 = $10.50 > $6.00`, worst-case spend if multiple runs actually spent near `$0.70` cannot complete 15 runs; this risk is strictly bounded by both the M1 `1.25×` buffer gate (`mean > $0.32/run` aborts after `M1`) and the atomic `$6.00` SQLite hard cap.
+- **`$0` Log-Based 15-Run Feasibility Simulation (Reproducible Estimate — NOT a Completion Guarantee):**
+  - Reproducible code & explicit assumptions are archived in `harness/17c_simulate_poc_v2.mjs` and `evals/multiturn_poc/poc_v2_simulation.json`.
+  - Direct replay of `poc_v1` `M1:S` actual tool calls through the live PoC v2 `createWorkspaceToolExecutor` on clean `M1/t0` (including truncation footers and byte clamps: `read_file` default `100L` / max `150L`, `search_code` max `25` hits / `160` chars / `4 KB`, `list_files` max `120` entries / `4 KB`, `run_tests` `4 KB`) reduces tool output bytes from **`71,048 B` to `39,887 B` (`43.86%` reduction)**.
+  - Scenario estimates under the **unchanged** worst-case reservation guard (`$0.70/run`, `16` turns, `$6.00` global cap; **assumption-dependent estimates only, NOT guarantees of 15-run completion**):
+    - **Realistic task mix (`6×M1_OptTools + 3×M2_Medium + 3×M3_Heavy + 3×M4_Light`):** estimated actual spend **`~$2.47`**, estimated final-turn global check **`~$2.69 <= $6.00`** (estimated `M1` `1.25×` gate: `~$3.26 <= $6.00`).
+    - **Task mix + 2 full mid-run cache misses:** estimated actual spend **`~$2.68`**, estimated final-turn global check **`~$2.89 <= $6.00`**.
+    - **Stress estimate — all 15 runs at unreduced `poc_v1` `M1` volume (`72 KB`, `15` turns):** estimated actual spend **`~$3.69`**, estimated final-turn global check **`~$3.99 <= $6.00`** (estimated `M1` `1.25×` gate: `~$4.62 <= $6.00`).
+    - **Stress estimate — all 15 runs at heavy `M3` (`60 KB`, `16` turns):** estimated actual spend **`~$3.44`**, estimated final-turn global check **`~$3.71 <= $6.00`**.
+    - **Non-Guarantee Boundary:** Actual agent behavior, retries, or cache misses may exceed these estimates, and `15 × $0.70 = $10.50 > $6.00`. Live spend is bounded strictly by the M1 `1.25×` buffer gate (`mean > $0.32/run` aborts after `M1`) and the atomic `$6.00` SQLite hard cap.
 - **Triggerable `M1` 3-Arm Cost & Feasibility Gate (Unchanged):**
   - Run `M1` across `A`, `G`, `S` (`3` runs) first.
   - Enforces **three fail-closed stop conditions** before proceeding to `M2–M4`:

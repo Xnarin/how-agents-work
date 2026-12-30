@@ -39,6 +39,7 @@ import {
   resolveExperimentSummaryPath,
   resolveSafeWorkspacePath,
   runPocOrchestration,
+  summarizeUnseenM2ToM4,
   validateGlobalCap,
   validatePerRunCap,
   validatePytestKExpr,
@@ -1433,6 +1434,41 @@ test('16. Per-turn telemetry logs reservedUsd, costUsd, remaining run/global bud
       assert.ok(t2.contextPayloadBytes > t1.contextPayloadBytes);
       assert.ok(runRes.result.maxReservedUsd >= t2.reservedUsd);
       assert.ok(runRes.result.maxContextPayloadBytes >= t2.contextPayloadBytes);
+
+      // Verify separate unseen M2-M4 aggregation excludes prior-exposed M1 cleanly
+      const unseen = summarizeUnseenM2ToM4({
+        A: [
+          { slotId: 'M1', status: 'COMPLETED', taskPassed: true, validRegressionTest: true, costUsd: 0.2, turnsUsed: 10, testRunsUsed: 2 },
+          { slotId: 'M2', status: 'COMPLETED', taskPassed: false, validRegressionTest: false, costUsd: 0.15, turnsUsed: 8, testRunsUsed: 1 },
+          { slotId: 'M3', status: 'COMPLETED', taskPassed: true, validRegressionTest: false, costUsd: 0.25, turnsUsed: 11, testRunsUsed: 2 },
+          { slotId: 'M4', status: 'COMPLETED', taskPassed: true, validRegressionTest: true, costUsd: 0.1, turnsUsed: 6, testRunsUsed: 1 },
+        ],
+        G: [
+          { slotId: 'M1', status: 'COMPLETED', taskPassed: true, validRegressionTest: true, costUsd: 0.2, turnsUsed: 10, testRunsUsed: 2 },
+          { slotId: 'M2', status: 'COMPLETED', taskPassed: true, validRegressionTest: true, costUsd: 0.18, turnsUsed: 9, testRunsUsed: 2 },
+          { slotId: 'M3', status: 'COMPLETED', taskPassed: false, validRegressionTest: false, costUsd: 0.22, turnsUsed: 12, testRunsUsed: 2 },
+          { slotId: 'M4', status: 'COMPLETED', taskPassed: true, validRegressionTest: true, costUsd: 0.12, turnsUsed: 7, testRunsUsed: 2 },
+        ],
+        S: [
+          { slotId: 'M1', status: 'COMPLETED', taskPassed: true, validRegressionTest: true, costUsd: 0.2, turnsUsed: 10, testRunsUsed: 2 },
+          { slotId: 'M2', status: 'COMPLETED', taskPassed: true, validRegressionTest: true, costUsd: 0.2, turnsUsed: 9, testRunsUsed: 2 },
+          { slotId: 'M3', status: 'COMPLETED', taskPassed: true, validRegressionTest: true, costUsd: 0.24, turnsUsed: 11, testRunsUsed: 2 },
+          { slotId: 'M4', status: 'COMPLETED', taskPassed: true, validRegressionTest: true, costUsd: 0.11, turnsUsed: 6, testRunsUsed: 2 },
+        ],
+      });
+      assert.equal(unseen.priorExposedTaskExcluded, 'M1');
+      assert.deepEqual(unseen.unseenTaskIds, ['M2', 'M3', 'M4']);
+      assert.equal(unseen.summary.A.taskPassCount, 2);
+      assert.equal(unseen.summary.G.taskPassCount, 2);
+      assert.equal(unseen.summary.S.taskPassCount, 3);
+      assert.deepEqual(unseen.summary.S.passedTaskIds, ['M2', 'M3', 'M4']);
+      assert.equal(unseen.summary.A.rawCostUsd, 0.5);
+      assert.equal(unseen.summary.S.rawCostUsd, 0.55);
+
+      const simJson = JSON.parse(fs.readFileSync(path.resolve('evals/multiturn_poc/poc_v2_simulation.json'), 'utf8'));
+      assert.equal(simJson.exactPocV1ToolReplays.S.origBytes, 71048);
+      assert.equal(simJson.exactPocV1ToolReplays.S.replayedBytes, 39887);
+      assert.equal(simJson.exactPocV1ToolReplays.S.reductionPct, 43.86);
     } finally {
       guard.close();
     }

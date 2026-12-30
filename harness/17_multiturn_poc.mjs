@@ -1808,6 +1808,53 @@ export function checkM1CostProjection(m1RunsByArm, globalCapUsd = MULTITURN_POC_
 }
 
 /**
+ * Independent aggregation strictly over unseen post-cutoff tasks (M2, M3, M4),
+ * separating prior-exposed M1 (observed in poc_v1 + possible_pre_cutoff) from unseen performance.
+ * Does NOT modify scoring_rules.mjs or the pre-registered 4-task decision gate.
+ */
+export function summarizeUnseenM2ToM4(primaryRunsByArm, unseenTaskIds = ['M2', 'M3', 'M4']) {
+  const byArm = {};
+  for (const arm of ['A', 'G', 'S']) {
+    const runs = (primaryRunsByArm?.[arm] || []).filter((r) => r && unseenTaskIds.includes(r.slotId));
+    const bySlot = new Map(runs.map((r) => [r.slotId, r]));
+    const missingTasks = unseenTaskIds.filter((id) => !bySlot.has(id));
+    const completedRuns = runs.filter(
+      (r) => (r.status === 'COMPLETED' || r.status === 'COMPLETED_RESOURCE_LIMIT') && !r.infraError
+    );
+    const passedTaskIds = runs.filter((r) => Boolean(r.taskPassed)).map((r) => r.slotId);
+    const validRegressionTaskIds = runs.filter((r) => Boolean(r.validRegressionTest)).map((r) => r.slotId);
+    const verifiedRedGreenTaskIds = runs.filter((r) => Boolean(r.verifiedRedGreen)).map((r) => r.slotId);
+    const rawCostUsd = Number(runs.reduce((s, r) => s + Number(r.costUsd || 0), 0).toFixed(6));
+    byArm[arm] = {
+      totalTasks: unseenTaskIds.length,
+      missingTasks,
+      completedCount: completedRuns.length,
+      resourceLimitReachedCount: runs.filter((r) => r.status === 'COMPLETED_RESOURCE_LIMIT').length,
+      taskPassCount: passedTaskIds.length,
+      passedTaskIds,
+      validRegressionCount: validRegressionTaskIds.length,
+      validRegressionTaskIds,
+      verifiedRedGreenCount: verifiedRedGreenTaskIds.length,
+      verifiedRedGreenTaskIds,
+      midRunSelfRepairCount: runs.filter((r) => Boolean(r.midRunSelfRepair)).length,
+      existingRegressionTasks: runs.filter((r) => Number(r.existingRegressionCount || 0) > 0).length,
+      m4Passed: Boolean(bySlot.get('M4')?.taskPassed),
+      rawCostUsd,
+      totalTurns: runs.reduce((s, r) => s + Number(r.turnsUsed || 0), 0),
+      totalTestRuns: runs.reduce((s, r) => s + Number(r.testRunsUsed || 0), 0),
+    };
+  }
+  const costA = byArm.A.rawCostUsd;
+  return {
+    priorExposedTaskExcluded: 'M1',
+    unseenTaskIds: [...unseenTaskIds],
+    summary: byArm,
+    costRatioSvsA: costA > 0 ? Number((byArm.S.rawCostUsd / costA).toFixed(4)) : null,
+    costRatioGvsA: costA > 0 ? Number((byArm.G.rawCostUsd / costA).toFixed(4)) : null,
+  };
+}
+
+/**
  * Full PoC orchestrator (extracted for deterministic unit testing).
  * Immediately halts all follow-up paid calls and records INCONCLUSIVE on ANY FAILED_INFRA or ABORTED_GLOBAL_BUDGET.
  */
@@ -1828,18 +1875,22 @@ export async function runPocOrchestration({
 
   const finalizeEarlyInconclusive = (stage, abortReason, projection = null) => {
     const gate = evaluateMultiturnPocGate({ primaryRunsByArm, repeatabilityRunsByArm });
+    const unseenM2ToM4 = summarizeUnseenM2ToM4(primaryRunsByArm);
     const summary = {
       experimentId,
       completedAt: new Date().toISOString(),
       model: MULTITURN_POC_CONSTANTS.MODEL,
       perRunCapUsd,
       globalCapUsd,
+      priorExposedTasks: ['M1'],
+      unseenTasks: ['M2', 'M3', 'M4'],
       abortedEarly: true,
       abortedStage: stage,
       abortReason,
       decision: 'INCONCLUSIVE',
       m1CostProjection: projection,
       gate: { ...gate, decision: 'INCONCLUSIVE' },
+      unseenM2ToM4,
       primaryRunsByArm,
       repeatabilityRunsByArm,
     };
@@ -1902,16 +1953,20 @@ export async function runPocOrchestration({
   }
 
   const gate = evaluateMultiturnPocGate({ primaryRunsByArm, repeatabilityRunsByArm });
+  const unseenM2ToM4 = summarizeUnseenM2ToM4(primaryRunsByArm);
   const summary = {
     experimentId,
     completedAt: new Date().toISOString(),
     model: MULTITURN_POC_CONSTANTS.MODEL,
     perRunCapUsd,
     globalCapUsd,
+    priorExposedTasks: ['M1'],
+    unseenTasks: ['M2', 'M3', 'M4'],
     abortedEarly: false,
     decision: gate.decision,
     m1CostProjection: projection,
     gate,
+    unseenM2ToM4,
     primaryRunsByArm,
     repeatabilityRunsByArm,
   };

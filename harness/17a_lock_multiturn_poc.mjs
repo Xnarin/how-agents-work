@@ -234,12 +234,14 @@ export function listMultiturnBundleFiles() {
     'evals/multiturn_poc/manifest.json',
     'evals/multiturn_poc/poc_bundle_lock_v1_6293e6d.json',
     'evals/multiturn_poc/poc_v1_inconclusive_summary.json',
+    'evals/multiturn_poc/poc_v2_simulation.json',
     'evals/multiturn_poc/skill_lock_v1_f728aef.json',
     'evals/multiturn_poc/skill_lock_v2_6293e6d.json',
     'harness/lib/agent_llm.mjs',
     'harness/lib/budget.mjs',
     'harness/17a_lock_multiturn_poc.mjs',
     'harness/17b_prepare_multiturn_tasks.mjs',
+    'harness/17c_simulate_poc_v2.mjs',
     'harness/17_multiturn_poc.mjs',
   ].filter((rel) => fs.existsSync(path.join(ROOT_DIR, rel)));
 

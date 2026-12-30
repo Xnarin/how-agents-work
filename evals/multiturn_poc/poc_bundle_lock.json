@@ -1,12 +1,12 @@
 {
   "schemaVersion": "multiturn-poc-bundle-lock-3",
   "experimentId": "poc_v2",
-  "lockedAt": "2026-12-29T18:02:28.757Z",
+  "lockedAt": "2026-12-30T00:07:17.800Z",
   "lockedBeforePocV2LiveApiCalls": true,
   "preservedV1BundleLockFile": "evals/multiturn_poc/poc_bundle_lock_v1_6293e6d.json",
   "preservedPocV1SummaryFile": "evals/multiturn_poc/poc_v1_inconclusive_summary.json",
-  "skillLockSha256": "60ec3cc416f0d17bbf6a8a59724da1fa62882ce917f392b7befa082d16a3181a",
-  "fileCount": 19,
+  "skillLockSha256": "b75609c48a521b5e04f74293b50e4d73c718477deb9a2fc005181ab280699c77",
+  "fileCount": 21,
   "cachedSnapshots": {
     "M1": {
       "baseCommitSha": "847499125afabad1b1b601d3442de8bbe59e650a",
@@ -57,6 +57,12 @@
       "bytes": 23201,
       "words": 1689,
       "lines": 711
+    },
+    "evals/multiturn_poc/poc_v2_simulation.json": {
+      "sha256": "260029790a1a9015c5719eab18d95299dbd8fc6ca2ef636a303dc9c27b7e57c5",
+      "bytes": 9499,
+      "words": 667,
+      "lines": 340
     },
     "evals/multiturn_poc/skill_lock_v1_f728aef.json": {
       "sha256": "c1e78c965f81b13f4c2acf06c61095b6f51dfa04082b6bd34e66550714c57a8c",
@@ -119,22 +125,28 @@
       "lines": 14
     },
     "harness/17_multiturn_poc.mjs": {
-      "sha256": "e3fce6de5bb5c4251972f522c655fe1f13acf8d7d4b7fce8eb1688485c98662a",
-      "bytes": 75741,
-      "words": 6768,
-      "lines": 2043
+      "sha256": "c871f4eae0237b206593e425acb0ac7a0c34665778cd8d61b335ca94475c935a",
+      "bytes": 78469,
+      "words": 7017,
+      "lines": 2098
     },
     "harness/17a_lock_multiturn_poc.mjs": {
-      "sha256": "f1e9f1b93c58473a91e4c8991fa37b333f2c6568d302df7fa38cc581bfe34466",
-      "bytes": 17897,
-      "words": 1554,
-      "lines": 428
+      "sha256": "835f354266282b958f49bddb311647bcadc6bfab49daeabe58605dc444efd5a6",
+      "bytes": 17986,
+      "words": 1556,
+      "lines": 430
     },
     "harness/17b_prepare_multiturn_tasks.mjs": {
       "sha256": "9fe6f5dcc01dee43fdf7201b9a352d68ad59f29bb95fbdd1e385caba76205134",
       "bytes": 3920,
       "words": 376,
       "lines": 103
+    },
+    "harness/17c_simulate_poc_v2.mjs": {
+      "sha256": "ea3ca570ae768c98af4da0f4b707e68b227a6a090a2f09b4f161c15a3ff33f26",
+      "bytes": 12997,
+      "words": 1114,
+      "lines": 353
     },
     "harness/lib/agent_llm.mjs": {
       "sha256": "9a047603ae5760d55c57bcd4bb16b9ac1bd0bdc5619466b1b8d81d985c65cb4f",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "multiturn-poc-skill-lock-3",
-  "lockedAt": "2026-12-29T18:02:25.587Z",
+  "lockedAt": "2026-12-30T00:07:13.772Z",
   "lockedBeforeOssTaskSelection": false,
   "originalSkillsLockedBeforeOssTaskSelectionCommit": "f728aef",
   "lockedBeforePocV2LiveApiCalls": true,
@@ -36,7 +36,7 @@
     {
       "version": "v3",
       "experimentId": "poc_v2",
-      "lockedAt": "2026-12-29T18:02:25.587Z",
+      "lockedAt": "2026-12-30T00:07:13.772Z",
       "changedFiles": [
         "evals/multiturn_poc/tools_schema.mjs",
         "evals/multiturn_poc/protocol.md"
@@ -73,10 +73,10 @@
   },
   "files": {
     "evals/multiturn_poc/protocol.md": {
-      "sha256": "706e33aa7413e3524f432beb9b9a8e615c1ecc8078ea57398d997c87d790fd75",
-      "bytes": 20082,
-      "words": 2486,
-      "lines": 131
+      "sha256": "da9812128de090ea34be7099f2170bd5bf5a266ce835432a71684dd94908b13d",
+      "bytes": 20724,
+      "words": 2541,
+      "lines": 133
     },
     "evals/multiturn_poc/skill_base.md": {
       "sha256": "71addffb2db66175d61b3c79ad660d71c7c1f1ea620e5f8646170db002a77330",
