@@ -1,0 +1,9 @@
+--- a/tortoise/connection.py
++++ b/tortoise/connection.py
+@@ -244,5 +244,5 @@
+ 
+         if token._cv_token and isinstance(token._cv_token, contextvars.Token):
+-            self._storage_var.reset(token._cv_token)
++            pass
+         else:
+             # Fallback when no ContextVar token (e.g., mock tokens in tests)

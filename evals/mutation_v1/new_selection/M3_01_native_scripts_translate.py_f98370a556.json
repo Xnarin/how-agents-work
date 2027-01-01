@@ -1,0 +1,66 @@
+{
+  "pair": {
+    "file": "scripts/translate.py",
+    "test": "tests/test_translate.py",
+    "loc": 489,
+    "testLoc": 63,
+    "pairing": "unique filename",
+    "eligibleLoc": true
+  },
+  "clean": [
+    {
+      "exitCode": 1,
+      "timedOut": false,
+      "infraError": null,
+      "durationMs": 2454,
+      "output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______________________ test_commit_translation_changes ________________________\ntests/test_translate.py:19: in test_commit_translation_changes\n    run_git(tmp_path, \"init\")\ntests/test_translate.py:8: in run_git\n    result = subprocess.run(\n/usr/local/lib/python3.12/subprocess.py:548: in run\n    with Popen(*popenargs, **kwargs) as process:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/subprocess.py:1026: in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n/usr/local/lib/python3.12/subprocess.py:1955: in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nE   FileNotFoundError: [Errno 2] No such file or directory: 'git'\n=========================== short test summary info ============================\nFAILED tests/test_translate.py::test_commit_translation_changes - FileNotFoun...\n1 failed in 0.30s\n\n",
+      "collectedNodeIds": [
+        "tests/test_translate.py::test_commit_translation_changes"
+      ],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_translate.py::test_commit_translation_changes",
+          "filePath": "tests/test_translate.py",
+          "setup": "passed",
+          "call": "failed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": "FileNotFoundError",
+          "callLongrepr": "FileNotFoundError: [Errno 2] No such file or directory: 'git'"
+        }
+      ]
+    },
+    {
+      "exitCode": 1,
+      "timedOut": false,
+      "infraError": null,
+      "durationMs": 2699,
+      "output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______________________ test_commit_translation_changes ________________________\ntests/test_translate.py:19: in test_commit_translation_changes\n    run_git(tmp_path, \"init\")\ntests/test_translate.py:8: in run_git\n    result = subprocess.run(\n/usr/local/lib/python3.12/subprocess.py:548: in run\n    with Popen(*popenargs, **kwargs) as process:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/subprocess.py:1026: in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n/usr/local/lib/python3.12/subprocess.py:1955: in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nE   FileNotFoundError: [Errno 2] No such file or directory: 'git'\n=========================== short test summary info ============================\nFAILED tests/test_translate.py::test_commit_translation_changes - FileNotFoun...\n1 failed in 0.44s\n\n",
+      "collectedNodeIds": [
+        "tests/test_translate.py::test_commit_translation_changes"
+      ],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_translate.py::test_commit_translation_changes",
+          "filePath": "tests/test_translate.py",
+          "setup": "passed",
+          "call": "failed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": "FileNotFoundError",
+          "callLongrepr": "FileNotFoundError: [Errno 2] No such file or directory: 'git'"
+        }
+      ]
+    }
+  ],
+  "cleanValid": false,
+  "input": {
+    "commit": "3428bf27afdee35f550b862cd37d563d25000fbd",
+    "tarSha256": "a976c8ebd0a0782b3628f3c88f5da65ab3831ac08e44f38592a1bed91e8656c7",
+    "imageId": "sha256:b65652ab1ab60f444c40e420b1f158f6e06e7b22d9e353461dcad56a076c0260"
+  },
+  "dockerImage": "gitself-mut-m3_01-native:py312",
+  "native": true
+}

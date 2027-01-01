@@ -1,0 +1,9 @@
+--- a/tortoise/connection.py
++++ b/tortoise/connection.py
+@@ -131,5 +131,5 @@
+         try:
+             return self.db_config[conn_alias]
+-        except KeyError as e:
++        except BaseException as e:
+             raise ConfigurationError(
+                 f"Unable to get db settings for alias '{conn_alias}'. Please "

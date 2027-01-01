@@ -1,0 +1,45 @@
+{
+  "pair": {
+    "file": "core/douyin_mobile.py",
+    "test": "tests/test_douyin_mobile.py",
+    "loc": 295,
+    "testLoc": 275,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m3:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n_________________ ERROR collecting tests/test_douyin_mobile.py _________________\nImportError while importing test module '/work/tests/test_douyin_mobile.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_douyin_mobile.py:10: in <module>\n    from aiohttp import web\nE   ModuleNotFoundError: No module named 'aiohttp'\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_default_fixture_loop_scope\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_mode\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nERROR tests/test_douyin_mobile.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n2 warnings, 1 error in 1.25s",
+      "durationMs": 2612,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_douyin_mobile.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_douyin_mobile.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_douyin_mobile.py:10: in <module>\n    from aiohttp import web\nE   ModuleNotFoundError: No module named 'aiohttp'"
+        }
+      ],
+      "outcomes": []
+    },
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n_________________ ERROR collecting tests/test_douyin_mobile.py _________________\nImportError while importing test module '/work/tests/test_douyin_mobile.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_douyin_mobile.py:10: in <module>\n    from aiohttp import web\nE   ModuleNotFoundError: No module named 'aiohttp'\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_default_fixture_loop_scope\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_mode\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nERROR tests/test_douyin_mobile.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n2 warnings, 1 error in 1.27s",
+      "durationMs": 2470,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_douyin_mobile.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_douyin_mobile.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_douyin_mobile.py:10: in <module>\n    from aiohttp import web\nE   ModuleNotFoundError: No module named 'aiohttp'"
+        }
+      ],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

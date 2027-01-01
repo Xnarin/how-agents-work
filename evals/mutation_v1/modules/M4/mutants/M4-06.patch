@@ -1,0 +1,9 @@
+--- a/sqlglot/diff.py
++++ b/sqlglot/diff.py
+@@ -180,5 +180,5 @@
+         target: exp.Expr,
+         matchings: list[tuple[exp.Expr, exp.Expr]] | None = None,
+-        delta_only: bool = False,
++        delta_only: bool = True,
+     ) -> list[Edit]:
+         matchings = matchings or []

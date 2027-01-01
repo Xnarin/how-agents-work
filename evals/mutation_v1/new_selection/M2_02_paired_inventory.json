@@ -1,0 +1,280 @@
+{
+  "slot": "M2",
+  "rank": 2,
+  "repo": {
+    "rank": 2,
+    "repo": "realiti4/claude-swap",
+    "stars": 5552,
+    "license": "MIT"
+  },
+  "excluded": false,
+  "pairs": [
+    {
+      "file": "src/claude_swap/app_bundle.py",
+      "test": "tests/test_app_bundle.py",
+      "loc": 330,
+      "testLoc": 316,
+      "eligibleLoc": true
+    },
+    {
+      "file": "src/claude_swap/appearance.py",
+      "test": "tests/test_appearance.py",
+      "loc": 220,
+      "testLoc": 339,
+      "eligibleLoc": true
+    },
+    {
+      "file": "src/claude_swap/autoswitch.py",
+      "test": "tests/test_autoswitch.py",
+      "loc": 3568,
+      "testLoc": 10311,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/cache.py",
+      "test": "tests/test_cache.py",
+      "loc": 44,
+      "testLoc": 72,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/claude_locks.py",
+      "test": "tests/test_claude_locks.py",
+      "loc": 347,
+      "testLoc": 1492,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/cli.py",
+      "test": "tests/test_cli.py",
+      "loc": 2919,
+      "testLoc": 3841,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/credentials.py",
+      "test": "tests/test_credentials.py",
+      "loc": 2238,
+      "testLoc": 663,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/desktop.py",
+      "test": "tests/test_desktop.py",
+      "loc": 731,
+      "testLoc": 862,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/fsutil.py",
+      "test": "tests/test_fsutil.py",
+      "loc": 409,
+      "testLoc": 788,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/json_output.py",
+      "test": "tests/test_json_output.py",
+      "loc": 464,
+      "testLoc": 977,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/launch_agent.py",
+      "test": "tests/test_launch_agent.py",
+      "loc": 811,
+      "testLoc": 1096,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/lines.py",
+      "test": "tests/test_lines.py",
+      "loc": 153,
+      "testLoc": 255,
+      "eligibleLoc": true
+    },
+    {
+      "file": "src/claude_swap/list_view.py",
+      "test": "tests/test_list_view.py",
+      "loc": 376,
+      "testLoc": 720,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/locking.py",
+      "test": "tests/test_locking.py",
+      "loc": 118,
+      "testLoc": 430,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/logging_config.py",
+      "test": "tests/test_logging_config.py",
+      "loc": 85,
+      "testLoc": 125,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/macos_keychain.py",
+      "test": "tests/test_macos_keychain.py",
+      "loc": 307,
+      "testLoc": 279,
+      "eligibleLoc": true
+    },
+    {
+      "file": "src/claude_swap/mappings.py",
+      "test": "tests/test_mappings.py",
+      "loc": 158,
+      "testLoc": 248,
+      "eligibleLoc": true
+    },
+    {
+      "file": "src/claude_swap/menubar.py",
+      "test": "tests/test_menubar.py",
+      "loc": 1536,
+      "testLoc": 1404,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/migrations.py",
+      "test": "tests/test_migrations.py",
+      "loc": 360,
+      "testLoc": 531,
+      "eligibleLoc": true
+    },
+    {
+      "file": "src/claude_swap/oauth.py",
+      "test": "tests/test_oauth.py",
+      "loc": 1882,
+      "testLoc": 3308,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/pace.py",
+      "test": "tests/test_pace.py",
+      "loc": 161,
+      "testLoc": 169,
+      "eligibleLoc": true
+    },
+    {
+      "file": "src/claude_swap/paths.py",
+      "test": "tests/test_paths.py",
+      "loc": 305,
+      "testLoc": 842,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/pin.py",
+      "test": "tests/test_pin.py",
+      "loc": 637,
+      "testLoc": 1370,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/poll_policy.py",
+      "test": "tests/test_poll_policy.py",
+      "loc": 350,
+      "testLoc": 502,
+      "eligibleLoc": true
+    },
+    {
+      "file": "src/claude_swap/printer.py",
+      "test": "tests/test_printer.py",
+      "loc": 315,
+      "testLoc": 385,
+      "eligibleLoc": true
+    },
+    {
+      "file": "src/claude_swap/process_detection.py",
+      "test": "tests/test_process_detection.py",
+      "loc": 464,
+      "testLoc": 870,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/session.py",
+      "test": "tests/test_session.py",
+      "loc": 3094,
+      "testLoc": 7333,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/settings.py",
+      "test": "tests/test_settings.py",
+      "loc": 980,
+      "testLoc": 1069,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/signin.py",
+      "test": "tests/test_signin.py",
+      "loc": 342,
+      "testLoc": 409,
+      "eligibleLoc": true
+    },
+    {
+      "file": "src/claude_swap/spawn.py",
+      "test": "tests/test_spawn.py",
+      "loc": 147,
+      "testLoc": 382,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/subscription.py",
+      "test": "tests/test_subscription.py",
+      "loc": 345,
+      "testLoc": 978,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/switcher.py",
+      "test": "tests/test_switcher.py",
+      "loc": 11661,
+      "testLoc": 20851,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/tokens.py",
+      "test": "tests/test_tokens.py",
+      "loc": 1099,
+      "testLoc": 879,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/transfer.py",
+      "test": "tests/test_transfer.py",
+      "loc": 804,
+      "testLoc": 2492,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/tui/theme.py",
+      "test": "tests/test_theme.py",
+      "loc": 88,
+      "testLoc": 67,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/update_check.py",
+      "test": "tests/test_update_check.py",
+      "loc": 507,
+      "testLoc": 948,
+      "eligibleLoc": false
+    },
+    {
+      "file": "src/claude_swap/usage_bars.py",
+      "test": "tests/test_usage_bars.py",
+      "loc": 208,
+      "testLoc": 92,
+      "eligibleLoc": true
+    },
+    {
+      "file": "src/claude_swap/usage_store.py",
+      "test": "tests/test_usage_store.py",
+      "loc": 1528,
+      "testLoc": 2190,
+      "eligibleLoc": false
+    }
+  ],
+  "revision": "57c4cd1cc281fe548f0780dabb68fe351502557f"
+}

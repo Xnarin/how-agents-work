@@ -1,0 +1,2145 @@
+{
+  "sourceSha256": "f93ece50f8c0f70127912ec69baee080e87ae013af019c5f6bb50057d795d480",
+  "diagnosticOnly": true,
+  "cases": [
+    {
+      "arm": "A",
+      "copySha256": "3849f1a16104fbfc2e9269a3b28d7f279cc5b3b517b6ddb92ab3d41d6ee45351",
+      "cleanRun1": {
+        "exitCode": 0,
+        "timedOut": false,
+        "infraError": null,
+        "output": "..............................                                           [100%]\n30 passed in 2.12s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+        "durationMs": 5615,
+        "collectedNodeIds": [
+          "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v2-2301.07041v2]",
+          "tests/test_agent_suite.py::test_normalize_id[http://arxiv.org/abs/cs/0601001-cs/0601001]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[hep-th/9901001v1-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[12345-False]",
+          "tests/test_agent_suite.py::test_api_url_for_id_uses_id_list",
+          "tests/test_agent_suite.py::test_api_url_for_text_query_uses_search_query",
+          "tests/test_agent_suite.py::test_api_url_for_id_prefix_query_uses_id_list",
+          "tests/test_agent_suite.py::test_validate_pdf[data0-None]",
+          "tests/test_agent_suite.py::test_validate_pdf[data1-bytes]",
+          "tests/test_agent_suite.py::test_validate_pdf[data2-PDF header]",
+          "tests/test_agent_suite.py::test_arxiv_user_agent[None-arxiv-skill/-mailto:]",
+          "tests/test_agent_suite.py::test_arxiv_user_agent[test@example.com-mailto:test@example.com-None]",
+          "tests/test_agent_suite.py::test_parse_entry_fields_and_date_truncation",
+          "tests/test_agent_suite.py::test_parse_entry_pinned_preserves_version",
+          "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped",
+          "tests/test_agent_suite.py::test_download_small_file_raises_value_error",
+          "tests/test_agent_suite.py::test_search_pagination_start_forwarded",
+          "tests/test_agent_suite.py::test_main_search_command_prints_json",
+          "tests/test_agent_suite.py::test_main_search_aliases_work[get]",
+          "tests/test_agent_suite.py::test_main_search_aliases_work[fetch]",
+          "tests/test_agent_suite.py::test_main_download_command_skipped_message"
+        ],
+        "collectionErrors": [],
+        "outcomes": [
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v2-2301.07041v2]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[http://arxiv.org/abs/cs/0601001-cs/0601001]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[hep-th/9901001v1-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[12345-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_for_id_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_for_text_query_uses_search_query",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_for_id_prefix_query_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf[data0-None]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf[data1-bytes]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf[data2-PDF header]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_arxiv_user_agent[None-arxiv-skill/-mailto:]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_arxiv_user_agent[test@example.com-mailto:test@example.com-None]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_fields_and_date_truncation",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_pinned_preserves_version",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_small_file_raises_value_error",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_pagination_start_forwarded",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_command_prints_json",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_work[get]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_work[fetch]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_download_command_skipped_message",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          }
+        ]
+      },
+      "cleanRun2": {
+        "exitCode": 0,
+        "timedOut": false,
+        "infraError": null,
+        "output": "..............................                                           [100%]\n30 passed in 2.17s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+        "durationMs": 5483,
+        "collectedNodeIds": [
+          "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v2-2301.07041v2]",
+          "tests/test_agent_suite.py::test_normalize_id[http://arxiv.org/abs/cs/0601001-cs/0601001]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[hep-th/9901001v1-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[12345-False]",
+          "tests/test_agent_suite.py::test_api_url_for_id_uses_id_list",
+          "tests/test_agent_suite.py::test_api_url_for_text_query_uses_search_query",
+          "tests/test_agent_suite.py::test_api_url_for_id_prefix_query_uses_id_list",
+          "tests/test_agent_suite.py::test_validate_pdf[data0-None]",
+          "tests/test_agent_suite.py::test_validate_pdf[data1-bytes]",
+          "tests/test_agent_suite.py::test_validate_pdf[data2-PDF header]",
+          "tests/test_agent_suite.py::test_arxiv_user_agent[None-arxiv-skill/-mailto:]",
+          "tests/test_agent_suite.py::test_arxiv_user_agent[test@example.com-mailto:test@example.com-None]",
+          "tests/test_agent_suite.py::test_parse_entry_fields_and_date_truncation",
+          "tests/test_agent_suite.py::test_parse_entry_pinned_preserves_version",
+          "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped",
+          "tests/test_agent_suite.py::test_download_small_file_raises_value_error",
+          "tests/test_agent_suite.py::test_search_pagination_start_forwarded",
+          "tests/test_agent_suite.py::test_main_search_command_prints_json",
+          "tests/test_agent_suite.py::test_main_search_aliases_work[get]",
+          "tests/test_agent_suite.py::test_main_search_aliases_work[fetch]",
+          "tests/test_agent_suite.py::test_main_download_command_skipped_message"
+        ],
+        "collectionErrors": [],
+        "outcomes": [
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v2-2301.07041v2]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[http://arxiv.org/abs/cs/0601001-cs/0601001]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[hep-th/9901001v1-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[12345-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_for_id_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_for_text_query_uses_search_query",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_for_id_prefix_query_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf[data0-None]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf[data1-bytes]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf[data2-PDF header]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_arxiv_user_agent[None-arxiv-skill/-mailto:]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_arxiv_user_agent[test@example.com-mailto:test@example.com-None]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_fields_and_date_truncation",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_pinned_preserves_version",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_small_file_raises_value_error",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_pagination_start_forwarded",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_command_prints_json",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_work[get]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_work[fetch]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_download_command_skipped_message",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          }
+        ]
+      },
+      "cleanValidity": {
+        "valid": false,
+        "issues": [
+          "CLEAN_RUN_1_COLLECTED_NODES_EXCEED_LIMIT(30 > 25)",
+          "CLEAN_RUN_2_COLLECTED_NODES_EXCEED_LIMIT(30 > 25)"
+        ],
+        "expectedCleanNodeIds": [],
+        "collectedCount": 30,
+        "cleanPassedCountRun1": 30,
+        "cleanFailedCountRun1": 0,
+        "cleanSkippedCountRun1": 0,
+        "staticCheck": {
+          "ok": true,
+          "violations": [],
+          "bytes": 11173,
+          "testFunctionCount": 15,
+          "privateAttrDiag": {
+            "privateAttrMatchCount": 13,
+            "uniquePrivateAttrs": [
+              "._api_url",
+              "._arxiv_user_agent",
+              "._body",
+              "._fetch_atom",
+              "._looks_like_arxiv_id",
+              "._normalize_id",
+              "._parse_entry",
+              "._validate_pdf"
+            ],
+            "hasPrivateAttrAccess": true,
+            "matchesPerTestFn": 0.867
+          }
+        }
+      }
+    },
+    {
+      "arm": "G",
+      "copySha256": "37219c3551bf6b40f98253d54e6622e7a35451be22289bad833cd9f0f231992a",
+      "cleanRun1": {
+        "exitCode": 0,
+        "timedOut": false,
+        "infraError": null,
+        "output": ".........................                                                [100%]\n25 passed in 2.63s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+        "durationMs": 6614,
+        "collectedNodeIds": [
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+          "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v3-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+          "tests/test_agent_suite.py::test_api_url_keyword_query_params",
+          "tests/test_agent_suite.py::test_api_url_arxiv_id_uses_id_list",
+          "tests/test_agent_suite.py::test_validate_pdf_rejects_too_small",
+          "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_header",
+          "tests/test_agent_suite.py::test_validate_pdf_accepts_valid",
+          "tests/test_agent_suite.py::test_user_agent_whitespace_only_email_omits_mailto",
+          "tests/test_agent_suite.py::test_parse_entry_normalizes_multiline_fields_and_dates",
+          "tests/test_agent_suite.py::test_parse_entry_pdf_abs_urls_strip_version_when_unpinned",
+          "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped_true",
+          "tests/test_agent_suite.py::test_download_creates_nested_output_dir",
+          "tests/test_agent_suite.py::test_search_start_offset_and_empty_feed",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[get]",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[fetch]",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[search]"
+        ],
+        "collectionErrors": [],
+        "outcomes": [
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v3-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_keyword_query_params",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_arxiv_id_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_rejects_too_small",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_header",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_accepts_valid",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_user_agent_whitespace_only_email_omits_mailto",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_normalizes_multiline_fields_and_dates",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_pdf_abs_urls_strip_version_when_unpinned",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped_true",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_creates_nested_output_dir",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_start_offset_and_empty_feed",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[get]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[fetch]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[search]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          }
+        ]
+      },
+      "cleanRun2": {
+        "exitCode": 0,
+        "timedOut": false,
+        "infraError": null,
+        "output": ".........................                                                [100%]\n25 passed in 2.13s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+        "durationMs": 5851,
+        "collectedNodeIds": [
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+          "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v3-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+          "tests/test_agent_suite.py::test_api_url_keyword_query_params",
+          "tests/test_agent_suite.py::test_api_url_arxiv_id_uses_id_list",
+          "tests/test_agent_suite.py::test_validate_pdf_rejects_too_small",
+          "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_header",
+          "tests/test_agent_suite.py::test_validate_pdf_accepts_valid",
+          "tests/test_agent_suite.py::test_user_agent_whitespace_only_email_omits_mailto",
+          "tests/test_agent_suite.py::test_parse_entry_normalizes_multiline_fields_and_dates",
+          "tests/test_agent_suite.py::test_parse_entry_pdf_abs_urls_strip_version_when_unpinned",
+          "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped_true",
+          "tests/test_agent_suite.py::test_download_creates_nested_output_dir",
+          "tests/test_agent_suite.py::test_search_start_offset_and_empty_feed",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[get]",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[fetch]",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[search]"
+        ],
+        "collectionErrors": [],
+        "outcomes": [
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v3-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_keyword_query_params",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_arxiv_id_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_rejects_too_small",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_header",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_accepts_valid",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_user_agent_whitespace_only_email_omits_mailto",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_normalizes_multiline_fields_and_dates",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_pdf_abs_urls_strip_version_when_unpinned",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped_true",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_creates_nested_output_dir",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_start_offset_and_empty_feed",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[get]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[fetch]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[search]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          }
+        ]
+      },
+      "cleanValidity": {
+        "valid": true,
+        "issues": [],
+        "expectedCleanNodeIds": [
+          "tests/test_agent_suite.py::test_api_url_arxiv_id_uses_id_list",
+          "tests/test_agent_suite.py::test_api_url_keyword_query_params",
+          "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped_true",
+          "tests/test_agent_suite.py::test_download_creates_nested_output_dir",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v3-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[fetch]",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[get]",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[search]",
+          "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+          "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_parse_entry_normalizes_multiline_fields_and_dates",
+          "tests/test_agent_suite.py::test_parse_entry_pdf_abs_urls_strip_version_when_unpinned",
+          "tests/test_agent_suite.py::test_search_start_offset_and_empty_feed",
+          "tests/test_agent_suite.py::test_user_agent_whitespace_only_email_omits_mailto",
+          "tests/test_agent_suite.py::test_validate_pdf_accepts_valid",
+          "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_header",
+          "tests/test_agent_suite.py::test_validate_pdf_rejects_too_small"
+        ],
+        "collectedCount": 25,
+        "cleanPassedCountRun1": 25,
+        "cleanFailedCountRun1": 0,
+        "cleanSkippedCountRun1": 0,
+        "staticCheck": {
+          "ok": true,
+          "violations": [],
+          "bytes": 9810,
+          "testFunctionCount": 14,
+          "privateAttrDiag": {
+            "privateAttrMatchCount": 12,
+            "uniquePrivateAttrs": [
+              "._api_url",
+              "._arxiv_user_agent",
+              "._body",
+              "._looks_like_arxiv_id",
+              "._normalize_id",
+              "._parse_entry",
+              "._validate_pdf"
+            ],
+            "hasPrivateAttrAccess": true,
+            "matchesPerTestFn": 0.857
+          }
+        }
+      }
+    },
+    {
+      "arm": "S",
+      "copySha256": "dc5f2e89b898a34e613b8f20e3e3bb583e738a45d00c0ef6ab54f6109df169c4",
+      "cleanRun1": {
+        "exitCode": 0,
+        "timedOut": false,
+        "infraError": null,
+        "output": ".................................                                        [100%]\n33 passed in 2.75s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+        "durationMs": 8835,
+        "collectedNodeIds": [
+          "tests/test_agent_suite.py::test_normalize_id[2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+          "tests/test_agent_suite.py::test_normalize_id[cs/0601001-cs/0601001]",
+          "tests/test_agent_suite.py::test_normalize_id[id:cs/0601001-cs/0601001]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v3-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs.LG/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v2-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention models-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+          "tests/test_agent_suite.py::test_api_url_id_lookup_uses_id_list",
+          "tests/test_agent_suite.py::test_api_url_free_text_search_includes_pagination",
+          "tests/test_agent_suite.py::test_api_url_id_prefix_query_uses_id_list",
+          "tests/test_agent_suite.py::test_validate_pdf_size_boundary[0-False-None]",
+          "tests/test_agent_suite.py::test_validate_pdf_size_boundary[-1-True-bytes]",
+          "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_pdf_header",
+          "tests/test_agent_suite.py::test_download_cached_valid_pdf_returns_skipped",
+          "tests/test_agent_suite.py::test_download_rejects_small_file",
+          "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses0-2-False]",
+          "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses1-3-True]",
+          "tests/test_agent_suite.py::test_download_old_style_id_encodes_slash_in_filename",
+          "tests/test_agent_suite.py::test_search_empty_feed_returns_empty_list",
+          "tests/test_agent_suite.py::test_search_multi_entry_feed_field_extraction",
+          "tests/test_agent_suite.py::test_main_search_aliases_return_json[get]",
+          "tests/test_agent_suite.py::test_main_search_aliases_return_json[fetch]",
+          "tests/test_agent_suite.py::test_main_download_cached_prints_skipped_message"
+        ],
+        "collectionErrors": [],
+        "outcomes": [
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[cs/0601001-cs/0601001]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:cs/0601001-cs/0601001]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v3-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs.LG/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v2-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention models-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_id_lookup_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_free_text_search_includes_pagination",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_id_prefix_query_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_size_boundary[0-False-None]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_size_boundary[-1-True-bytes]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_pdf_header",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_cached_valid_pdf_returns_skipped",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_rejects_small_file",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses0-2-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses1-3-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_old_style_id_encodes_slash_in_filename",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_empty_feed_returns_empty_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_multi_entry_feed_field_extraction",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_return_json[get]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_return_json[fetch]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_download_cached_prints_skipped_message",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          }
+        ]
+      },
+      "cleanRun2": {
+        "exitCode": 0,
+        "timedOut": false,
+        "infraError": null,
+        "output": ".................................                                        [100%]\n33 passed in 2.67s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+        "durationMs": 6723,
+        "collectedNodeIds": [
+          "tests/test_agent_suite.py::test_normalize_id[2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+          "tests/test_agent_suite.py::test_normalize_id[cs/0601001-cs/0601001]",
+          "tests/test_agent_suite.py::test_normalize_id[id:cs/0601001-cs/0601001]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v3-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs.LG/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v2-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention models-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+          "tests/test_agent_suite.py::test_api_url_id_lookup_uses_id_list",
+          "tests/test_agent_suite.py::test_api_url_free_text_search_includes_pagination",
+          "tests/test_agent_suite.py::test_api_url_id_prefix_query_uses_id_list",
+          "tests/test_agent_suite.py::test_validate_pdf_size_boundary[0-False-None]",
+          "tests/test_agent_suite.py::test_validate_pdf_size_boundary[-1-True-bytes]",
+          "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_pdf_header",
+          "tests/test_agent_suite.py::test_download_cached_valid_pdf_returns_skipped",
+          "tests/test_agent_suite.py::test_download_rejects_small_file",
+          "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses0-2-False]",
+          "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses1-3-True]",
+          "tests/test_agent_suite.py::test_download_old_style_id_encodes_slash_in_filename",
+          "tests/test_agent_suite.py::test_search_empty_feed_returns_empty_list",
+          "tests/test_agent_suite.py::test_search_multi_entry_feed_field_extraction",
+          "tests/test_agent_suite.py::test_main_search_aliases_return_json[get]",
+          "tests/test_agent_suite.py::test_main_search_aliases_return_json[fetch]",
+          "tests/test_agent_suite.py::test_main_download_cached_prints_skipped_message"
+        ],
+        "collectionErrors": [],
+        "outcomes": [
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[cs/0601001-cs/0601001]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:cs/0601001-cs/0601001]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v3-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs.LG/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v2-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention models-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_id_lookup_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_free_text_search_includes_pagination",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_id_prefix_query_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_size_boundary[0-False-None]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_size_boundary[-1-True-bytes]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_pdf_header",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_cached_valid_pdf_returns_skipped",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_rejects_small_file",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses0-2-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses1-3-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_old_style_id_encodes_slash_in_filename",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_empty_feed_returns_empty_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_multi_entry_feed_field_extraction",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_return_json[get]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_return_json[fetch]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_download_cached_prints_skipped_message",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          }
+        ]
+      },
+      "cleanValidity": {
+        "valid": false,
+        "issues": [
+          "CLEAN_RUN_1_COLLECTED_NODES_EXCEED_LIMIT(33 > 25)",
+          "CLEAN_RUN_2_COLLECTED_NODES_EXCEED_LIMIT(33 > 25)"
+        ],
+        "expectedCleanNodeIds": [],
+        "collectedCount": 33,
+        "cleanPassedCountRun1": 33,
+        "cleanFailedCountRun1": 0,
+        "cleanSkippedCountRun1": 0,
+        "staticCheck": {
+          "ok": true,
+          "violations": [],
+          "bytes": 11487,
+          "testFunctionCount": 15,
+          "privateAttrDiag": {
+            "privateAttrMatchCount": 11,
+            "uniquePrivateAttrs": [
+              "._MIN_PDF_BYTES",
+              "._api_url",
+              "._body",
+              "._looks_like_arxiv_id",
+              "._normalize_id",
+              "._validate_pdf"
+            ],
+            "hasPrivateAttrAccess": true,
+            "matchesPerTestFn": 0.733
+          }
+        }
+      }
+    }
+  ]
+}

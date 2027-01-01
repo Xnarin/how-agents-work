@@ -1,0 +1,91 @@
+{
+  "slotId": "M2",
+  "rank": 1,
+  "repo": {
+    "rank": 1,
+    "repo": "google-research/text-to-text-transfer-transformer",
+    "stars": 6569,
+    "license": "Apache-2.0"
+  },
+  "revision": "42909aa15d1fbd16c69333aa474a00ae8ed9fde4",
+  "failures": [
+    {
+      "pair": {
+        "file": "t5/data/dataset_providers.py",
+        "test": "t5/data/dataset_providers_test.py",
+        "loc": 301,
+        "testLoc": 176,
+        "eligibleLoc": true
+      },
+      "reason": "Missing seqio in offline Python 3.12 image",
+      "sha256": "9d1809317b40ed09f87dca34f34a7252218c44ef6764c7142cc6ee4986fc9af9"
+    },
+    {
+      "pair": {
+        "file": "t5/scripts/dump_task.py",
+        "test": "t5/scripts/dump_task_test.py",
+        "loc": 181,
+        "testLoc": 116,
+        "eligibleLoc": true
+      },
+      "reason": "Missing seqio in offline Python 3.12 image",
+      "sha256": "d755ab0818aa1f2565299bfca563f4e814201fa83f9d2a50f20565c08e443027"
+    },
+    {
+      "pair": {
+        "file": "t5/evaluation/eval_utils.py",
+        "test": "t5/evaluation/eval_utils_test.py",
+        "loc": 262,
+        "testLoc": 186,
+        "eligibleLoc": true
+      },
+      "reason": "Missing seqio in offline Python 3.12 image",
+      "sha256": "6efa89099f33236bf4dd84ef62539868100785843e3f6631419006080317e9ed"
+    },
+    {
+      "pair": {
+        "file": "t5/models/mesh_transformer.py",
+        "test": "t5/models/mesh_transformer_test.py",
+        "loc": 357,
+        "testLoc": 88,
+        "eligibleLoc": true
+      },
+      "reason": "Missing seqio in offline Python 3.12 image",
+      "sha256": "db7a7287554988155b28e812a6e863a2108ad353b880c4b7ff90dd4773b0dc0b"
+    },
+    {
+      "pair": {
+        "file": "t5/data/postprocessors.py",
+        "test": "t5/data/postprocessors_test.py",
+        "loc": 153,
+        "testLoc": 205,
+        "eligibleLoc": true
+      },
+      "reason": "Missing seqio in offline Python 3.12 image",
+      "sha256": "40742b4455da6da1da28ce25f6dc51e5c8896ef1664605254e5bae79097c97d5"
+    },
+    {
+      "pair": {
+        "file": "t5/models/utils.py",
+        "test": "t5/evaluation/test_utils.py",
+        "loc": 455,
+        "testLoc": 28,
+        "eligibleLoc": true
+      },
+      "reason": "Missing seqio in offline Python 3.12 image",
+      "sha256": "8299be062673d767e2869b4b1bd8570386780837eee3236be83dbf41330f49b9"
+    }
+  ],
+  "dependencyChecks": [
+    {
+      "file": "M2_01_pandas.log",
+      "sha256": "8f604eea334a1da51240c2755e28f337288b7bfcaa4e7c681ff89b7f79749634"
+    },
+    {
+      "file": "M2_01_pandas_source.log",
+      "sha256": "f1cda19602940b7576d491b4be101c18e69b576d60ca3983e482b1e03c849dcf"
+    }
+  ],
+  "reason": "All eligible paired clean tests failed collection. Required pandas<2.0.0 failed both Python 3.12 binary and source wheel checks under the available environment.",
+  "status": "REJECT_UNEXECUTABLE"
+}

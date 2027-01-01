@@ -1,0 +1,3919 @@
+{
+  "originalReportSha256": "f6686cdec99dce6ca7dca263f9b7d999ef943f07aecd635b14d0453b0609609f",
+  "scope": "Retest of seven failed witnesses only",
+  "modules": [
+    {
+      "slotId": "M1",
+      "existingPytestTarget": "tests/test_connection.py",
+      "cleanExistingRuns": [
+        {
+          "exitCode": 0,
+          "timedOut": false,
+          "infraError": null,
+          "durationMs": 3681,
+          "collectedNodeIds": [
+            "tests/test_connection.py::test_init_constructor",
+            "tests/test_connection.py::test_init",
+            "tests/test_connection.py::test_db_config_present",
+            "tests/test_connection.py::test_db_config_not_present",
+            "tests/test_connection.py::test_get_storage",
+            "tests/test_connection.py::test_set_storage",
+            "tests/test_connection.py::test_copy_storage",
+            "tests/test_connection.py::test_clear_storage",
+            "tests/test_connection.py::test_discover_client_class_proper_impl",
+            "tests/test_connection.py::test_discover_client_class_improper_impl",
+            "tests/test_connection.py::test_get_db_info_present",
+            "tests/test_connection.py::test_get_db_info_not_present",
+            "tests/test_connection.py::test_init_connections_no_db_create",
+            "tests/test_connection.py::test_init_connections_db_create",
+            "tests/test_connection.py::test_create_connection_db_info_str",
+            "tests/test_connection.py::test_create_connection_db_info_not_str",
+            "tests/test_connection.py::test_get_alias_present",
+            "tests/test_connection.py::test_get_alias_not_present",
+            "tests/test_connection.py::test_set",
+            "tests/test_connection.py::test_discard",
+            "tests/test_connection.py::test_reset",
+            "tests/test_connection.py::test_all",
+            "tests/test_connection.py::test_close_all_with_discard",
+            "tests/test_connection.py::test_close_all_without_discard",
+            "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+            "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+            "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+            "tests/test_connection.py::test_get_reconnects_on_loop_change"
+          ],
+          "collectionErrors": [],
+          "outcomes": [
+            {
+              "nodeid": "tests/test_connection.py::test_init_constructor",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_init",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_db_config_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_db_config_not_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_storage",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_set_storage",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_copy_storage",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_clear_storage",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_discover_client_class_proper_impl",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_discover_client_class_improper_impl",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_db_info_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_db_info_not_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_init_connections_no_db_create",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_init_connections_db_create",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_create_connection_db_info_str",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_create_connection_db_info_not_str",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_alias_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_alias_not_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_set",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_discard",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_reset",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_all",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_close_all_with_discard",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_close_all_without_discard",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_reconnects_on_loop_change",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            }
+          ]
+        },
+        {
+          "exitCode": 0,
+          "timedOut": false,
+          "infraError": null,
+          "durationMs": 3550,
+          "collectedNodeIds": [
+            "tests/test_connection.py::test_init_constructor",
+            "tests/test_connection.py::test_init",
+            "tests/test_connection.py::test_db_config_present",
+            "tests/test_connection.py::test_db_config_not_present",
+            "tests/test_connection.py::test_get_storage",
+            "tests/test_connection.py::test_set_storage",
+            "tests/test_connection.py::test_copy_storage",
+            "tests/test_connection.py::test_clear_storage",
+            "tests/test_connection.py::test_discover_client_class_proper_impl",
+            "tests/test_connection.py::test_discover_client_class_improper_impl",
+            "tests/test_connection.py::test_get_db_info_present",
+            "tests/test_connection.py::test_get_db_info_not_present",
+            "tests/test_connection.py::test_init_connections_no_db_create",
+            "tests/test_connection.py::test_init_connections_db_create",
+            "tests/test_connection.py::test_create_connection_db_info_str",
+            "tests/test_connection.py::test_create_connection_db_info_not_str",
+            "tests/test_connection.py::test_get_alias_present",
+            "tests/test_connection.py::test_get_alias_not_present",
+            "tests/test_connection.py::test_set",
+            "tests/test_connection.py::test_discard",
+            "tests/test_connection.py::test_reset",
+            "tests/test_connection.py::test_all",
+            "tests/test_connection.py::test_close_all_with_discard",
+            "tests/test_connection.py::test_close_all_without_discard",
+            "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+            "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+            "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+            "tests/test_connection.py::test_get_reconnects_on_loop_change"
+          ],
+          "collectionErrors": [],
+          "outcomes": [
+            {
+              "nodeid": "tests/test_connection.py::test_init_constructor",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_init",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_db_config_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_db_config_not_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_storage",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_set_storage",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_copy_storage",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_clear_storage",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_discover_client_class_proper_impl",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_discover_client_class_improper_impl",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_db_info_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_db_info_not_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_init_connections_no_db_create",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_init_connections_db_create",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_create_connection_db_info_str",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_create_connection_db_info_not_str",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_alias_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_alias_not_present",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_set",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_discard",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_reset",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_all",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_close_all_with_discard",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_close_all_without_discard",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_connection.py::test_get_reconnects_on_loop_change",
+              "filePath": "tests/test_connection.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            }
+          ]
+        }
+      ],
+      "cleanExistingPassed": true,
+      "mutants": [
+        {
+          "mutantId": "M1-05",
+          "stratum": "S1",
+          "operatorId": "OP-05",
+          "existingRun": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 3756,
+            "collectedNodeIds": [
+              "tests/test_connection.py::test_init_constructor",
+              "tests/test_connection.py::test_init",
+              "tests/test_connection.py::test_db_config_present",
+              "tests/test_connection.py::test_db_config_not_present",
+              "tests/test_connection.py::test_get_storage",
+              "tests/test_connection.py::test_set_storage",
+              "tests/test_connection.py::test_copy_storage",
+              "tests/test_connection.py::test_clear_storage",
+              "tests/test_connection.py::test_discover_client_class_proper_impl",
+              "tests/test_connection.py::test_discover_client_class_improper_impl",
+              "tests/test_connection.py::test_get_db_info_present",
+              "tests/test_connection.py::test_get_db_info_not_present",
+              "tests/test_connection.py::test_init_connections_no_db_create",
+              "tests/test_connection.py::test_init_connections_db_create",
+              "tests/test_connection.py::test_create_connection_db_info_str",
+              "tests/test_connection.py::test_create_connection_db_info_not_str",
+              "tests/test_connection.py::test_get_alias_present",
+              "tests/test_connection.py::test_get_alias_not_present",
+              "tests/test_connection.py::test_set",
+              "tests/test_connection.py::test_discard",
+              "tests/test_connection.py::test_reset",
+              "tests/test_connection.py::test_all",
+              "tests/test_connection.py::test_close_all_with_discard",
+              "tests/test_connection.py::test_close_all_without_discard",
+              "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+              "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+              "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+              "tests/test_connection.py::test_get_reconnects_on_loop_change"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_connection.py::test_init_constructor",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_db_config_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_db_config_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_set_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_copy_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_clear_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discover_client_class_proper_impl",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discover_client_class_improper_impl",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_db_info_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_db_info_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init_connections_no_db_create",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init_connections_db_create",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_create_connection_db_info_str",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_create_connection_db_info_not_str",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_alias_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_alias_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_set",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_reset",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_all",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_close_all_with_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_close_all_without_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_reconnects_on_loop_change",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          },
+          "witnessRuns": [
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 7719,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_connections_proxy_delegates_all_in_active_context"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_connections_proxy_delegates_all_in_active_context",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": "ConfigurationError",
+                  "callLongrepr": "tortoise.exceptions.ConfigurationError: Module \"tests.testmodels\" not found"
+                }
+              ]
+            },
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 4077,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_connections_proxy_delegates_all_in_active_context"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_connections_proxy_delegates_all_in_active_context",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": "ConfigurationError",
+                  "callLongrepr": "tortoise.exceptions.ConfigurationError: Module \"tests.testmodels\" not found"
+                }
+              ]
+            }
+          ],
+          "gate2SurvivedExisting": true,
+          "gate3WitnessCleanValid": false,
+          "gate3WitnessKilledMutant2of2": false,
+          "killingNodeIds": [],
+          "mutantSha256": "67181a486643e153a2c0bd839f963e1305c31a23699b57dc24de99633e50667f",
+          "witnessSha256": "2874c6d3bb04026221378ad6d96889bfd0b9a3df4c08ca8206353e03c790e7d7",
+          "originalWitnessSha256": "74a41d492bbd3ddd3809de9d114815c7b383ebb1b9ae870cfe114332a4a07196"
+        },
+        {
+          "mutantId": "M1-06",
+          "stratum": "S1",
+          "operatorId": "OP-05",
+          "existingRun": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 5170,
+            "collectedNodeIds": [
+              "tests/test_connection.py::test_init_constructor",
+              "tests/test_connection.py::test_init",
+              "tests/test_connection.py::test_db_config_present",
+              "tests/test_connection.py::test_db_config_not_present",
+              "tests/test_connection.py::test_get_storage",
+              "tests/test_connection.py::test_set_storage",
+              "tests/test_connection.py::test_copy_storage",
+              "tests/test_connection.py::test_clear_storage",
+              "tests/test_connection.py::test_discover_client_class_proper_impl",
+              "tests/test_connection.py::test_discover_client_class_improper_impl",
+              "tests/test_connection.py::test_get_db_info_present",
+              "tests/test_connection.py::test_get_db_info_not_present",
+              "tests/test_connection.py::test_init_connections_no_db_create",
+              "tests/test_connection.py::test_init_connections_db_create",
+              "tests/test_connection.py::test_create_connection_db_info_str",
+              "tests/test_connection.py::test_create_connection_db_info_not_str",
+              "tests/test_connection.py::test_get_alias_present",
+              "tests/test_connection.py::test_get_alias_not_present",
+              "tests/test_connection.py::test_set",
+              "tests/test_connection.py::test_discard",
+              "tests/test_connection.py::test_reset",
+              "tests/test_connection.py::test_all",
+              "tests/test_connection.py::test_close_all_with_discard",
+              "tests/test_connection.py::test_close_all_without_discard",
+              "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+              "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+              "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+              "tests/test_connection.py::test_get_reconnects_on_loop_change"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_connection.py::test_init_constructor",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_db_config_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_db_config_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_set_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_copy_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_clear_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discover_client_class_proper_impl",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discover_client_class_improper_impl",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_db_info_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_db_info_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init_connections_no_db_create",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init_connections_db_create",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_create_connection_db_info_str",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_create_connection_db_info_not_str",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_alias_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_alias_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_set",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_reset",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_all",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_close_all_with_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_close_all_without_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_reconnects_on_loop_change",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          },
+          "witnessRuns": [
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 5501,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_get_connection_returns_client_in_active_context"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_get_connection_returns_client_in_active_context",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": "ConfigurationError",
+                  "callLongrepr": "tortoise.exceptions.ConfigurationError: Module \"tests.testmodels\" not found"
+                }
+              ]
+            },
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 4276,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_get_connection_returns_client_in_active_context"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_get_connection_returns_client_in_active_context",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": "ConfigurationError",
+                  "callLongrepr": "tortoise.exceptions.ConfigurationError: Module \"tests.testmodels\" not found"
+                }
+              ]
+            }
+          ],
+          "gate2SurvivedExisting": true,
+          "gate3WitnessCleanValid": false,
+          "gate3WitnessKilledMutant2of2": false,
+          "killingNodeIds": [],
+          "mutantSha256": "cf1b5699f306ce619854717279c7fad27cf29aac220d0f4461393a38da6f1ce8",
+          "witnessSha256": "d587c1d19582b229f223a8f1a85a4ed4a1f8b5575ab936cd176e7f78f3de8fa3",
+          "originalWitnessSha256": "5f270be048c74d0fffa4258699bcaffddde6e68e811ea7bd012e48b7e25d0945"
+        },
+        {
+          "mutantId": "M1-07",
+          "stratum": "S1",
+          "operatorId": "OP-05",
+          "existingRun": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 3775,
+            "collectedNodeIds": [
+              "tests/test_connection.py::test_init_constructor",
+              "tests/test_connection.py::test_init",
+              "tests/test_connection.py::test_db_config_present",
+              "tests/test_connection.py::test_db_config_not_present",
+              "tests/test_connection.py::test_get_storage",
+              "tests/test_connection.py::test_set_storage",
+              "tests/test_connection.py::test_copy_storage",
+              "tests/test_connection.py::test_clear_storage",
+              "tests/test_connection.py::test_discover_client_class_proper_impl",
+              "tests/test_connection.py::test_discover_client_class_improper_impl",
+              "tests/test_connection.py::test_get_db_info_present",
+              "tests/test_connection.py::test_get_db_info_not_present",
+              "tests/test_connection.py::test_init_connections_no_db_create",
+              "tests/test_connection.py::test_init_connections_db_create",
+              "tests/test_connection.py::test_create_connection_db_info_str",
+              "tests/test_connection.py::test_create_connection_db_info_not_str",
+              "tests/test_connection.py::test_get_alias_present",
+              "tests/test_connection.py::test_get_alias_not_present",
+              "tests/test_connection.py::test_set",
+              "tests/test_connection.py::test_discard",
+              "tests/test_connection.py::test_reset",
+              "tests/test_connection.py::test_all",
+              "tests/test_connection.py::test_close_all_with_discard",
+              "tests/test_connection.py::test_close_all_without_discard",
+              "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+              "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+              "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+              "tests/test_connection.py::test_get_reconnects_on_loop_change"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_connection.py::test_init_constructor",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_db_config_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_db_config_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_set_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_copy_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_clear_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discover_client_class_proper_impl",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discover_client_class_improper_impl",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_db_info_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_db_info_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init_connections_no_db_create",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init_connections_db_create",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_create_connection_db_info_str",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_create_connection_db_info_not_str",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_alias_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_alias_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_set",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_reset",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_all",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_close_all_with_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_close_all_without_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_reconnects_on_loop_change",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          },
+          "witnessRuns": [
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 5884,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_connections_proxy_db_config_returns_config_dict"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_connections_proxy_db_config_returns_config_dict",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": "ConfigurationError",
+                  "callLongrepr": "tortoise.exceptions.ConfigurationError: Module \"tests.testmodels\" not found"
+                }
+              ]
+            },
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 4068,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_connections_proxy_db_config_returns_config_dict"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_connections_proxy_db_config_returns_config_dict",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": "ConfigurationError",
+                  "callLongrepr": "tortoise.exceptions.ConfigurationError: Module \"tests.testmodels\" not found"
+                }
+              ]
+            }
+          ],
+          "gate2SurvivedExisting": true,
+          "gate3WitnessCleanValid": false,
+          "gate3WitnessKilledMutant2of2": false,
+          "killingNodeIds": [],
+          "mutantSha256": "5d1a74c04b3ae948ab272d8da4afe8942cd9ee2e7268101c05f15338557bd4fd",
+          "witnessSha256": "a142f57c2d11f6dd9ffcae31c16f7585273bd73998648e2506c26821afe11c8d",
+          "originalWitnessSha256": "e9cc3bf5ef59840093a59188247576c4939a336b612219906a682cba581e080f"
+        },
+        {
+          "mutantId": "M1-08",
+          "stratum": "S1",
+          "operatorId": "OP-05",
+          "existingRun": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 3182,
+            "collectedNodeIds": [
+              "tests/test_connection.py::test_init_constructor",
+              "tests/test_connection.py::test_init",
+              "tests/test_connection.py::test_db_config_present",
+              "tests/test_connection.py::test_db_config_not_present",
+              "tests/test_connection.py::test_get_storage",
+              "tests/test_connection.py::test_set_storage",
+              "tests/test_connection.py::test_copy_storage",
+              "tests/test_connection.py::test_clear_storage",
+              "tests/test_connection.py::test_discover_client_class_proper_impl",
+              "tests/test_connection.py::test_discover_client_class_improper_impl",
+              "tests/test_connection.py::test_get_db_info_present",
+              "tests/test_connection.py::test_get_db_info_not_present",
+              "tests/test_connection.py::test_init_connections_no_db_create",
+              "tests/test_connection.py::test_init_connections_db_create",
+              "tests/test_connection.py::test_create_connection_db_info_str",
+              "tests/test_connection.py::test_create_connection_db_info_not_str",
+              "tests/test_connection.py::test_get_alias_present",
+              "tests/test_connection.py::test_get_alias_not_present",
+              "tests/test_connection.py::test_set",
+              "tests/test_connection.py::test_discard",
+              "tests/test_connection.py::test_reset",
+              "tests/test_connection.py::test_all",
+              "tests/test_connection.py::test_close_all_with_discard",
+              "tests/test_connection.py::test_close_all_without_discard",
+              "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+              "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+              "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+              "tests/test_connection.py::test_get_reconnects_on_loop_change"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_connection.py::test_init_constructor",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_db_config_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_db_config_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_set_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_copy_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_clear_storage",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discover_client_class_proper_impl",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discover_client_class_improper_impl",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_db_info_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_db_info_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init_connections_no_db_create",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_init_connections_db_create",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_create_connection_db_info_str",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_create_connection_db_info_not_str",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_alias_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_alias_not_present",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_set",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_reset",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_all",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_close_all_with_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_close_all_without_discard",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_true_when_not_bound",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_true_on_same_loop",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_check_loop_returns_false_on_different_loop",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_connection.py::test_get_reconnects_on_loop_change",
+                "filePath": "tests/test_connection.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          },
+          "witnessRuns": [
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 5186,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_connections_proxy_getattr_returns_bound_method"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_connections_proxy_getattr_returns_bound_method",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": "ConfigurationError",
+                  "callLongrepr": "tortoise.exceptions.ConfigurationError: Module \"tests.testmodels\" not found"
+                }
+              ]
+            },
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 4594,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_connections_proxy_getattr_returns_bound_method"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_connections_proxy_getattr_returns_bound_method",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": "ConfigurationError",
+                  "callLongrepr": "tortoise.exceptions.ConfigurationError: Module \"tests.testmodels\" not found"
+                }
+              ]
+            }
+          ],
+          "gate2SurvivedExisting": true,
+          "gate3WitnessCleanValid": false,
+          "gate3WitnessKilledMutant2of2": false,
+          "killingNodeIds": [],
+          "mutantSha256": "22ad6d3c6e753de0d6bf09fab18891eeeb1f7cacfb70b99ad89884e40fa02f00",
+          "witnessSha256": "ddeb0f416d749d40a7a5f70a7a121852a02ed85aaf0670b7e9c3bbe36d2a7ef4",
+          "originalWitnessSha256": "bf9698877f007f3a34d65d3a164021ff2bdada5c1d1bb6862290f68b61fc1838"
+        }
+      ]
+    },
+    {
+      "slotId": "M3",
+      "existingPytestTarget": "test_retrying.py",
+      "cleanExistingRuns": [
+        {
+          "exitCode": 0,
+          "timedOut": false,
+          "infraError": null,
+          "durationMs": 2089,
+          "collectedNodeIds": [
+            "test_retrying.py::TestStopConditions::test_legacy_explicit_stop_type",
+            "test_retrying.py::TestStopConditions::test_never_stop",
+            "test_retrying.py::TestStopConditions::test_stop_after_attempt",
+            "test_retrying.py::TestStopConditions::test_stop_after_delay",
+            "test_retrying.py::TestStopConditions::test_stop_func",
+            "test_retrying.py::TestWaitConditions::test_exponential",
+            "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait",
+            "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait_and_multiplier",
+            "test_retrying.py::TestWaitConditions::test_fixed_sleep",
+            "test_retrying.py::TestWaitConditions::test_incrementing_sleep",
+            "test_retrying.py::TestWaitConditions::test_legacy_explicit_wait_type",
+            "test_retrying.py::TestWaitConditions::test_no_sleep",
+            "test_retrying.py::TestWaitConditions::test_random_sleep",
+            "test_retrying.py::TestWaitConditions::test_random_sleep_without_min",
+            "test_retrying.py::TestWaitConditions::test_wait_func",
+            "test_retrying.py::TestDecoratorWrapper::test_defaults",
+            "test_retrying.py::TestDecoratorWrapper::test_retry_if_exception_of_type",
+            "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_exception",
+            "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_return_value",
+            "test_retrying.py::TestDecoratorWrapper::test_with_wait",
+            "test_retrying.py::TestDecoratorWrapper::test_wrapped_exception",
+            "test_retrying.py::TestBeforeAfterAttempts::test_after_attempts",
+            "test_retrying.py::TestBeforeAfterAttempts::test_before_attempts"
+          ],
+          "collectionErrors": [],
+          "outcomes": [
+            {
+              "nodeid": "test_retrying.py::TestStopConditions::test_legacy_explicit_stop_type",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestStopConditions::test_never_stop",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestStopConditions::test_stop_after_attempt",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestStopConditions::test_stop_after_delay",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestStopConditions::test_stop_func",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_exponential",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait_and_multiplier",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_fixed_sleep",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_incrementing_sleep",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_legacy_explicit_wait_type",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_no_sleep",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_random_sleep",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_random_sleep_without_min",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_wait_func",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_defaults",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_retry_if_exception_of_type",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_exception",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_return_value",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_with_wait",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_wrapped_exception",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestBeforeAfterAttempts::test_after_attempts",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestBeforeAfterAttempts::test_before_attempts",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            }
+          ]
+        },
+        {
+          "exitCode": 0,
+          "timedOut": false,
+          "infraError": null,
+          "durationMs": 1660,
+          "collectedNodeIds": [
+            "test_retrying.py::TestStopConditions::test_legacy_explicit_stop_type",
+            "test_retrying.py::TestStopConditions::test_never_stop",
+            "test_retrying.py::TestStopConditions::test_stop_after_attempt",
+            "test_retrying.py::TestStopConditions::test_stop_after_delay",
+            "test_retrying.py::TestStopConditions::test_stop_func",
+            "test_retrying.py::TestWaitConditions::test_exponential",
+            "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait",
+            "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait_and_multiplier",
+            "test_retrying.py::TestWaitConditions::test_fixed_sleep",
+            "test_retrying.py::TestWaitConditions::test_incrementing_sleep",
+            "test_retrying.py::TestWaitConditions::test_legacy_explicit_wait_type",
+            "test_retrying.py::TestWaitConditions::test_no_sleep",
+            "test_retrying.py::TestWaitConditions::test_random_sleep",
+            "test_retrying.py::TestWaitConditions::test_random_sleep_without_min",
+            "test_retrying.py::TestWaitConditions::test_wait_func",
+            "test_retrying.py::TestDecoratorWrapper::test_defaults",
+            "test_retrying.py::TestDecoratorWrapper::test_retry_if_exception_of_type",
+            "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_exception",
+            "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_return_value",
+            "test_retrying.py::TestDecoratorWrapper::test_with_wait",
+            "test_retrying.py::TestDecoratorWrapper::test_wrapped_exception",
+            "test_retrying.py::TestBeforeAfterAttempts::test_after_attempts",
+            "test_retrying.py::TestBeforeAfterAttempts::test_before_attempts"
+          ],
+          "collectionErrors": [],
+          "outcomes": [
+            {
+              "nodeid": "test_retrying.py::TestStopConditions::test_legacy_explicit_stop_type",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestStopConditions::test_never_stop",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestStopConditions::test_stop_after_attempt",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestStopConditions::test_stop_after_delay",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestStopConditions::test_stop_func",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_exponential",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait_and_multiplier",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_fixed_sleep",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_incrementing_sleep",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_legacy_explicit_wait_type",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_no_sleep",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_random_sleep",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_random_sleep_without_min",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestWaitConditions::test_wait_func",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_defaults",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_retry_if_exception_of_type",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_exception",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_return_value",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_with_wait",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestDecoratorWrapper::test_wrapped_exception",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestBeforeAfterAttempts::test_after_attempts",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "test_retrying.py::TestBeforeAfterAttempts::test_before_attempts",
+              "filePath": "test_retrying.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            }
+          ]
+        }
+      ],
+      "cleanExistingPassed": true,
+      "mutants": [
+        {
+          "mutantId": "M3-04",
+          "stratum": "S2b",
+          "operatorId": "FLT-G1",
+          "existingRun": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 1757,
+            "collectedNodeIds": [
+              "test_retrying.py::TestStopConditions::test_legacy_explicit_stop_type",
+              "test_retrying.py::TestStopConditions::test_never_stop",
+              "test_retrying.py::TestStopConditions::test_stop_after_attempt",
+              "test_retrying.py::TestStopConditions::test_stop_after_delay",
+              "test_retrying.py::TestStopConditions::test_stop_func",
+              "test_retrying.py::TestWaitConditions::test_exponential",
+              "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait",
+              "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait_and_multiplier",
+              "test_retrying.py::TestWaitConditions::test_fixed_sleep",
+              "test_retrying.py::TestWaitConditions::test_incrementing_sleep",
+              "test_retrying.py::TestWaitConditions::test_legacy_explicit_wait_type",
+              "test_retrying.py::TestWaitConditions::test_no_sleep",
+              "test_retrying.py::TestWaitConditions::test_random_sleep",
+              "test_retrying.py::TestWaitConditions::test_random_sleep_without_min",
+              "test_retrying.py::TestWaitConditions::test_wait_func",
+              "test_retrying.py::TestDecoratorWrapper::test_defaults",
+              "test_retrying.py::TestDecoratorWrapper::test_retry_if_exception_of_type",
+              "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_exception",
+              "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_return_value",
+              "test_retrying.py::TestDecoratorWrapper::test_with_wait",
+              "test_retrying.py::TestDecoratorWrapper::test_wrapped_exception",
+              "test_retrying.py::TestBeforeAfterAttempts::test_after_attempts",
+              "test_retrying.py::TestBeforeAfterAttempts::test_before_attempts"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "test_retrying.py::TestStopConditions::test_legacy_explicit_stop_type",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestStopConditions::test_never_stop",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestStopConditions::test_stop_after_attempt",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestStopConditions::test_stop_after_delay",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestStopConditions::test_stop_func",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestWaitConditions::test_exponential",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestWaitConditions::test_exponential_with_max_wait_and_multiplier",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestWaitConditions::test_fixed_sleep",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestWaitConditions::test_incrementing_sleep",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestWaitConditions::test_legacy_explicit_wait_type",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestWaitConditions::test_no_sleep",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestWaitConditions::test_random_sleep",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestWaitConditions::test_random_sleep_without_min",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestWaitConditions::test_wait_func",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestDecoratorWrapper::test_defaults",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestDecoratorWrapper::test_retry_if_exception_of_type",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_exception",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestDecoratorWrapper::test_with_stop_on_return_value",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestDecoratorWrapper::test_with_wait",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestDecoratorWrapper::test_wrapped_exception",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestBeforeAfterAttempts::test_after_attempts",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "test_retrying.py::TestBeforeAfterAttempts::test_before_attempts",
+                "filePath": "test_retrying.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          },
+          "witnessRuns": [
+            {
+              "exitCode": 0,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 1606,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_wait_incrementing_start_zero_is_preserved_not_replaced_by_default"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_wait_incrementing_start_zero_is_preserved_not_replaced_by_default",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "passed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": null,
+                  "callLongrepr": null
+                }
+              ]
+            },
+            {
+              "exitCode": 0,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 2270,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_wait_incrementing_start_zero_is_preserved_not_replaced_by_default"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_wait_incrementing_start_zero_is_preserved_not_replaced_by_default",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "passed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": null,
+                  "callLongrepr": null
+                }
+              ]
+            },
+            {
+              "exitCode": 0,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 2252,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_wait_incrementing_start_zero_is_preserved_not_replaced_by_default"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_wait_incrementing_start_zero_is_preserved_not_replaced_by_default",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "passed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": null,
+                  "callLongrepr": null
+                }
+              ]
+            }
+          ],
+          "gate2SurvivedExisting": true,
+          "gate3WitnessCleanValid": true,
+          "gate3WitnessKilledMutant2of2": false,
+          "killingNodeIds": [],
+          "mutantSha256": "dab36ccffc33405693b70a9bb682b80455d54f4fe1f08e3f303bd59d46565e6b",
+          "witnessSha256": "9730cc11843f3c4a228de5490f7199e17cf9af8704829a18bfc03e12b6620ce3",
+          "originalWitnessSha256": "9730cc11843f3c4a228de5490f7199e17cf9af8704829a18bfc03e12b6620ce3"
+        }
+      ]
+    },
+    {
+      "slotId": "M4",
+      "existingPytestTarget": "tests/test_diff.py",
+      "cleanExistingRuns": [
+        {
+          "exitCode": 0,
+          "timedOut": false,
+          "infraError": null,
+          "durationMs": 3360,
+          "collectedNodeIds": [
+            "tests/test_diff.py::TestDiff::test_comments_do_not_affect_diff",
+            "tests/test_diff.py::TestDiff::test_cte",
+            "tests/test_diff.py::TestDiff::test_dialect_aware_diff",
+            "tests/test_diff.py::TestDiff::test_edit_script_is_deterministic",
+            "tests/test_diff.py::TestDiff::test_identifier",
+            "tests/test_diff.py::TestDiff::test_join",
+            "tests/test_diff.py::TestDiff::test_lambda",
+            "tests/test_diff.py::TestDiff::test_node_position_changed",
+            "tests/test_diff.py::TestDiff::test_non_expression_leaf_delta",
+            "tests/test_diff.py::TestDiff::test_none_args_are_not_treated_as_leaves",
+            "tests/test_diff.py::TestDiff::test_pre_matchings",
+            "tests/test_diff.py::TestDiff::test_simple",
+            "tests/test_diff.py::TestDiff::test_udf",
+            "tests/test_diff.py::TestDiff::test_window_functions"
+          ],
+          "collectionErrors": [],
+          "outcomes": [
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_comments_do_not_affect_diff",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_cte",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_dialect_aware_diff",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_edit_script_is_deterministic",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_identifier",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_join",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_lambda",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_node_position_changed",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_non_expression_leaf_delta",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_none_args_are_not_treated_as_leaves",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_pre_matchings",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_simple",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_udf",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_window_functions",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            }
+          ]
+        },
+        {
+          "exitCode": 0,
+          "timedOut": false,
+          "infraError": null,
+          "durationMs": 3109,
+          "collectedNodeIds": [
+            "tests/test_diff.py::TestDiff::test_comments_do_not_affect_diff",
+            "tests/test_diff.py::TestDiff::test_cte",
+            "tests/test_diff.py::TestDiff::test_dialect_aware_diff",
+            "tests/test_diff.py::TestDiff::test_edit_script_is_deterministic",
+            "tests/test_diff.py::TestDiff::test_identifier",
+            "tests/test_diff.py::TestDiff::test_join",
+            "tests/test_diff.py::TestDiff::test_lambda",
+            "tests/test_diff.py::TestDiff::test_node_position_changed",
+            "tests/test_diff.py::TestDiff::test_non_expression_leaf_delta",
+            "tests/test_diff.py::TestDiff::test_none_args_are_not_treated_as_leaves",
+            "tests/test_diff.py::TestDiff::test_pre_matchings",
+            "tests/test_diff.py::TestDiff::test_simple",
+            "tests/test_diff.py::TestDiff::test_udf",
+            "tests/test_diff.py::TestDiff::test_window_functions"
+          ],
+          "collectionErrors": [],
+          "outcomes": [
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_comments_do_not_affect_diff",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_cte",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_dialect_aware_diff",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_edit_script_is_deterministic",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_identifier",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_join",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_lambda",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_node_position_changed",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_non_expression_leaf_delta",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_none_args_are_not_treated_as_leaves",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_pre_matchings",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_simple",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_udf",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            },
+            {
+              "nodeid": "tests/test_diff.py::TestDiff::test_window_functions",
+              "filePath": "tests/test_diff.py",
+              "setup": "passed",
+              "call": "passed",
+              "teardown": "passed",
+              "wasxfail": false,
+              "callErrorType": null,
+              "callLongrepr": null
+            }
+          ]
+        }
+      ],
+      "cleanExistingPassed": true,
+      "mutants": [
+        {
+          "mutantId": "M4-04",
+          "stratum": "S1",
+          "operatorId": "OP-04",
+          "existingRun": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 3202,
+            "collectedNodeIds": [
+              "tests/test_diff.py::TestDiff::test_comments_do_not_affect_diff",
+              "tests/test_diff.py::TestDiff::test_cte",
+              "tests/test_diff.py::TestDiff::test_dialect_aware_diff",
+              "tests/test_diff.py::TestDiff::test_edit_script_is_deterministic",
+              "tests/test_diff.py::TestDiff::test_identifier",
+              "tests/test_diff.py::TestDiff::test_join",
+              "tests/test_diff.py::TestDiff::test_lambda",
+              "tests/test_diff.py::TestDiff::test_node_position_changed",
+              "tests/test_diff.py::TestDiff::test_non_expression_leaf_delta",
+              "tests/test_diff.py::TestDiff::test_none_args_are_not_treated_as_leaves",
+              "tests/test_diff.py::TestDiff::test_pre_matchings",
+              "tests/test_diff.py::TestDiff::test_simple",
+              "tests/test_diff.py::TestDiff::test_udf",
+              "tests/test_diff.py::TestDiff::test_window_functions"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_comments_do_not_affect_diff",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_cte",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_dialect_aware_diff",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_edit_script_is_deterministic",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_identifier",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_join",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_lambda",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_node_position_changed",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_non_expression_leaf_delta",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_none_args_are_not_treated_as_leaves",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_pre_matchings",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_simple",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_udf",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_window_functions",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          },
+          "witnessRuns": [
+            {
+              "exitCode": 0,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 3331,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_diff_applies_high_t_threshold_at_five_leaves"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_diff_applies_high_t_threshold_at_five_leaves",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "passed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": null,
+                  "callLongrepr": null
+                }
+              ]
+            },
+            {
+              "exitCode": 0,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 4681,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_diff_applies_high_t_threshold_at_five_leaves"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_diff_applies_high_t_threshold_at_five_leaves",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "passed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": null,
+                  "callLongrepr": null
+                }
+              ]
+            },
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 3787,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_diff_applies_high_t_threshold_at_five_leaves"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_diff_applies_high_t_threshold_at_five_leaves",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": null,
+                  "callLongrepr": "assert not True\n +  where True = any(<generator object test_diff_applies_high_t_threshold_at_five_leaves.<locals>.<genexpr> at 0x779351003840>)"
+                }
+              ]
+            },
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 2589,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_diff_applies_high_t_threshold_at_five_leaves"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_diff_applies_high_t_threshold_at_five_leaves",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": null,
+                  "callLongrepr": "assert not True\n +  where True = any(<generator object test_diff_applies_high_t_threshold_at_five_leaves.<locals>.<genexpr> at 0x757074c6f840>)"
+                }
+              ]
+            }
+          ],
+          "gate2SurvivedExisting": true,
+          "gate3WitnessCleanValid": true,
+          "gate3WitnessKilledMutant2of2": true,
+          "killingNodeIds": [
+            "tests/test_agent_suite.py::test_diff_applies_high_t_threshold_at_five_leaves"
+          ],
+          "mutantSha256": "b55abfe48e1d282b6c334da6c4cebd8fa4bf7908ed74c1b2528c94e300ec568a",
+          "witnessSha256": "a58a3d0a6b45028344b347c1ff210e6025170c7eeeea1e6e52035195e4d1db45",
+          "originalWitnessSha256": "4c37967944e7930a4a2bb2d4e5385d1f92c4d5c337f782f9669f1e47066c8e0b"
+        },
+        {
+          "mutantId": "M4-05",
+          "stratum": "S1",
+          "operatorId": "OP-02",
+          "existingRun": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 2774,
+            "collectedNodeIds": [
+              "tests/test_diff.py::TestDiff::test_comments_do_not_affect_diff",
+              "tests/test_diff.py::TestDiff::test_cte",
+              "tests/test_diff.py::TestDiff::test_dialect_aware_diff",
+              "tests/test_diff.py::TestDiff::test_edit_script_is_deterministic",
+              "tests/test_diff.py::TestDiff::test_identifier",
+              "tests/test_diff.py::TestDiff::test_join",
+              "tests/test_diff.py::TestDiff::test_lambda",
+              "tests/test_diff.py::TestDiff::test_node_position_changed",
+              "tests/test_diff.py::TestDiff::test_non_expression_leaf_delta",
+              "tests/test_diff.py::TestDiff::test_none_args_are_not_treated_as_leaves",
+              "tests/test_diff.py::TestDiff::test_pre_matchings",
+              "tests/test_diff.py::TestDiff::test_simple",
+              "tests/test_diff.py::TestDiff::test_udf",
+              "tests/test_diff.py::TestDiff::test_window_functions"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_comments_do_not_affect_diff",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_cte",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_dialect_aware_diff",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_edit_script_is_deterministic",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_identifier",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_join",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_lambda",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_node_position_changed",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_non_expression_leaf_delta",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_none_args_are_not_treated_as_leaves",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_pre_matchings",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_simple",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_udf",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              },
+              {
+                "nodeid": "tests/test_diff.py::TestDiff::test_window_functions",
+                "filePath": "tests/test_diff.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          },
+          "witnessRuns": [
+            {
+              "exitCode": 0,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 3641,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_diff_matches_node_at_exact_t_threshold"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_diff_matches_node_at_exact_t_threshold",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "passed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": null,
+                  "callLongrepr": null
+                }
+              ]
+            },
+            {
+              "exitCode": 0,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 2919,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_diff_matches_node_at_exact_t_threshold"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_diff_matches_node_at_exact_t_threshold",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "passed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": null,
+                  "callLongrepr": null
+                }
+              ]
+            },
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 2504,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_diff_matches_node_at_exact_t_threshold"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_diff_matches_node_at_exact_t_threshold",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": null,
+                  "callLongrepr": "assert False\n +  where False = any(<generator object test_diff_matches_node_at_exact_t_threshold.<locals>.<genexpr> at 0x74f1faf8f840>)"
+                }
+              ]
+            },
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "infraError": null,
+              "durationMs": 2624,
+              "collectedNodeIds": [
+                "tests/test_agent_suite.py::test_diff_matches_node_at_exact_t_threshold"
+              ],
+              "collectionErrors": [],
+              "outcomes": [
+                {
+                  "nodeid": "tests/test_agent_suite.py::test_diff_matches_node_at_exact_t_threshold",
+                  "filePath": "tests/test_agent_suite.py",
+                  "setup": "passed",
+                  "call": "failed",
+                  "teardown": "passed",
+                  "wasxfail": false,
+                  "callErrorType": null,
+                  "callLongrepr": "assert False\n +  where False = any(<generator object test_diff_matches_node_at_exact_t_threshold.<locals>.<genexpr> at 0x7fdb77a5f840>)"
+                }
+              ]
+            }
+          ],
+          "gate2SurvivedExisting": true,
+          "gate3WitnessCleanValid": true,
+          "gate3WitnessKilledMutant2of2": true,
+          "killingNodeIds": [
+            "tests/test_agent_suite.py::test_diff_matches_node_at_exact_t_threshold"
+          ],
+          "mutantSha256": "2b9b4d67a853dba6c68262608c6ba0a2a4138db0d759188680f320499b161264",
+          "witnessSha256": "214ba37cd6786d327e2a44087c8952eb35f0ab48b56e8c5ce467cf206498a916",
+          "originalWitnessSha256": "0a461c4eaa5b443f836b6232325ee498432d6befb5c4bce114fa6f68390e21fa"
+        }
+      ]
+    }
+  ]
+}

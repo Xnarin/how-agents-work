@@ -1,0 +1,45 @@
+{
+  "pair": {
+    "file": "fastapi/datastructures.py",
+    "test": "tests/test_datastructures.py",
+    "loc": 191,
+    "testLoc": 66,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m3-01v2:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n________________ ERROR collecting tests/test_datastructures.py _________________\nImportError while importing test module '/work/tests/test_datastructures.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_datastructures.py:6: in <module>\n    from fastapi import FastAPI, UploadFile\nfastapi/__init__.py:7: in <module>\n    from .applications import FastAPI as FastAPI\nfastapi/applications.py:7: in <module>\n    from annotated_doc import Doc\nE   ModuleNotFoundError: No module named 'annotated_doc'\n=========================== short test summary info ============================\nERROR tests/test_datastructures.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 34.26s",
+      "durationMs": 36425,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_datastructures.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_datastructures.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_datastructures.py:6: in <module>\n    from fastapi import FastAPI, UploadFile\nfastapi/__init__.py:7: in <module>\n    from .applications import FastAPI as FastAPI\nfastapi/applications.py:7: in <module>\n    from annotated_doc import Doc\nE   ModuleNotFoundError: No module named 'annotated_doc'"
+        }
+      ],
+      "outcomes": []
+    },
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n________________ ERROR collecting tests/test_datastructures.py _________________\nImportError while importing test module '/work/tests/test_datastructures.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_datastructures.py:6: in <module>\n    from fastapi import FastAPI, UploadFile\nfastapi/__init__.py:7: in <module>\n    from .applications import FastAPI as FastAPI\nfastapi/applications.py:7: in <module>\n    from annotated_doc import Doc\nE   ModuleNotFoundError: No module named 'annotated_doc'\n=========================== short test summary info ============================\nERROR tests/test_datastructures.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 33.28s",
+      "durationMs": 35853,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_datastructures.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_datastructures.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_datastructures.py:6: in <module>\n    from fastapi import FastAPI, UploadFile\nfastapi/__init__.py:7: in <module>\n    from .applications import FastAPI as FastAPI\nfastapi/applications.py:7: in <module>\n    from annotated_doc import Doc\nE   ModuleNotFoundError: No module named 'annotated_doc'"
+        }
+      ],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

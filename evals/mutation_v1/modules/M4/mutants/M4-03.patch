@@ -1,0 +1,9 @@
+--- a/sqlglot/diff.py
++++ b/sqlglot/diff.py
+@@ -415,5 +415,5 @@
+     for arg, value in expression.args.items():
+         if (
+-            value is None
++            (not (value))
+             or isinstance(value, exp.Expr)
+             or (isinstance(value, list) and isinstance(seq_get(value, 0), exp.Expr))

@@ -1,0 +1,30 @@
+{
+  "slotId": "M2",
+  "rank": 2,
+  "repo": {
+    "rank": 2,
+    "repo": "realiti4/claude-swap",
+    "stars": 5552,
+    "license": "MIT"
+  },
+  "revision": "57c4cd1cc281fe548f0780dabb68fe351502557f",
+  "targetModulePath": "src/claude_swap/appearance.py",
+  "existingPytestTarget": "tests/test_appearance.py",
+  "extraPytestArgs": [
+    "-n",
+    "0"
+  ],
+  "cleanNodes": 44,
+  "decisionsSha256": "2adbbeb42acded1cc69346613242862b0fb481309a34780d2c790d92ef060aeb",
+  "selected": [
+    "S2a-2",
+    "S2a-3",
+    "S2a-4",
+    "S2b-4",
+    "S1-11",
+    "S1-31",
+    "S1-32",
+    "S1-44"
+  ],
+  "status": "ACCEPTED_VALID"
+}

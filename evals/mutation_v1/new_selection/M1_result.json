@@ -1,0 +1,25 @@
+{
+  "slotId": "M1",
+  "rank": {
+    "rank": 1,
+    "repo": "wanshuiyin/Auto-claude-code-research-in-sleep",
+    "stars": 21515,
+    "license": "MIT"
+  },
+  "revision": "a8fa389fc7a5b92c9c65cb59401f3baa89ee60a0",
+  "targetModulePath": "tools/arxiv_fetch.py",
+  "existingPytestTarget": "tests/test_arxiv_fetch.py",
+  "cleanNodes": 25,
+  "decisionsSha256": "358e9d894e760df7d0db264d5e58d3c87f123002934504d1663eef2cd141d54a",
+  "selected": [
+    "S2a-2",
+    "S2a-3",
+    "S2a-4",
+    "S2b-3",
+    "S1-3",
+    "S1-6",
+    "S1-9",
+    "S1-11"
+  ],
+  "status": "ACCEPTED_VALID"
+}

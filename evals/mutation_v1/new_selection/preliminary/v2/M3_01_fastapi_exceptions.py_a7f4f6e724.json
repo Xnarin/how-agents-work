@@ -1,0 +1,35 @@
+{
+  "pair": {
+    "file": "fastapi/exceptions.py",
+    "test": "tests/test_telemetry/test_exceptions.py",
+    "loc": 256,
+    "testLoc": 249,
+    "pairing": "unique filename",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m3-01v2:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 4,
+      "timedOut": false,
+      "infraError": null,
+      "output": "ImportError while loading conftest '/work/tests/test_telemetry/conftest.py'.\ntests/test_telemetry/conftest.py:10: in <module>\n    from ._logs import InMemoryLogRecordExporter, LoggerProvider, SimpleLogRecordProcessor\ntests/test_telemetry/_logs.py:3: in <module>\n    from fastapi.telemetry._api import _USE_LEGACY_LOGS\nfastapi/__init__.py:7: in <module>\n    from .applications import FastAPI as FastAPI\nfastapi/applications.py:7: in <module>\n    from annotated_doc import Doc\nE   ModuleNotFoundError: No module named 'annotated_doc'",
+      "durationMs": 2549,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    },
+    {
+      "exitCode": 4,
+      "timedOut": false,
+      "infraError": null,
+      "output": "ImportError while loading conftest '/work/tests/test_telemetry/conftest.py'.\ntests/test_telemetry/conftest.py:10: in <module>\n    from ._logs import InMemoryLogRecordExporter, LoggerProvider, SimpleLogRecordProcessor\ntests/test_telemetry/_logs.py:3: in <module>\n    from fastapi.telemetry._api import _USE_LEGACY_LOGS\nfastapi/__init__.py:7: in <module>\n    from .applications import FastAPI as FastAPI\nfastapi/applications.py:7: in <module>\n    from annotated_doc import Doc\nE   ModuleNotFoundError: No module named 'annotated_doc'",
+      "durationMs": 2518,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

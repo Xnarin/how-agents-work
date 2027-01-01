@@ -1,0 +1,193 @@
+{
+  "pair": {
+    "file": "graphify/google_workspace.py",
+    "test": "tests/test_google_workspace.py",
+    "loc": 271,
+    "testLoc": 129,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m4:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 1,
+      "timedOut": false,
+      "infraError": null,
+      "output": "E......                                                                  [100%]\n==================================== ERRORS ====================================\n______________ ERROR at setup of test_read_google_shortcut_doc_id ______________\ntests/conftest.py:73: in _isolate_backend_env\n    from graphify.llm import backend_detection_env_vars\ngraphify/llm.py:21: in <module>\n    from graphify.extractors.base import _read_source_text\ngraphify/extractors/__init__.py:22: in <module>\n    from graphify.extractors.erlang import extract_erlang\ngraphify/extractors/erlang.py:7: in <module>\n    from tree_sitter import Node\nE   ModuleNotFoundError: No module named 'tree_sitter'\n=========================== short test summary info ============================\nERROR tests/test_google_workspace.py::test_read_google_shortcut_doc_id - Modu...\n6 passed, 1 error in 10.38s",
+      "durationMs": 12090,
+      "collectedNodeIds": [
+        "tests/test_google_workspace.py::test_read_google_shortcut_doc_id",
+        "tests/test_google_workspace.py::test_read_google_shortcut_extracts_id_from_url",
+        "tests/test_google_workspace.py::test_convert_gdoc_to_markdown_sidecar",
+        "tests/test_google_workspace.py::test_convert_gsheet_uses_xlsx_markdown_callback",
+        "tests/test_google_workspace.py::test_run_gws_export_uses_output_directory_as_cwd",
+        "tests/test_google_workspace.py::test_run_gws_export_does_not_send_resource_key_as_query_param",
+        "tests/test_google_workspace.py::test_google_workspace_enabled_env"
+      ],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_google_workspace.py::test_read_google_shortcut_doc_id",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "failed",
+          "call": null,
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_read_google_shortcut_extracts_id_from_url",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_convert_gdoc_to_markdown_sidecar",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_convert_gsheet_uses_xlsx_markdown_callback",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_run_gws_export_uses_output_directory_as_cwd",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_run_gws_export_does_not_send_resource_key_as_query_param",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_google_workspace_enabled_env",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 1,
+      "timedOut": false,
+      "infraError": null,
+      "output": "E......                                                                  [100%]\n==================================== ERRORS ====================================\n______________ ERROR at setup of test_read_google_shortcut_doc_id ______________\ntests/conftest.py:73: in _isolate_backend_env\n    from graphify.llm import backend_detection_env_vars\ngraphify/llm.py:21: in <module>\n    from graphify.extractors.base import _read_source_text\ngraphify/extractors/__init__.py:22: in <module>\n    from graphify.extractors.erlang import extract_erlang\ngraphify/extractors/erlang.py:7: in <module>\n    from tree_sitter import Node\nE   ModuleNotFoundError: No module named 'tree_sitter'\n=========================== short test summary info ============================\nERROR tests/test_google_workspace.py::test_read_google_shortcut_doc_id - Modu...\n6 passed, 1 error in 12.99s",
+      "durationMs": 14366,
+      "collectedNodeIds": [
+        "tests/test_google_workspace.py::test_read_google_shortcut_doc_id",
+        "tests/test_google_workspace.py::test_read_google_shortcut_extracts_id_from_url",
+        "tests/test_google_workspace.py::test_convert_gdoc_to_markdown_sidecar",
+        "tests/test_google_workspace.py::test_convert_gsheet_uses_xlsx_markdown_callback",
+        "tests/test_google_workspace.py::test_run_gws_export_uses_output_directory_as_cwd",
+        "tests/test_google_workspace.py::test_run_gws_export_does_not_send_resource_key_as_query_param",
+        "tests/test_google_workspace.py::test_google_workspace_enabled_env"
+      ],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_google_workspace.py::test_read_google_shortcut_doc_id",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "failed",
+          "call": null,
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_read_google_shortcut_extracts_id_from_url",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_convert_gdoc_to_markdown_sidecar",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_convert_gsheet_uses_xlsx_markdown_callback",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_run_gws_export_uses_output_directory_as_cwd",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_run_gws_export_does_not_send_resource_key_as_query_param",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_google_workspace.py::test_google_workspace_enabled_env",
+          "filePath": "tests/test_google_workspace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

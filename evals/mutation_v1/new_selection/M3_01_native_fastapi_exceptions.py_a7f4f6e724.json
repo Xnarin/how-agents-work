@@ -1,0 +1,40 @@
+{
+  "pair": {
+    "file": "fastapi/exceptions.py",
+    "test": "tests/test_telemetry/test_exceptions.py",
+    "loc": 256,
+    "testLoc": 249,
+    "pairing": "unique filename",
+    "eligibleLoc": true
+  },
+  "clean": [
+    {
+      "exitCode": 4,
+      "timedOut": false,
+      "infraError": null,
+      "durationMs": 2785,
+      "output": "\nImportError while loading conftest '/work/tests/test_telemetry/conftest.py'.\ntests/test_telemetry/conftest.py:10: in <module>\n    from ._logs import InMemoryLogRecordExporter, LoggerProvider, SimpleLogRecordProcessor\ntests/test_telemetry/_logs.py:12: in <module>\n    from opentelemetry.exporter.otlp.proto.http import log_exporter\nE   ModuleNotFoundError: No module named 'opentelemetry.exporter'\n",
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    },
+    {
+      "exitCode": 4,
+      "timedOut": false,
+      "infraError": null,
+      "durationMs": 2664,
+      "output": "\nImportError while loading conftest '/work/tests/test_telemetry/conftest.py'.\ntests/test_telemetry/conftest.py:10: in <module>\n    from ._logs import InMemoryLogRecordExporter, LoggerProvider, SimpleLogRecordProcessor\ntests/test_telemetry/_logs.py:12: in <module>\n    from opentelemetry.exporter.otlp.proto.http import log_exporter\nE   ModuleNotFoundError: No module named 'opentelemetry.exporter'\n",
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false,
+  "input": {
+    "commit": "3428bf27afdee35f550b862cd37d563d25000fbd",
+    "tarSha256": "a976c8ebd0a0782b3628f3c88f5da65ab3831ac08e44f38592a1bed91e8656c7",
+    "imageId": "sha256:b65652ab1ab60f444c40e420b1f158f6e06e7b22d9e353461dcad56a076c0260"
+  },
+  "dockerImage": "gitself-mut-m3_01-native:py312",
+  "native": true
+}

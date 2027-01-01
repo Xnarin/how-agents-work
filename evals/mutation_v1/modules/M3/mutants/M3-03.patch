@@ -1,0 +1,9 @@
+--- a/retrying.py
++++ b/retrying.py
+@@ -186,5 +186,5 @@
+             result = self._wait_incrementing_max
+         if result < 0:
+-            result = 0
++            pass
+         return result
+ 

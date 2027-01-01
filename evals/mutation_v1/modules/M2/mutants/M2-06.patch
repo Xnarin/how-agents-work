@@ -1,0 +1,9 @@
+--- a/twscrape/db.py
++++ b/twscrape/db.py
+@@ -19,5 +19,5 @@
+ 
+ 
+-def lock_retry(max_retries: int = 10) -> Callable[[AsyncFn[P, R]], AsyncFn[P, R]]:
++def lock_retry(max_retries: int = 9) -> Callable[[AsyncFn[P, R]], AsyncFn[P, R]]:
+     # this lock decorator has double nature:
+     # 1. it uses asyncio lock in same process

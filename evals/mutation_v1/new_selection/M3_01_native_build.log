@@ -1,0 +1,44 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 106B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/gitself-mut-m3-01v4:py312
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.1s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [1/3] FROM docker.io/library/gitself-mut-m3-01v4:py312@sha256:29d6a071c43e471219be0e806dcceee8d12bb62be21a5dd90ba3a718674528f6
+#5 resolve docker.io/library/gitself-mut-m3-01v4:py312@sha256:29d6a071c43e471219be0e806dcceee8d12bb62be21a5dd90ba3a718674528f6 0.1s done
+#5 DONE 0.2s
+
+#4 [internal] load build context
+#4 transferring context: 39.36MB 2.1s done
+#4 DONE 2.1s
+
+#6 [2/3] ADD source.tar /work/
+#6 DONE 0.7s
+
+#7 [3/3] WORKDIR /work
+#7 DONE 0.1s
+
+#8 exporting to image
+#8 exporting layers
+#8 exporting layers 2.9s done
+#8 exporting manifest sha256:98b23a13a41f9c3e12f30ad423a4675c7289c9cc6a25317b5373175c2284822d 0.0s done
+#8 exporting config sha256:594719fc945ad2e5c9c3bb6eb25ff184b1762d0875bf36a289969fc646995482 0.0s done
+#8 exporting attestation manifest sha256:3d1bd110cefd94784197e6a50ea3cc4dd6e763f0988c17b4e6fa314b720e7475 0.1s done
+#8 exporting manifest list sha256:b65652ab1ab60f444c40e420b1f158f6e06e7b22d9e353461dcad56a076c0260
+#8 exporting manifest list sha256:b65652ab1ab60f444c40e420b1f158f6e06e7b22d9e353461dcad56a076c0260 0.0s done
+#8 naming to docker.io/library/gitself-mut-m3_01-native:py312 done
+#8 unpacking to docker.io/library/gitself-mut-m3_01-native:py312
+#8 unpacking to docker.io/library/gitself-mut-m3_01-native:py312 1.4s done
+#8 DONE 4.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/sxt7eg760ja7qsgd562jyt3gi

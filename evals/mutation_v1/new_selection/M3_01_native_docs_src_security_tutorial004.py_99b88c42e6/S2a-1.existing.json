@@ -1,0 +1,373 @@
+{
+  "id": "S2a-1",
+  "stratum": "S2a",
+  "rank": 1,
+  "seed": "mutation_v1_seed_42:M3:S2a",
+  "candidateKey": "S2a:FLT-D1:L105C4:catch_base_exception",
+  "normalizedDiffHash": "fd20447a9a0b7ee95232626eae476c93b2e13e30d64345866cf1149664bc5531",
+  "sourceSha256": "6fb7ac536884b90f92e904131c40613bb5b25d7d78395a872c68a777551fc25c",
+  "existing": {
+    "exitCode": 0,
+    "timedOut": false,
+    "infraError": null,
+    "durationMs": 6663,
+    "output": "................................                                         [100%]\n32 passed in 3.58s\n\n",
+    "collectedNodeIds": [
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_login[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_login[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_login_incorrect_password[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_login_incorrect_password[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_login_incorrect_username[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_login_incorrect_username[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_no_token[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_no_token[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_token[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_token[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_incorrect_token[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_incorrect_token[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_incorrect_token_type[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_incorrect_token_type[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_verify_password[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_verify_password[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_get_password_hash[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_get_password_hash[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_create_access_token[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_create_access_token[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_token_no_sub[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_token_no_sub[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_token_no_username[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_token_no_username[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_token_nonexistent_user[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_token_nonexistent_user[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_token_inactive_user[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_token_inactive_user[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_read_items[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_read_items[tutorial004]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_openapi_schema[tutorial004_non_an]",
+      "tests/test_tutorial/test_security/test_tutorial004.py::test_openapi_schema[tutorial004]"
+    ],
+    "collectionErrors": [],
+    "outcomes": [
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_login[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_login[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_login_incorrect_password[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_login_incorrect_password[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_login_incorrect_username[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_login_incorrect_username[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_no_token[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_no_token[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_token[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_token[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_incorrect_token[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_incorrect_token[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_incorrect_token_type[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_incorrect_token_type[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_verify_password[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_verify_password[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_get_password_hash[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_get_password_hash[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_create_access_token[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_create_access_token[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_token_no_sub[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_token_no_sub[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_token_no_username[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_token_no_username[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_token_nonexistent_user[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_token_nonexistent_user[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_token_inactive_user[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_token_inactive_user[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_read_items[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_read_items[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_openapi_schema[tutorial004_non_an]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py::test_openapi_schema[tutorial004]",
+        "filePath": "tests/test_tutorial/test_security/test_tutorial004.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      }
+    ]
+  }
+}

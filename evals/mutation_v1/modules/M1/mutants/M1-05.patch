@@ -1,0 +1,9 @@
+--- a/tortoise/connection.py
++++ b/tortoise/connection.py
+@@ -297,5 +297,5 @@
+         from tortoise.context import require_context
+ 
+-        return require_context().connections
++        return None
+ 
+     def __getattr__(self, name: str):

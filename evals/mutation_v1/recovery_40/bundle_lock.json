@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "mutation-v1-recovery-40-1",
+  "experimentId": "mutation_v1_40_recovery_1",
+  "priorExperimentId": "mutation_v1_40",
+  "priorDecision": "INCONCLUSIVE",
+  "priorLedger": {
+    "byStatus": {
+      "SETTLED": {
+        "usd": 0.151642,
+        "count": 9
+      },
+      "RESERVED": {
+        "usd": 0.157545,
+        "count": 1
+      },
+      "HELD_UNCERTAIN": {
+        "usd": 0.465537,
+        "count": 3
+      }
+    },
+    "effectiveUsd": 0.774724,
+    "ledgerSha256": "492753d04722e7dff60178337838215ca61861370c9af1e604b6e7e3cd7ba7c1",
+    "runs": [
+      {
+        "slotId": "M1",
+        "arm": "A",
+        "status": "COMPLETED_RESOURCE_LIMIT"
+      },
+      {
+        "slotId": "M1",
+        "arm": "G",
+        "status": "IN_PROGRESS"
+      }
+    ]
+  },
+  "remainingUsd": 3.225276,
+  "globalCapUsd": 4,
+  "perRunCapUsd": 0.55,
+  "files": {
+    "harness/recovery_40/agent_llm.mjs": "b4661623392c31b283d8cab36890d304214c058980e99b9e44b42f9975d203bc",
+    "harness/recovery_40/runner.mjs": "3ab53cd0e3f06a5adbab3f12de639dbd9d44c87d88184cc3e655cba66abdd0c8",
+    "harness/recovery_40/lock.mjs": "26de436f5a6078426db43fe72abcbf79d0a4861e55e46c9329ae58708b9312c8",
+    "tests/test_mutation_recovery_40.mjs": "a410f15f47c69ca881844818f5bbfb681a912b321a95aa79a8ec01abfe3e4be2",
+    "evals/mutation_v1/recovery_40/RECOVERY.md": "3ecd03451a7dacbddbe1656dc1994307a07f0057cb8b6fa13316912e1586a720",
+    "evals/mutation_v1/new_selection/bundle_lock.json": "3415d107b28ea5748b56d532dcd5e07d4e6f92aea927e98b26fc7a8ae5dd173b",
+    "harness/lib/llm.mjs": "d6eb6d54fd1e96ab931099e5632c7ae0687b5a1d77e2413a30f78436c4a6f108",
+    "evals/mutation_v1/runs/mutation_v1_40/started.json": "8797400b49f0cf364c461afb93c5ab90bb9b0c3632ae70835bec6cd1ada9e89d",
+    "evals/mutation_v1/runs/mutation_v1_40/primary/M1_A/result.json": "960987385e3f303db0f46dba38325ec1635061b5135f0b9b55da08bd8ffc5fe6",
+    "evals/mutation_v1/runs/mutation_v1_40/primary/M1_A/test_agent_suite.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evals/mutation_v1/runs/mutation_v1_40/primary/M1_A/trajectory.json": "50a63d31d2a99e17070a8bee4f42fe957038d8c7acf4f219c2c3abe3283e3d15"
+  },
+  "lockedAt": "2026-12-31T11:36:29.003Z"
+}

@@ -1,0 +1,27 @@
+{
+  "slotId": "M5",
+  "rank": 3,
+  "repo": {
+    "rank": 3,
+    "repo": "epoko77-ai/im-not-ai",
+    "stars": 7229,
+    "license": "MIT"
+  },
+  "revision": "2b38e63cbb48ac23d2909bce6d8206e214f90b20",
+  "targetModulePath": "scripts/corruption_engine.py",
+  "existingPytestTarget": "tests/test_corruption_engine.py",
+  "extraPytestArgs": [],
+  "cleanNodes": 5,
+  "decisionsSha256": "51d8827c6583f46ec82f328a68c772c7451c1a17087b650d8272630657eb2f99",
+  "selected": [
+    "S2b-1",
+    "S2b-3",
+    "S2b-4",
+    "S2b-5",
+    "S1-2",
+    "S1-3",
+    "S1-5",
+    "S1-7"
+  ],
+  "status": "ACCEPTED_VALID"
+}

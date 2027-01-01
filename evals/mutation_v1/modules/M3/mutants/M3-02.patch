@@ -1,0 +1,9 @@
+--- a/retrying.py
++++ b/retrying.py
+@@ -195,5 +195,5 @@
+             result = self._wait_exponential_max
+         if result < 0:
+-            result = 0
++            pass
+         return result
+ 

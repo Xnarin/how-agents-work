@@ -1,0 +1,9 @@
+--- a/tortoise/connection.py
++++ b/tortoise/connection.py
+@@ -307,5 +307,5 @@
+     def db_config(self) -> DBConfigType:
+         """Return the DB config."""
+-        return self._get_handler().db_config
++        return None
+ 
+ 

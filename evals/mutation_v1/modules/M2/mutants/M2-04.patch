@@ -1,0 +1,9 @@
+--- a/twscrape/db.py
++++ b/twscrape/db.py
+@@ -53,5 +53,5 @@
+ async def check_version():
+     ver = await get_sqlite_version()
+-    ver = ".".join(ver.split(".")[:2])
++    ver = ".".join([ver][:2])
+ 
+     try:

@@ -1,0 +1,13 @@
+{
+  "slot": "M5",
+  "rank": 1,
+  "repo": {
+    "rank": 1,
+    "repo": "op7418/Humanizer-zh",
+    "stars": 25968,
+    "license": "MIT"
+  },
+  "excluded": false,
+  "pairs": [],
+  "revision": "f4518a8eab97b8bfebc66a89d34320a89bef6930"
+}

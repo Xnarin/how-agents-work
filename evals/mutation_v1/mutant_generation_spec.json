@@ -1,6 +1,8 @@
 {
   "schemaVersion": "mutation-v1-generation-spec-1",
-  "lockedBeforeOssSearch": true,
+  "lockedBeforeOssSearch": false,
+  "postSearchQueryAmendments": ["M2", "M4"],
+  "originalPreLock": "skill_lock_v1.json",
   "basePrngSeedPrefix": "mutation_v1_seed_42",
   "moduleEligibility": {
     "allowedLicenses": ["MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC"],
@@ -30,7 +32,7 @@
     "M2": {
       "category": "runtime_domain_state_cache_queue",
       "domainCoveredByS": true,
-      "query": "language:python stars:>500 archived:false (\"state machine\" OR \"rate limit\" OR \"circuit breaker\" OR \"token bucket\" OR ttlcache)",
+      "query": "language:python stars:>500 archived:false (ratelimit OR limiter OR breaker OR statemachine OR fifo OR lru)",
       "sort": "stars:desc",
       "maxInspect": 15,
       "targetStratum1": 4,
@@ -56,7 +58,7 @@
     "M4": {
       "category": "out_of_skill_domain_parsing_protocol",
       "domainCoveredByS": false,
-      "query": "language:python stars:>500 archived:false (parser OR semver OR cron OR uri OR toml OR url OR glob)",
+      "query": "language:python stars:>500 archived:false (parser OR semver OR cron OR toml OR url OR glob)",
       "sort": "stars:desc",
       "maxInspect": 15,
       "targetStratum1": 4,

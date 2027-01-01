@@ -1,0 +1,1035 @@
+{
+  "pair": {
+    "file": "src/claude_swap/poll_policy.py",
+    "test": "tests/test_poll_policy.py",
+    "loc": 350,
+    "testLoc": 502,
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m2-02:py312",
+  "clean": [
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n..................................................                       [100%]\n50 passed in 3.55s",
+      "durationMs": 7839,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_poll_policy.py::TestIntervalAdaptation::test_unmoved_decays_toward_the_ceiling",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestIntervalAdaptation::test_first_fetch_uses_defaults",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestIntervalAdaptation::test_sub_delta_wiggle_is_not_movement",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestIntervalAdaptation::test_movement_halves_floored_at_min",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestIntervalAdaptation::test_unknown_pct_uses_the_default",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_active_moving_in_band_goes_urgent",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_candidate_never_goes_urgent",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_no_movement_no_urgency",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_below_the_band_no_urgency",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_recent_429_suppresses_urgency",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_urgent_then_unmoved_snaps_back_to_the_floor",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Floor::test_recent_429_floors_the_cadence",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Floor::test_slower_learned_cadence_survives_the_floor",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Aimd::test_recent_429_ceiling_exceeds_normal_candidate_max",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Aimd::test_recent_429_multiplicatively_increases_from_prev",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Aimd::test_sustained_429_grows_the_interval_to_the_wide_ceiling",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Aimd::test_no_429_uses_normal_ceiling",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_poll_never_scheduled_past_a_future_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Aimd::test_without_recency_the_interval_is_capped_at_the_narrow_ceiling",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_at_limit_keeps_bounded_polling_before_distant_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_at_limit_poll_is_pulled_to_an_imminent_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_at_limit_ignores_non_future_reset[999910.0]",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_at_limit_ignores_non_future_reset[1000000.0]",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_active_at_limit_uses_same_bounded_recovery_probe",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestJitter::test_jitter_bounds",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestBudgetInvariants::test_edge_backoff_probes_slower_than_capacity_frees",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestBudgetInvariants::test_sustained_floor_stays_under_the_hourly_cap",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestBudgetInvariants::test_urgent_episode_alone_fits_inside_the_window_cap",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestBudgetInvariants::test_post_429_floor_covers_the_saturation_horizon",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_the_existing_urgent_plan_is_unchanged_with_weekly_unset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_non_max_window_rising_in_its_band_goes_urgent",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_s10_the_5h_rising_under_a_flat_weekly_binding",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_s5_the_weekly_window_burning_toward_its_own_line",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_rise_outside_its_own_band_is_not_urgent",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_window_dropping_into_the_band_is_not_urgent",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_binding_flip_is_not_movement",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_window_present_on_one_side_only_is_ignored",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_scoped_window_rises_against_the_weekly_line",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_waits_for_the_buckets_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_never_past_the_buckets_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_a_retry_after_is_the_servers_own_deadline",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_no_deadline_named_falls_back_to_a_bounded_wait[0.0]",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_no_deadline_named_falls_back_to_a_bounded_wait[None]",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_no_deadline_named_falls_back_to_a_bounded_wait[-5.0]",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_no_deadline_is_further_than_a_weekly_period",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_a_row_without_a_reset_is_paused_on_its_deadline_alone",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_paused_until_the_deadline",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_not_paused_past_the_rows_own_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_a_row_with_room_is_never_paused",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_a_deadline_this_module_would_not_write_pauses_nothing",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n..................................................                       [100%]\n50 passed in 3.27s",
+      "durationMs": 6039,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_poll_policy.py::TestIntervalAdaptation::test_unmoved_decays_toward_the_ceiling",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestIntervalAdaptation::test_first_fetch_uses_defaults",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestIntervalAdaptation::test_sub_delta_wiggle_is_not_movement",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestIntervalAdaptation::test_movement_halves_floored_at_min",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestIntervalAdaptation::test_unknown_pct_uses_the_default",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_active_moving_in_band_goes_urgent",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_candidate_never_goes_urgent",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_no_movement_no_urgency",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_below_the_band_no_urgency",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_recent_429_suppresses_urgency",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestUrgentMode::test_urgent_then_unmoved_snaps_back_to_the_floor",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Floor::test_recent_429_floors_the_cadence",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Floor::test_slower_learned_cadence_survives_the_floor",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Aimd::test_recent_429_multiplicatively_increases_from_prev",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Aimd::test_recent_429_ceiling_exceeds_normal_candidate_max",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Aimd::test_no_429_uses_normal_ceiling",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Aimd::test_sustained_429_grows_the_interval_to_the_wide_ceiling",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_poll_never_scheduled_past_a_future_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPost429Aimd::test_without_recency_the_interval_is_capped_at_the_narrow_ceiling",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_at_limit_poll_is_pulled_to_an_imminent_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_at_limit_keeps_bounded_polling_before_distant_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_at_limit_ignores_non_future_reset[999910.0]",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_at_limit_ignores_non_future_reset[1000000.0]",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestJitter::test_jitter_bounds",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestResetCapping::test_active_at_limit_uses_same_bounded_recovery_probe",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestBudgetInvariants::test_edge_backoff_probes_slower_than_capacity_frees",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestBudgetInvariants::test_sustained_floor_stays_under_the_hourly_cap",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestBudgetInvariants::test_post_429_floor_covers_the_saturation_horizon",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestBudgetInvariants::test_urgent_episode_alone_fits_inside_the_window_cap",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_the_existing_urgent_plan_is_unchanged_with_weekly_unset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_non_max_window_rising_in_its_band_goes_urgent",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_s10_the_5h_rising_under_a_flat_weekly_binding",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_s5_the_weekly_window_burning_toward_its_own_line",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_rise_outside_its_own_band_is_not_urgent",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_window_dropping_into_the_band_is_not_urgent",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_binding_flip_is_not_movement",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_window_present_on_one_side_only_is_ignored",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestPerWindowUrgency::test_a_scoped_window_rises_against_the_weekly_line",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_waits_for_the_buckets_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_a_retry_after_is_the_servers_own_deadline",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_never_past_the_buckets_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_no_deadline_named_falls_back_to_a_bounded_wait[None]",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_no_deadline_named_falls_back_to_a_bounded_wait[0.0]",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_no_deadline_named_falls_back_to_a_bounded_wait[-5.0]",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_no_deadline_is_further_than_a_weekly_period",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_paused_until_the_deadline",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_a_row_without_a_reset_is_paused_on_its_deadline_alone",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_not_paused_past_the_rows_own_reset",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_a_row_with_room_is_never_paused",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_poll_policy.py::TestScopedProbePause::test_a_deadline_this_module_would_not_write_pauses_nothing",
+          "filePath": "tests/test_poll_policy.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

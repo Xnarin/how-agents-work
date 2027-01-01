@@ -1,0 +1,197 @@
+{
+  "id": "S2b-10",
+  "stratum": "S2b",
+  "rank": 10,
+  "seed": "mutation_v1_seed_42:M3:S2b",
+  "candidateKey": "S2b:FLT-G6:L67C4:disable_empty_guard",
+  "normalizedDiffHash": "a612a85625023372b751b36f411edeaf0642c1c1b54e59ccc7eede8a46c18ec9",
+  "sourceSha256": "eff61af74ae75c6bfda0531a943b95e4bf1c04c5ebe277515c28ea869432cc61",
+  "existing": {
+    "exitCode": 0,
+    "timedOut": false,
+    "infraError": null,
+    "durationMs": 3431,
+    "output": "................                                                         [100%]\n16 passed in 0.40s\n\n",
+    "collectedNodeIds": [
+      "tests/test_prepare_release.py::test_bump_version[0.136.3-major-1.0.0]",
+      "tests/test_prepare_release.py::test_bump_version[0.136.3-minor-0.137.0]",
+      "tests/test_prepare_release.py::test_bump_version[0.136.3-patch-0.136.4]",
+      "tests/test_prepare_release.py::test_update_version_file",
+      "tests/test_prepare_release.py::test_update_version_file_requires_newer_version",
+      "tests/test_prepare_release.py::test_update_release_notes",
+      "tests/test_prepare_release.py::test_update_release_notes_rejects_existing_version",
+      "tests/test_prepare_release.py::test_get_release_notes_body_with_dated_heading",
+      "tests/test_prepare_release.py::test_get_release_notes_body_with_plain_heading",
+      "tests/test_prepare_release.py::test_get_release_notes_body_allows_non_version_h2_content",
+      "tests/test_prepare_release.py::test_get_release_notes_body_requires_version_section",
+      "tests/test_prepare_release.py::test_get_release_notes_body_requires_non_empty_section",
+      "tests/test_prepare_release.py::test_cli_updates_configured_files",
+      "tests/test_prepare_release.py::test_cli_accepts_env_vars",
+      "tests/test_prepare_release.py::test_cli_prints_current_version",
+      "tests/test_prepare_release.py::test_cli_prints_release_notes_with_agent_skills_note"
+    ],
+    "collectionErrors": [],
+    "outcomes": [
+      {
+        "nodeid": "tests/test_prepare_release.py::test_bump_version[0.136.3-major-1.0.0]",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_bump_version[0.136.3-minor-0.137.0]",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_bump_version[0.136.3-patch-0.136.4]",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_update_version_file",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_update_version_file_requires_newer_version",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_update_release_notes",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_update_release_notes_rejects_existing_version",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_get_release_notes_body_with_dated_heading",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_get_release_notes_body_with_plain_heading",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_get_release_notes_body_allows_non_version_h2_content",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_get_release_notes_body_requires_version_section",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_get_release_notes_body_requires_non_empty_section",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_cli_updates_configured_files",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_cli_accepts_env_vars",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_cli_prints_current_version",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_prepare_release.py::test_cli_prints_release_notes_with_agent_skills_note",
+        "filePath": "tests/test_prepare_release.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      }
+    ]
+  }
+}

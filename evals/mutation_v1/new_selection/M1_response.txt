@@ -1,0 +1,10 @@
+HTTP/2.0 422 Unprocessable Entity
+gh: Validation Failed (HTTP 422)
+Date: Wed, 30 Dec 2026 15:01:59 GMT
+X-Github-Request-Id: E2E2:2E84B3:7CD662:D72BFD:6B351CE6
+X-Ratelimit-Limit: 30
+X-Ratelimit-Remaining: 28
+X-Ratelimit-Reset: 1798642969
+X-Ratelimit-Resource: search
+X-Ratelimit-Used: 2
+{"message":"Validation Failed","errors":[{"message":"The search is longer than 256 characters.","resource":"Search","field":"q","code":"invalid"}],"documentation_url":"https://docs.github.com/v3/search/","status":"422"}

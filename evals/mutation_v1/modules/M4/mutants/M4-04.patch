@@ -1,0 +1,9 @@
+--- a/sqlglot/diff.py
++++ b/sqlglot/diff.py
+@@ -322,5 +322,5 @@
+                         leaf_similarity_score = 0.0
+ 
+-                    adjusted_t = self.t if min(source_leaves_num, target_leaves_num) > 4 else 0.4
++                    adjusted_t = self.t if min(source_leaves_num, target_leaves_num) > 5 else 0.4
+ 
+                     if leaf_similarity_score >= 0.8 or (

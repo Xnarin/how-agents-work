@@ -1,0 +1,11 @@
+{
+  "revision": "29c4d8bfbe5a8889b159699e001425deb76ddc12",
+  "imageId": "sha256:8c120477127b754df0178cde2b39251f280a9c88b49b42ef336ec7c7ca831993",
+  "dockerfileSha256": "e39f217eb8af193061ffeb6270e2eef651ee0ab6b640d42c8fe90d640358de8b",
+  "registeredSearchSha256": "b6a50427d5b470d12eae2f105a34d72f2f9fa167954f9dccb8cd661c86144375",
+  "decisionHash": "bed757a6b5520b8e3eea06b1aec741484aa9d2d8ab436258da6c7a0978fe6a83",
+  "candidateCount": 33,
+  "selectedCount": 8,
+  "cleanNodeCount": 14,
+  "existingAndWitnessVerified": true
+}

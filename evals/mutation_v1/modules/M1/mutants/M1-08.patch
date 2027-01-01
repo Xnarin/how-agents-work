@@ -1,0 +1,9 @@
+--- a/tortoise/connection.py
++++ b/tortoise/connection.py
+@@ -301,5 +301,5 @@
+     def __getattr__(self, name: str):
+         """Delegate attribute access to the current context's ConnectionHandler."""
+-        return getattr(self._get_handler(), name)
++        return None
+ 
+     # Properties must be explicit since __getattr__ doesn't intercept descriptor access

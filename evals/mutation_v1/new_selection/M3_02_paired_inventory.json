@@ -1,0 +1,342 @@
+{
+  "slot": "M3",
+  "rank": 2,
+  "repo": {
+    "rank": 2,
+    "repo": "jiji262/douyin-downloader",
+    "stars": 12994,
+    "license": "MIT"
+  },
+  "excluded": false,
+  "pairs": [
+    {
+      "file": "auth/cookie_manager.py",
+      "test": "tests/test_cookie_manager.py",
+      "loc": 75,
+      "testLoc": 51,
+      "pairing": "unique filename",
+      "eligibleLoc": false
+    },
+    {
+      "file": "auth/ms_token_manager.py",
+      "test": "tests/test_ms_token_manager.py",
+      "loc": 236,
+      "testLoc": 259,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "cli/desktop_hint.py",
+      "test": "tests/test_desktop_hint.py",
+      "loc": 83,
+      "testLoc": 74,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "cli/login_flow.py",
+      "test": "tests/test_login_flow.py",
+      "loc": 70,
+      "testLoc": 65,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "cli/progress_display.py",
+      "test": "tests/test_progress_display.py",
+      "loc": 314,
+      "testLoc": 174,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "config/config_loader.py",
+      "test": "tests/test_config_loader.py",
+      "loc": 381,
+      "testLoc": 333,
+      "pairing": "unique filename",
+      "eligibleLoc": true
+    },
+    {
+      "file": "control/queue_manager.py",
+      "test": "tests/test_queue_manager.py",
+      "loc": 148,
+      "testLoc": 302,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "control/rate_limiter.py",
+      "test": "tests/test_rate_limiter.py",
+      "loc": 28,
+      "testLoc": 66,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "control/retry_handler.py",
+      "test": "tests/test_retry_handler.py",
+      "loc": 41,
+      "testLoc": 128,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "core/api_client.py",
+      "test": "tests/test_api_client.py",
+      "loc": 2386,
+      "testLoc": 1800,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "core/audio_extraction.py",
+      "test": "tests/test_audio_extraction.py",
+      "loc": 381,
+      "testLoc": 560,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "core/comments_collector.py",
+      "test": "tests/test_comments_collector.py",
+      "loc": 349,
+      "testLoc": 305,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "core/discovery.py",
+      "test": "tests/test_discovery.py",
+      "loc": 127,
+      "testLoc": 105,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "core/douyin_mobile.py",
+      "test": "tests/test_douyin_mobile.py",
+      "loc": 295,
+      "testLoc": 275,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "core/downloader_factory.py",
+      "test": "tests/test_downloader_factory.py",
+      "loc": 85,
+      "testLoc": 52,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "core/homepage_screenshot.py",
+      "test": "tests/test_homepage_screenshot.py",
+      "loc": 56,
+      "testLoc": 79,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "core/item_reasons.py",
+      "test": "tests/test_item_reasons.py",
+      "loc": 119,
+      "testLoc": 494,
+      "pairing": "unique filename",
+      "eligibleLoc": false
+    },
+    {
+      "file": "core/live_downloader.py",
+      "test": "tests/test_live_downloader.py",
+      "loc": 173,
+      "testLoc": 258,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "core/live_replay_downloader.py",
+      "test": "tests/test_live_replay_downloader.py",
+      "loc": 349,
+      "testLoc": 267,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "core/mix_downloader.py",
+      "test": "tests/test_mix_downloader.py",
+      "loc": 189,
+      "testLoc": 589,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "core/music_downloader.py",
+      "test": "tests/test_music_downloader.py",
+      "loc": 244,
+      "testLoc": 168,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "core/saved_video.py",
+      "test": "tests/test_saved_video.py",
+      "loc": 115,
+      "testLoc": 163,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "core/silent_audio.py",
+      "test": "tests/test_silent_audio.py",
+      "loc": 110,
+      "testLoc": 35,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "core/transcript_manager.py",
+      "test": "tests/test_transcript_manager.py",
+      "loc": 424,
+      "testLoc": 94,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "core/url_parser.py",
+      "test": "tests/test_url_parser.py",
+      "loc": 156,
+      "testLoc": 212,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "core/user_downloader.py",
+      "test": "tests/test_user_downloader.py",
+      "loc": 803,
+      "testLoc": 1103,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "core/user_mode_registry.py",
+      "test": "tests/test_user_mode_registry.py",
+      "loc": 34,
+      "testLoc": 19,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "core/video_downloader.py",
+      "test": "tests/test_video_downloader.py",
+      "loc": 80,
+      "testLoc": 1914,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "storage/database.py",
+      "test": "tests/test_database.py",
+      "loc": 837,
+      "testLoc": 485,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "storage/file_manager.py",
+      "test": "tests/test_file_manager.py",
+      "loc": 576,
+      "testLoc": 785,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/cookie_fetcher.py",
+      "test": "tests/test_cookie_fetcher.py",
+      "loc": 390,
+      "testLoc": 166,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "utils/cookie_utils.py",
+      "test": "tests/test_cookie_utils.py",
+      "loc": 45,
+      "testLoc": 28,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "utils/legacy_names.py",
+      "test": "tests/test_legacy_names.py",
+      "loc": 83,
+      "testLoc": 324,
+      "pairing": "unique filename",
+      "eligibleLoc": false
+    },
+    {
+      "file": "utils/logger.py",
+      "test": "tests/test_logger.py",
+      "loc": 97,
+      "testLoc": 51,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "utils/naming.py",
+      "test": "tests/test_naming.py",
+      "loc": 240,
+      "testLoc": 246,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "utils/naming_limits.py",
+      "test": "tests/test_naming_limits.py",
+      "loc": 116,
+      "testLoc": 295,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "utils/notifier.py",
+      "test": "tests/test_notifier.py",
+      "loc": 293,
+      "testLoc": 154,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "utils/paid_content.py",
+      "test": "tests/test_paid_content.py",
+      "loc": 141,
+      "testLoc": 190,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "utils/websign.py",
+      "test": "tests/test_websign.py",
+      "loc": 61,
+      "testLoc": 298,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "utils/xbogus.py",
+      "test": "tests/test_xbogus.py",
+      "loc": 216,
+      "testLoc": 11,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "utils/xgorgon.py",
+      "test": "tests/test_xgorgon.py",
+      "loc": 122,
+      "testLoc": 46,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    }
+  ],
+  "revision": "29c4d8bfbe5a8889b159699e001425deb76ddc12"
+}

@@ -1,0 +1,9 @@
+--- a/sqlglot/diff.py
++++ b/sqlglot/diff.py
+@@ -325,5 +325,5 @@
+ 
+                     if leaf_similarity_score >= 0.8 or (
+-                        leaf_similarity_score >= adjusted_t
++                        leaf_similarity_score > adjusted_t
+                         and self._dice_coefficient(source_node, target_node) >= self.f
+                     ):

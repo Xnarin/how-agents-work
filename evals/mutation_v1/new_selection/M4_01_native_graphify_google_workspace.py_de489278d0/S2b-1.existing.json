@@ -1,0 +1,98 @@
+{
+  "id": "S2b-1",
+  "stratum": "S2b",
+  "rank": 1,
+  "seed": "mutation_v1_seed_42:M4:S2b",
+  "candidateKey": "S2b:FLT-G4:L28C11:drop_str_strip",
+  "normalizedDiffHash": "7602d13307ee1459090b65bfce2ad1c4ec50d53c32a16477bb44b6f1c4e2d212",
+  "sourceSha256": "d638198dff19e4b41d88e9fe2a0f4e3140260bfac78301e4950046d2d6e6ae74",
+  "existing": {
+    "exitCode": 0,
+    "timedOut": false,
+    "infraError": null,
+    "durationMs": 4423,
+    "output": ".......                                                                  [100%]\n7 passed in 1.51s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+    "collectedNodeIds": [
+      "tests/test_google_workspace.py::test_read_google_shortcut_doc_id",
+      "tests/test_google_workspace.py::test_read_google_shortcut_extracts_id_from_url",
+      "tests/test_google_workspace.py::test_convert_gdoc_to_markdown_sidecar",
+      "tests/test_google_workspace.py::test_convert_gsheet_uses_xlsx_markdown_callback",
+      "tests/test_google_workspace.py::test_run_gws_export_uses_output_directory_as_cwd",
+      "tests/test_google_workspace.py::test_run_gws_export_does_not_send_resource_key_as_query_param",
+      "tests/test_google_workspace.py::test_google_workspace_enabled_env"
+    ],
+    "collectionErrors": [],
+    "outcomes": [
+      {
+        "nodeid": "tests/test_google_workspace.py::test_read_google_shortcut_doc_id",
+        "filePath": "tests/test_google_workspace.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_google_workspace.py::test_read_google_shortcut_extracts_id_from_url",
+        "filePath": "tests/test_google_workspace.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_google_workspace.py::test_convert_gdoc_to_markdown_sidecar",
+        "filePath": "tests/test_google_workspace.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_google_workspace.py::test_convert_gsheet_uses_xlsx_markdown_callback",
+        "filePath": "tests/test_google_workspace.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_google_workspace.py::test_run_gws_export_uses_output_directory_as_cwd",
+        "filePath": "tests/test_google_workspace.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_google_workspace.py::test_run_gws_export_does_not_send_resource_key_as_query_param",
+        "filePath": "tests/test_google_workspace.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_google_workspace.py::test_google_workspace_enabled_env",
+        "filePath": "tests/test_google_workspace.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      }
+    ]
+  }
+}

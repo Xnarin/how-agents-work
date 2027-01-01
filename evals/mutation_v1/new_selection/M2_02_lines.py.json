@@ -1,0 +1,635 @@
+{
+  "pair": {
+    "file": "src/claude_swap/lines.py",
+    "test": "tests/test_lines.py",
+    "loc": 153,
+    "testLoc": 255,
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m2-02:py312",
+  "clean": [
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n..............................                                           [100%]\n30 passed in 2.75s",
+      "durationMs": 5156,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_lines.py::TestWindowLine::test_7d_and_scoped_take_the_weekly_line_when_set",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestWindowLine::test_5h_always_takes_the_threshold",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_equal_lines_are_raw_headroom_bit_for_bit",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestWindowLine::test_unset_weekly_falls_back_everywhere",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_anchors_are_exact_on_the_integer_grid",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_line_and_exhaustion_anchors_are_exact_for_decimal_settings",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_values_under_and_over_the_weekly_line",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_the_exact_boundary_that_a_rescale_missed",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_monotone_in_each_windows_pct",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_a_weekly_line_below_the_5h_line",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_over_is_the_direct_comparison_at_the_line",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_ties_keep_the_first_window",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_no_windows_gives_none",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_resets_at_travels_with_the_window",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_scoped_windows_take_the_weekly_line",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_weekly_unset_reproduces_the_max_pct_rule_exactly",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_over_matches_any_window_and_headroom_matches_the_minimum",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_least_policy_headroom_binds_not_the_highest_pct",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_a_scale_scores_the_room_on_that_ruler",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_no_scale_is_the_line_as_its_own_ruler",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_a_scale_equal_to_the_line_is_plain_headroom",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_scale_moves_only_the_room",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_scale_is_keyword_only",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_the_scale_can_change_which_window_binds",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineRoom::test_each_window_against_its_own_line",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineRoom::test_not_the_5h_scale",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineRoom::test_not_only_the_binding_window",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_the_binding_flip_is_continuous",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineRoom::test_negative_once_over",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineRoom::test_no_window_is_none",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n..............................                                           [100%]\n30 passed in 4.70s",
+      "durationMs": 7231,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_lines.py::TestWindowLine::test_5h_always_takes_the_threshold",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestWindowLine::test_7d_and_scoped_take_the_weekly_line_when_set",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestWindowLine::test_unset_weekly_falls_back_everywhere",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_equal_lines_are_raw_headroom_bit_for_bit",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_anchors_are_exact_on_the_integer_grid",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_line_and_exhaustion_anchors_are_exact_for_decimal_settings",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_values_under_and_over_the_weekly_line",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_the_exact_boundary_that_a_rescale_missed",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_a_weekly_line_below_the_5h_line",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineHeadroom::test_monotone_in_each_windows_pct",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_least_policy_headroom_binds_not_the_highest_pct",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_ties_keep_the_first_window",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_no_windows_gives_none",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_resets_at_travels_with_the_window",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_scoped_windows_take_the_weekly_line",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_weekly_unset_reproduces_the_max_pct_rule_exactly",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_over_matches_any_window_and_headroom_matches_the_minimum",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_over_is_the_direct_comparison_at_the_line",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_a_scale_scores_the_room_on_that_ruler",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_no_scale_is_the_line_as_its_own_ruler",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_a_scale_equal_to_the_line_is_plain_headroom",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_scale_moves_only_the_room",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_scale_is_keyword_only",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindow::test_the_binding_flip_is_continuous",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestBindingWindowScale::test_the_scale_can_change_which_window_binds",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineRoom::test_each_window_against_its_own_line",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineRoom::test_not_the_5h_scale",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineRoom::test_not_only_the_binding_window",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineRoom::test_negative_once_over",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_lines.py::TestLineRoom::test_no_window_is_none",
+          "filePath": "tests/test_lines.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

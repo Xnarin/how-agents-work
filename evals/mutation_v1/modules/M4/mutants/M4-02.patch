@@ -1,0 +1,9 @@
+--- a/sqlglot/diff.py
++++ b/sqlglot/diff.py
+@@ -182,5 +182,5 @@
+         delta_only: bool = False,
+     ) -> list[Edit]:
+-        matchings = matchings or []
++        matchings = ([] or matchings)
+         pre_matched_nodes = {id(s): id(t) for s, t in matchings}
+ 

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "mutation-v1-skill-lock-1-amended",
+  "lockedAt": "2026-12-30T01:45:29.255Z",
+  "lockedBeforeOssModuleSearch": false,
+  "lockedBeforeLiveApiCalls": true,
+  "immutableV1LockRef": "evals/mutation_v1/skill_lock_v1.json",
+  "amendedFiles": [
+    "evals/mutation_v1/mutant_generation_spec.json"
+  ],
+  "amendmentReason": "GitHub Search API syntax fix only (M4 had >5 OR operators causing HTTP 422; M2 parenthesized quoted phrases returned 0 hits). All A/G/S skills, tools, scoring rules, operators, taxonomies, and PRNG seeds remain byte-identical to skill_lock_v1.json.",
+  "parity": {
+    "S": {
+      "sha256": "88e4daa75d36f9f134f969a4f911a4ea8c0695a7960f95d86fad9d9e83d8f52b",
+      "bytes": 4880,
+      "words": 669,
+      "lines": 45
+    },
+    "G": {
+      "sha256": "56824d074c9d29ef6032b097af6aae4709c682cb39b9488d0b544e5638552c44",
+      "bytes": 4824,
+      "words": 658,
+      "lines": 45
+    },
+    "wordDiffRatio": 0.0164,
+    "byteDiffRatio": 0.0115,
+    "leakedDomainTerms": [],
+    "missingPlaybooks": [],
+    "parityOk": true
+  },
+  "files": {
+    "evals/mutation_v1/protocol.md": {
+      "sha256": "59707a8094264d6715685573df5e4bb5321968f10f24a9ee8ccc66d43bbdec62",
+      "bytes": 12866,
+      "words": 1651,
+      "lines": 96
+    },
+    "evals/mutation_v1/skill_base.md": {
+      "sha256": "01c640d9f298ac2b0179728f24933e99088d5885f659fa55ea67e6c5cc941b8e",
+      "bytes": 2054,
+      "words": 291,
+      "lines": 25
+    },
+    "evals/mutation_v1/skill_generic_tdd.md": {
+      "sha256": "56824d074c9d29ef6032b097af6aae4709c682cb39b9488d0b544e5638552c44",
+      "bytes": 4824,
+      "words": 658,
+      "lines": 45
+    },
+    "evals/mutation_v1/skill_agent_domain.md": {
+      "sha256": "88e4daa75d36f9f134f969a4f911a4ea8c0695a7960f95d86fad9d9e83d8f52b",
+      "bytes": 4880,
+      "words": 669,
+      "lines": 45
+    },
+    "evals/mutation_v1/skill_provenance.json": {
+      "sha256": "01fe805cbcdd012c002e719b0a404fce1e5dcaa04d03aff95ae99e72d2b6d25c",
+      "bytes": 1662,
+      "words": 67,
+      "lines": 34
+    },
+    "evals/mutation_v1/mutant_generation_spec.json": {
+      "sha256": "8cb40f2654f405eb8b59c93a352b0defb4af486e5c40690160916782aa3aece7",
+      "bytes": 6910,
+      "words": 607,
+      "lines": 143
+    },
+    "evals/mutation_v1/tools_schema.mjs": {
+      "sha256": "4f343b3fb00ee41adf21d6b29e2aa1f7369b1ab69ae1224763c6a776427a6559",
+      "bytes": 7875,
+      "words": 800,
+      "lines": 224
+    },
+    "evals/mutation_v1/scoring_rules.mjs": {
+      "sha256": "20a65a040c793653f1f76568f9762351580fd8fb9e24dac184d2ffd714f2f258",
+      "bytes": 29749,
+      "words": 2867,
+      "lines": 763
+    }
+  }
+}

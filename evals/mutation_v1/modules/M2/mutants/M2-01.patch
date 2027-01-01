@@ -1,0 +1,9 @@
+--- a/twscrape/db.py
++++ b/twscrape/db.py
+@@ -146,5 +146,5 @@
+                 await self.conn.commit()
+             finally:
+-                await self.conn.close()
++                pass
+ 
+ 

@@ -1,0 +1,42 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from M3_01_v3.Dockerfile
+#1 transferring dockerfile: 139B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/gitself-mut-m3-01v2:py312
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/2] FROM docker.io/library/gitself-mut-m3-01v2:py312@sha256:c01a6044bc9215ae1826618a6230e488f3b134a9d66f9726cd3a261cb67d906b
+#4 resolve docker.io/library/gitself-mut-m3-01v2:py312@sha256:c01a6044bc9215ae1826618a6230e488f3b134a9d66f9726cd3a261cb67d906b 0.0s done
+#4 DONE 0.1s
+
+#5 [2/2] RUN pip install --no-cache-dir annotated-doc annotated-types
+#5 1.606 Collecting annotated-doc
+#5 1.671   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+#5 1.675 Requirement already satisfied: annotated-types in /usr/local/lib/python3.12/site-packages (0.9.0)
+#5 1.694 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#5 1.761 Installing collected packages: annotated-doc
+#5 1.789 Successfully installed annotated-doc-0.0.7
+#5 1.790 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#5 1.900 
+#5 1.900 [notice] A new release of pip is available: 25.0.1 -> 26.3.1
+#5 1.900 [notice] To update, run: pip install --upgrade pip
+#5 DONE 2.0s
+
+#6 exporting to image
+#6 exporting layers 0.1s done
+#6 exporting manifest sha256:45c85913c96161a5506be2eb718dcf268a49ab9fe7c74e077321a80b243ba302 0.0s done
+#6 exporting config sha256:5ffe89791d1003eb909cc87b10ff8d50635ab733061624522fbf80ddabc1b5a4 0.0s done
+#6 exporting attestation manifest sha256:f191125c0961b8beb4743918e1f0c50a1ceffc635c97479b5d566edceb09a904 0.0s done
+#6 exporting manifest list sha256:f804c69605edb812905a41ffa6614706eec35cffd5f8f58253e466b3f9b8b5b2
+#6 exporting manifest list sha256:f804c69605edb812905a41ffa6614706eec35cffd5f8f58253e466b3f9b8b5b2 0.0s done
+#6 naming to docker.io/library/gitself-mut-m3-01v3:py312 done
+#6 unpacking to docker.io/library/gitself-mut-m3-01v3:py312 0.1s done
+#6 DONE 0.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/rhs69bjmtir4suhc3lh2jh00s

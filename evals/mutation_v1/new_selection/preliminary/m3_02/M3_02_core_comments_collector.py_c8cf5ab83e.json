@@ -1,0 +1,45 @@
+{
+  "pair": {
+    "file": "core/comments_collector.py",
+    "test": "tests/test_comments_collector.py",
+    "loc": 349,
+    "testLoc": 305,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m3:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n______________ ERROR collecting tests/test_comments_collector.py _______________\nImportError while importing test module '/work/tests/test_comments_collector.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_comments_collector.py:8: in <module>\n    from core.api_client import DouyinAPIClient\ncore/__init__.py:1: in <module>\n    from .api_client import DouyinAPIClient, LoginRequiredError\ncore/api_client.py:15: in <module>\n    import aiohttp\nE   ModuleNotFoundError: No module named 'aiohttp'\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_default_fixture_loop_scope\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_mode\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nERROR tests/test_comments_collector.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n2 warnings, 1 error in 2.06s",
+      "durationMs": 3430,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_comments_collector.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_comments_collector.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_comments_collector.py:8: in <module>\n    from core.api_client import DouyinAPIClient\ncore/__init__.py:1: in <module>\n    from .api_client import DouyinAPIClient, LoginRequiredError\ncore/api_client.py:15: in <module>\n    import aiohttp\nE   ModuleNotFoundError: No module named 'aiohttp'"
+        }
+      ],
+      "outcomes": []
+    },
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n______________ ERROR collecting tests/test_comments_collector.py _______________\nImportError while importing test module '/work/tests/test_comments_collector.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_comments_collector.py:8: in <module>\n    from core.api_client import DouyinAPIClient\ncore/__init__.py:1: in <module>\n    from .api_client import DouyinAPIClient, LoginRequiredError\ncore/api_client.py:15: in <module>\n    import aiohttp\nE   ModuleNotFoundError: No module named 'aiohttp'\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_default_fixture_loop_scope\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_mode\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nERROR tests/test_comments_collector.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n2 warnings, 1 error in 1.84s",
+      "durationMs": 3231,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_comments_collector.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_comments_collector.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_comments_collector.py:8: in <module>\n    from core.api_client import DouyinAPIClient\ncore/__init__.py:1: in <module>\n    from .api_client import DouyinAPIClient, LoginRequiredError\ncore/api_client.py:15: in <module>\n    import aiohttp\nE   ModuleNotFoundError: No module named 'aiohttp'"
+        }
+      ],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

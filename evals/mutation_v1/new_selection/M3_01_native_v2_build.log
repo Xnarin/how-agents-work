@@ -1,0 +1,101 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 193B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/gitself-mut-m3-01v4:py312
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/4] FROM docker.io/library/gitself-mut-m3-01v4:py312@sha256:29d6a071c43e471219be0e806dcceee8d12bb62be21a5dd90ba3a718674528f6
+#4 resolve docker.io/library/gitself-mut-m3-01v4:py312@sha256:29d6a071c43e471219be0e806dcceee8d12bb62be21a5dd90ba3a718674528f6 0.0s done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 34B done
+#5 DONE 0.0s
+
+#6 [2/4] RUN pip install --no-cache-dir "typer>=0.26.1" opentelemetry-exporter-otlp-proto-http
+#6 1.317 Collecting typer>=0.26.1
+#6 1.392   Downloading typer-0.33.0-py3-none-any.whl.metadata (16 kB)
+#6 1.423 Collecting opentelemetry-exporter-otlp-proto-http
+#6 1.435   Downloading opentelemetry_exporter_otlp_proto_http-1.46.2-py3-none-any.whl.metadata (3.1 kB)
+#6 1.440 Requirement already satisfied: pydantic>=2.5.3 in /usr/local/lib/python3.12/site-packages (from typer>=0.26.1) (2.14.4)
+#6 1.456 Collecting shellingham>=1.3.0 (from typer>=0.26.1)
+#6 1.467   Downloading shellingham-1.5.4-py2.py3-none-any.whl.metadata (3.5 kB)
+#6 1.470 Requirement already satisfied: rich>=13.8.0 in /usr/local/lib/python3.12/site-packages (from typer>=0.26.1) (15.0.0)
+#6 1.471 Requirement already satisfied: annotated-doc>=0.0.2 in /usr/local/lib/python3.12/site-packages (from typer>=0.26.1) (0.0.7)
+#6 1.472 Requirement already satisfied: typing-extensions>=4.6.1 in /usr/local/lib/python3.12/site-packages (from typer>=0.26.1) (4.16.0)
+#6 1.506 Collecting googleapis-common-protos~=1.52 (from opentelemetry-exporter-otlp-proto-http)
+#6 1.518   Downloading googleapis_common_protos-1.76.0-py3-none-any.whl.metadata (8.5 kB)
+#6 1.521 Requirement already satisfied: opentelemetry-api~=1.15 in /usr/local/lib/python3.12/site-packages (from opentelemetry-exporter-otlp-proto-http) (1.46.2)
+#6 1.538 Collecting opentelemetry-exporter-http-transport==0.67b2 (from opentelemetry-exporter-http-transport[requests]==0.67b2->opentelemetry-exporter-otlp-proto-http)
+#6 1.550   Downloading opentelemetry_exporter_http_transport-0.67b2-py3-none-any.whl.metadata (2.9 kB)
+#6 1.570 Collecting opentelemetry-exporter-otlp-common==0.67b2 (from opentelemetry-exporter-otlp-proto-http)
+#6 1.581   Downloading opentelemetry_exporter_otlp_common-0.67b2-py3-none-any.whl.metadata (2.0 kB)
+#6 1.610 Collecting opentelemetry-exporter-otlp-proto-common==1.46.2 (from opentelemetry-exporter-otlp-proto-http)
+#6 1.621   Downloading opentelemetry_exporter_otlp_proto_common-1.46.2-py3-none-any.whl.metadata (1.9 kB)
+#6 1.649 Collecting opentelemetry-proto==1.46.2 (from opentelemetry-exporter-otlp-proto-http)
+#6 1.660   Downloading opentelemetry_proto-1.46.2-py3-none-any.whl.metadata (2.4 kB)
+#6 1.664 Requirement already satisfied: opentelemetry-sdk~=1.46.2 in /usr/local/lib/python3.12/site-packages (from opentelemetry-exporter-otlp-proto-http) (1.46.2)
+#6 1.707 Collecting requests~=2.7 (from opentelemetry-exporter-otlp-proto-http)
+#6 1.724   Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+#6 1.930 Collecting protobuf<8.0,>=5.0 (from opentelemetry-proto==1.46.2->opentelemetry-exporter-otlp-proto-http)
+#6 1.942   Downloading protobuf-7.37.1-cp310-abi3-manylinux2014_x86_64.whl.metadata (587 bytes)
+#6 1.960 Requirement already satisfied: opentelemetry-semantic-conventions==0.67b2 in /usr/local/lib/python3.12/site-packages (from opentelemetry-sdk~=1.46.2->opentelemetry-exporter-otlp-proto-http) (0.67b2)
+#6 1.966 Requirement already satisfied: annotated-types>=0.6.0 in /usr/local/lib/python3.12/site-packages (from pydantic>=2.5.3->typer>=0.26.1) (0.9.0)
+#6 1.967 Requirement already satisfied: pydantic-core==2.50.5 in /usr/local/lib/python3.12/site-packages (from pydantic>=2.5.3->typer>=0.26.1) (2.50.5)
+#6 1.967 Requirement already satisfied: typing-inspection>=0.4.4 in /usr/local/lib/python3.12/site-packages (from pydantic>=2.5.3->typer>=0.26.1) (0.4.5)
+#6 2.104 Collecting charset_normalizer<4,>=2 (from requests~=2.7->opentelemetry-exporter-otlp-proto-http)
+#6 2.124   Downloading charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (43 kB)
+#6 2.142 Requirement already satisfied: idna<4,>=2.5 in /usr/local/lib/python3.12/site-packages (from requests~=2.7->opentelemetry-exporter-otlp-proto-http) (3.22)
+#6 2.193 Collecting urllib3<3,>=1.26 (from requests~=2.7->opentelemetry-exporter-otlp-proto-http)
+#6 2.209   Downloading urllib3-2.8.1-py3-none-any.whl.metadata (6.9 kB)
+#6 2.214 Requirement already satisfied: certifi>=2023.5.7 in /usr/local/lib/python3.12/site-packages (from requests~=2.7->opentelemetry-exporter-otlp-proto-http) (2026.11.20)
+#6 2.217 Requirement already satisfied: markdown-it-py>=2.2.0 in /usr/local/lib/python3.12/site-packages (from rich>=13.8.0->typer>=0.26.1) (4.4.0)
+#6 2.218 Requirement already satisfied: pygments<3.0.0,>=2.13.0 in /usr/local/lib/python3.12/site-packages (from rich>=13.8.0->typer>=0.26.1) (2.21.1)
+#6 2.230 Requirement already satisfied: mdurl~=0.1 in /usr/local/lib/python3.12/site-packages (from markdown-it-py>=2.2.0->rich>=13.8.0->typer>=0.26.1) (0.1.2)
+#6 2.249 Downloading typer-0.33.0-py3-none-any.whl (125 kB)
+#6 2.274 Downloading opentelemetry_exporter_otlp_proto_http-1.46.2-py3-none-any.whl (22 kB)
+#6 2.288 Downloading opentelemetry_exporter_http_transport-0.67b2-py3-none-any.whl (14 kB)
+#6 2.301 Downloading opentelemetry_exporter_otlp_common-0.67b2-py3-none-any.whl (12 kB)
+#6 2.312 Downloading opentelemetry_exporter_otlp_proto_common-1.46.2-py3-none-any.whl (15 kB)
+#6 2.338 Downloading opentelemetry_proto-1.46.2-py3-none-any.whl (72 kB)
+#6 2.354 Downloading googleapis_common_protos-1.76.0-py3-none-any.whl (307 kB)
+#6 2.384 Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+#6 2.399 Downloading shellingham-1.5.4-py2.py3-none-any.whl (9.8 kB)
+#6 2.415 Downloading charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (257 kB)
+#6 2.438 Downloading protobuf-7.37.1-cp310-abi3-manylinux2014_x86_64.whl (360 kB)
+#6 2.470 Downloading urllib3-2.8.1-py3-none-any.whl (137 kB)
+#6 2.538 Installing collected packages: urllib3, shellingham, protobuf, charset_normalizer, requests, opentelemetry-proto, opentelemetry-exporter-http-transport, googleapis-common-protos, typer, opentelemetry-exporter-otlp-proto-common, opentelemetry-exporter-otlp-common, opentelemetry-exporter-otlp-proto-http
+#6 3.264 Successfully installed charset_normalizer-3.5.3 googleapis-common-protos-1.76.0 opentelemetry-exporter-http-transport-0.67b2 opentelemetry-exporter-otlp-common-0.67b2 opentelemetry-exporter-otlp-proto-common-1.46.2 opentelemetry-exporter-otlp-proto-http-1.46.2 opentelemetry-proto-1.46.2 protobuf-7.37.1 requests-2.34.2 shellingham-1.5.4 typer-0.33.0 urllib3-2.8.1
+#6 3.264 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#6 3.449 
+#6 3.449 [notice] A new release of pip is available: 25.0.1 -> 26.3.1
+#6 3.449 [notice] To update, run: pip install --upgrade pip
+#6 DONE 3.6s
+
+#7 [3/4] ADD source.tar /work/
+#7 DONE 0.6s
+
+#8 [4/4] WORKDIR /work
+#8 DONE 0.1s
+
+#9 exporting to image
+#9 exporting layers
+#9 exporting layers 1.6s done
+#9 exporting manifest sha256:64e37a82b21c7e7452023b8edb96f6fd1767f8dfe68e03edd72e8562ed85569b 0.0s done
+#9 exporting config sha256:9f51be00c589cf83809664cfdc9db05cb3fd7116013ef8f6c6cb0f05d3e705a2 0.0s done
+#9 exporting attestation manifest sha256:34a293e2fb0c9694dc7a30a09ff5b2818c066940e80928f3b0a899f2cba20a35 0.0s done
+#9 exporting manifest list sha256:6d7cb80c5912b816ca224366ecb6070425efb8583d048d43ee4b056d03f784f0 0.0s done
+#9 naming to docker.io/library/gitself-mut-m3_01-native-v2:py312
+#9 naming to docker.io/library/gitself-mut-m3_01-native-v2:py312 done
+#9 unpacking to docker.io/library/gitself-mut-m3_01-native-v2:py312
+#9 unpacking to docker.io/library/gitself-mut-m3_01-native-v2:py312 0.8s done
+#9 DONE 2.6s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/dssqeqtrj6lbjdttzi0vtsd3z

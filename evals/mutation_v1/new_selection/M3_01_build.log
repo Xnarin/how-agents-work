@@ -1,0 +1,144 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from M3_01.Dockerfile
+#1 transferring dockerfile: 254B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/2] FROM docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+#4 resolve docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 0.1s done
+#4 CACHED
+
+#5 [2/2] RUN pip install --no-cache-dir "starlette>=1.6.0" "pydantic>=2.9.0" "typing-extensions>=4.8.0" pytest pytest-asyncio inline-snapshot httpx httpx2 python-multipart "pwdlib[argon2]" PyJWT
+#5 4.031 Collecting starlette>=1.6.0
+#5 4.121   Downloading starlette-1.11.2-py3-none-any.whl.metadata (6.8 kB)
+#5 4.310 Collecting pydantic>=2.9.0
+#5 4.323   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+#5 4.388 Collecting typing-extensions>=4.8.0
+#5 4.402   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#5 4.459 Collecting pytest
+#5 4.475   Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+#5 4.517 Collecting pytest-asyncio
+#5 4.527   Downloading pytest_asyncio-1.5.0-py3-none-any.whl.metadata (4.4 kB)
+#5 4.595 Collecting inline-snapshot
+#5 4.607   Downloading inline_snapshot-0.38.0-py3-none-any.whl.metadata (10 kB)
+#5 4.639 Collecting httpx
+#5 4.651   Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+#5 4.677 Collecting httpx2
+#5 4.687   Downloading httpx2-2.18.4-py3-none-any.whl.metadata (11 kB)
+#5 4.712 Collecting python-multipart
+#5 4.723   Downloading python_multipart-0.0.37-py3-none-any.whl.metadata (6.5 kB)
+#5 4.751 Collecting PyJWT
+#5 4.763   Downloading pyjwt-2.15.1-py3-none-any.whl.metadata (3.5 kB)
+#5 4.782 Collecting pwdlib[argon2]
+#5 4.795   Downloading pwdlib-0.4.2-py3-none-any.whl.metadata (6.2 kB)
+#5 4.831 Collecting anyio<5,>=4.0.0 (from starlette>=1.6.0)
+#5 4.842   Downloading anyio-4.17.0-py3-none-any.whl.metadata (4.2 kB)
+#5 4.863 Collecting annotated-types>=0.6.0 (from pydantic>=2.9.0)
+#5 4.876   Downloading annotated_types-0.9.0-py3-none-any.whl.metadata (15 kB)
+#5 5.889 Collecting pydantic-core==2.50.5 (from pydantic>=2.9.0)
+#5 5.905   Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+#5 5.933 Collecting typing-inspection>=0.4.4 (from pydantic>=2.9.0)
+#5 5.949   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#5 5.972 Collecting iniconfig>=2 (from pytest)
+#5 5.984   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+#5 6.020 Collecting packaging>=24 (from pytest)
+#5 6.034   Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+#5 6.057 Collecting pluggy<2,>=1.6 (from pytest)
+#5 6.071   Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+#5 6.106 Collecting pygments>=2.15 (from pytest)
+#5 6.124   Downloading pygments-2.21.1-py3-none-any.whl.metadata (2.5 kB)
+#5 6.174 Collecting asttokens>=2.0.5 (from inline-snapshot)
+#5 6.188   Downloading asttokens-3.0.2-py3-none-any.whl.metadata (5.7 kB)
+#5 6.214 Collecting executing>=2.2.0 (from inline-snapshot)
+#5 6.228   Downloading executing-2.3.0-py3-none-any.whl.metadata (9.1 kB)
+#5 6.307 Collecting rich>=13.7.1 (from inline-snapshot)
+#5 6.325   Downloading rich-15.0.0-py3-none-any.whl.metadata (18 kB)
+#5 6.379 Collecting certifi (from httpx)
+#5 6.394   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+#5 6.452 Collecting httpcore==1.* (from httpx)
+#5 6.481   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#5 6.646 Collecting idna (from httpx)
+#5 6.698   Downloading idna-3.22-py3-none-any.whl.metadata (7.2 kB)
+#5 6.735 Collecting h11>=0.16 (from httpcore==1.*->httpx)
+#5 6.757   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#5 6.830 Collecting httpcore2==2.18.4 (from httpx2)
+#5 6.847   Downloading httpcore2-2.18.4-py3-none-any.whl.metadata (32 kB)
+#5 6.890 Collecting truststore>=0.10 (from httpx2)
+#5 6.908   Downloading truststore-0.10.5-py3-none-any.whl.metadata (4.5 kB)
+#5 6.975 Collecting argon2-cffi>=23.1.0 (from pwdlib[argon2])
+#5 7.004   Downloading argon2_cffi-25.1.0-py3-none-any.whl.metadata (4.1 kB)
+#5 7.054 Collecting argon2-cffi-bindings (from argon2-cffi>=23.1.0->pwdlib[argon2])
+#5 7.068   Downloading argon2_cffi_bindings-26.2.0-cp310-abi3-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl.metadata (7.6 kB)
+#5 7.139 Collecting markdown-it-py>=2.2.0 (from rich>=13.7.1->inline-snapshot)
+#5 7.162   Downloading markdown_it_py-4.4.0-py3-none-any.whl.metadata (8.1 kB)
+#5 7.254 Collecting mdurl~=0.1 (from markdown-it-py>=2.2.0->rich>=13.7.1->inline-snapshot)
+#5 7.275   Downloading mdurl-0.1.2-py3-none-any.whl.metadata (1.6 kB)
+#5 7.689 Collecting cffi>=1.0.1 (from argon2-cffi-bindings->argon2-cffi>=23.1.0->pwdlib[argon2])
+#5 7.704   Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+#5 7.726 Collecting pycparser (from cffi>=1.0.1->argon2-cffi-bindings->argon2-cffi>=23.1.0->pwdlib[argon2])
+#5 7.740   Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+#5 7.766 Downloading starlette-1.11.2-py3-none-any.whl (81 kB)
+#5 7.789 Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+#5 7.846 Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+#5 8.001    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 18.5 MB/s eta 0:00:00
+#5 8.014 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#5 8.030 Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+#5 8.069 Downloading pytest_asyncio-1.5.0-py3-none-any.whl (17 kB)
+#5 8.086 Downloading inline_snapshot-0.38.0-py3-none-any.whl (107 kB)
+#5 8.137 Downloading httpx-0.29.0-py3-none-any.whl (73 kB)
+#5 8.194 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#5 8.228 Downloading httpx2-2.18.4-py3-none-any.whl (100 kB)
+#5 8.254 Downloading httpcore2-2.18.4-py3-none-any.whl (88 kB)
+#5 8.275 Downloading python_multipart-0.0.37-py3-none-any.whl (33 kB)
+#5 8.292 Downloading pyjwt-2.15.1-py3-none-any.whl (33 kB)
+#5 8.308 Downloading annotated_types-0.9.0-py3-none-any.whl (13 kB)
+#5 8.328 Downloading anyio-4.17.0-py3-none-any.whl (134 kB)
+#5 8.359 Downloading argon2_cffi-25.1.0-py3-none-any.whl (14 kB)
+#5 8.380 Downloading asttokens-3.0.2-py3-none-any.whl (28 kB)
+#5 8.398 Downloading executing-2.3.0-py3-none-any.whl (29 kB)
+#5 8.420 Downloading idna-3.22-py3-none-any.whl (70 kB)
+#5 8.437 Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+#5 8.455 Downloading packaging-26.4-py3-none-any.whl (140 kB)
+#5 8.481 Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+#5 8.496 Downloading pygments-2.21.1-py3-none-any.whl (1.3 MB)
+#5 8.582    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 17.0 MB/s eta 0:00:00
+#5 8.596 Downloading rich-15.0.0-py3-none-any.whl (310 kB)
+#5 8.632 Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
+#5 8.644 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#5 8.659 Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+#5 8.678 Downloading pwdlib-0.4.2-py3-none-any.whl (9.9 kB)
+#5 8.692 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#5 8.709 Downloading markdown_it_py-4.4.0-py3-none-any.whl (100 kB)
+#5 8.732 Downloading argon2_cffi_bindings-26.2.0-cp310-abi3-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl (26 kB)
+#5 8.746 Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+#5 8.771 Downloading mdurl-0.1.2-py3-none-any.whl (10.0 kB)
+#5 8.796 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+#5 8.950 Installing collected packages: typing-extensions, truststore, python-multipart, PyJWT, pygments, pycparser, pwdlib, pluggy, packaging, mdurl, iniconfig, idna, h11, executing, certifi, asttokens, annotated-types, typing-inspection, pytest, pydantic-core, markdown-it-py, httpcore2, httpcore, cffi, anyio, starlette, rich, pytest-asyncio, pydantic, httpx2, httpx, argon2-cffi-bindings, inline-snapshot, argon2-cffi
+#5 14.29 Successfully installed PyJWT-2.15.1 annotated-types-0.9.0 anyio-4.17.0 argon2-cffi-25.1.0 argon2-cffi-bindings-26.2.0 asttokens-3.0.2 certifi-2026.11.20 cffi-2.1.1 executing-2.3.0 h11-0.16.0 httpcore-1.0.9 httpcore2-2.18.4 httpx-0.29.0 httpx2-2.18.4 idna-3.22 iniconfig-2.3.1 inline-snapshot-0.38.0 markdown-it-py-4.4.0 mdurl-0.1.2 packaging-26.4 pluggy-1.7.0 pwdlib-0.4.2 pycparser-3.12 pydantic-2.14.4 pydantic-core-2.50.5 pygments-2.21.1 pytest-9.2.0 pytest-asyncio-1.5.0 python-multipart-0.0.37 rich-15.0.0 starlette-1.11.2 truststore-0.10.5 typing-extensions-4.16.0 typing-inspection-0.4.5
+#5 14.29 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#5 14.42 
+#5 14.42 [notice] A new release of pip is available: 25.0.1 -> 26.3.1
+#5 14.42 [notice] To update, run: pip install --upgrade pip
+#5 DONE 14.6s
+
+#6 exporting to image
+#6 exporting layers
+#6 exporting layers 2.5s done
+#6 exporting manifest sha256:c95183399f94a55ac7d41256c51a548d522d50f659960ca31ef2342f5373b668 0.0s done
+#6 exporting config sha256:fb61f50b478bd0a09494fe73599ed0469630c2f6ef469a03bd50d8e97c9ba46e 0.0s done
+#6 exporting attestation manifest sha256:976165148661295be949ad3f254dba9c742fc8201f3a7f168e802ced6c442f53 0.0s done
+#6 exporting manifest list sha256:b8c9b7bbae4fc639fbc107b06289d45c6129678885f24ea9961ae2de1b482d7a 0.0s done
+#6 naming to docker.io/library/gitself-mut-m3-01:py312
+#6 naming to docker.io/library/gitself-mut-m3-01:py312 done
+#6 unpacking to docker.io/library/gitself-mut-m3-01:py312
+#6 unpacking to docker.io/library/gitself-mut-m3-01:py312 0.9s done
+#6 DONE 3.7s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/l44bizvirsz4871mqru5qyntm

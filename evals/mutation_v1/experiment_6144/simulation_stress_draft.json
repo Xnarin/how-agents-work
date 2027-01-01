@@ -1,0 +1,435 @@
+{
+  "experimentId": "mutation_v1_40_6144_1",
+  "sourceExperiment": "mutation_v1_40_recovery_1",
+  "ledgerSha256": "170bd9fe6e3823da35023e636c1f7bbb644ec8ddfeed162a196588bba76e3969",
+  "history": {
+    "A": "8943e40ce314addd4422d4e05b255dad1de3c56a809a21dfbf199bc43fe1fe7f",
+    "G": "fb448ccc74984a9dc9d38843dfc77f506fb9ec983457a0b973949233203277e3",
+    "S": "90d6abb611f4929b168c4f78a2dbbfdb83ac69a7549bd202080839ed13893c0a"
+  },
+  "maxTokens": 6144,
+  "globalCapUsd": 6,
+  "perRunCapUsd": 0.55,
+  "rows": [
+    {
+      "arm": "A",
+      "turn": 1,
+      "payloadBytes": 6603,
+      "oldReserve": 0.056419,
+      "newReserve": 0.110179,
+      "actual": 0.010337,
+      "full": 0.010337,
+      "scenarioCharge": 0.010337,
+      "canReserve": true,
+      "oldOutputTokens": 118,
+      "truncated": false
+    },
+    {
+      "arm": "A",
+      "turn": 2,
+      "payloadBytes": 17464,
+      "oldReserve": 0.082894,
+      "newReserve": 0.136654,
+      "actual": 0.017251,
+      "full": 0.027588,
+      "scenarioCharge": 0.017251,
+      "canReserve": true,
+      "oldOutputTokens": 143,
+      "truncated": false
+    },
+    {
+      "arm": "A",
+      "turn": 3,
+      "payloadBytes": 32155,
+      "oldReserve": 0.118703,
+      "newReserve": 0.172462,
+      "actual": 0.023085,
+      "full": 0.050673,
+      "scenarioCharge": 0.023085,
+      "canReserve": true,
+      "oldOutputTokens": 100,
+      "truncated": false
+    },
+    {
+      "arm": "A",
+      "turn": 4,
+      "payloadBytes": 42257,
+      "oldReserve": 0.143325,
+      "newReserve": 0.197085,
+      "actual": 0.021177,
+      "full": 0.07185,
+      "scenarioCharge": 0.021177,
+      "canReserve": true,
+      "oldOutputTokens": 222,
+      "truncated": false
+    },
+    {
+      "arm": "A",
+      "turn": 5,
+      "payloadBytes": 43227,
+      "oldReserve": 0.145691,
+      "newReserve": 0.199451,
+      "actual": 0.006682,
+      "full": 0.078532,
+      "scenarioCharge": 0.006682,
+      "canReserve": true,
+      "oldOutputTokens": 53,
+      "truncated": false
+    },
+    {
+      "arm": "A",
+      "turn": 6,
+      "payloadBytes": 47120,
+      "oldReserve": 0.155179,
+      "newReserve": 0.208939,
+      "actual": 0.048067,
+      "full": 0.180359,
+      "scenarioCharge": 0.101827,
+      "canReserve": true,
+      "oldOutputTokens": 2560,
+      "truncated": true
+    },
+    {
+      "arm": "G",
+      "turn": 1,
+      "payloadBytes": 11433,
+      "oldReserve": 0.06819,
+      "newReserve": 0.12195,
+      "actual": 0.010392,
+      "full": 0.010392,
+      "scenarioCharge": 0.010392,
+      "canReserve": true,
+      "oldOutputTokens": 118,
+      "truncated": false
+    },
+    {
+      "arm": "G",
+      "turn": 2,
+      "payloadBytes": 22294,
+      "oldReserve": 0.094665,
+      "newReserve": 0.148425,
+      "actual": 0.01759,
+      "full": 0.027982,
+      "scenarioCharge": 0.01759,
+      "canReserve": true,
+      "oldOutputTokens": 143,
+      "truncated": false
+    },
+    {
+      "arm": "G",
+      "turn": 3,
+      "payloadBytes": 36985,
+      "oldReserve": 0.130474,
+      "newReserve": 0.184234,
+      "actual": 0.023424,
+      "full": 0.051406,
+      "scenarioCharge": 0.023424,
+      "canReserve": true,
+      "oldOutputTokens": 100,
+      "truncated": false
+    },
+    {
+      "arm": "G",
+      "turn": 4,
+      "payloadBytes": 47087,
+      "oldReserve": 0.155096,
+      "newReserve": 0.208856,
+      "actual": 0.021696,
+      "full": 0.073102,
+      "scenarioCharge": 0.021696,
+      "canReserve": true,
+      "oldOutputTokens": 234,
+      "truncated": false
+    },
+    {
+      "arm": "G",
+      "turn": 5,
+      "payloadBytes": 48092,
+      "oldReserve": 0.157545,
+      "newReserve": 0.211305,
+      "actual": 0.044678,
+      "full": 0.17154,
+      "scenarioCharge": 0.098438,
+      "canReserve": true,
+      "oldOutputTokens": 2560,
+      "truncated": true
+    },
+    {
+      "arm": "S",
+      "turn": 1,
+      "payloadBytes": 11489,
+      "oldReserve": 0.068329,
+      "newReserve": 0.122089,
+      "actual": 0.010711,
+      "full": 0.010711,
+      "scenarioCharge": 0.010711,
+      "canReserve": true,
+      "oldOutputTokens": 128,
+      "truncated": false
+    },
+    {
+      "arm": "S",
+      "turn": 2,
+      "payloadBytes": 24372,
+      "oldReserve": 0.099731,
+      "newReserve": 0.153491,
+      "actual": 0.021016,
+      "full": 0.031727,
+      "scenarioCharge": 0.021016,
+      "canReserve": true,
+      "oldOutputTokens": 181,
+      "truncated": false
+    },
+    {
+      "arm": "S",
+      "turn": 3,
+      "payloadBytes": 43393,
+      "oldReserve": 0.146096,
+      "newReserve": 0.199856,
+      "actual": 0.029721,
+      "full": 0.061448,
+      "scenarioCharge": 0.029721,
+      "canReserve": true,
+      "oldOutputTokens": 75,
+      "truncated": false
+    },
+    {
+      "arm": "S",
+      "turn": 4,
+      "payloadBytes": 47416,
+      "oldReserve": 0.155902,
+      "newReserve": 0.209663,
+      "actual": 0.047985,
+      "full": 0.163193,
+      "scenarioCharge": 0.101745,
+      "canReserve": true,
+      "oldOutputTokens": 2560,
+      "truncated": true
+    }
+  ],
+  "scenarios": [
+    {
+      "arm": "A",
+      "actual": 0.126599,
+      "full": 0.180359,
+      "worst": 1.02477,
+      "allowedWorst": 3,
+      "followUps": [
+        {
+          "extraBytes": 0,
+          "nextReserve": 0.208939,
+          "cachedCharge": 0.096837,
+          "canReserve": true,
+          "remainingUsd": 0.160702
+        },
+        {
+          "extraBytes": 4096,
+          "nextReserve": 0.218925,
+          "cachedCharge": 0.106823,
+          "canReserve": true,
+          "remainingUsd": 0.150716
+        },
+        {
+          "extraBytes": 12288,
+          "nextReserve": 0.238894,
+          "cachedCharge": 0.126792,
+          "canReserve": true,
+          "remainingUsd": 0.130747
+        },
+        {
+          "extraBytes": 24576,
+          "nextReserve": 0.268845,
+          "cachedCharge": 0.156743,
+          "canReserve": true,
+          "remainingUsd": 0.100796
+        },
+        {
+          "extraBytes": 65536,
+          "nextReserve": 0.368685,
+          "cachedCharge": 0.256583,
+          "canReserve": true,
+          "remainingUsd": 0.000956
+        },
+        {
+          "extraBytes": 131072,
+          "nextReserve": 0.528428,
+          "cachedCharge": 0.416325,
+          "canReserve": false,
+          "remainingUsd": -0.158787
+        }
+      ],
+      "retryAfterHold": 0.49641,
+      "retryPermitted": true,
+      "ledgerAfterTwoHolds": 0.705349,
+      "thirdAttemptPermitted": false
+    },
+    {
+      "arm": "G",
+      "actual": 0.11778,
+      "full": 0.17154,
+      "worst": 0.87477,
+      "allowedWorst": 3,
+      "followUps": [
+        {
+          "extraBytes": 0,
+          "nextReserve": 0.211305,
+          "cachedCharge": 0.09707,
+          "canReserve": true,
+          "remainingUsd": 0.167155
+        },
+        {
+          "extraBytes": 4096,
+          "nextReserve": 0.221291,
+          "cachedCharge": 0.107057,
+          "canReserve": true,
+          "remainingUsd": 0.157169
+        },
+        {
+          "extraBytes": 12288,
+          "nextReserve": 0.24126,
+          "cachedCharge": 0.127025,
+          "canReserve": true,
+          "remainingUsd": 0.1372
+        },
+        {
+          "extraBytes": 24576,
+          "nextReserve": 0.271211,
+          "cachedCharge": 0.156977,
+          "canReserve": true,
+          "remainingUsd": 0.107249
+        },
+        {
+          "extraBytes": 65536,
+          "nextReserve": 0.371051,
+          "cachedCharge": 0.256817,
+          "canReserve": true,
+          "remainingUsd": 0.007409
+        },
+        {
+          "extraBytes": 131072,
+          "nextReserve": 0.530794,
+          "cachedCharge": 0.416559,
+          "canReserve": false,
+          "remainingUsd": -0.152334
+        }
+      ],
+      "retryAfterHold": 0.495712,
+      "retryPermitted": true,
+      "ledgerAfterTwoHolds": 0.707017,
+      "thirdAttemptPermitted": false
+    },
+    {
+      "arm": "S",
+      "actual": 0.109433,
+      "full": 0.163193,
+      "worst": 0.685099,
+      "allowedWorst": 3,
+      "followUps": [
+        {
+          "extraBytes": 0,
+          "nextReserve": 0.209663,
+          "cachedCharge": 0.096672,
+          "canReserve": true,
+          "remainingUsd": 0.177144
+        },
+        {
+          "extraBytes": 4096,
+          "nextReserve": 0.219649,
+          "cachedCharge": 0.106658,
+          "canReserve": true,
+          "remainingUsd": 0.167158
+        },
+        {
+          "extraBytes": 12288,
+          "nextReserve": 0.239618,
+          "cachedCharge": 0.126627,
+          "canReserve": true,
+          "remainingUsd": 0.147189
+        },
+        {
+          "extraBytes": 24576,
+          "nextReserve": 0.269569,
+          "cachedCharge": 0.156578,
+          "canReserve": true,
+          "remainingUsd": 0.117238
+        },
+        {
+          "extraBytes": 65536,
+          "nextReserve": 0.369409,
+          "cachedCharge": 0.256418,
+          "canReserve": true,
+          "remainingUsd": 0.017398
+        },
+        {
+          "extraBytes": 131072,
+          "nextReserve": 0.529152,
+          "cachedCharge": 0.41616,
+          "canReserve": false,
+          "remainingUsd": -0.142345
+        }
+      ],
+      "retryAfterHold": 0.480774,
+      "retryPermitted": true,
+      "ledgerAfterTwoHolds": 0.690437,
+      "thirdAttemptPermitted": false
+    }
+  ],
+  "actual": 0.353812,
+  "full": 0.515092,
+  "actualProjection": 2.5475,
+  "fullProjection": 3.7087,
+  "outputOnlyLowerBoundProjection": 5.6994,
+  "followUpProjections": [
+    {
+      "extraBytes": 0,
+      "allCanReserve": true,
+      "withCache": 0.805671,
+      "cacheProjection": 5.8009,
+      "withWorst": 1.144999,
+      "worstProjection": 8.244
+    },
+    {
+      "extraBytes": 4096,
+      "allCanReserve": true,
+      "withCache": 0.83563,
+      "cacheProjection": 6.0166,
+      "withWorst": 1.174957,
+      "worstProjection": 8.4597
+    },
+    {
+      "extraBytes": 12288,
+      "allCanReserve": true,
+      "withCache": 0.895536,
+      "cacheProjection": 6.4479,
+      "withWorst": 1.234864,
+      "worstProjection": 8.8911
+    },
+    {
+      "extraBytes": 24576,
+      "allCanReserve": true,
+      "withCache": 0.98539,
+      "cacheProjection": 7.0949,
+      "withWorst": 1.324717,
+      "worstProjection": 9.538
+    },
+    {
+      "extraBytes": 65536,
+      "allCanReserve": true,
+      "withCache": 1.28491,
+      "cacheProjection": 9.2514,
+      "withWorst": 1.624237,
+      "worstProjection": 11.6946
+    },
+    {
+      "extraBytes": 131072,
+      "allCanReserve": false,
+      "withCache": 1.764136,
+      "cacheProjection": 12.7018,
+      "withWorst": 2.103466,
+      "worstProjection": 15.145
+    }
+  ],
+  "m1MaxUsd": 0.833333,
+  "scenariosAreConditional": true,
+  "priorGate": "INCONCLUSIVE"
+}

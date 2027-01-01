@@ -1,0 +1,495 @@
+{
+  "pair": {
+    "file": "src/claude_swap/macos_keychain.py",
+    "test": "tests/test_macos_keychain.py",
+    "loc": 307,
+    "testLoc": 279,
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m2-02:py312",
+  "clean": [
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n.......................                                                  [100%]\n23 passed in 2.48s",
+      "durationMs": 4893,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_get_password_returns_value_on_rc0",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_get_password_returns_none_only_on_rc44",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_get_password_raises_on_other_nonzero",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_get_password_bounds_the_read_with_the_default_timeout",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_get_password_timeout_argument_replaces_the_default",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_item_exists_true_on_rc0_and_never_requests_secret",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_item_exists_false_on_rc44_and_errors",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_set_password_small_payload_uses_security_i_stdin",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_set_password_large_payload_falls_back_to_argv",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_fits_stdin_ends_exactly_where_set_password_turns_to_argv",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_fits_stdin_counts_the_account_and_the_encoded_bytes",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_set_password_raises_on_nonzero",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_set_get_roundtrip_hex_is_decodable",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_delete_password_rc0_and_rc44_are_success",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_delete_password_raises_on_other_nonzero",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_calls_pass_timeout_to_subprocess",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_timeout_becomes_keychain_error[get_password-args0]",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_timeout_becomes_keychain_error[set_password-args1]",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_timeout_becomes_keychain_error[delete_password-args2]",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_set_password_timeout_keeps_the_command_line_out_of_a_traceback",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_item_exists_stays_false_on_timeout_and_missing_binary",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_keychain_account_name_prefers_user_env",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_keychain_account_name_no_user_env_avoids_legacy_default",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n.......................                                                  [100%]\n23 passed in 2.58s",
+      "durationMs": 5310,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_get_password_returns_value_on_rc0",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_get_password_returns_none_only_on_rc44",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_get_password_raises_on_other_nonzero",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_get_password_bounds_the_read_with_the_default_timeout",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_get_password_timeout_argument_replaces_the_default",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_item_exists_true_on_rc0_and_never_requests_secret",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_item_exists_false_on_rc44_and_errors",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_set_password_small_payload_uses_security_i_stdin",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_set_password_large_payload_falls_back_to_argv",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_fits_stdin_ends_exactly_where_set_password_turns_to_argv",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_fits_stdin_counts_the_account_and_the_encoded_bytes",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_set_password_raises_on_nonzero",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_set_get_roundtrip_hex_is_decodable",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_delete_password_rc0_and_rc44_are_success",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_delete_password_raises_on_other_nonzero",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_calls_pass_timeout_to_subprocess",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_timeout_becomes_keychain_error[get_password-args0]",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_timeout_becomes_keychain_error[set_password-args1]",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_timeout_becomes_keychain_error[delete_password-args2]",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_set_password_timeout_keeps_the_command_line_out_of_a_traceback",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_item_exists_stays_false_on_timeout_and_missing_binary",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_keychain_account_name_prefers_user_env",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_macos_keychain.py::test_keychain_account_name_no_user_env_avoids_legacy_default",
+          "filePath": "tests/test_macos_keychain.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

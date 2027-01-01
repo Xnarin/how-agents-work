@@ -1,0 +1,50 @@
+{
+  "pair": {
+    "file": "scripts/prepare_release.py",
+    "test": "tests/test_prepare_release.py",
+    "loc": 216,
+    "testLoc": 324,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "clean": [
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "durationMs": 2241,
+      "output": "\n==================================== ERRORS ====================================\n________________ ERROR collecting tests/test_prepare_release.py ________________\nImportError while importing test module '/work/tests/test_prepare_release.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_prepare_release.py:5: in <module>\n    from typer.testing import CliRunner\nE   ModuleNotFoundError: No module named 'typer'\n=========================== short test summary info ============================\nERROR tests/test_prepare_release.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.33s\n\n",
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_prepare_release.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_prepare_release.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_prepare_release.py:5: in <module>\n    from typer.testing import CliRunner\nE   ModuleNotFoundError: No module named 'typer'"
+        }
+      ],
+      "outcomes": []
+    },
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "durationMs": 2391,
+      "output": "\n==================================== ERRORS ====================================\n________________ ERROR collecting tests/test_prepare_release.py ________________\nImportError while importing test module '/work/tests/test_prepare_release.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_prepare_release.py:5: in <module>\n    from typer.testing import CliRunner\nE   ModuleNotFoundError: No module named 'typer'\n=========================== short test summary info ============================\nERROR tests/test_prepare_release.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.30s\n\n",
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_prepare_release.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_prepare_release.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_prepare_release.py:5: in <module>\n    from typer.testing import CliRunner\nE   ModuleNotFoundError: No module named 'typer'"
+        }
+      ],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false,
+  "input": {
+    "commit": "3428bf27afdee35f550b862cd37d563d25000fbd",
+    "tarSha256": "a976c8ebd0a0782b3628f3c88f5da65ab3831ac08e44f38592a1bed91e8656c7",
+    "imageId": "sha256:b65652ab1ab60f444c40e420b1f158f6e06e7b22d9e353461dcad56a076c0260"
+  },
+  "dockerImage": "gitself-mut-m3_01-native:py312",
+  "native": true
+}

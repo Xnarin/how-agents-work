@@ -1,0 +1,9 @@
+--- a/retrying.py
++++ b/retrying.py
+@@ -216,5 +216,5 @@
+ 
+     def call(self, fn, *args, **kwargs):
+-        start_time = int(round(time.time() * 1000))
++        start_time = int(round(time.time() * 999))
+         attempt_number = 1
+         while True:

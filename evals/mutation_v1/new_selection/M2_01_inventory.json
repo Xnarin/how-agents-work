@@ -1,0 +1,84 @@
+{
+  "slot": "M2",
+  "rank": 1,
+  "repo": {
+    "rank": 1,
+    "repo": "google-research/text-to-text-transfer-transformer",
+    "stars": 6569,
+    "license": "Apache-2.0"
+  },
+  "excluded": false,
+  "pairs": [
+    {
+      "file": "t5/data/dataset_providers.py",
+      "test": "t5/data/dataset_providers_test.py",
+      "loc": 301,
+      "testLoc": 176,
+      "eligibleLoc": true
+    },
+    {
+      "file": "t5/data/postprocessors.py",
+      "test": "t5/data/postprocessors_test.py",
+      "loc": 153,
+      "testLoc": 205,
+      "eligibleLoc": true
+    },
+    {
+      "file": "t5/data/preprocessors.py",
+      "test": "t5/data/preprocessors_test.py",
+      "loc": 3493,
+      "testLoc": 2461,
+      "eligibleLoc": false
+    },
+    {
+      "file": "t5/data/utils.py",
+      "test": "t5/evaluation/test_utils.py",
+      "loc": 45,
+      "testLoc": 28,
+      "eligibleLoc": false
+    },
+    {
+      "file": "t5/evaluation/eval_utils.py",
+      "test": "t5/evaluation/eval_utils_test.py",
+      "loc": 262,
+      "testLoc": 186,
+      "eligibleLoc": true
+    },
+    {
+      "file": "t5/evaluation/metrics.py",
+      "test": "t5/evaluation/metrics_test.py",
+      "loc": 778,
+      "testLoc": 842,
+      "eligibleLoc": false
+    },
+    {
+      "file": "t5/evaluation/qa_utils.py",
+      "test": "t5/evaluation/qa_utils_test.py",
+      "loc": 101,
+      "testLoc": 74,
+      "eligibleLoc": false
+    },
+    {
+      "file": "t5/models/mesh_transformer.py",
+      "test": "t5/models/mesh_transformer_test.py",
+      "loc": 357,
+      "testLoc": 88,
+      "eligibleLoc": true
+    },
+    {
+      "file": "t5/models/utils.py",
+      "test": "t5/evaluation/test_utils.py",
+      "loc": 455,
+      "testLoc": 28,
+      "eligibleLoc": true
+    },
+    {
+      "file": "t5/scripts/dump_task.py",
+      "test": "t5/scripts/dump_task_test.py",
+      "loc": 181,
+      "testLoc": 116,
+      "eligibleLoc": true
+    }
+  ],
+  "revision": "42909aa15d1fbd16c69333aa474a00ae8ed9fde4"
+}

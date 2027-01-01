@@ -1,0 +1,60 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from M3_01_v4.Dockerfile
+#1 transferring dockerfile: 150B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/gitself-mut-m3-01v3:py312
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/2] FROM docker.io/library/gitself-mut-m3-01v3:py312@sha256:f804c69605edb812905a41ffa6614706eec35cffd5f8f58253e466b3f9b8b5b2
+#4 resolve docker.io/library/gitself-mut-m3-01v3:py312@sha256:f804c69605edb812905a41ffa6614706eec35cffd5f8f58253e466b3f9b8b5b2 0.0s done
+#4 DONE 0.1s
+
+#5 [2/2] RUN pip install --no-cache-dir "pytest-xdist[psutil]>=3.0.2" pytest-cov
+#5 0.955 Collecting pytest-xdist>=3.0.2 (from pytest-xdist[psutil]>=3.0.2)
+#5 1.026   Downloading pytest_xdist-3.9.0-py3-none-any.whl.metadata (3.1 kB)
+#5 1.050 Collecting pytest-cov
+#5 1.061   Downloading pytest_cov-7.1.0-py3-none-any.whl.metadata (32 kB)
+#5 1.090 Collecting execnet>=2.1 (from pytest-xdist>=3.0.2->pytest-xdist[psutil]>=3.0.2)
+#5 1.102   Downloading execnet-2.1.2-py3-none-any.whl.metadata (2.9 kB)
+#5 1.106 Requirement already satisfied: pluggy>=1.2 in /usr/local/lib/python3.12/site-packages (from pytest-xdist>=3.0.2->pytest-xdist[psutil]>=3.0.2) (1.7.0)
+#5 1.108 Requirement already satisfied: pytest>=7.0.0 in /usr/local/lib/python3.12/site-packages (from pytest-xdist>=3.0.2->pytest-xdist[psutil]>=3.0.2) (9.1.1)
+#5 1.702 Collecting coverage>=7.10.6 (from coverage[toml]>=7.10.6->pytest-cov)
+#5 1.713   Downloading coverage-7.18.1-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (7.0 kB)
+#5 1.794 Collecting psutil>=3.0 (from pytest-xdist[psutil]>=3.0.2)
+#5 1.805   Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl.metadata (22 kB)
+#5 1.825 Requirement already satisfied: iniconfig>=1.0.1 in /usr/local/lib/python3.12/site-packages (from pytest>=7.0.0->pytest-xdist>=3.0.2->pytest-xdist[psutil]>=3.0.2) (2.3.1)
+#5 1.826 Requirement already satisfied: packaging>=22 in /usr/local/lib/python3.12/site-packages (from pytest>=7.0.0->pytest-xdist>=3.0.2->pytest-xdist[psutil]>=3.0.2) (26.4)
+#5 1.828 Requirement already satisfied: pygments>=2.7.2 in /usr/local/lib/python3.12/site-packages (from pytest>=7.0.0->pytest-xdist>=3.0.2->pytest-xdist[psutil]>=3.0.2) (2.21.1)
+#5 1.844 Downloading pytest_xdist-3.9.0-py3-none-any.whl (48 kB)
+#5 1.860 Downloading pytest_cov-7.1.0-py3-none-any.whl (22 kB)
+#5 1.874 Downloading coverage-7.18.1-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (267 kB)
+#5 1.909 Downloading execnet-2.1.2-py3-none-any.whl (40 kB)
+#5 1.923 Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl (155 kB)
+#5 2.004 Installing collected packages: psutil, execnet, coverage, pytest-xdist, pytest-cov
+#5 2.444 Successfully installed coverage-7.18.1 execnet-2.1.2 psutil-7.2.2 pytest-cov-7.1.0 pytest-xdist-3.9.0
+#5 2.444 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#5 2.604 
+#5 2.604 [notice] A new release of pip is available: 25.0.1 -> 26.3.1
+#5 2.604 [notice] To update, run: pip install --upgrade pip
+#5 DONE 2.8s
+
+#6 exporting to image
+#6 exporting layers
+#6 exporting layers 0.5s done
+#6 exporting manifest sha256:09f477cf413ef0c0a659390905d945ce59592309b08d7409108268ec176e3dfc 0.0s done
+#6 exporting config sha256:41ac368080de6aff8698f5f48f125d331e14bb1e077f1c71befd4774de3bc5cd 0.0s done
+#6 exporting attestation manifest sha256:cf51ea21b02e16790343c53b11aee21bd8186052a4b322a304393f4aaaf8dd6c 0.1s done
+#6 exporting manifest list sha256:29d6a071c43e471219be0e806dcceee8d12bb62be21a5dd90ba3a718674528f6
+#6 exporting manifest list sha256:29d6a071c43e471219be0e806dcceee8d12bb62be21a5dd90ba3a718674528f6 0.0s done
+#6 naming to docker.io/library/gitself-mut-m3-01v4:py312 done
+#6 unpacking to docker.io/library/gitself-mut-m3-01v4:py312
+#6 unpacking to docker.io/library/gitself-mut-m3-01v4:py312 0.2s done
+#6 DONE 0.9s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/0269n182dg94h06fesu58d4b1

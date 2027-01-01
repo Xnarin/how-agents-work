@@ -1,0 +1,77 @@
+{
+  "manifestSha256": "51752d9f095d500b8ab2343910a5cf0e466352144694e96cbc224f385a449c4d",
+  "scope": "AST span correction only, not a new registration",
+  "spans": [
+    {
+      "mutantId": "M1-02",
+      "manifest": [
+        131,
+        137
+      ],
+      "ast": [
+        133,
+        137
+      ]
+    },
+    {
+      "mutantId": "M1-04",
+      "manifest": [
+        238,
+        239
+      ],
+      "ast": [
+        238,
+        238
+      ]
+    },
+    {
+      "mutantId": "M5-06",
+      "manifest": [
+        82,
+        83
+      ],
+      "ast": [
+        82,
+        82
+      ]
+    },
+    {
+      "mutantId": "M5-07",
+      "manifest": [
+        198,
+        210
+      ],
+      "ast": [
+        198,
+        198
+      ]
+    }
+  ],
+  "duplicateChanges": [
+    {
+      "candidateKey": "S1:OP-06:L238C8:negate_if",
+      "before": "overlapping_stmt_span(238-239 overlaps M1-04 238-239)",
+      "after": "overlapping_stmt_span(238-239 overlaps M1-04 238-238)"
+    },
+    {
+      "candidateKey": "S1:OP-05:L132C12:return_none",
+      "before": "overlapping_stmt_span(132-132 overlaps M1-02 131-137)",
+      "after": null
+    },
+    {
+      "candidateKey": "S1:OP-06:L82C4:negate_if",
+      "before": "overlapping_stmt_span(82-83 overlaps M5-06 82-83)",
+      "after": "overlapping_stmt_span(82-83 overlaps M5-06 82-82)"
+    },
+    {
+      "candidateKey": "S1:OP-04:L83C27:int_0_to_1",
+      "before": "overlapping_stmt_span(83-83 overlaps M5-06 82-83)",
+      "after": null
+    },
+    {
+      "candidateKey": "S1:OP-04:L82C27:int_12_minus_1",
+      "before": "overlapping_stmt_span(82-82 overlaps M5-06 82-83)",
+      "after": "overlapping_stmt_span(82-82 overlaps M5-06 82-82)"
+    }
+  ]
+}

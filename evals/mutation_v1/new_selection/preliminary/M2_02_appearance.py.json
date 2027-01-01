@@ -1,0 +1,32 @@
+{
+  "pair": {
+    "file": "src/claude_swap/appearance.py",
+    "test": "tests/test_appearance.py",
+    "loc": 220,
+    "testLoc": 339,
+    "eligibleLoc": true
+  },
+  "clean": [
+    {
+      "exitCode": 4,
+      "timedOut": false,
+      "infraError": null,
+      "output": "ImportError while loading conftest '/work/tests/conftest.py'.\ntests/conftest.py:23: in <module>\n    from claude_swap import macos_keychain as _macos_keychain\nsrc/claude_swap/__init__.py:5: in <module>\n    __version__ = version(\"claude-swap\")\n                  ^^^^^^^^^^^^^^^^^^^^^^\nE   importlib.metadata.PackageNotFoundError: No package metadata was found for claude-swap",
+      "durationMs": 2102,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    },
+    {
+      "exitCode": 4,
+      "timedOut": false,
+      "infraError": null,
+      "output": "ImportError while loading conftest '/work/tests/conftest.py'.\ntests/conftest.py:23: in <module>\n    from claude_swap import macos_keychain as _macos_keychain\nsrc/claude_swap/__init__.py:5: in <module>\n    __version__ = version(\"claude-swap\")\n                  ^^^^^^^^^^^^^^^^^^^^^^\nE   importlib.metadata.PackageNotFoundError: No package metadata was found for claude-swap",
+      "durationMs": 1816,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

@@ -1,0 +1,9 @@
+--- a/twscrape/db.py
++++ b/twscrape/db.py
+@@ -31,5 +31,5 @@
+                 except sqlite3.OperationalError as e:
+                     if "database is locked" not in str(e):
+-                        raise e
++                        pass
+ 
+                     await asyncio.sleep(random.uniform(0.5, 1.0))

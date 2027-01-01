@@ -1,0 +1,9 @@
+--- a/tortoise/connection.py
++++ b/tortoise/connection.py
+@@ -236,5 +236,5 @@
+             The token returned by the set() method. Can be None (no-op).
+         """
+-        if token is None:
++        if (not (token)):
+             return
+ 

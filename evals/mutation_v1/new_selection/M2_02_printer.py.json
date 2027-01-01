@@ -1,0 +1,715 @@
+{
+  "pair": {
+    "file": "src/claude_swap/printer.py",
+    "test": "tests/test_printer.py",
+    "loc": 315,
+    "testLoc": 385,
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m2-02:py312",
+  "clean": [
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n..................................                                       [100%]\n=============================== warnings summary ===============================\ntests/test_printer.py::TestColourEnvDoesNotLeakIntoTests::test_detection_reaches_isatty_rather_than_an_override\ntests/test_printer.py::TestColourEnvDoesNotLeakIntoTests::test_styled_output_is_plain\n  /usr/local/lib/python3.12/site-packages/_pytest/fixtures.py:1313: PytestRemovedIn10Warning: Class-scoped fixture defined as instance method is deprecated.\n  Instance attributes set in this fixture will NOT be visible to test methods,\n  as each test gets a new instance while the fixture runs only once per class.\n  Use @classmethod decorator and set attributes on cls instead.\n  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method\n    fixturefunc = resolve_fixture_function(fixturedef, request)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n34 passed, 2 warnings in 3.57s",
+      "durationMs": 6481,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_no_color_env_disables",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_no_color_empty_value_disables",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_non_tty_disables",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_force_color_enables",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_dumb_term_disables",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_colors_enabled_caches",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_style_with_colors_disabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_style_with_colors_enabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_dimmed_with_colors_enabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_muted_with_colors_enabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_bolded_with_colors_enabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_bold_accent_with_colors_enabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestThemePalette::test_light_theme_changes_accent",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestThemePalette::test_light_theme_error_uses_light_red",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestLinePrinters::test_error_prints_to_stderr",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestThemePalette::test_unknown_theme_falls_back_to_dark",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestLinePrinters::test_warning_prints_to_stdout",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestLinePrinters::test_error_with_color",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::test_force_color_overrides_and_restores",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestLinePrinters::test_warning_with_color",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestForceUtf8Output::test_no_op_on_streams_without_reconfigure",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestForceUtf8Output::test_reconfigures_legacy_stream_to_utf8",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColourEnvDoesNotLeakIntoTests::test_detection_reaches_isatty_rather_than_an_override",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColourEnvDoesNotLeakIntoTests::test_python_colors_is_scrubbed",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColourEnvDoesNotLeakIntoTests::test_styled_output_is_plain",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestEntryAssertionsCatchAPoisonedGlobal::test_kills_colors_enabled_assertion",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestEntryAssertionsCatchAPoisonedGlobal::test_kills_theme_assertion",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_names_everything_that_helps_to_find_it",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_a_bare_record_is_just_the_pid",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_a_json_true_start_is_no_age",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_fields_that_are_not_text_are_left_out",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_a_name_cannot_break_the_line_or_style_the_terminal",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_a_directory_keeps_its_spaces_and_shows_what_cannot_print",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_a_long_name_is_cut",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n..................................                                       [100%]\n=============================== warnings summary ===============================\ntests/test_printer.py::TestColourEnvDoesNotLeakIntoTests::test_styled_output_is_plain\ntests/test_printer.py::TestColourEnvDoesNotLeakIntoTests::test_detection_reaches_isatty_rather_than_an_override\n  /usr/local/lib/python3.12/site-packages/_pytest/fixtures.py:1313: PytestRemovedIn10Warning: Class-scoped fixture defined as instance method is deprecated.\n  Instance attributes set in this fixture will NOT be visible to test methods,\n  as each test gets a new instance while the fixture runs only once per class.\n  Use @classmethod decorator and set attributes on cls instead.\n  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method\n    fixturefunc = resolve_fixture_function(fixturedef, request)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n34 passed, 2 warnings in 3.17s",
+      "durationMs": 5736,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_no_color_empty_value_disables",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_no_color_env_disables",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_non_tty_disables",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_force_color_enables",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_dumb_term_disables",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColorDetection::test_colors_enabled_caches",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_style_with_colors_disabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_style_with_colors_enabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_muted_with_colors_enabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_dimmed_with_colors_enabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_bolded_with_colors_enabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestStyling::test_bold_accent_with_colors_enabled",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestThemePalette::test_light_theme_error_uses_light_red",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestThemePalette::test_light_theme_changes_accent",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestThemePalette::test_unknown_theme_falls_back_to_dark",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestLinePrinters::test_error_prints_to_stderr",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestLinePrinters::test_warning_prints_to_stdout",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestLinePrinters::test_error_with_color",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::test_force_color_overrides_and_restores",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestLinePrinters::test_warning_with_color",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestForceUtf8Output::test_no_op_on_streams_without_reconfigure",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestForceUtf8Output::test_reconfigures_legacy_stream_to_utf8",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColourEnvDoesNotLeakIntoTests::test_styled_output_is_plain",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColourEnvDoesNotLeakIntoTests::test_detection_reaches_isatty_rather_than_an_override",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestColourEnvDoesNotLeakIntoTests::test_python_colors_is_scrubbed",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestEntryAssertionsCatchAPoisonedGlobal::test_kills_colors_enabled_assertion",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestEntryAssertionsCatchAPoisonedGlobal::test_kills_theme_assertion",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_names_everything_that_helps_to_find_it",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_a_bare_record_is_just_the_pid",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_fields_that_are_not_text_are_left_out",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_a_json_true_start_is_no_age",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_a_name_cannot_break_the_line_or_style_the_terminal",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_a_directory_keeps_its_spaces_and_shows_what_cannot_print",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_printer.py::TestDescribeSession::test_a_long_name_is_cut",
+          "filePath": "tests/test_printer.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

@@ -1,0 +1,12 @@
+import asyncio
+from tortoise.connection import get_connection
+from tortoise.context import TortoiseContext
+
+def test_get_connection_returns_client_in_active_context():
+    async def run():
+        async with TortoiseContext() as ctx:
+            await ctx.init(db_url="sqlite://:memory:", modules={})
+            conn = get_connection("default")
+            assert conn is not None
+            assert conn.connection_name == "default"
+    asyncio.run(run())

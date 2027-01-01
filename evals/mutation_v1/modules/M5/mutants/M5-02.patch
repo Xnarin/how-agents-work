@@ -1,0 +1,9 @@
+--- a/src/humanize/number.py
++++ b/src/humanize/number.py
+@@ -432,5 +432,5 @@
+ 
+     """
+-    if value is None:
++    if (not (value)):
+         return None
+ 

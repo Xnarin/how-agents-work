@@ -1,0 +1,215 @@
+{
+  "pair": {
+    "file": "src/claude_swap/usage_bars.py",
+    "test": "tests/test_usage_bars.py",
+    "loc": 208,
+    "testLoc": 92,
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m2-02:py312",
+  "clean": [
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n.........                                                                [100%]\n9 passed in 3.52s",
+      "durationMs": 5845,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_usage_bars.py::test_bar_fill_half_cell_and_track",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_light_palette_matches_the_light_theme",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_bar_clamps_over_one_hundred",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_bar_without_a_figure_is_all_track",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_tick_marks_the_threshold_cell",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_stale_fill_is_dimmed",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_switch_line_follows_the_weekly_line_on_weekly_rows",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_light_tints_meet_AA_on_the_light_background",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_importing_the_bar_module_does_not_import_textual",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n.........                                                                [100%]\n9 passed in 3.65s",
+      "durationMs": 5838,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_usage_bars.py::test_bar_fill_half_cell_and_track",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_light_palette_matches_the_light_theme",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_bar_without_a_figure_is_all_track",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_bar_clamps_over_one_hundred",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_stale_fill_is_dimmed",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_tick_marks_the_threshold_cell",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_switch_line_follows_the_weekly_line_on_weekly_rows",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_light_tints_meet_AA_on_the_light_background",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_usage_bars.py::test_importing_the_bar_module_does_not_import_textual",
+          "filePath": "tests/test_usage_bars.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

@@ -1,0 +1,15 @@
+{
+  "commit": "5e47ba759087462481ac1903a94134d394b83c48",
+  "tarSha256": "efafb1e89e8a2123e276370e60260b8401321ec113fa647e3c595d6731d0940f",
+  "imageId": "sha256:d8db0c7a192083663d4c4fd8c435c39d38be94e12dada6ed5b8126f238bd59b8",
+  "registeredSearchSha256": "b3983acec61efb16e8d7cb2bc8916ae5c0da7ebce935818eccbe7964870700f1",
+  "decisionHash": "668886a1d32b913c29c68033cb63fd19606ad591545b7b3475963f6889669864",
+  "candidateCount": 16,
+  "selectedCount": 8,
+  "cleanNodeCount": 7,
+  "existingAndWitnessVerified": true,
+  "counts": {
+    "S2b": 4,
+    "S1": 4
+  }
+}

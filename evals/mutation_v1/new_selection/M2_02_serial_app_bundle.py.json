@@ -1,0 +1,437 @@
+{
+  "pair": {
+    "file": "src/claude_swap/app_bundle.py",
+    "test": "tests/test_app_bundle.py",
+    "loc": 330,
+    "testLoc": 316,
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m2-02:py312",
+  "extraPytestArgs": [
+    "-n",
+    "0"
+  ],
+  "clean": [
+    {
+      "exitCode": 1,
+      "timedOut": false,
+      "infraError": null,
+      "output": "F.............F...                                                       [100%]\n=================================== FAILURES ===================================\n________ test_build_lays_out_a_bundle_around_a_copy_of_the_interpreter _________\ntests/test_app_bundle.py:53: in test_build_lays_out_a_bundle_around_a_copy_of_the_interpreter\n    assert os.access(python, os.X_OK)\nE   AssertionError: assert False\nE    +  where False = <built-in function access>(PosixPath('/tmp/pytest/test_build_lays_out_a_bundle_a0/Applications/claude-swap Menubar.app/Contents/MacOS/python'), 1)\nE    +    where <built-in function access> = os.access\nE    +    and   1 = os.X_OK\n________ test_bundle_built_from_the_real_interpreter_starts_and_imports ________\ntests/test_app_bundle.py:279: in test_bundle_built_from_the_real_interpreter_starts_and_imports\n    proc = subprocess.run(\n/usr/local/lib/python3.12/subprocess.py:548: in run\n    with Popen(*popenargs, **kwargs) as process:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/subprocess.py:1026: in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n/usr/local/lib/python3.12/subprocess.py:1955: in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nE   PermissionError: [Errno 13] Permission denied: '/tmp/pytest/test_bundle_built_from_the_rea0/Applications/claude-swap Menubar.app/Contents/MacOS/python'\n=========================== short test summary info ============================\nFAILED tests/test_app_bundle.py::test_build_lays_out_a_bundle_around_a_copy_of_the_interpreter\nFAILED tests/test_app_bundle.py::test_bundle_built_from_the_real_interpreter_starts_and_imports\n2 failed, 16 passed in 1.28s",
+      "durationMs": 4051,
+      "collectedNodeIds": [
+        "tests/test_app_bundle.py::test_build_lays_out_a_bundle_around_a_copy_of_the_interpreter",
+        "tests/test_app_bundle.py::test_bundle_lives_in_applications_only_when_writable",
+        "tests/test_app_bundle.py::test_rebuild_leaves_an_unchanged_bundle_alone",
+        "tests/test_app_bundle.py::test_rebuild_refreshes_a_changed_interpreter",
+        "tests/test_app_bundle.py::test_rebuild_repoints_lib_and_home_after_a_reinstall",
+        "tests/test_app_bundle.py::test_rebuild_replaces_the_old_lib_symlink_with_a_directory",
+        "tests/test_app_bundle.py::test_in_bundle_recognises_only_our_bundle",
+        "tests/test_app_bundle.py::test_reexec_reason_lists_every_way_to_stay_put",
+        "tests/test_app_bundle.py::test_maybe_reexec_execs_the_same_command_inside_the_bundle",
+        "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_the_bundle_cannot_be_built",
+        "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_the_bundled_interpreter_cannot_start",
+        "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_execv_fails",
+        "tests/test_app_bundle.py::test_interpreter_check_runs_with_safe_path",
+        "tests/test_app_bundle.py::test_interpreter_error_reports_an_unrunnable_interpreter",
+        "tests/test_app_bundle.py::test_bundle_built_from_the_real_interpreter_starts_and_imports",
+        "tests/test_app_bundle.py::test_remove_deletes_the_bundle_from_both_homes",
+        "tests/test_app_bundle.py::test_remove_is_quiet_when_there_is_no_bundle",
+        "tests/test_app_bundle.py::test_remove_reads_the_applications_dir_at_call_time"
+      ],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_app_bundle.py::test_build_lays_out_a_bundle_around_a_copy_of_the_interpreter",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "failed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": "AssertionError",
+          "callLongrepr": "AssertionError: assert False\n +  where False = <built-in function access>(PosixPath('/tmp/pytest/test_build_lays_out_a_bundle_a0/Applications/claude-swap Menubar.app/Contents/MacOS/python'), 1)\n +    where <built-in function access> = os.access\n +    and   1 = os.X_OK"
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_bundle_lives_in_applications_only_when_writable",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_rebuild_leaves_an_unchanged_bundle_alone",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_rebuild_refreshes_a_changed_interpreter",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_rebuild_repoints_lib_and_home_after_a_reinstall",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_rebuild_replaces_the_old_lib_symlink_with_a_directory",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_in_bundle_recognises_only_our_bundle",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_reexec_reason_lists_every_way_to_stay_put",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_maybe_reexec_execs_the_same_command_inside_the_bundle",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_the_bundle_cannot_be_built",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_the_bundled_interpreter_cannot_start",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_execv_fails",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_interpreter_check_runs_with_safe_path",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_interpreter_error_reports_an_unrunnable_interpreter",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_bundle_built_from_the_real_interpreter_starts_and_imports",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "failed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": "PermissionError",
+          "callLongrepr": "PermissionError: [Errno 13] Permission denied: '/tmp/pytest/test_bundle_built_from_the_rea0/Applications/claude-swap Menubar.app/Contents/MacOS/python'"
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_remove_deletes_the_bundle_from_both_homes",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_remove_is_quiet_when_there_is_no_bundle",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_remove_reads_the_applications_dir_at_call_time",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 1,
+      "timedOut": false,
+      "infraError": null,
+      "output": "F.............F...                                                       [100%]\n=================================== FAILURES ===================================\n________ test_build_lays_out_a_bundle_around_a_copy_of_the_interpreter _________\ntests/test_app_bundle.py:53: in test_build_lays_out_a_bundle_around_a_copy_of_the_interpreter\n    assert os.access(python, os.X_OK)\nE   AssertionError: assert False\nE    +  where False = <built-in function access>(PosixPath('/tmp/pytest/test_build_lays_out_a_bundle_a0/Applications/claude-swap Menubar.app/Contents/MacOS/python'), 1)\nE    +    where <built-in function access> = os.access\nE    +    and   1 = os.X_OK\n________ test_bundle_built_from_the_real_interpreter_starts_and_imports ________\ntests/test_app_bundle.py:279: in test_bundle_built_from_the_real_interpreter_starts_and_imports\n    proc = subprocess.run(\n/usr/local/lib/python3.12/subprocess.py:548: in run\n    with Popen(*popenargs, **kwargs) as process:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/subprocess.py:1026: in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n/usr/local/lib/python3.12/subprocess.py:1955: in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nE   PermissionError: [Errno 13] Permission denied: '/tmp/pytest/test_bundle_built_from_the_rea0/Applications/claude-swap Menubar.app/Contents/MacOS/python'\n=========================== short test summary info ============================\nFAILED tests/test_app_bundle.py::test_build_lays_out_a_bundle_around_a_copy_of_the_interpreter\nFAILED tests/test_app_bundle.py::test_bundle_built_from_the_real_interpreter_starts_and_imports\n2 failed, 16 passed in 1.33s",
+      "durationMs": 4566,
+      "collectedNodeIds": [
+        "tests/test_app_bundle.py::test_build_lays_out_a_bundle_around_a_copy_of_the_interpreter",
+        "tests/test_app_bundle.py::test_bundle_lives_in_applications_only_when_writable",
+        "tests/test_app_bundle.py::test_rebuild_leaves_an_unchanged_bundle_alone",
+        "tests/test_app_bundle.py::test_rebuild_refreshes_a_changed_interpreter",
+        "tests/test_app_bundle.py::test_rebuild_repoints_lib_and_home_after_a_reinstall",
+        "tests/test_app_bundle.py::test_rebuild_replaces_the_old_lib_symlink_with_a_directory",
+        "tests/test_app_bundle.py::test_in_bundle_recognises_only_our_bundle",
+        "tests/test_app_bundle.py::test_reexec_reason_lists_every_way_to_stay_put",
+        "tests/test_app_bundle.py::test_maybe_reexec_execs_the_same_command_inside_the_bundle",
+        "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_the_bundle_cannot_be_built",
+        "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_the_bundled_interpreter_cannot_start",
+        "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_execv_fails",
+        "tests/test_app_bundle.py::test_interpreter_check_runs_with_safe_path",
+        "tests/test_app_bundle.py::test_interpreter_error_reports_an_unrunnable_interpreter",
+        "tests/test_app_bundle.py::test_bundle_built_from_the_real_interpreter_starts_and_imports",
+        "tests/test_app_bundle.py::test_remove_deletes_the_bundle_from_both_homes",
+        "tests/test_app_bundle.py::test_remove_is_quiet_when_there_is_no_bundle",
+        "tests/test_app_bundle.py::test_remove_reads_the_applications_dir_at_call_time"
+      ],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_app_bundle.py::test_build_lays_out_a_bundle_around_a_copy_of_the_interpreter",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "failed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": "AssertionError",
+          "callLongrepr": "AssertionError: assert False\n +  where False = <built-in function access>(PosixPath('/tmp/pytest/test_build_lays_out_a_bundle_a0/Applications/claude-swap Menubar.app/Contents/MacOS/python'), 1)\n +    where <built-in function access> = os.access\n +    and   1 = os.X_OK"
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_bundle_lives_in_applications_only_when_writable",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_rebuild_leaves_an_unchanged_bundle_alone",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_rebuild_refreshes_a_changed_interpreter",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_rebuild_repoints_lib_and_home_after_a_reinstall",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_rebuild_replaces_the_old_lib_symlink_with_a_directory",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_in_bundle_recognises_only_our_bundle",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_reexec_reason_lists_every_way_to_stay_put",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_maybe_reexec_execs_the_same_command_inside_the_bundle",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_the_bundle_cannot_be_built",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_the_bundled_interpreter_cannot_start",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_maybe_reexec_falls_back_when_execv_fails",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_interpreter_check_runs_with_safe_path",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_interpreter_error_reports_an_unrunnable_interpreter",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_bundle_built_from_the_real_interpreter_starts_and_imports",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "failed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": "PermissionError",
+          "callLongrepr": "PermissionError: [Errno 13] Permission denied: '/tmp/pytest/test_bundle_built_from_the_rea0/Applications/claude-swap Menubar.app/Contents/MacOS/python'"
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_remove_deletes_the_bundle_from_both_homes",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_remove_is_quiet_when_there_is_no_bundle",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_app_bundle.py::test_remove_reads_the_applications_dir_at_call_time",
+          "filePath": "tests/test_app_bundle.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

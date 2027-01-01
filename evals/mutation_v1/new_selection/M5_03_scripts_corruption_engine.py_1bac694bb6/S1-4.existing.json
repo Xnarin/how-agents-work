@@ -1,0 +1,76 @@
+{
+  "id": "S1-4",
+  "stratum": "S1",
+  "rank": 4,
+  "seed": "mutation_v1_seed_42:M5:S1",
+  "candidateKey": "S1:OP-03:L302C59:False_to_True",
+  "normalizedDiffHash": "d26511472adb32e4e590b50d4345e20afd79cef947e65ecfc7083d99b63154ca",
+  "sourceSha256": "e5c8ce16b576b277ee2e47e4f39de83dab3c1b5f4946476f879b6b9e9070bf86",
+  "existing": {
+    "exitCode": 0,
+    "timedOut": false,
+    "infraError": null,
+    "output": ".....                                                                    [100%]\n5 passed in 0.67s",
+    "durationMs": 2145,
+    "collectedNodeIds": [
+      "tests/test_corruption_engine.py::CorruptionEngineTests::test_corrupt_produces_detectable_tells",
+      "tests/test_corruption_engine.py::CorruptionEngineTests::test_modality_injectors_absent",
+      "tests/test_corruption_engine.py::CorruptionEngineTests::test_no_comma_before_auxiliary",
+      "tests/test_corruption_engine.py::CorruptionEngineTests::test_numbers_and_quotes_survive",
+      "tests/test_corruption_engine.py::CorruptionEngineTests::test_sentence_split_not_on_boda"
+    ],
+    "collectionErrors": [],
+    "outcomes": [
+      {
+        "nodeid": "tests/test_corruption_engine.py::CorruptionEngineTests::test_corrupt_produces_detectable_tells",
+        "filePath": "tests/test_corruption_engine.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_corruption_engine.py::CorruptionEngineTests::test_modality_injectors_absent",
+        "filePath": "tests/test_corruption_engine.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_corruption_engine.py::CorruptionEngineTests::test_no_comma_before_auxiliary",
+        "filePath": "tests/test_corruption_engine.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_corruption_engine.py::CorruptionEngineTests::test_numbers_and_quotes_survive",
+        "filePath": "tests/test_corruption_engine.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_corruption_engine.py::CorruptionEngineTests::test_sentence_split_not_on_boda",
+        "filePath": "tests/test_corruption_engine.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      }
+    ]
+  }
+}

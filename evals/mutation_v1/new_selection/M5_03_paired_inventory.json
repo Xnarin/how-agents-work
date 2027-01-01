@@ -1,0 +1,120 @@
+{
+  "slot": "M5",
+  "rank": 3,
+  "repo": {
+    "rank": 3,
+    "repo": "epoko77-ai/im-not-ai",
+    "stars": 7229,
+    "license": "MIT"
+  },
+  "excluded": false,
+  "pairs": [
+    {
+      "file": "codex/skills/humanize-korean/scripts/lexical_layer.py",
+      "test": "tests/test_lexical_layer.py",
+      "loc": 6,
+      "testLoc": 260,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "codex/skills/humanize-korean/scripts/restore_modality.py",
+      "test": "tests/test_restore_modality.py",
+      "loc": 6,
+      "testLoc": 238,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "codex/skills/humanize-korean/scripts/strip_injected_commas.py",
+      "test": "tests/test_strip_injected_commas.py",
+      "loc": 6,
+      "testLoc": 129,
+      "pairing": "ambiguous",
+      "eligibleLoc": false,
+      "reason": "Ambiguous basename without a reference to the source path"
+    },
+    {
+      "file": "codex/skills/humanize-korean/scripts/verify_gates.py",
+      "test": "tests/test_verify_gates.py",
+      "loc": 6,
+      "testLoc": 618,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "scripts/commit_msg_lint.py",
+      "test": "tests/test_commit_msg_lint.py",
+      "loc": 145,
+      "testLoc": 156,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "scripts/corruption_engine.py",
+      "test": "tests/test_corruption_engine.py",
+      "loc": 321,
+      "testLoc": 72,
+      "pairing": "unique filename",
+      "eligibleLoc": true
+    },
+    {
+      "file": "scripts/eval_compare.py",
+      "test": "tests/test_eval_compare.py",
+      "loc": 194,
+      "testLoc": 101,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "scripts/lexical_layer.py",
+      "test": "tests/test_lexical_layer.py",
+      "loc": 280,
+      "testLoc": 260,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "scripts/restore_modality.py",
+      "test": "tests/test_restore_modality.py",
+      "loc": 321,
+      "testLoc": 238,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "scripts/strip_injected_commas.py",
+      "test": "tests/test_strip_injected_commas.py",
+      "loc": 182,
+      "testLoc": 129,
+      "pairing": "ambiguous",
+      "eligibleLoc": false,
+      "reason": "Ambiguous basename without a reference to the source path"
+    },
+    {
+      "file": "scripts/verify_gates.py",
+      "test": "tests/test_verify_gates.py",
+      "loc": 447,
+      "testLoc": 618,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "skills/humanize-korean/references/metrics.py",
+      "test": "tests/test_metrics.py",
+      "loc": 448,
+      "testLoc": 261,
+      "pairing": "unique filename",
+      "eligibleLoc": true
+    },
+    {
+      "file": "skills/humanize-korean/references/metrics_v2.py",
+      "test": "tests/test_metrics_v2.py",
+      "loc": 934,
+      "testLoc": 703,
+      "pairing": "unique filename",
+      "eligibleLoc": false
+    }
+  ],
+  "revision": "2b38e63cbb48ac23d2909bce6d8206e214f90b20"
+}

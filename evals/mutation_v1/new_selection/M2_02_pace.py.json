@@ -1,0 +1,395 @@
+{
+  "pair": {
+    "file": "src/claude_swap/pace.py",
+    "test": "tests/test_pace.py",
+    "loc": 161,
+    "testLoc": 169,
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m2-02:py312",
+  "clean": [
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n..................                                                       [100%]\n18 passed in 3.30s",
+      "durationMs": 5712,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_pace.py::TestComputePaceElapsed::test_one_day_into_the_week",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestComputePaceElapsed::test_right_at_reset_boundary_is_suppressed",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestComputePaceElapsed::test_stale_resets_at_multiple_cycles_in_the_past_still_resolves",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestComputePaceElapsed::test_missing_fields_return_none",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestSuppressionWindow::test_just_inside_suppression_window_is_none",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestSuppressionWindow::test_just_outside_suppression_window_is_not_none",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestAheadThreshold::test_within_threshold_flags_false_but_still_returns",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestAheadThreshold::test_meaningfully_ahead_flags_true",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestProjectedExhaustionTs::test_linear_projection",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestAheadThreshold::test_behind_pace_flags_false",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestProjectedExhaustionTs::test_zero_usage_has_no_projection",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestProjectedExhaustionTs::test_already_at_or_over_100_returns_fetched_at",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestWillLastToReset::test_unsustainable_rate_will_not_last",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestWillLastToReset::test_sustainable_rate_will_last",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestWillLastToReset::test_zero_usage_will_last",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestWillLastToReset::test_comfortably_sustainable_rate_will_last",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestAheadVsWillLastRelationship::test_slightly_ahead_reads_wont_last_with_no_marker",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestAheadVsWillLastRelationship::test_will_last_flips_exactly_at_expected_pct",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n..................                                                       [100%]\n18 passed in 2.26s",
+      "durationMs": 4872,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_pace.py::TestComputePaceElapsed::test_right_at_reset_boundary_is_suppressed",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestComputePaceElapsed::test_one_day_into_the_week",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestComputePaceElapsed::test_missing_fields_return_none",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestComputePaceElapsed::test_stale_resets_at_multiple_cycles_in_the_past_still_resolves",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestSuppressionWindow::test_just_inside_suppression_window_is_none",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestSuppressionWindow::test_just_outside_suppression_window_is_not_none",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestAheadThreshold::test_meaningfully_ahead_flags_true",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestAheadThreshold::test_within_threshold_flags_false_but_still_returns",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestAheadThreshold::test_behind_pace_flags_false",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestProjectedExhaustionTs::test_linear_projection",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestProjectedExhaustionTs::test_already_at_or_over_100_returns_fetched_at",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestProjectedExhaustionTs::test_zero_usage_has_no_projection",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestWillLastToReset::test_unsustainable_rate_will_not_last",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestWillLastToReset::test_sustainable_rate_will_last",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestWillLastToReset::test_comfortably_sustainable_rate_will_last",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestWillLastToReset::test_zero_usage_will_last",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestAheadVsWillLastRelationship::test_will_last_flips_exactly_at_expected_pct",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_pace.py::TestAheadVsWillLastRelationship::test_slightly_ahead_reads_wont_last_with_no_marker",
+          "filePath": "tests/test_pace.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

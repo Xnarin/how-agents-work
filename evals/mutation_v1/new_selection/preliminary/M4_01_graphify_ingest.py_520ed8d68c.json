@@ -1,0 +1,325 @@
+{
+  "pair": {
+    "file": "graphify/ingest.py",
+    "test": "tests/test_ingest.py",
+    "loc": 405,
+    "testLoc": 112,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m4:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 1,
+      "timedOut": false,
+      "infraError": null,
+      "output": "E............                                                            [100%]\n==================================== ERRORS ====================================\n_____________________ ERROR at setup of test_file_created ______________________\ntests/conftest.py:73: in _isolate_backend_env\n    from graphify.llm import backend_detection_env_vars\ngraphify/llm.py:21: in <module>\n    from graphify.extractors.base import _read_source_text\ngraphify/extractors/__init__.py:22: in <module>\n    from graphify.extractors.erlang import extract_erlang\ngraphify/extractors/erlang.py:7: in <module>\n    from tree_sitter import Node\nE   ModuleNotFoundError: No module named 'tree_sitter'\n=========================== short test summary info ============================\nERROR tests/test_ingest.py::test_file_created - ModuleNotFoundError: No modul...\n12 passed, 1 error in 8.12s",
+      "durationMs": 9686,
+      "collectedNodeIds": [
+        "tests/test_ingest.py::test_file_created",
+        "tests/test_ingest.py::test_filename_format",
+        "tests/test_ingest.py::test_frontmatter_question",
+        "tests/test_ingest.py::test_frontmatter_type",
+        "tests/test_ingest.py::test_source_nodes_included",
+        "tests/test_ingest.py::test_source_nodes_capped_at_10",
+        "tests/test_ingest.py::test_memory_dir_created",
+        "tests/test_ingest.py::test_answer_in_body",
+        "tests/test_ingest.py::test_outcome_in_frontmatter_and_body",
+        "tests/test_ingest.py::test_correction_in_frontmatter_and_body",
+        "tests/test_ingest.py::test_no_outcome_means_no_outcome_section",
+        "tests/test_ingest.py::test_invalid_outcome_rejected",
+        "tests/test_ingest.py::test_concurrent_saves_of_the_same_question_do_not_overwrite"
+      ],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_ingest.py::test_file_created",
+          "filePath": "tests/test_ingest.py",
+          "setup": "failed",
+          "call": null,
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_filename_format",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_frontmatter_question",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_frontmatter_type",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_source_nodes_included",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_source_nodes_capped_at_10",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_memory_dir_created",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_answer_in_body",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_outcome_in_frontmatter_and_body",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_correction_in_frontmatter_and_body",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_no_outcome_means_no_outcome_section",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_invalid_outcome_rejected",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_concurrent_saves_of_the_same_question_do_not_overwrite",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 1,
+      "timedOut": false,
+      "infraError": null,
+      "output": "E............                                                            [100%]\n==================================== ERRORS ====================================\n_____________________ ERROR at setup of test_file_created ______________________\ntests/conftest.py:73: in _isolate_backend_env\n    from graphify.llm import backend_detection_env_vars\ngraphify/llm.py:21: in <module>\n    from graphify.extractors.base import _read_source_text\ngraphify/extractors/__init__.py:22: in <module>\n    from graphify.extractors.erlang import extract_erlang\ngraphify/extractors/erlang.py:7: in <module>\n    from tree_sitter import Node\nE   ModuleNotFoundError: No module named 'tree_sitter'\n=========================== short test summary info ============================\nERROR tests/test_ingest.py::test_file_created - ModuleNotFoundError: No modul...\n12 passed, 1 error in 8.45s",
+      "durationMs": 9624,
+      "collectedNodeIds": [
+        "tests/test_ingest.py::test_file_created",
+        "tests/test_ingest.py::test_filename_format",
+        "tests/test_ingest.py::test_frontmatter_question",
+        "tests/test_ingest.py::test_frontmatter_type",
+        "tests/test_ingest.py::test_source_nodes_included",
+        "tests/test_ingest.py::test_source_nodes_capped_at_10",
+        "tests/test_ingest.py::test_memory_dir_created",
+        "tests/test_ingest.py::test_answer_in_body",
+        "tests/test_ingest.py::test_outcome_in_frontmatter_and_body",
+        "tests/test_ingest.py::test_correction_in_frontmatter_and_body",
+        "tests/test_ingest.py::test_no_outcome_means_no_outcome_section",
+        "tests/test_ingest.py::test_invalid_outcome_rejected",
+        "tests/test_ingest.py::test_concurrent_saves_of_the_same_question_do_not_overwrite"
+      ],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_ingest.py::test_file_created",
+          "filePath": "tests/test_ingest.py",
+          "setup": "failed",
+          "call": null,
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_filename_format",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_frontmatter_question",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_frontmatter_type",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_source_nodes_included",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_source_nodes_capped_at_10",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_memory_dir_created",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_answer_in_body",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_outcome_in_frontmatter_and_body",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_correction_in_frontmatter_and_body",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_no_outcome_means_no_outcome_section",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_invalid_outcome_rejected",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_ingest.py::test_concurrent_saves_of_the_same_question_do_not_overwrite",
+          "filePath": "tests/test_ingest.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

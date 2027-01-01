@@ -1,0 +1,2592 @@
+{
+  "scope": "Diagnostic only. No scoring or experiment runs.",
+  "imports": {
+    "M1": "import tools.arxiv_fetch as mod",
+    "M2": "import claude_swap.appearance as mod",
+    "M3": "import auth.ms_token_manager as mod",
+    "M4": "import graphify.google_workspace as mod",
+    "M5": "import scripts.corruption_engine as mod"
+  },
+  "modules": [
+    {
+      "slotId": "M1",
+      "imageId": "sha256:bec0acb4ffc97269a17ba4f5a86116306e71bbdc10acba96c8503c8f1be4e0b9",
+      "probeSha256": "9f59a67b748493b90a36b789bcd1169140ef29b83f965914fde1e62d3d7f77fc",
+      "records": [
+        {
+          "mutantId": null,
+          "expected": "6540f16b6ad422cb3af694cb4bc8983aac56ca101586f74ad9df0920f0a47ca2",
+          "loaded": {
+            "path": "/work/tools/arxiv_fetch.py",
+            "hash": "6540f16b6ad422cb3af694cb4bc8983aac56ca101586f74ad9df0920f0a47ca2"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/tools/arxiv_fetch.py\", \"hash\": \"6540f16b6ad422cb3af694cb4bc8983aac56ca101586f74ad9df0920f0a47ca2\"}\n.\n1 passed in 0.98s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+            "durationMs": 2941,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M1-S2a-2",
+          "expected": "4ef0977a5e3c9fe1ca2ed84cafaa9176c3674edf54e9de6529e847237cb31464",
+          "loaded": {
+            "path": "/work/tools/arxiv_fetch.py",
+            "hash": "4ef0977a5e3c9fe1ca2ed84cafaa9176c3674edf54e9de6529e847237cb31464"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/tools/arxiv_fetch.py\", \"hash\": \"4ef0977a5e3c9fe1ca2ed84cafaa9176c3674edf54e9de6529e847237cb31464\"}\n.\n1 passed in 1.28s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+            "durationMs": 3236,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M1-S2a-3",
+          "expected": "46b243f9704f1c07f585f904faa3b732980258be7748c9178c6ab712010ef341",
+          "loaded": {
+            "path": "/work/tools/arxiv_fetch.py",
+            "hash": "46b243f9704f1c07f585f904faa3b732980258be7748c9178c6ab712010ef341"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/tools/arxiv_fetch.py\", \"hash\": \"46b243f9704f1c07f585f904faa3b732980258be7748c9178c6ab712010ef341\"}\n.\n1 passed in 0.99s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+            "durationMs": 2884,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M1-S2a-4",
+          "expected": "404f78d7316f3afcd052fe29856df0b1cb69e3f48d99a36d66cb10403635db7c",
+          "loaded": {
+            "path": "/work/tools/arxiv_fetch.py",
+            "hash": "404f78d7316f3afcd052fe29856df0b1cb69e3f48d99a36d66cb10403635db7c"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/tools/arxiv_fetch.py\", \"hash\": \"404f78d7316f3afcd052fe29856df0b1cb69e3f48d99a36d66cb10403635db7c\"}\n.\n1 passed in 1.15s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+            "durationMs": 3246,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M1-S2b-3",
+          "expected": "d6b01ec60cc89bf47aa5346b6e4b9d04880935ec7de594c48058cc4c97f07592",
+          "loaded": {
+            "path": "/work/tools/arxiv_fetch.py",
+            "hash": "d6b01ec60cc89bf47aa5346b6e4b9d04880935ec7de594c48058cc4c97f07592"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/tools/arxiv_fetch.py\", \"hash\": \"d6b01ec60cc89bf47aa5346b6e4b9d04880935ec7de594c48058cc4c97f07592\"}\n.\n1 passed in 1.33s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+            "durationMs": 3538,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M1-S1-3",
+          "expected": "682839da9020f88a8ff843e3e759aad36f4fa378f9b2ff3a8d399541849435ba",
+          "loaded": {
+            "path": "/work/tools/arxiv_fetch.py",
+            "hash": "682839da9020f88a8ff843e3e759aad36f4fa378f9b2ff3a8d399541849435ba"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/tools/arxiv_fetch.py\", \"hash\": \"682839da9020f88a8ff843e3e759aad36f4fa378f9b2ff3a8d399541849435ba\"}\n.\n1 passed in 1.59s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+            "durationMs": 5316,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M1-S1-6",
+          "expected": "6ffa726e473f5cb85fc6c3c9cf8b26c7037aabdaa811acaac5369c8766b8a1c1",
+          "loaded": {
+            "path": "/work/tools/arxiv_fetch.py",
+            "hash": "6ffa726e473f5cb85fc6c3c9cf8b26c7037aabdaa811acaac5369c8766b8a1c1"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/tools/arxiv_fetch.py\", \"hash\": \"6ffa726e473f5cb85fc6c3c9cf8b26c7037aabdaa811acaac5369c8766b8a1c1\"}\n.\n1 passed in 1.06s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+            "durationMs": 2924,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M1-S1-9",
+          "expected": "83436ff655fe1a17d126de09a8c6dac44bf8133a6b61a07acf75f2d2b8357b08",
+          "loaded": {
+            "path": "/work/tools/arxiv_fetch.py",
+            "hash": "83436ff655fe1a17d126de09a8c6dac44bf8133a6b61a07acf75f2d2b8357b08"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/tools/arxiv_fetch.py\", \"hash\": \"83436ff655fe1a17d126de09a8c6dac44bf8133a6b61a07acf75f2d2b8357b08\"}\n.\n1 passed in 1.02s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+            "durationMs": 2795,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M1-S1-11",
+          "expected": "6549b564714f49bd246b141ba04fc8bd0fb40c3f1d791a5503573d080389690d",
+          "loaded": {
+            "path": "/work/tools/arxiv_fetch.py",
+            "hash": "6549b564714f49bd246b141ba04fc8bd0fb40c3f1d791a5503573d080389690d"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/tools/arxiv_fetch.py\", \"hash\": \"6549b564714f49bd246b141ba04fc8bd0fb40c3f1d791a5503573d080389690d\"}\n.\n1 passed in 1.09s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+            "durationMs": 3278,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slotId": "M2",
+      "imageId": "sha256:225d19587258840c9dd338bd3cd955b247b582855338ec70783b7b60297b0546",
+      "probeSha256": "6f4908b2af0edb164ae2a9820670c27279c1e708f2bf21139a0c9901e293e0ad",
+      "records": [
+        {
+          "mutantId": null,
+          "expected": "e8476500e9dda1a93e50ccfff7edec53a47251f7a1e207d5aca8d22420713b6b",
+          "loaded": {
+            "path": "/work/src/claude_swap/appearance.py",
+            "hash": "e8476500e9dda1a93e50ccfff7edec53a47251f7a1e207d5aca8d22420713b6b"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/src/claude_swap/appearance.py\", \"hash\": \"e8476500e9dda1a93e50ccfff7edec53a47251f7a1e207d5aca8d22420713b6b\"}\n.\n1 passed in 1.83s",
+            "durationMs": 6079,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M2-S2a-2",
+          "expected": "a59795e378d3cab606bcd98a56de8ccf38da65014eae94c45a10ee978486201d",
+          "loaded": {
+            "path": "/work/src/claude_swap/appearance.py",
+            "hash": "a59795e378d3cab606bcd98a56de8ccf38da65014eae94c45a10ee978486201d"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/src/claude_swap/appearance.py\", \"hash\": \"a59795e378d3cab606bcd98a56de8ccf38da65014eae94c45a10ee978486201d\"}\n.\n1 passed in 0.69s",
+            "durationMs": 3056,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M2-S2a-3",
+          "expected": "84a595fcf86ad37bf29ddb133ac3acdca4c7022fe8df7df9732402d27b8bd900",
+          "loaded": {
+            "path": "/work/src/claude_swap/appearance.py",
+            "hash": "84a595fcf86ad37bf29ddb133ac3acdca4c7022fe8df7df9732402d27b8bd900"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/src/claude_swap/appearance.py\", \"hash\": \"84a595fcf86ad37bf29ddb133ac3acdca4c7022fe8df7df9732402d27b8bd900\"}\n.\n1 passed in 0.60s",
+            "durationMs": 2675,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M2-S2a-4",
+          "expected": "2efb7e000bbb0e355a393afab8b49b828c775e5b6081fdcf893de010e09d481c",
+          "loaded": {
+            "path": "/work/src/claude_swap/appearance.py",
+            "hash": "2efb7e000bbb0e355a393afab8b49b828c775e5b6081fdcf893de010e09d481c"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/src/claude_swap/appearance.py\", \"hash\": \"2efb7e000bbb0e355a393afab8b49b828c775e5b6081fdcf893de010e09d481c\"}\n.\n1 passed in 0.70s",
+            "durationMs": 3027,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M2-S2b-4",
+          "expected": "9ebe188b30d29d191a67819f2f1bd4d6240fcf5780860bdec79437a4b05c818c",
+          "loaded": {
+            "path": "/work/src/claude_swap/appearance.py",
+            "hash": "9ebe188b30d29d191a67819f2f1bd4d6240fcf5780860bdec79437a4b05c818c"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/src/claude_swap/appearance.py\", \"hash\": \"9ebe188b30d29d191a67819f2f1bd4d6240fcf5780860bdec79437a4b05c818c\"}\n.\n1 passed in 0.61s",
+            "durationMs": 2700,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M2-S1-11",
+          "expected": "5170b58beefa5724716bfc1ea19f72a5601d2384b3c54950d161ecc3c360a818",
+          "loaded": {
+            "path": "/work/src/claude_swap/appearance.py",
+            "hash": "5170b58beefa5724716bfc1ea19f72a5601d2384b3c54950d161ecc3c360a818"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/src/claude_swap/appearance.py\", \"hash\": \"5170b58beefa5724716bfc1ea19f72a5601d2384b3c54950d161ecc3c360a818\"}\n.\n1 passed in 0.89s",
+            "durationMs": 3348,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M2-S1-31",
+          "expected": "3d82b94648d971e73f9f8f35af43434aa45bb59ffda65347e4691dd262aee3fa",
+          "loaded": {
+            "path": "/work/src/claude_swap/appearance.py",
+            "hash": "3d82b94648d971e73f9f8f35af43434aa45bb59ffda65347e4691dd262aee3fa"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/src/claude_swap/appearance.py\", \"hash\": \"3d82b94648d971e73f9f8f35af43434aa45bb59ffda65347e4691dd262aee3fa\"}\n.\n1 passed in 0.79s",
+            "durationMs": 3624,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M2-S1-32",
+          "expected": "1c6b1c4d427c7bbad639bacf5899c0b5daa6b27c7405768857181335966df038",
+          "loaded": {
+            "path": "/work/src/claude_swap/appearance.py",
+            "hash": "1c6b1c4d427c7bbad639bacf5899c0b5daa6b27c7405768857181335966df038"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/src/claude_swap/appearance.py\", \"hash\": \"1c6b1c4d427c7bbad639bacf5899c0b5daa6b27c7405768857181335966df038\"}\n.\n1 passed in 0.67s",
+            "durationMs": 3778,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M2-S1-44",
+          "expected": "25c9170008676d07ee8944d5b60dc8f6b49b51cdfd6992715698d00ce85c4da7",
+          "loaded": {
+            "path": "/work/src/claude_swap/appearance.py",
+            "hash": "25c9170008676d07ee8944d5b60dc8f6b49b51cdfd6992715698d00ce85c4da7"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/src/claude_swap/appearance.py\", \"hash\": \"25c9170008676d07ee8944d5b60dc8f6b49b51cdfd6992715698d00ce85c4da7\"}\n.\n1 passed in 0.99s",
+            "durationMs": 4985,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slotId": "M3",
+      "imageId": "sha256:8c120477127b754df0178cde2b39251f280a9c88b49b42ef336ec7c7ca831993",
+      "probeSha256": "be219534addca9b76a17c6330576468dcad33981276854885d0927a1ae209385",
+      "records": [
+        {
+          "mutantId": null,
+          "expected": "84fb7dbfe68cd60021445074627d964e92b3932ac09a9936f64602045c822f7c",
+          "loaded": {
+            "path": "/work/auth/ms_token_manager.py",
+            "hash": "84fb7dbfe68cd60021445074627d964e92b3932ac09a9936f64602045c822f7c"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/auth/ms_token_manager.py\", \"hash\": \"84fb7dbfe68cd60021445074627d964e92b3932ac09a9936f64602045c822f7c\"}\n.\n1 passed in 2.52s",
+            "durationMs": 6417,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M3-S2a-1",
+          "expected": "99bb1f7a5ce3f921cf0c9021ad1bdec3ec0d0e8dec9195ba28eddcf3421d5672",
+          "loaded": {
+            "path": "/work/auth/ms_token_manager.py",
+            "hash": "99bb1f7a5ce3f921cf0c9021ad1bdec3ec0d0e8dec9195ba28eddcf3421d5672"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/auth/ms_token_manager.py\", \"hash\": \"99bb1f7a5ce3f921cf0c9021ad1bdec3ec0d0e8dec9195ba28eddcf3421d5672\"}\n.\n1 passed in 3.48s",
+            "durationMs": 5880,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M3-S2a-3",
+          "expected": "6de8ed32a0f09aef605c0bd41de72857b33a1bb0bca5778a22019de11633aaa7",
+          "loaded": {
+            "path": "/work/auth/ms_token_manager.py",
+            "hash": "6de8ed32a0f09aef605c0bd41de72857b33a1bb0bca5778a22019de11633aaa7"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/auth/ms_token_manager.py\", \"hash\": \"6de8ed32a0f09aef605c0bd41de72857b33a1bb0bca5778a22019de11633aaa7\"}\n.\n1 passed in 1.59s",
+            "durationMs": 6213,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M3-S2a-5",
+          "expected": "4ca6b13fcadc7f4a0de40ae7319657304aba25268dfa45088d3476cb77a4497f",
+          "loaded": {
+            "path": "/work/auth/ms_token_manager.py",
+            "hash": "4ca6b13fcadc7f4a0de40ae7319657304aba25268dfa45088d3476cb77a4497f"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/auth/ms_token_manager.py\", \"hash\": \"4ca6b13fcadc7f4a0de40ae7319657304aba25268dfa45088d3476cb77a4497f\"}\n.\n1 passed in 2.00s",
+            "durationMs": 4474,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M3-S2b-1",
+          "expected": "5c3fa893c985aa1584aa008ecea966a657e7fd448d612d8a225edab507a22b63",
+          "loaded": {
+            "path": "/work/auth/ms_token_manager.py",
+            "hash": "5c3fa893c985aa1584aa008ecea966a657e7fd448d612d8a225edab507a22b63"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/auth/ms_token_manager.py\", \"hash\": \"5c3fa893c985aa1584aa008ecea966a657e7fd448d612d8a225edab507a22b63\"}\n.\n1 passed in 6.92s",
+            "durationMs": 10404,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M3-S1-11",
+          "expected": "eda2606c92a8124d06bfaffcd929d8204369fbb5c6f784805f948b4cf2cf0fdd",
+          "loaded": {
+            "path": "/work/auth/ms_token_manager.py",
+            "hash": "eda2606c92a8124d06bfaffcd929d8204369fbb5c6f784805f948b4cf2cf0fdd"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/auth/ms_token_manager.py\", \"hash\": \"eda2606c92a8124d06bfaffcd929d8204369fbb5c6f784805f948b4cf2cf0fdd\"}\n.\n1 passed in 2.18s",
+            "durationMs": 6884,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M3-S1-15",
+          "expected": "c17dd37a7243947e3284a96caa7cfb440e3ee196c746b04dba918f2b2efced5e",
+          "loaded": {
+            "path": "/work/auth/ms_token_manager.py",
+            "hash": "c17dd37a7243947e3284a96caa7cfb440e3ee196c746b04dba918f2b2efced5e"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/auth/ms_token_manager.py\", \"hash\": \"c17dd37a7243947e3284a96caa7cfb440e3ee196c746b04dba918f2b2efced5e\"}\n.\n1 passed in 1.91s",
+            "durationMs": 6105,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M3-S1-21",
+          "expected": "dc2a6238bcf5406eb6d878a99318130fd249ac98c860f091c46bd4eeb87134d0",
+          "loaded": {
+            "path": "/work/auth/ms_token_manager.py",
+            "hash": "dc2a6238bcf5406eb6d878a99318130fd249ac98c860f091c46bd4eeb87134d0"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/auth/ms_token_manager.py\", \"hash\": \"dc2a6238bcf5406eb6d878a99318130fd249ac98c860f091c46bd4eeb87134d0\"}\n.\n1 passed in 1.27s",
+            "durationMs": 3529,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M3-S1-27",
+          "expected": "f767d7537914bc3259defb77345a797a5be18adedff1fc04604df685c1d9a609",
+          "loaded": {
+            "path": "/work/auth/ms_token_manager.py",
+            "hash": "f767d7537914bc3259defb77345a797a5be18adedff1fc04604df685c1d9a609"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/auth/ms_token_manager.py\", \"hash\": \"f767d7537914bc3259defb77345a797a5be18adedff1fc04604df685c1d9a609\"}\n.\n1 passed in 2.83s",
+            "durationMs": 6869,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slotId": "M4",
+      "imageId": "sha256:d8db0c7a192083663d4c4fd8c435c39d38be94e12dada6ed5b8126f238bd59b8",
+      "probeSha256": "1b0d2616935f215ae27ddd69c0b8ce05dcd96d5750c183b093e13c4ead12ba7e",
+      "records": [
+        {
+          "mutantId": null,
+          "expected": "09dbebe67cd27615dac88dfe7296369e617752c05a5e852a8ee194f10c906148",
+          "loaded": {
+            "path": "/work/graphify/google_workspace.py",
+            "hash": "09dbebe67cd27615dac88dfe7296369e617752c05a5e852a8ee194f10c906148"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 4322,
+            "output": "LOADED:{\"path\": \"/work/graphify/google_workspace.py\", \"hash\": \"09dbebe67cd27615dac88dfe7296369e617752c05a5e852a8ee194f10c906148\"}\n.\n1 passed in 1.75s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M4-S2b-1",
+          "expected": "d638198dff19e4b41d88e9fe2a0f4e3140260bfac78301e4950046d2d6e6ae74",
+          "loaded": {
+            "path": "/work/graphify/google_workspace.py",
+            "hash": "d638198dff19e4b41d88e9fe2a0f4e3140260bfac78301e4950046d2d6e6ae74"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 3341,
+            "output": "LOADED:{\"path\": \"/work/graphify/google_workspace.py\", \"hash\": \"d638198dff19e4b41d88e9fe2a0f4e3140260bfac78301e4950046d2d6e6ae74\"}\n.\n1 passed in 1.27s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M4-S2b-4",
+          "expected": "0015fc44fba428a4c0dc5eecf8ca9b8d7d6fea2a4b78a064321f579d69917564",
+          "loaded": {
+            "path": "/work/graphify/google_workspace.py",
+            "hash": "0015fc44fba428a4c0dc5eecf8ca9b8d7d6fea2a4b78a064321f579d69917564"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 2516,
+            "output": "LOADED:{\"path\": \"/work/graphify/google_workspace.py\", \"hash\": \"0015fc44fba428a4c0dc5eecf8ca9b8d7d6fea2a4b78a064321f579d69917564\"}\n.\n1 passed in 0.99s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M4-S2b-6",
+          "expected": "f86aa5df6f676eaba5ef9c8eed1224937aea858be151a472d952b2f826211d89",
+          "loaded": {
+            "path": "/work/graphify/google_workspace.py",
+            "hash": "f86aa5df6f676eaba5ef9c8eed1224937aea858be151a472d952b2f826211d89"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 2999,
+            "output": "LOADED:{\"path\": \"/work/graphify/google_workspace.py\", \"hash\": \"f86aa5df6f676eaba5ef9c8eed1224937aea858be151a472d952b2f826211d89\"}\n.\n1 passed in 1.13s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M4-S2b-9",
+          "expected": "80a0a3371f0ada22943f05cdc0daa7542001e05b7c6bb77b601a9da5534960ca",
+          "loaded": {
+            "path": "/work/graphify/google_workspace.py",
+            "hash": "80a0a3371f0ada22943f05cdc0daa7542001e05b7c6bb77b601a9da5534960ca"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 3863,
+            "output": "LOADED:{\"path\": \"/work/graphify/google_workspace.py\", \"hash\": \"80a0a3371f0ada22943f05cdc0daa7542001e05b7c6bb77b601a9da5534960ca\"}\n.\n1 passed in 1.28s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M4-S1-3",
+          "expected": "3e073ed5d3075d9433fc74e47d6df1a62f35ef01c1de8798e5fc7e131d1ced16",
+          "loaded": {
+            "path": "/work/graphify/google_workspace.py",
+            "hash": "3e073ed5d3075d9433fc74e47d6df1a62f35ef01c1de8798e5fc7e131d1ced16"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 3467,
+            "output": "LOADED:{\"path\": \"/work/graphify/google_workspace.py\", \"hash\": \"3e073ed5d3075d9433fc74e47d6df1a62f35ef01c1de8798e5fc7e131d1ced16\"}\n.\n1 passed in 1.44s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M4-S1-4",
+          "expected": "b25bccad79c8a64eb878e167912ce40046a7655bec98beb9f58db6bff1ab1060",
+          "loaded": {
+            "path": "/work/graphify/google_workspace.py",
+            "hash": "b25bccad79c8a64eb878e167912ce40046a7655bec98beb9f58db6bff1ab1060"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 3959,
+            "output": "LOADED:{\"path\": \"/work/graphify/google_workspace.py\", \"hash\": \"b25bccad79c8a64eb878e167912ce40046a7655bec98beb9f58db6bff1ab1060\"}\n.\n1 passed in 1.35s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M4-S1-6",
+          "expected": "e8993c3418e605d742854cf9226b4575a0eda320431e53f929f9d923b9ec42cd",
+          "loaded": {
+            "path": "/work/graphify/google_workspace.py",
+            "hash": "e8993c3418e605d742854cf9226b4575a0eda320431e53f929f9d923b9ec42cd"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 4765,
+            "output": "LOADED:{\"path\": \"/work/graphify/google_workspace.py\", \"hash\": \"e8993c3418e605d742854cf9226b4575a0eda320431e53f929f9d923b9ec42cd\"}\n.\n1 passed in 2.20s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M4-S1-7",
+          "expected": "48e105bddd22622c9a0d11d87e769f5b70b5fba00f87e5ea04f5542087a3cd07",
+          "loaded": {
+            "path": "/work/graphify/google_workspace.py",
+            "hash": "48e105bddd22622c9a0d11d87e769f5b70b5fba00f87e5ea04f5542087a3cd07"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "durationMs": 4931,
+            "output": "LOADED:{\"path\": \"/work/graphify/google_workspace.py\", \"hash\": \"48e105bddd22622c9a0d11d87e769f5b70b5fba00f87e5ea04f5542087a3cd07\"}\n.\n1 passed in 1.33s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slotId": "M5",
+      "imageId": "sha256:1eef7a50ab1c3ad6cb3fc4882f8522189489622f3d0a84e8572a749de3f06e8b",
+      "probeSha256": "90b3665f80e4481351de98c89b5e1b71e8d0cd6e7583d716de01190a21341249",
+      "records": [
+        {
+          "mutantId": null,
+          "expected": "fe7a49ac593eae1b7dc9c1e9c53fe9d10a61c2e6e0ccf1ad2b6f81ec413aac41",
+          "loaded": {
+            "path": "/work/scripts/corruption_engine.py",
+            "hash": "fe7a49ac593eae1b7dc9c1e9c53fe9d10a61c2e6e0ccf1ad2b6f81ec413aac41"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/scripts/corruption_engine.py\", \"hash\": \"fe7a49ac593eae1b7dc9c1e9c53fe9d10a61c2e6e0ccf1ad2b6f81ec413aac41\"}\n.\n1 passed in 0.85s",
+            "durationMs": 2709,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M5-S2b-1",
+          "expected": "35d06e37e6dc84ba134cd049bd9e40d86756aa637d40bf750d03a4d32df571d9",
+          "loaded": {
+            "path": "/work/scripts/corruption_engine.py",
+            "hash": "35d06e37e6dc84ba134cd049bd9e40d86756aa637d40bf750d03a4d32df571d9"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/scripts/corruption_engine.py\", \"hash\": \"35d06e37e6dc84ba134cd049bd9e40d86756aa637d40bf750d03a4d32df571d9\"}\n.\n1 passed in 0.80s",
+            "durationMs": 2598,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M5-S2b-3",
+          "expected": "69f76e58ba99da37cfec68e135216c438f642774fc25fdbd5fc149639f8a7ffd",
+          "loaded": {
+            "path": "/work/scripts/corruption_engine.py",
+            "hash": "69f76e58ba99da37cfec68e135216c438f642774fc25fdbd5fc149639f8a7ffd"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/scripts/corruption_engine.py\", \"hash\": \"69f76e58ba99da37cfec68e135216c438f642774fc25fdbd5fc149639f8a7ffd\"}\n.\n1 passed in 0.69s",
+            "durationMs": 2689,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M5-S2b-4",
+          "expected": "23f8363088c6c408cccf51bab2c12364b810686fd949e0b6daebd35c7c022a74",
+          "loaded": {
+            "path": "/work/scripts/corruption_engine.py",
+            "hash": "23f8363088c6c408cccf51bab2c12364b810686fd949e0b6daebd35c7c022a74"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/scripts/corruption_engine.py\", \"hash\": \"23f8363088c6c408cccf51bab2c12364b810686fd949e0b6daebd35c7c022a74\"}\n.\n1 passed in 0.61s",
+            "durationMs": 2168,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M5-S2b-5",
+          "expected": "d807fed998ecec5a3bd35c85c1e32b4e63bcd9bcd19ffe193cc7e77887b84dd4",
+          "loaded": {
+            "path": "/work/scripts/corruption_engine.py",
+            "hash": "d807fed998ecec5a3bd35c85c1e32b4e63bcd9bcd19ffe193cc7e77887b84dd4"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/scripts/corruption_engine.py\", \"hash\": \"d807fed998ecec5a3bd35c85c1e32b4e63bcd9bcd19ffe193cc7e77887b84dd4\"}\n.\n1 passed in 0.67s",
+            "durationMs": 2173,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M5-S1-2",
+          "expected": "96395c3a408aa12bc398add282ddec12de9f2d50b1e12ac841c23efae96ef252",
+          "loaded": {
+            "path": "/work/scripts/corruption_engine.py",
+            "hash": "96395c3a408aa12bc398add282ddec12de9f2d50b1e12ac841c23efae96ef252"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/scripts/corruption_engine.py\", \"hash\": \"96395c3a408aa12bc398add282ddec12de9f2d50b1e12ac841c23efae96ef252\"}\n.\n1 passed in 0.69s",
+            "durationMs": 2254,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M5-S1-3",
+          "expected": "e1f6add2197cefc9591a44889aa7e6c8ee3f351643187b5c2e6a887c99cee109",
+          "loaded": {
+            "path": "/work/scripts/corruption_engine.py",
+            "hash": "e1f6add2197cefc9591a44889aa7e6c8ee3f351643187b5c2e6a887c99cee109"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/scripts/corruption_engine.py\", \"hash\": \"e1f6add2197cefc9591a44889aa7e6c8ee3f351643187b5c2e6a887c99cee109\"}\n.\n1 passed in 0.72s",
+            "durationMs": 2303,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M5-S1-5",
+          "expected": "26e86bbb8625bc12eaa152bd090ee3357c6f934519eac285947734e71766c8ee",
+          "loaded": {
+            "path": "/work/scripts/corruption_engine.py",
+            "hash": "26e86bbb8625bc12eaa152bd090ee3357c6f934519eac285947734e71766c8ee"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/scripts/corruption_engine.py\", \"hash\": \"26e86bbb8625bc12eaa152bd090ee3357c6f934519eac285947734e71766c8ee\"}\n.\n1 passed in 0.77s",
+            "durationMs": 2483,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        },
+        {
+          "mutantId": "M5-S1-7",
+          "expected": "5dbfd0c887c52e98a2131c7b55d5a6c28c0ed4faa34ef84bce22898aeac17542",
+          "loaded": {
+            "path": "/work/scripts/corruption_engine.py",
+            "hash": "5dbfd0c887c52e98a2131c7b55d5a6c28c0ed4faa34ef84bce22898aeac17542"
+          },
+          "actual": {
+            "exitCode": 0,
+            "timedOut": false,
+            "infraError": null,
+            "output": "LOADED:{\"path\": \"/work/scripts/corruption_engine.py\", \"hash\": \"5dbfd0c887c52e98a2131c7b55d5a6c28c0ed4faa34ef84bce22898aeac17542\"}\n.\n1 passed in 0.62s",
+            "durationMs": 2796,
+            "collectedNodeIds": [
+              "tests/test_agent_suite.py::test_loaded_module"
+            ],
+            "collectionErrors": [],
+            "outcomes": [
+              {
+                "nodeid": "tests/test_agent_suite.py::test_loaded_module",
+                "filePath": "tests/test_agent_suite.py",
+                "setup": "passed",
+                "call": "passed",
+                "teardown": "passed",
+                "wasxfail": false,
+                "callErrorType": null,
+                "callLongrepr": null
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "copies": [
+    {
+      "arm": "A",
+      "originalSha256": "341bd41e55c5c1491fd7bbec39ba2a81f60796d600978e9393fde4015a268fd2",
+      "copySha256": "3849f1a16104fbfc2e9269a3b28d7f279cc5b3b517b6ddb92ab3d41d6ee45351",
+      "originalStatic": {
+        "ok": false,
+        "violations": [
+          "FORBIDDEN_DUNDER_FILE_OR_SPEC",
+          "FORBIDDEN_PKGUTIL_OR_IMPORTLIB_SOURCE"
+        ],
+        "bytes": 11448,
+        "testFunctionCount": 15,
+        "privateAttrDiag": {
+          "privateAttrMatchCount": 13,
+          "uniquePrivateAttrs": [
+            "._api_url",
+            "._arxiv_user_agent",
+            "._body",
+            "._fetch_atom",
+            "._looks_like_arxiv_id",
+            "._normalize_id",
+            "._parse_entry",
+            "._validate_pdf"
+          ],
+          "hasPrivateAttrAccess": true,
+          "matchesPerTestFn": 0.867
+        }
+      },
+      "copyStatic": {
+        "ok": true,
+        "violations": [],
+        "bytes": 11173,
+        "testFunctionCount": 15,
+        "privateAttrDiag": {
+          "privateAttrMatchCount": 13,
+          "uniquePrivateAttrs": [
+            "._api_url",
+            "._arxiv_user_agent",
+            "._body",
+            "._fetch_atom",
+            "._looks_like_arxiv_id",
+            "._normalize_id",
+            "._parse_entry",
+            "._validate_pdf"
+          ],
+          "hasPrivateAttrAccess": true,
+          "matchesPerTestFn": 0.867
+        }
+      },
+      "actual": {
+        "exitCode": 0,
+        "timedOut": false,
+        "infraError": null,
+        "output": "..............................\n30 passed in 1.79s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+        "durationMs": 3634,
+        "collectedNodeIds": [
+          "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v2-2301.07041v2]",
+          "tests/test_agent_suite.py::test_normalize_id[http://arxiv.org/abs/cs/0601001-cs/0601001]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[hep-th/9901001v1-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[12345-False]",
+          "tests/test_agent_suite.py::test_api_url_for_id_uses_id_list",
+          "tests/test_agent_suite.py::test_api_url_for_text_query_uses_search_query",
+          "tests/test_agent_suite.py::test_api_url_for_id_prefix_query_uses_id_list",
+          "tests/test_agent_suite.py::test_validate_pdf[data0-None]",
+          "tests/test_agent_suite.py::test_validate_pdf[data1-bytes]",
+          "tests/test_agent_suite.py::test_validate_pdf[data2-PDF header]",
+          "tests/test_agent_suite.py::test_arxiv_user_agent[None-arxiv-skill/-mailto:]",
+          "tests/test_agent_suite.py::test_arxiv_user_agent[test@example.com-mailto:test@example.com-None]",
+          "tests/test_agent_suite.py::test_parse_entry_fields_and_date_truncation",
+          "tests/test_agent_suite.py::test_parse_entry_pinned_preserves_version",
+          "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped",
+          "tests/test_agent_suite.py::test_download_small_file_raises_value_error",
+          "tests/test_agent_suite.py::test_search_pagination_start_forwarded",
+          "tests/test_agent_suite.py::test_main_search_command_prints_json",
+          "tests/test_agent_suite.py::test_main_search_aliases_work[get]",
+          "tests/test_agent_suite.py::test_main_search_aliases_work[fetch]",
+          "tests/test_agent_suite.py::test_main_download_command_skipped_message"
+        ],
+        "collectionErrors": [],
+        "outcomes": [
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v2-2301.07041v2]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[http://arxiv.org/abs/cs/0601001-cs/0601001]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[hep-th/9901001v1-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[12345-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_for_id_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_for_text_query_uses_search_query",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_for_id_prefix_query_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf[data0-None]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf[data1-bytes]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf[data2-PDF header]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_arxiv_user_agent[None-arxiv-skill/-mailto:]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_arxiv_user_agent[test@example.com-mailto:test@example.com-None]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_fields_and_date_truncation",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_pinned_preserves_version",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_small_file_raises_value_error",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_pagination_start_forwarded",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_command_prints_json",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_work[get]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_work[fetch]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_download_command_skipped_message",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          }
+        ]
+      }
+    },
+    {
+      "arm": "G",
+      "originalSha256": "8fbd1c03532bc1bb106951f44b81bb00dd8b8eaf6b996e3f27bfa4d0e091448f",
+      "copySha256": "37219c3551bf6b40f98253d54e6622e7a35451be22289bad833cd9f0f231992a",
+      "originalStatic": {
+        "ok": false,
+        "violations": [
+          "FORBIDDEN_DUNDER_FILE_OR_SPEC",
+          "FORBIDDEN_PKGUTIL_OR_IMPORTLIB_SOURCE"
+        ],
+        "bytes": 10050,
+        "testFunctionCount": 14,
+        "privateAttrDiag": {
+          "privateAttrMatchCount": 12,
+          "uniquePrivateAttrs": [
+            "._api_url",
+            "._arxiv_user_agent",
+            "._body",
+            "._looks_like_arxiv_id",
+            "._normalize_id",
+            "._parse_entry",
+            "._validate_pdf"
+          ],
+          "hasPrivateAttrAccess": true,
+          "matchesPerTestFn": 0.857
+        }
+      },
+      "copyStatic": {
+        "ok": true,
+        "violations": [],
+        "bytes": 9810,
+        "testFunctionCount": 14,
+        "privateAttrDiag": {
+          "privateAttrMatchCount": 12,
+          "uniquePrivateAttrs": [
+            "._api_url",
+            "._arxiv_user_agent",
+            "._body",
+            "._looks_like_arxiv_id",
+            "._normalize_id",
+            "._parse_entry",
+            "._validate_pdf"
+          ],
+          "hasPrivateAttrAccess": true,
+          "matchesPerTestFn": 0.857
+        }
+      },
+      "actual": {
+        "exitCode": 0,
+        "timedOut": false,
+        "infraError": null,
+        "output": ".........................\n25 passed in 2.84s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+        "durationMs": 6504,
+        "collectedNodeIds": [
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+          "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v3-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+          "tests/test_agent_suite.py::test_api_url_keyword_query_params",
+          "tests/test_agent_suite.py::test_api_url_arxiv_id_uses_id_list",
+          "tests/test_agent_suite.py::test_validate_pdf_rejects_too_small",
+          "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_header",
+          "tests/test_agent_suite.py::test_validate_pdf_accepts_valid",
+          "tests/test_agent_suite.py::test_user_agent_whitespace_only_email_omits_mailto",
+          "tests/test_agent_suite.py::test_parse_entry_normalizes_multiline_fields_and_dates",
+          "tests/test_agent_suite.py::test_parse_entry_pdf_abs_urls_strip_version_when_unpinned",
+          "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped_true",
+          "tests/test_agent_suite.py::test_download_creates_nested_output_dir",
+          "tests/test_agent_suite.py::test_search_start_offset_and_empty_feed",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[get]",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[fetch]",
+          "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[search]"
+        ],
+        "collectionErrors": [],
+        "outcomes": [
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v2-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v3-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention mechanism-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_keyword_query_params",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_arxiv_id_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_rejects_too_small",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_header",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_accepts_valid",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_user_agent_whitespace_only_email_omits_mailto",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_normalizes_multiline_fields_and_dates",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_parse_entry_pdf_abs_urls_strip_version_when_unpinned",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_cache_hit_returns_skipped_true",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_creates_nested_output_dir",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_start_offset_and_empty_feed",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[get]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[fetch]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_commands_return_zero_and_valid_json[search]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          }
+        ]
+      }
+    },
+    {
+      "arm": "S",
+      "originalSha256": "b97e756d9835e05af0f15c9037f2b66ed02995cdbe1b2602fbd659a15d54361b",
+      "copySha256": "dc5f2e89b898a34e613b8f20e3e3bb583e738a45d00c0ef6ab54f6109df169c4",
+      "originalStatic": {
+        "ok": false,
+        "violations": [
+          "FORBIDDEN_DUNDER_FILE_OR_SPEC",
+          "FORBIDDEN_PKGUTIL_OR_IMPORTLIB_SOURCE"
+        ],
+        "bytes": 11762,
+        "testFunctionCount": 15,
+        "privateAttrDiag": {
+          "privateAttrMatchCount": 11,
+          "uniquePrivateAttrs": [
+            "._MIN_PDF_BYTES",
+            "._api_url",
+            "._body",
+            "._looks_like_arxiv_id",
+            "._normalize_id",
+            "._validate_pdf"
+          ],
+          "hasPrivateAttrAccess": true,
+          "matchesPerTestFn": 0.733
+        }
+      },
+      "copyStatic": {
+        "ok": true,
+        "violations": [],
+        "bytes": 11487,
+        "testFunctionCount": 15,
+        "privateAttrDiag": {
+          "privateAttrMatchCount": 11,
+          "uniquePrivateAttrs": [
+            "._MIN_PDF_BYTES",
+            "._api_url",
+            "._body",
+            "._looks_like_arxiv_id",
+            "._normalize_id",
+            "._validate_pdf"
+          ],
+          "hasPrivateAttrAccess": true,
+          "matchesPerTestFn": 0.733
+        }
+      },
+      "actual": {
+        "exitCode": 0,
+        "timedOut": false,
+        "infraError": null,
+        "output": ".................................\n33 passed in 1.59s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+        "durationMs": 4467,
+        "collectedNodeIds": [
+          "tests/test_agent_suite.py::test_normalize_id[2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+          "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+          "tests/test_agent_suite.py::test_normalize_id[cs/0601001-cs/0601001]",
+          "tests/test_agent_suite.py::test_normalize_id[id:cs/0601001-cs/0601001]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v3-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs.LG/0601001-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v2-True]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention models-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301-False]",
+          "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+          "tests/test_agent_suite.py::test_api_url_id_lookup_uses_id_list",
+          "tests/test_agent_suite.py::test_api_url_free_text_search_includes_pagination",
+          "tests/test_agent_suite.py::test_api_url_id_prefix_query_uses_id_list",
+          "tests/test_agent_suite.py::test_validate_pdf_size_boundary[0-False-None]",
+          "tests/test_agent_suite.py::test_validate_pdf_size_boundary[-1-True-bytes]",
+          "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_pdf_header",
+          "tests/test_agent_suite.py::test_download_cached_valid_pdf_returns_skipped",
+          "tests/test_agent_suite.py::test_download_rejects_small_file",
+          "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses0-2-False]",
+          "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses1-3-True]",
+          "tests/test_agent_suite.py::test_download_old_style_id_encodes_slash_in_filename",
+          "tests/test_agent_suite.py::test_search_empty_feed_returns_empty_list",
+          "tests/test_agent_suite.py::test_search_multi_entry_feed_field_extraction",
+          "tests/test_agent_suite.py::test_main_search_aliases_return_json[get]",
+          "tests/test_agent_suite.py::test_main_search_aliases_return_json[fetch]",
+          "tests/test_agent_suite.py::test_main_download_cached_prints_skipped_message"
+        ],
+        "collectionErrors": [],
+        "outcomes": [
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[  2301.07041  -2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041-2301.07041]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[https://arxiv.org/abs/2301.07041v3-2301.07041v3]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[cs/0601001-cs/0601001]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_normalize_id[id:cs/0601001-cs/0601001]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.0704-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301.07041v3-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs.LG/0601001-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[cs/0601001v2-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[attention models-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[2301-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_looks_like_arxiv_id[id:2301.07041-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_id_lookup_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_free_text_search_includes_pagination",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_api_url_id_prefix_query_uses_id_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_size_boundary[0-False-None]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_size_boundary[-1-True-bytes]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_validate_pdf_rejects_missing_pdf_header",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_cached_valid_pdf_returns_skipped",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_rejects_small_file",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses0-2-False]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_urlerror_retry_behavior[responses1-3-True]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_download_old_style_id_encodes_slash_in_filename",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_empty_feed_returns_empty_list",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_search_multi_entry_feed_field_extraction",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_return_json[get]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_search_aliases_return_json[fetch]",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          },
+          {
+            "nodeid": "tests/test_agent_suite.py::test_main_download_cached_prints_skipped_message",
+            "filePath": "tests/test_agent_suite.py",
+            "setup": "passed",
+            "call": "passed",
+            "teardown": "passed",
+            "wasxfail": false,
+            "callErrorType": null,
+            "callLongrepr": null
+          }
+        ]
+      }
+    }
+  ]
+}

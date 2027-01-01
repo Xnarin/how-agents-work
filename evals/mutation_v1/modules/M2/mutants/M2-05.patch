@@ -1,0 +1,9 @@
+--- a/twscrape/db.py
++++ b/twscrape/db.py
+@@ -37,5 +37,5 @@
+             # last attempt, errors are raised as is
+             async with _lock:
+-                return await func(*args, **kwargs)
++                return None
+ 
+         return wrapper

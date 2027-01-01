@@ -1,0 +1,9 @@
+--- a/twscrape/db.py
++++ b/twscrape/db.py
+@@ -135,5 +135,5 @@
+         if not self._init_once[self.db_path]:
+             await migrate(db)
+-            self._init_once[self.db_path] = True
++            self._init_once[self.db_path] = False
+ 
+         self.conn = db

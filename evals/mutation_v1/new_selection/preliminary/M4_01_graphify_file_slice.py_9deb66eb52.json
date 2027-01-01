@@ -1,0 +1,45 @@
+{
+  "pair": {
+    "file": "graphify/file_slice.py",
+    "test": "tests/test_file_slice.py",
+    "loc": 391,
+    "testLoc": 269,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m4:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n__________________ ERROR collecting tests/test_file_slice.py ___________________\nImportError while importing test module '/work/tests/test_file_slice.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_file_slice.py:7: in <module>\n    from graphify import llm\ngraphify/llm.py:21: in <module>\n    from graphify.extractors.base import _read_source_text\ngraphify/extractors/__init__.py:22: in <module>\n    from graphify.extractors.erlang import extract_erlang\ngraphify/extractors/erlang.py:7: in <module>\n    from tree_sitter import Node\nE   ModuleNotFoundError: No module named 'tree_sitter'\n=========================== short test summary info ============================\nERROR tests/test_file_slice.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 10.01s",
+      "durationMs": 11553,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_file_slice.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_file_slice.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_file_slice.py:7: in <module>\n    from graphify import llm\ngraphify/llm.py:21: in <module>\n    from graphify.extractors.base import _read_source_text\ngraphify/extractors/__init__.py:22: in <module>\n    from graphify.extractors.erlang import extract_erlang\ngraphify/extractors/erlang.py:7: in <module>\n    from tree_sitter import Node\nE   ModuleNotFoundError: No module named 'tree_sitter'"
+        }
+      ],
+      "outcomes": []
+    },
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n__________________ ERROR collecting tests/test_file_slice.py ___________________\nImportError while importing test module '/work/tests/test_file_slice.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_file_slice.py:7: in <module>\n    from graphify import llm\ngraphify/llm.py:21: in <module>\n    from graphify.extractors.base import _read_source_text\ngraphify/extractors/__init__.py:22: in <module>\n    from graphify.extractors.erlang import extract_erlang\ngraphify/extractors/erlang.py:7: in <module>\n    from tree_sitter import Node\nE   ModuleNotFoundError: No module named 'tree_sitter'\n=========================== short test summary info ============================\nERROR tests/test_file_slice.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 9.74s",
+      "durationMs": 11402,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_file_slice.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_file_slice.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_file_slice.py:7: in <module>\n    from graphify import llm\ngraphify/llm.py:21: in <module>\n    from graphify.extractors.base import _read_source_text\ngraphify/extractors/__init__.py:22: in <module>\n    from graphify.extractors.erlang import extract_erlang\ngraphify/extractors/erlang.py:7: in <module>\n    from tree_sitter import Node\nE   ModuleNotFoundError: No module named 'tree_sitter'"
+        }
+      ],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

@@ -1,0 +1,1 @@
+{"module":"scripts/translate.py","test":"tests/test_translate.py","reason":"Test imports scripts.translation_git exclusively, not scripts.translate. No paired test established. The test requires Git commits and was not rerun."}

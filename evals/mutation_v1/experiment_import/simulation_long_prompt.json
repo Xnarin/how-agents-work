@@ -1,0 +1,434 @@
+{
+  "experimentId": "mutation_v1_40_import_1",
+  "previous": "mutation_v1_40_6144_1",
+  "ledgerSha256": "025a94eb722d3dfc4fce5429754f7f711cb262f9ba974f2c7cae2f0f9c9e3e55",
+  "slots": [
+    {
+      "slotId": "M1",
+      "addedBytes": 648,
+      "promptSha256": "07a41b02066ef8d71ec5526d63dec1812bbe7ed76fb9e447189ad81388502657"
+    },
+    {
+      "slotId": "M2",
+      "addedBytes": 653,
+      "promptSha256": "acee8e073e87e3bea67c27cca46aa415ee29f2811885c5b71259463edf8f66df"
+    },
+    {
+      "slotId": "M3",
+      "addedBytes": 652,
+      "promptSha256": "1a9903f3c74ab44b8cb758114062e697a4b6043e99b0088dcc8a3cfcd5f653b0"
+    },
+    {
+      "slotId": "M4",
+      "addedBytes": 656,
+      "promptSha256": "0df146e70f06766d0040990a6a0c1ee2ab7e6f28582185b03911cd4fe92af533"
+    },
+    {
+      "slotId": "M5",
+      "addedBytes": 656,
+      "promptSha256": "c195a8c4e0147f26ada68a1397933928dc2f410de2db67396c58d043e4952779"
+    }
+  ],
+  "rows": [
+    {
+      "arm": "A",
+      "turn": 1,
+      "oldReserve": 0.110179,
+      "newReserve": 0.111776,
+      "required": 0.111776,
+      "canReserve": true,
+      "actual": 0.010337,
+      "deltaCost": 0.001582,
+      "estimatedCharge": 0.011919
+    },
+    {
+      "arm": "A",
+      "turn": 2,
+      "oldReserve": 0.136654,
+      "newReserve": 0.138251,
+      "required": 0.15017,
+      "canReserve": true,
+      "actual": 0.017251,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.017378
+    },
+    {
+      "arm": "A",
+      "turn": 3,
+      "oldReserve": 0.172462,
+      "newReserve": 0.17406,
+      "required": 0.203357,
+      "canReserve": true,
+      "actual": 0.023085,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.023212
+    },
+    {
+      "arm": "A",
+      "turn": 4,
+      "oldReserve": 0.197085,
+      "newReserve": 0.198683,
+      "required": 0.251192,
+      "canReserve": true,
+      "actual": 0.021177,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.021304
+    },
+    {
+      "arm": "A",
+      "turn": 5,
+      "oldReserve": 0.199451,
+      "newReserve": 0.201049,
+      "required": 0.274862,
+      "canReserve": true,
+      "actual": 0.006693,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.00682
+    },
+    {
+      "arm": "A",
+      "turn": 6,
+      "oldReserve": 0.208939,
+      "newReserve": 0.210536,
+      "required": 0.291169,
+      "canReserve": true,
+      "actual": 0.067163,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.06729
+    },
+    {
+      "arm": "A",
+      "turn": 7,
+      "oldReserve": 0.24198,
+      "newReserve": 0.243578,
+      "required": 0.391501,
+      "canReserve": true,
+      "actual": 0.027681,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.027808
+    },
+    {
+      "arm": "A",
+      "turn": 8,
+      "oldReserve": 0.246341,
+      "newReserve": 0.247939,
+      "required": 0.42367,
+      "canReserve": true,
+      "actual": 0.015274,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.015401
+    },
+    {
+      "arm": "A",
+      "turn": 9,
+      "oldReserve": 0.249998,
+      "newReserve": 0.251595,
+      "required": 0.442727,
+      "canReserve": true,
+      "actual": 0.009488,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.009615
+    },
+    {
+      "arm": "A",
+      "turn": 10,
+      "oldReserve": 0.252971,
+      "newReserve": 0.254572,
+      "required": 0.455319,
+      "canReserve": true,
+      "actual": 0.009478,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.009605
+    },
+    {
+      "arm": "A",
+      "turn": 11,
+      "oldReserve": 0.269741,
+      "newReserve": 0.271342,
+      "required": 0.481694,
+      "canReserve": true,
+      "actual": 0.016914,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.017041
+    },
+    {
+      "arm": "A",
+      "turn": 12,
+      "oldReserve": 0.290419,
+      "newReserve": 0.292016,
+      "required": 0.519409,
+      "canReserve": true,
+      "actual": 0.0264,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.026527
+    },
+    {
+      "arm": "G",
+      "turn": 1,
+      "oldReserve": 0.12195,
+      "newReserve": 0.123548,
+      "required": 0.123548,
+      "canReserve": true,
+      "actual": 0.010392,
+      "deltaCost": 0.001582,
+      "estimatedCharge": 0.011974
+    },
+    {
+      "arm": "G",
+      "turn": 2,
+      "oldReserve": 0.148425,
+      "newReserve": 0.150023,
+      "required": 0.161997,
+      "canReserve": true,
+      "actual": 0.01759,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.017717
+    },
+    {
+      "arm": "G",
+      "turn": 3,
+      "oldReserve": 0.184234,
+      "newReserve": 0.185831,
+      "required": 0.215522,
+      "canReserve": true,
+      "actual": 0.023424,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.023551
+    },
+    {
+      "arm": "G",
+      "turn": 4,
+      "oldReserve": 0.208856,
+      "newReserve": 0.210454,
+      "required": 0.263696,
+      "canReserve": true,
+      "actual": 0.021696,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.021823
+    },
+    {
+      "arm": "G",
+      "turn": 5,
+      "oldReserve": 0.211305,
+      "newReserve": 0.212906,
+      "required": 0.287971,
+      "canReserve": true,
+      "actual": 0.069987,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.070114
+    },
+    {
+      "arm": "G",
+      "turn": 6,
+      "oldReserve": 0.247061,
+      "newReserve": 0.248663,
+      "required": 0.393842,
+      "canReserve": true,
+      "actual": 0.068968,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.069095
+    },
+    {
+      "arm": "G",
+      "turn": 7,
+      "oldReserve": 0.27447,
+      "newReserve": 0.276068,
+      "required": 0.490342,
+      "canReserve": true,
+      "actual": 0.019439,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.019566
+    },
+    {
+      "arm": "G",
+      "turn": 8,
+      "oldReserve": 0.277275,
+      "newReserve": 0.278873,
+      "required": 0.512713,
+      "canReserve": true,
+      "actual": 0.01604,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.016167
+    },
+    {
+      "arm": "G",
+      "turn": 9,
+      "oldReserve": 0.281201,
+      "newReserve": 0.282799,
+      "required": 0.532806,
+      "canReserve": true,
+      "actual": 0.015905,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.016032
+    },
+    {
+      "arm": "G",
+      "turn": 10,
+      "oldReserve": 0.284681,
+      "newReserve": 0.286282,
+      "required": 0.552321,
+      "canReserve": false,
+      "actual": 0.010318,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.010445
+    },
+    {
+      "arm": "S",
+      "turn": 1,
+      "oldReserve": 0.122089,
+      "newReserve": 0.123686,
+      "required": 0.123686,
+      "canReserve": true,
+      "actual": 0.010711,
+      "deltaCost": 0.001582,
+      "estimatedCharge": 0.012293
+    },
+    {
+      "arm": "S",
+      "turn": 2,
+      "oldReserve": 0.153491,
+      "newReserve": 0.155089,
+      "required": 0.167382,
+      "canReserve": true,
+      "actual": 0.021016,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.021143
+    },
+    {
+      "arm": "S",
+      "turn": 3,
+      "oldReserve": 0.199856,
+      "newReserve": 0.201454,
+      "required": 0.23489,
+      "canReserve": true,
+      "actual": 0.029721,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.029848
+    },
+    {
+      "arm": "S",
+      "turn": 4,
+      "oldReserve": 0.209663,
+      "newReserve": 0.21126,
+      "required": 0.274544,
+      "canReserve": true,
+      "actual": 0.0705,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.070627
+    },
+    {
+      "arm": "S",
+      "turn": 5,
+      "oldReserve": 0.243506,
+      "newReserve": 0.245104,
+      "required": 0.379015,
+      "canReserve": true,
+      "actual": 0.030852,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.030979
+    },
+    {
+      "arm": "S",
+      "turn": 6,
+      "oldReserve": 0.249236,
+      "newReserve": 0.250834,
+      "required": 0.415724,
+      "canReserve": true,
+      "actual": 0.017347,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.017474
+    },
+    {
+      "arm": "S",
+      "turn": 7,
+      "oldReserve": 0.253856,
+      "newReserve": 0.255458,
+      "required": 0.437822,
+      "canReserve": true,
+      "actual": 0.017937,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.018064
+    },
+    {
+      "arm": "S",
+      "turn": 8,
+      "oldReserve": 0.259174,
+      "newReserve": 0.260771,
+      "required": 0.461199,
+      "canReserve": true,
+      "actual": 0.01023,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.010357
+    },
+    {
+      "arm": "S",
+      "turn": 9,
+      "oldReserve": 0.26217,
+      "newReserve": 0.263767,
+      "required": 0.474552,
+      "canReserve": true,
+      "actual": 0.009241,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.009368
+    },
+    {
+      "arm": "S",
+      "turn": 10,
+      "oldReserve": 0.27867,
+      "newReserve": 0.280271,
+      "required": 0.500424,
+      "canReserve": true,
+      "actual": 0.035319,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.035446
+    }
+  ],
+  "skipped": [
+    {
+      "arm": "G",
+      "turn": 11,
+      "required": 0.565571,
+      "canReserve": false
+    }
+  ],
+  "profiles": [
+    {
+      "arm": "A",
+      "base": 0.250941,
+      "charged": 0.25392,
+      "firstDenied": null
+    },
+    {
+      "arm": "G",
+      "base": 0.273759,
+      "charged": 0.276484,
+      "firstDenied": 10
+    },
+    {
+      "arm": "S",
+      "base": 0.252874,
+      "charged": 0.255599,
+      "firstDenied": null
+    }
+  ],
+  "actual": 0.777574,
+  "estimate": 0.786003,
+  "projection": 5.6593,
+  "reachable": 0.775558,
+  "reachableProjection": 5.5841,
+  "globalCapUsd": 6,
+  "firstFailure": [
+    {
+      "arm": "G",
+      "turn": 10,
+      "oldReserve": 0.284681,
+      "newReserve": 0.286282,
+      "required": 0.552321,
+      "canReserve": false,
+      "actual": 0.010318,
+      "deltaCost": 0.000127,
+      "estimatedCharge": 0.010445
+    }
+  ],
+  "assumption": "Replay old messages unchanged except for shared user guidance. Added input is treated as cache write on the first turn and cache read thereafter. This is a cost sensitivity check, not a prediction."
+}

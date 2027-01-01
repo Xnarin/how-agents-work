@@ -1,0 +1,409 @@
+{
+  "slot": "M4",
+  "rank": 1,
+  "repo": {
+    "rank": 1,
+    "repo": "Graphify-Labs/graphify",
+    "stars": 166969,
+    "license": "Apache-2.0"
+  },
+  "excluded": false,
+  "pairs": [
+    {
+      "file": "graphify/analyze.py",
+      "test": "tests/test_analyze.py",
+      "loc": 1151,
+      "testLoc": 1139,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/benchmark.py",
+      "test": "tests/test_benchmark.py",
+      "loc": 121,
+      "testLoc": 198,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/bitemporal.py",
+      "test": "tests/test_bitemporal.py",
+      "loc": 1198,
+      "testLoc": 850,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/build.py",
+      "test": "tests/test_build.py",
+      "loc": 3832,
+      "testLoc": 2416,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/cache.py",
+      "test": "tests/test_cache.py",
+      "loc": 2750,
+      "testLoc": 2352,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/callflow_html.py",
+      "test": "tests/test_callflow_html.py",
+      "loc": 2072,
+      "testLoc": 417,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/cargo_introspect.py",
+      "test": "tests/test_cargo_introspect.py",
+      "loc": 191,
+      "testLoc": 753,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/cluster.py",
+      "test": "tests/test_cluster.py",
+      "loc": 972,
+      "testLoc": 801,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/dedup.py",
+      "test": "tests/test_dedup.py",
+      "loc": 1859,
+      "testLoc": 2396,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/detect.py",
+      "test": "tests/test_detect.py",
+      "loc": 3554,
+      "testLoc": 4805,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/export.py",
+      "test": "tests/test_export.py",
+      "loc": 1768,
+      "testLoc": 2336,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/exporters/html_large.py",
+      "test": "tests/test_html_large.py",
+      "loc": 1341,
+      "testLoc": 232,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/extract.py",
+      "test": "tests/test_extract.py",
+      "loc": 17014,
+      "testLoc": 7496,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/extractors/dart.py",
+      "test": "tests/test_dart.py",
+      "loc": 961,
+      "testLoc": 870,
+      "pairing": "unique filename",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/extractors/ocaml.py",
+      "test": "tests/test_ocaml.py",
+      "loc": 486,
+      "testLoc": 511,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/extractors/pascal.py",
+      "test": "tests/test_pascal.py",
+      "loc": 1067,
+      "testLoc": 647,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/extractors/terraform.py",
+      "test": "tests/test_terraform.py",
+      "loc": 515,
+      "testLoc": 569,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/file_slice.py",
+      "test": "tests/test_file_slice.py",
+      "loc": 391,
+      "testLoc": 269,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/global_graph.py",
+      "test": "tests/test_global_graph.py",
+      "loc": 218,
+      "testLoc": 423,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/google_workspace.py",
+      "test": "tests/test_google_workspace.py",
+      "loc": 271,
+      "testLoc": 129,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/hooks.py",
+      "test": "tests/test_hooks.py",
+      "loc": 1254,
+      "testLoc": 2236,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/ingest.py",
+      "test": "tests/test_ingest.py",
+      "loc": 405,
+      "testLoc": 112,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/install.py",
+      "test": "tests/test_install.py",
+      "loc": 3092,
+      "testLoc": 1996,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/manifest_ingest.py",
+      "test": "tests/test_manifest_ingest.py",
+      "loc": 346,
+      "testLoc": 316,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/mcp_ingest.py",
+      "test": "tests/test_mcp_ingest.py",
+      "loc": 386,
+      "testLoc": 331,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/multigraph_compat.py",
+      "test": "tests/test_multigraph_compat.py",
+      "loc": 212,
+      "testLoc": 56,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/pascal_resolution.py",
+      "test": "tests/test_pascal_resolution.py",
+      "loc": 138,
+      "testLoc": 95,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/pascal_singleton_resolution.py",
+      "test": "tests/test_pascal_singleton_resolution.py",
+      "loc": 302,
+      "testLoc": 234,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/paths.py",
+      "test": "tests/test_paths.py",
+      "loc": 844,
+      "testLoc": 146,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/pg_introspect.py",
+      "test": "tests/test_pg_introspect.py",
+      "loc": 161,
+      "testLoc": 450,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/prs.py",
+      "test": "tests/test_prs.py",
+      "loc": 873,
+      "testLoc": 866,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/querylog.py",
+      "test": "tests/test_querylog.py",
+      "loc": 80,
+      "testLoc": 223,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/reflect.py",
+      "test": "tests/test_reflect.py",
+      "loc": 891,
+      "testLoc": 1042,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/report.py",
+      "test": "tests/test_report.py",
+      "loc": 503,
+      "testLoc": 436,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/ruby_resolution.py",
+      "test": "tests/test_ruby_resolution.py",
+      "loc": 531,
+      "testLoc": 1613,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/scip_ingest.py",
+      "test": "tests/test_scip_ingest.py",
+      "loc": 363,
+      "testLoc": 1670,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/security.py",
+      "test": "tests/test_security.py",
+      "loc": 543,
+      "testLoc": 769,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/semantic_cleanup.py",
+      "test": "tests/test_semantic_cleanup.py",
+      "loc": 345,
+      "testLoc": 381,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/serve.py",
+      "test": "tests/test_serve.py",
+      "loc": 4502,
+      "testLoc": 2540,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/symbol_resolution.py",
+      "test": "tests/test_symbol_resolution.py",
+      "loc": 1165,
+      "testLoc": 1461,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/transcribe.py",
+      "test": "tests/test_transcribe.py",
+      "loc": 186,
+      "testLoc": 171,
+      "pairing": "explicit",
+      "eligibleLoc": true
+    },
+    {
+      "file": "graphify/tree_html.py",
+      "test": "tests/test_tree_html.py",
+      "loc": 737,
+      "testLoc": 353,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/validate.py",
+      "test": "tests/test_validate.py",
+      "loc": 111,
+      "testLoc": 204,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/watch.py",
+      "test": "tests/test_watch.py",
+      "loc": 5439,
+      "testLoc": 6357,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "graphify/wiki.py",
+      "test": "tests/test_wiki.py",
+      "loc": 493,
+      "testLoc": 820,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "scripts/theme_gate.py",
+      "test": "tests/test_theme_gate.py",
+      "loc": 662,
+      "testLoc": 303,
+      "pairing": "explicit",
+      "eligibleLoc": false
+    },
+    {
+      "file": "worked/mixed-corpus/raw/analyze.py",
+      "test": "tests/test_analyze.py",
+      "loc": 517,
+      "testLoc": 1139,
+      "pairing": "ambiguous",
+      "eligibleLoc": false,
+      "reason": "Ambiguous basename without a reference to the source path"
+    },
+    {
+      "file": "worked/mixed-corpus/raw/build.py",
+      "test": "tests/test_build.py",
+      "loc": 39,
+      "testLoc": 2416,
+      "pairing": "ambiguous",
+      "eligibleLoc": false,
+      "reason": "Ambiguous basename without a reference to the source path"
+    },
+    {
+      "file": "worked/mixed-corpus/raw/cluster.py",
+      "test": "tests/test_cluster.py",
+      "loc": 104,
+      "testLoc": 801,
+      "pairing": "ambiguous",
+      "eligibleLoc": false,
+      "reason": "Ambiguous basename without a reference to the source path"
+    }
+  ],
+  "revision": "5e47ba759087462481ac1903a94134d394b83c48"
+}

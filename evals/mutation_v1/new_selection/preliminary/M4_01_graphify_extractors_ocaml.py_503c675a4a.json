@@ -1,0 +1,35 @@
+{
+  "pair": {
+    "file": "graphify/extractors/ocaml.py",
+    "test": "tests/test_ocaml.py",
+    "loc": 486,
+    "testLoc": 511,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m4:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 5,
+      "timedOut": false,
+      "infraError": null,
+      "output": "1 skipped in 9.24s",
+      "durationMs": 11203,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    },
+    {
+      "exitCode": 5,
+      "timedOut": false,
+      "infraError": null,
+      "output": "1 skipped in 7.72s",
+      "durationMs": 10696,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

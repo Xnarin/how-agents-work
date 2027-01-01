@@ -1,0 +1,26 @@
+{
+  "slotId": "M4",
+  "rank": 1,
+  "repo": {
+    "rank": 1,
+    "repo": "Graphify-Labs/graphify",
+    "stars": 166969,
+    "license": "Apache-2.0"
+  },
+  "revision": "5e47ba759087462481ac1903a94134d394b83c48",
+  "targetModulePath": "graphify/google_workspace.py",
+  "existingPytestTarget": "tests/test_google_workspace.py",
+  "cleanNodes": 7,
+  "decisionsSha256": "668886a1d32b913c29c68033cb63fd19606ad591545b7b3475963f6889669864",
+  "selected": [
+    "S2b-1",
+    "S2b-4",
+    "S2b-6",
+    "S2b-9",
+    "S1-3",
+    "S1-4",
+    "S1-6",
+    "S1-7"
+  ],
+  "status": "ACCEPTED_VALID"
+}

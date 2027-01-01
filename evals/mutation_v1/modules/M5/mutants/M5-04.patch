@@ -1,0 +1,9 @@
+--- a/src/humanize/number.py
++++ b/src/humanize/number.py
+@@ -123,5 +123,5 @@
+             float(value)
+     except (TypeError, ValueError):
+-        return value
++        return None
+ 
+     if ndigits:

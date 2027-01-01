@@ -1,0 +1,489 @@
+{
+  "M1": {
+    "query": "language:python stars:>500 archived:false (asyncio OR concurrency OR semaphore OR lock OR taskgroup OR limiter)",
+    "sort": "stars:desc",
+    "maxInspect": 15,
+    "sha256": "83a729bfa0eb88b3e346dae1278f703eec0b7676a50edcf77e1e667eb92a26ce",
+    "ranks": [
+      {
+        "rank": 1,
+        "repo": "wanshuiyin/Auto-claude-code-research-in-sleep",
+        "stars": 21515,
+        "license": "MIT"
+      },
+      {
+        "rank": 2,
+        "repo": "aio-libs/aiohttp",
+        "stars": 16669,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 3,
+        "repo": "coleifer/peewee",
+        "stars": 12023,
+        "license": "MIT"
+      },
+      {
+        "rank": 4,
+        "repo": "MagicStack/asyncpg",
+        "stars": 8141,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 5,
+        "repo": "python-trio/trio",
+        "stars": 7373,
+        "license": "NOASSERTION"
+      },
+      {
+        "rank": 6,
+        "repo": "google-research/text-to-text-transfer-transformer",
+        "stars": 6569,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 7,
+        "repo": "gevent/gevent",
+        "stars": 6445,
+        "license": "NOASSERTION"
+      },
+      {
+        "rank": 8,
+        "repo": "aiogram/aiogram",
+        "stars": 5990,
+        "license": "MIT"
+      },
+      {
+        "rank": 9,
+        "repo": "tortoise/tortoise-orm",
+        "stars": 5648,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 10,
+        "repo": "realiti4/claude-swap",
+        "stars": 5552,
+        "license": "MIT"
+      },
+      {
+        "rank": 11,
+        "repo": "aiortc/aiortc",
+        "stars": 5137,
+        "license": "BSD-3-Clause"
+      },
+      {
+        "rank": 12,
+        "repo": "pex-tool/pex",
+        "stars": 4226,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 13,
+        "repo": "fluentpython/example-code-2e",
+        "stars": 4193,
+        "license": "MIT"
+      },
+      {
+        "rank": 14,
+        "repo": "nicedreamzapp/claude-code-local",
+        "stars": 3743,
+        "license": "MIT"
+      },
+      {
+        "rank": 15,
+        "repo": "AlphaGBM/skills",
+        "stars": 3629,
+        "license": "MIT"
+      }
+    ]
+  },
+  "M2": {
+    "query": "language:python stars:>500 archived:false (ratelimit OR limiter OR breaker OR statemachine OR fifo OR lru)",
+    "sort": "stars:desc",
+    "maxInspect": 15,
+    "sha256": "8d975570baebe2ed3986ebe3a797c40dd79bb24b747e8f698c7f5f89c0e8d311",
+    "ranks": [
+      {
+        "rank": 1,
+        "repo": "google-research/text-to-text-transfer-transformer",
+        "stars": 6569,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 2,
+        "repo": "realiti4/claude-swap",
+        "stars": 5552,
+        "license": "MIT"
+      },
+      {
+        "rank": 3,
+        "repo": "nicedreamzapp/claude-code-local",
+        "stars": 3743,
+        "license": "MIT"
+      },
+      {
+        "rank": 4,
+        "repo": "AlphaGBM/skills",
+        "stars": 3629,
+        "license": "MIT"
+      },
+      {
+        "rank": 5,
+        "repo": "deepseek-ai/DeepSeek-Math",
+        "stars": 3532,
+        "license": "MIT"
+      },
+      {
+        "rank": 6,
+        "repo": "vladkens/twscrape",
+        "stars": 3102,
+        "license": "MIT"
+      },
+      {
+        "rank": 7,
+        "repo": "erpalma/throttled",
+        "stars": 3018,
+        "license": "MIT"
+      },
+      {
+        "rank": 8,
+        "repo": "hydropix/TranslateBooksWithLLMs",
+        "stars": 2813,
+        "license": "AGPL-3.0"
+      },
+      {
+        "rank": 9,
+        "repo": "fawazahmed0/exchange-api",
+        "stars": 2802,
+        "license": "CC0-1.0"
+      },
+      {
+        "rank": 10,
+        "repo": "sergree/matchering",
+        "stars": 2797,
+        "license": "GPL-3.0"
+      },
+      {
+        "rank": 11,
+        "repo": "friuns2/Leaked-GPTs",
+        "stars": 2496
+      },
+      {
+        "rank": 12,
+        "repo": "laurentS/slowapi",
+        "stars": 2074,
+        "license": "MIT"
+      },
+      {
+        "rank": 13,
+        "repo": "bitbrute/evillimiter",
+        "stars": 2042,
+        "license": "MIT"
+      },
+      {
+        "rank": 14,
+        "repo": "9bie/php2shell-bypass-aslr-exp",
+        "stars": 1601
+      },
+      {
+        "rank": 15,
+        "repo": "jina-ai/thinkgpt",
+        "stars": 1578,
+        "license": "Apache-2.0"
+      }
+    ]
+  },
+  "M3": {
+    "query": "language:python stars:>500 archived:false (retry OR backoff OR sse OR \"event stream\" OR tenacity OR stamina)",
+    "sort": "stars:desc",
+    "maxInspect": 15,
+    "sha256": "b6a50427d5b470d12eae2f105a34d72f2f9fa167954f9dccb8cd661c86144375",
+    "ranks": [
+      {
+        "rank": 1,
+        "repo": "fastapi/fastapi",
+        "stars": 105935,
+        "license": "MIT"
+      },
+      {
+        "rank": 2,
+        "repo": "jiji262/douyin-downloader",
+        "stars": 12994,
+        "license": "MIT"
+      },
+      {
+        "rank": 3,
+        "repo": "jd/tenacity",
+        "stars": 8856,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 4,
+        "repo": "julep-ai/julep",
+        "stars": 6575,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 5,
+        "repo": "sparfenyuk/mcp-proxy",
+        "stars": 2876,
+        "license": "MIT"
+      },
+      {
+        "rank": 6,
+        "repo": "rholder/retrying",
+        "stars": 1922,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 7,
+        "repo": "hynek/stamina",
+        "stars": 1482,
+        "license": "MIT"
+      },
+      {
+        "rank": 8,
+        "repo": "KroMiose/nekro-agent",
+        "stars": 1183,
+        "license": "NOASSERTION"
+      },
+      {
+        "rank": 9,
+        "repo": "marc-shade/world-intel-mcp",
+        "stars": 1134,
+        "license": "MIT"
+      },
+      {
+        "rank": 10,
+        "repo": "pathintegral-institute/mcpm.sh",
+        "stars": 1038,
+        "license": "MIT"
+      },
+      {
+        "rank": 11,
+        "repo": "toby-bridges/api-relay-audit",
+        "stars": 948,
+        "license": "AGPL-3.0"
+      },
+      {
+        "rank": 12,
+        "repo": "lc2panda/alphastream",
+        "stars": 897,
+        "license": "MIT"
+      },
+      {
+        "rank": 13,
+        "repo": "sysid/sse-starlette",
+        "stars": 864,
+        "license": "BSD-3-Clause"
+      },
+      {
+        "rank": 14,
+        "repo": "jonigl/mcp-client-for-ollama",
+        "stars": 852,
+        "license": "MIT"
+      },
+      {
+        "rank": 15,
+        "repo": "ML-KULeuven/socceraction",
+        "stars": 839,
+        "license": "MIT"
+      }
+    ]
+  },
+  "M4": {
+    "query": "language:python stars:>500 archived:false (parser OR semver OR cron OR toml OR url OR glob)",
+    "sort": "stars:desc",
+    "maxInspect": 15,
+    "sha256": "b3983acec61efb16e8d7cb2bc8916ae5c0da7ebce935818eccbe7964870700f1",
+    "ranks": [
+      {
+        "rank": 1,
+        "repo": "Graphify-Labs/graphify",
+        "stars": 166969,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 2,
+        "repo": "MetaCubeX/mihomo",
+        "stars": 37099,
+        "license": "MIT"
+      },
+      {
+        "rank": 3,
+        "repo": "baidu/Unlimited-OCR",
+        "stars": 33936,
+        "license": "MIT"
+      },
+      {
+        "rank": 4,
+        "repo": "ArchiveBox/ArchiveBox",
+        "stars": 29286,
+        "license": "MIT"
+      },
+      {
+        "rank": 5,
+        "repo": "coderamp-labs/gitingest",
+        "stars": 16461,
+        "license": "MIT"
+      },
+      {
+        "rank": 6,
+        "repo": "mealie-recipes/mealie",
+        "stars": 14338,
+        "license": "AGPL-3.0"
+      },
+      {
+        "rank": 7,
+        "repo": "psf/requests-html",
+        "stars": 13787,
+        "license": "MIT"
+      },
+      {
+        "rank": 8,
+        "repo": "BigBodyCobain/Shadowbroker",
+        "stars": 12028,
+        "license": "AGPL-3.0"
+      },
+      {
+        "rank": 9,
+        "repo": "StarTrail-org/PixelRAG",
+        "stars": 11481,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 10,
+        "repo": "healthchecks/healthchecks",
+        "stars": 10681,
+        "license": "BSD-3-Clause"
+      },
+      {
+        "rank": 11,
+        "repo": "tobymao/sqlglot",
+        "stars": 9916,
+        "license": "MIT"
+      },
+      {
+        "rank": 12,
+        "repo": "studio-dots-ai/dots.ocr",
+        "stars": 9285,
+        "license": "MIT"
+      },
+      {
+        "rank": 13,
+        "repo": "bytedance/Dolphin",
+        "stars": 9068,
+        "license": "NOASSERTION"
+      },
+      {
+        "rank": 14,
+        "repo": "stanfordnlp/stanza",
+        "stars": 7960,
+        "license": "NOASSERTION"
+      },
+      {
+        "rank": 15,
+        "repo": "adithya-s-k/omniparse",
+        "stars": 7933,
+        "license": "GPL-3.0"
+      }
+    ]
+  },
+  "M5": {
+    "query": "language:python stars:>500 archived:false (dotenv OR humanize OR slugify OR tabulate OR inflect OR environ)",
+    "sort": "stars:desc",
+    "maxInspect": 15,
+    "sha256": "2d680b902123b20a3d71775e033cb321051d465deb212a61b7f9d2028fc03a62",
+    "ranks": [
+      {
+        "rank": 1,
+        "repo": "op7418/Humanizer-zh",
+        "stars": 25968,
+        "license": "MIT"
+      },
+      {
+        "rank": 2,
+        "repo": "Jakeschincariol/instagram-agent-skill",
+        "stars": 14893,
+        "license": "MIT"
+      },
+      {
+        "rank": 3,
+        "repo": "epoko77-ai/im-not-ai",
+        "stars": 7229,
+        "license": "MIT"
+      },
+      {
+        "rank": 4,
+        "repo": "Jakeschincariol/linkedin-agent-skill",
+        "stars": 5096,
+        "license": "MIT"
+      },
+      {
+        "rank": 5,
+        "repo": "lynote-ai/humanize-text",
+        "stars": 3316,
+        "license": "MIT"
+      },
+      {
+        "rank": 6,
+        "repo": "joke2k/django-environ",
+        "stars": 3170,
+        "license": "MIT"
+      },
+      {
+        "rank": 7,
+        "repo": "astanin/python-tabulate",
+        "stars": 2598,
+        "license": "MIT"
+      },
+      {
+        "rank": 8,
+        "repo": "jmoiron/humanize",
+        "stars": 1705,
+        "license": "MIT"
+      },
+      {
+        "rank": 9,
+        "repo": "un33k/python-slugify",
+        "stars": 1634,
+        "license": "MIT"
+      },
+      {
+        "rank": 10,
+        "repo": "Dodaios/ste80-humanizer",
+        "stars": 1477,
+        "license": "MIT"
+      },
+      {
+        "rank": 11,
+        "repo": "sgaofen/humanizer-local-model",
+        "stars": 1389,
+        "license": "Apache-2.0"
+      },
+      {
+        "rank": 12,
+        "repo": "LifelongLazyLearner/qu-ai-wei",
+        "stars": 1253,
+        "license": "MIT"
+      },
+      {
+        "rank": 13,
+        "repo": "sergebulaev/instagram-skills",
+        "stars": 1116,
+        "license": "MIT"
+      },
+      {
+        "rank": 14,
+        "repo": "jaraco/inflect",
+        "stars": 1085
+      },
+      {
+        "rank": 15,
+        "repo": "LearnPrompt/humanize-ppt",
+        "stars": 1025,
+        "license": "NOASSERTION"
+      }
+    ]
+  }
+}

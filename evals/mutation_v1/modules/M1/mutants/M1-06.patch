@@ -1,0 +1,9 @@
+--- a/tortoise/connection.py
++++ b/tortoise/connection.py
+@@ -325,5 +325,5 @@
+     from tortoise.context import require_context
+ 
+-    return require_context().connections.get(alias)
++    return None
+ 
+ 

@@ -1,0 +1,45 @@
+{
+  "pair": {
+    "file": "tools/cookie_fetcher.py",
+    "test": "tests/test_cookie_fetcher.py",
+    "loc": 390,
+    "testLoc": 166,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m3:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n________________ ERROR collecting tests/test_cookie_fetcher.py _________________\nImportError while importing test module '/work/tests/test_cookie_fetcher.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_cookie_fetcher.py:6: in <module>\n    from tools.cookie_fetcher import (\ntools/cookie_fetcher.py:10: in <module>\n    import yaml\nE   ModuleNotFoundError: No module named 'yaml'\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_default_fixture_loop_scope\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_mode\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nERROR tests/test_cookie_fetcher.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n2 warnings, 1 error in 1.25s",
+      "durationMs": 2336,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_cookie_fetcher.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_cookie_fetcher.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_cookie_fetcher.py:6: in <module>\n    from tools.cookie_fetcher import (\ntools/cookie_fetcher.py:10: in <module>\n    import yaml\nE   ModuleNotFoundError: No module named 'yaml'"
+        }
+      ],
+      "outcomes": []
+    },
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n________________ ERROR collecting tests/test_cookie_fetcher.py _________________\nImportError while importing test module '/work/tests/test_cookie_fetcher.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_cookie_fetcher.py:6: in <module>\n    from tools.cookie_fetcher import (\ntools/cookie_fetcher.py:10: in <module>\n    import yaml\nE   ModuleNotFoundError: No module named 'yaml'\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_default_fixture_loop_scope\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n../usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636\n  /usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_mode\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nERROR tests/test_cookie_fetcher.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n2 warnings, 1 error in 1.21s",
+      "durationMs": 2172,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_cookie_fetcher.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_cookie_fetcher.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_cookie_fetcher.py:6: in <module>\n    from tools.cookie_fetcher import (\ntools/cookie_fetcher.py:10: in <module>\n    import yaml\nE   ModuleNotFoundError: No module named 'yaml'"
+        }
+      ],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

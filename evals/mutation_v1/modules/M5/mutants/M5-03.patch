@@ -1,0 +1,9 @@
+--- a/src/humanize/number.py
++++ b/src/humanize/number.py
+@@ -435,5 +435,5 @@
+         return None
+ 
+-    if floor is not None and value < floor:
++    if bool(floor) and value < floor:
+         value = floor
+         token = floor_token

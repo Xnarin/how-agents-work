@@ -1,0 +1,45 @@
+{
+  "pair": {
+    "file": "docs_src/security/tutorial004.py",
+    "test": "tests/test_tutorial/test_security/test_tutorial004.py",
+    "loc": 150,
+    "testLoc": 372,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m3-01v2:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n____ ERROR collecting tests/test_tutorial/test_security/test_tutorial004.py ____\nImportError while importing test module '/work/tests/test_tutorial/test_security/test_tutorial004.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_tutorial/test_security/test_tutorial004.py:6: in <module>\n    from fastapi.testclient import TestClient\nfastapi/__init__.py:7: in <module>\n    from .applications import FastAPI as FastAPI\nfastapi/applications.py:7: in <module>\n    from annotated_doc import Doc\nE   ModuleNotFoundError: No module named 'annotated_doc'\n=========================== short test summary info ============================\nERROR tests/test_tutorial/test_security/test_tutorial004.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 49.12s",
+      "durationMs": 51549,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_tutorial/test_security/test_tutorial004.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_tutorial/test_security/test_tutorial004.py:6: in <module>\n    from fastapi.testclient import TestClient\nfastapi/__init__.py:7: in <module>\n    from .applications import FastAPI as FastAPI\nfastapi/applications.py:7: in <module>\n    from annotated_doc import Doc\nE   ModuleNotFoundError: No module named 'annotated_doc'"
+        }
+      ],
+      "outcomes": []
+    },
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n____ ERROR collecting tests/test_tutorial/test_security/test_tutorial004.py ____\nImportError while importing test module '/work/tests/test_tutorial/test_security/test_tutorial004.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_tutorial/test_security/test_tutorial004.py:6: in <module>\n    from fastapi.testclient import TestClient\nfastapi/__init__.py:7: in <module>\n    from .applications import FastAPI as FastAPI\nfastapi/applications.py:7: in <module>\n    from annotated_doc import Doc\nE   ModuleNotFoundError: No module named 'annotated_doc'\n=========================== short test summary info ============================\nERROR tests/test_tutorial/test_security/test_tutorial004.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 35.12s",
+      "durationMs": 37513,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_tutorial/test_security/test_tutorial004.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_tutorial/test_security/test_tutorial004.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_tutorial/test_security/test_tutorial004.py:6: in <module>\n    from fastapi.testclient import TestClient\nfastapi/__init__.py:7: in <module>\n    from .applications import FastAPI as FastAPI\nfastapi/applications.py:7: in <module>\n    from annotated_doc import Doc\nE   ModuleNotFoundError: No module named 'annotated_doc'"
+        }
+      ],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

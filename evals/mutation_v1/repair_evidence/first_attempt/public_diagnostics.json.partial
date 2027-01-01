@@ -1,0 +1,252 @@
+{
+  "scope": "Supplementary public API diagnostics only. Not a substitute for 30-second registered test decisions.",
+  "probeHash": "b447965459d91a6693b9cf6d8688b61b1b3204cf58623cf9a24aacd898d723ad",
+  "selectionHash": "b646ba907a2b66efed0d9d064ab979ba95c36785602691bbafbfe7620584d9d8",
+  "modules": [
+    {
+      "slotId": "M2",
+      "clean": {
+        "timedOut": false,
+        "exitCode": 0,
+        "observations": [
+          {
+            "version": 5,
+            "schema": "restricted available"
+          },
+          {
+            "nonDaemonWorkers": []
+          }
+        ]
+      },
+      "probes": [
+        {
+          "candidateKey": "S1:OP-04:L107C8:int_5_plus_1",
+          "shuffleRank": 5,
+          "stratum": "S1",
+          "sourceSha256": "f457dcc40ce17ae339bc02fb8b2d87544170604b1e1ad755beb5ce6ef3d41905",
+          "originalSnippet": "5",
+          "mutatedSnippet": "6",
+          "same": false,
+          "result": {
+            "timedOut": false,
+            "exitCode": 0,
+            "observations": [
+              {
+                "error": "KeyError",
+                "message": "5"
+              },
+              {
+                "nonDaemonWorkers": [
+                  "Thread-2 (_connection_worker_thread)"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "candidateKey": "S1:OP-04:L68C16:int_0_to_1",
+          "shuffleRank": 8,
+          "stratum": "S1",
+          "sourceSha256": "82e9a7c0141970d96c2cc16435d7dc66b7e927de2034085528b1921aee79ed2a",
+          "originalSnippet": "0",
+          "mutatedSnippet": "1",
+          "same": false,
+          "result": {
+            "timedOut": false,
+            "exitCode": 0,
+            "observations": [
+              {
+                "error": "IndexError",
+                "message": "tuple index out of range"
+              },
+              {
+                "nonDaemonWorkers": []
+              }
+            ]
+          }
+        },
+        {
+          "candidateKey": "S1:OP-04:L103C8:int_1_to_2",
+          "shuffleRank": 9,
+          "stratum": "S1",
+          "sourceSha256": "3b51141b8073f19c15492366a303fb90a1b157ee7ae9df08da44c4a2d40c2d0e",
+          "originalSnippet": "1",
+          "mutatedSnippet": "2",
+          "same": false,
+          "result": {
+            "timedOut": false,
+            "exitCode": 0,
+            "observations": [
+              {
+                "error": "KeyError",
+                "message": "1"
+              },
+              {
+                "nonDaemonWorkers": []
+              }
+            ]
+          }
+        },
+        {
+          "candidateKey": "S1:OP-04:L106C8:int_4_plus_1",
+          "shuffleRank": 11,
+          "stratum": "S1",
+          "sourceSha256": "c9ccbb25a1917552f48936921e4d3e05990c27cae5f1dd78e2b99b4c82e99606",
+          "originalSnippet": "4",
+          "mutatedSnippet": "5",
+          "same": false,
+          "result": {
+            "timedOut": false,
+            "exitCode": 0,
+            "observations": [
+              {
+                "error": "KeyError",
+                "message": "4"
+              },
+              {
+                "nonDaemonWorkers": []
+              }
+            ]
+          }
+        },
+        {
+          "candidateKey": "S1:OP-04:L106C8:int_4_minus_1",
+          "shuffleRank": 17,
+          "stratum": "S1",
+          "sourceSha256": "c9a68645c48c0ec1c7179575723e199ee4cd3ba6a2796c098de6c995f0e71cbe",
+          "originalSnippet": "4",
+          "mutatedSnippet": "3",
+          "same": false,
+          "result": {
+            "timedOut": false,
+            "exitCode": 0,
+            "observations": [
+              {
+                "error": "KeyError",
+                "message": "4"
+              },
+              {
+                "nonDaemonWorkers": [
+                  "Thread-2 (_connection_worker_thread)"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "candidateKey": "S1:OP-05:L43C4:return_none",
+          "shuffleRank": 21,
+          "stratum": "S1",
+          "sourceSha256": "f9815dcdb1b36dbdddfb3e1f67d7df540f0ed5e148e300ebf6025d3188ed56d8",
+          "originalSnippet": "return decorator",
+          "mutatedSnippet": "return None",
+          "same": false,
+          "result": {
+            "timedOut": false,
+            "exitCode": 0,
+            "observations": [
+              {
+                "importError": "TypeError",
+                "message": "'NoneType' object is not callable"
+              }
+            ]
+          }
+        },
+        {
+          "candidateKey": "S1:OP-04:L68C30:int_0_to_1",
+          "shuffleRank": 25,
+          "stratum": "S1",
+          "sourceSha256": "c154df865eff69f12234aa3787ff0861f5836281f3e0d1935aee756985bffb78",
+          "originalSnippet": "0",
+          "mutatedSnippet": "1",
+          "same": true,
+          "result": {
+            "timedOut": false,
+            "exitCode": 0,
+            "observations": [
+              {
+                "version": 5,
+                "schema": "restricted available"
+              },
+              {
+                "nonDaemonWorkers": []
+              }
+            ]
+          }
+        },
+        {
+          "candidateKey": "S1:OP-04:L105C8:int_3_minus_1",
+          "shuffleRank": 26,
+          "stratum": "S1",
+          "sourceSha256": "9fa28ad0d2ef24e5be3703f816191561e175e3aa9e7cd47f11bb26a692b59164",
+          "originalSnippet": "3",
+          "mutatedSnippet": "2",
+          "same": false,
+          "result": {
+            "timedOut": false,
+            "exitCode": 0,
+            "observations": [
+              {
+                "error": "KeyError",
+                "message": "3"
+              },
+              {
+                "nonDaemonWorkers": [
+                  "Thread-2 (_connection_worker_thread)"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "candidateKey": "S1:OP-04:L104C8:int_2_minus_1",
+          "shuffleRank": 27,
+          "stratum": "S1",
+          "sourceSha256": "44b978f57abb685b3679e4e6a662a3fb0c5d9fc0d7aee07052dcdde6088e28cb",
+          "originalSnippet": "2",
+          "mutatedSnippet": "1",
+          "same": false,
+          "result": {
+            "timedOut": true,
+            "exitCode": null,
+            "observations": [
+              {
+                "error": "OperationalError",
+                "message": "no such table: accounts"
+              },
+              {
+                "nonDaemonWorkers": [
+                  "Thread-2 (_connection_worker_thread)"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "candidateKey": "S1:OP-04:L111C24:int_1_to_2",
+          "shuffleRank": 28,
+          "stratum": "S1",
+          "sourceSha256": "75ecff5606e257d9c388b8e082f448129f004ad4c9a198d51d2272ed563ba78f",
+          "originalSnippet": "1",
+          "mutatedSnippet": "2",
+          "same": false,
+          "result": {
+            "timedOut": true,
+            "exitCode": null,
+            "observations": [
+              {
+                "error": "OperationalError",
+                "message": "no such table: accounts"
+              },
+              {
+                "nonDaemonWorkers": [
+                  "Thread-2 (_connection_worker_thread)"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+{
+  "id": "S2b-1",
+  "stratum": "S2b",
+  "rank": 1,
+  "seed": "mutation_v1_seed_42:M4:S2b",
+  "candidateKey": "S2b:FLT-G5:L112C20:drop_dict_get_default",
+  "normalizedDiffHash": "227c9f25ea93e2badaedb33ff498ab9561ac02d82b2434d19c22215803d51f3e",
+  "sourceSha256": "06aeb1d8003524dc59b2bb7007e0b3896d75c48c100cfeac7e12b5cc06aed0c6",
+  "existing": {
+    "exitCode": 0,
+    "timedOut": false,
+    "infraError": null,
+    "durationMs": 2945,
+    "output": "......................                                                   [100%]\n22 passed in 1.53s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+    "collectedNodeIds": [
+      "tests/test_global_graph.py::test_prefix_graph_preserves_label",
+      "tests/test_global_graph.py::test_prefix_graph_sets_repo_and_local_id",
+      "tests/test_global_graph.py::test_prefix_graph_rewrites_edges",
+      "tests/test_global_graph.py::test_prefix_graph_rewrites_edge_directional_attributes",
+      "tests/test_global_graph.py::test_prefix_graph_offsets_community_ids",
+      "tests/test_global_graph.py::test_prefix_graph_zero_offset_leaves_communities_untouched",
+      "tests/test_global_graph.py::test_prune_repo_removes_correct_nodes",
+      "tests/test_global_graph.py::test_prune_repo_returns_zero_if_not_present",
+      "tests/test_global_graph.py::test_prune_repo_cleans_up_dangling_hyperedges",
+      "tests/test_global_graph.py::test_global_add_creates_global_graph",
+      "tests/test_global_graph.py::test_global_add_skip_on_unchanged_hash",
+      "tests/test_global_graph.py::test_global_add_two_repos_no_collision",
+      "tests/test_global_graph.py::test_global_remove",
+      "tests/test_global_graph.py::test_global_remove_unknown_tag_raises",
+      "tests/test_global_graph.py::test_global_add_collision_warning",
+      "tests/test_global_graph.py::test_dedup_raises_on_cross_repo_nodes",
+      "tests/test_global_graph.py::test_dedup_ok_with_single_repo",
+      "tests/test_global_graph.py::test_dedup_ok_with_no_repo_attr",
+      "tests/test_global_graph.py::test_merge_graphs_prefixes_ids",
+      "tests/test_global_graph.py::test_global_add_rewires_edges_to_deduplicated_externals",
+      "tests/test_global_graph.py::test_global_add_rejects_oversized_source_graph",
+      "tests/test_global_graph.py::test_file_hash_streams_without_read_bytes"
+    ],
+    "collectionErrors": [],
+    "outcomes": [
+      {
+        "nodeid": "tests/test_global_graph.py::test_prefix_graph_preserves_label",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_prefix_graph_sets_repo_and_local_id",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_prefix_graph_rewrites_edges",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_prefix_graph_rewrites_edge_directional_attributes",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_prefix_graph_offsets_community_ids",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_prefix_graph_zero_offset_leaves_communities_untouched",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_prune_repo_removes_correct_nodes",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_prune_repo_returns_zero_if_not_present",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_prune_repo_cleans_up_dangling_hyperedges",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_global_add_creates_global_graph",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_global_add_skip_on_unchanged_hash",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_global_add_two_repos_no_collision",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_global_remove",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_global_remove_unknown_tag_raises",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_global_add_collision_warning",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_dedup_raises_on_cross_repo_nodes",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_dedup_ok_with_single_repo",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_dedup_ok_with_no_repo_attr",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_merge_graphs_prefixes_ids",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_global_add_rewires_edges_to_deduplicated_externals",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_global_add_rejects_oversized_source_graph",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_global_graph.py::test_file_hash_streams_without_read_bytes",
+        "filePath": "tests/test_global_graph.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      }
+    ]
+  }
+}

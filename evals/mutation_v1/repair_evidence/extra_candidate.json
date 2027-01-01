@@ -1,0 +1,29 @@
+{
+  "slotId": "M1",
+  "stratum": "S1",
+  "shuffleRank": 5,
+  "candidateKey": "S1:OP-05:L132C12:return_none",
+  "normalizedDiffHash": "d4ba733c73a1b7780a44d9c677c6875559a43b5f5d15ad7f809a3ab2e1c26d7d",
+  "stmtStartLine": 132,
+  "stmtEndLine": 132,
+  "poolSize": 44,
+  "seed": "mutation_v1_seed_42:M1:S1",
+  "mutantId": null,
+  "historicalDecision": "UNKNOWN",
+  "duplicate": "overlapping_stmt_span(132-132 overlaps M1-02 131-137)",
+  "targetSha256": "fa8f81bb96b323db00378586c8d07c1423752917478556277fa01fbf329583c5",
+  "testSha256": "e0392e127b0f657af894489b3055189b5cbcd679f13e9bd7ba3cf39cc4e49b25",
+  "replay": null,
+  "mutatedSourceSha256": "fbfc4905ad1fa9db86d354eb27a1818b2859330293c20665df502176cc51e4e7",
+  "result": {
+    "exitCode": 1,
+    "error": null,
+    "tail": [
+      "=========================== short test summary info ============================",
+      "FAILED tests/test_connection.py::test_get_db_info_present - AssertionError: a...",
+      "FAILED tests/test_connection.py::test_get_db_info_not_present - Failed: DID N...",
+      "2 failed, 26 passed in 0.18s"
+    ]
+  },
+  "classification": "TEST_FAILURE"
+}

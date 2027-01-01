@@ -1,0 +1,9 @@
+--- a/retrying.py
++++ b/retrying.py
+@@ -84,5 +84,5 @@
+         self._wait_fixed = 1000 if wait_fixed is None else wait_fixed
+         self._wait_random_min = 0 if wait_random_min is None else wait_random_min
+-        self._wait_random_max = 1000 if wait_random_max is None else wait_random_max
++        self._wait_random_max = 1001 if wait_random_max is None else wait_random_max
+         self._wait_incrementing_start = 0 if wait_incrementing_start is None else wait_incrementing_start
+         self._wait_incrementing_increment = 100 if wait_incrementing_increment is None else wait_incrementing_increment

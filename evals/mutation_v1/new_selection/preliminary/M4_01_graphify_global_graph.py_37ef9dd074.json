@@ -1,0 +1,45 @@
+{
+  "pair": {
+    "file": "graphify/global_graph.py",
+    "test": "tests/test_global_graph.py",
+    "loc": 218,
+    "testLoc": 423,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m4:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n_________________ ERROR collecting tests/test_global_graph.py __________________\nImportError while importing test module '/work/tests/test_global_graph.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_global_graph.py:8: in <module>\n    import networkx as nx\nE   ModuleNotFoundError: No module named 'networkx'\n=========================== short test summary info ============================\nERROR tests/test_global_graph.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 6.87s",
+      "durationMs": 8479,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_global_graph.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_global_graph.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_global_graph.py:8: in <module>\n    import networkx as nx\nE   ModuleNotFoundError: No module named 'networkx'"
+        }
+      ],
+      "outcomes": []
+    },
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n_________________ ERROR collecting tests/test_global_graph.py __________________\nImportError while importing test module '/work/tests/test_global_graph.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_global_graph.py:8: in <module>\n    import networkx as nx\nE   ModuleNotFoundError: No module named 'networkx'\n=========================== short test summary info ============================\nERROR tests/test_global_graph.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 7.93s",
+      "durationMs": 9521,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_global_graph.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_global_graph.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_global_graph.py:8: in <module>\n    import networkx as nx\nE   ModuleNotFoundError: No module named 'networkx'"
+        }
+      ],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

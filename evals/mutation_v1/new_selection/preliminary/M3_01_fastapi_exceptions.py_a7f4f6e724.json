@@ -1,0 +1,35 @@
+{
+  "pair": {
+    "file": "fastapi/exceptions.py",
+    "test": "tests/test_telemetry/test_exceptions.py",
+    "loc": 256,
+    "testLoc": 249,
+    "pairing": "unique filename",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m3-01:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 4,
+      "timedOut": false,
+      "infraError": null,
+      "output": "ImportError while loading conftest '/work/tests/test_telemetry/conftest.py'.\ntests/test_telemetry/conftest.py:4: in <module>\n    from opentelemetry.sdk.metrics import MeterProvider\nE   ModuleNotFoundError: No module named 'opentelemetry'",
+      "durationMs": 1700,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    },
+    {
+      "exitCode": 4,
+      "timedOut": false,
+      "infraError": null,
+      "output": "ImportError while loading conftest '/work/tests/test_telemetry/conftest.py'.\ntests/test_telemetry/conftest.py:4: in <module>\n    from opentelemetry.sdk.metrics import MeterProvider\nE   ModuleNotFoundError: No module named 'opentelemetry'",
+      "durationMs": 1978,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

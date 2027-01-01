@@ -1,0 +1,9 @@
+--- a/twscrape/db.py
++++ b/twscrape/db.py
+@@ -25,5 +25,5 @@
+     def decorator(func: AsyncFn[P, R]) -> AsyncFn[P, R]:
+         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+-            for _ in range(max_retries - 1):
++            for _ in range(max_retries - 2):
+                 try:
+                     async with _lock:

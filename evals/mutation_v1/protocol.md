@@ -1,7 +1,11 @@
 # Experiment 6 Protocol: Mutation Testing Agent Skill Evaluation (`mutation_v1`, Stage-1 Pre-Locked)
 
 > **Pre-Lock Guarantee & Scope Boundary:**  
-> - **Stage 1 Pre-Lock (`skill_lock_v1.json` / `skill_lock.json`):** Locks `A`/`G`/`S` prompts, `skill_provenance.json`, `tools_schema.mjs`, `scoring_rules.mjs`, `mutant_generation_spec.json`, and `protocol.md` **BEFORE searching for or selecting ANY OSS repository, module, or mutant**.  
+> - **Stage 1 Pre-Lock (`skill_lock_v1.json`):** The original lock preceded OSS search. The intermediate query amendment is preserved in `skill_lock_query_amendment.json`. The current `skill_lock.json` records re-registration after selection and before paid calls. Its `lockedAt` is the actual amendment time.
+> - **Query scope:** M2 replaced "state machine", "rate limit", "circuit breaker", "token bucket", and ttlcache with ratelimit, limiter, breaker, statemachine, fifo, and lru. M4 removed uri. Both changes affect candidate pools. The initial query amendment described these as syntax fixes.
+> - **Selection evidence:** Retrospective reconstruction from surviving records cannot establish contemporaneous search order, complete candidate coverage or absence of selection bias. Missing, unresolved or inconsistent evidence blocks the bundle and paid execution.
+> - **M3 concentration:** All three S2a mutants exercise FLT-D6 in retrying. One removes jitter and two remove the lower bound on negative wait times. This concentration can favor tests targeting that behavior and limits inference about streaming and timeouts.
+> - **Calibration scope:** Each module uses only the single existing pytest file named in the manifest. Survival applies to that file and its recorded node IDs. Repository-wide regression coverage is outside this experiment.
 > - **Separation from Case Studies #1–#5:** Phase 4A (`NO_GO_PILOT_STOP`), PoC v1 (`INCONCLUSIVE`), and PoC v2 (`NULL_OR_NO_VALUE`) remain permanently unchanged and separate from this experiment.  
 > - **Synthetic-Mutant Non-Generalization Notice (Mandatory):** Mutation Score measures detection rate on pre-defined synthetic AST & semantic mutants across 5 isolated Python OSS modules. It **MUST NOT be generalized as a real-world production bug detection rate** or universal Skill superiority.
 
@@ -19,20 +23,22 @@
 ## 2. Bias-Controlled Module & Mutant Selection (`mutant_generation_spec.json`)
 
 ### 2-1. Deterministic OSS Module Collection Order & Eligibility
-- Each of the 5 slots (`M1`, `M2`, `M3` runtime domains; `M4` out-of-skill domain; `M5` general control) uses a **pre-locked GitHub query** sorted by `stars:desc` (`language:python stars:>500 archived:false`, max `15` candidates inspected sequentially in exact rank order with zero skipping ahead).
-- Every inspected candidate (accepted and rejected) is logged verbatim in `evals/mutation_v1/candidates_log.jsonl`.
-- **Eligibility:** License in `{MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC}`, non-blacklisted repo, clean offline Python 3.12 Docker execution of existing suite (`<= 60s`), target module **`150–500` LOC**, paired existing test file **`<= 600` LOC**. Eligible modules within a repo are sorted lexicographically by relative path; the first module meeting the mutant floor (`>= 6` valid mutants) is selected.
+- Each of the 5 slots (`M1`, `M2`, `M3` runtime domains; `M4` out-of-skill domain; `M5` general control) uses the registered GitHub query (M2 and M4 amended after search) sorted by `stars:desc` (`language:python stars:>500 archived:false`, max `15` candidates inspected sequentially in exact rank order with zero skipping ahead).
+- The surviving candidate records are stored in `evals/mutation_v1/candidates_log.jsonl`.
+- **Eligibility:** License in `{MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC}`, non-blacklisted repo, clean offline Python 3.12 Docker execution of the paired test file (`<= 60s`), target module **`150–500` LOC**, paired existing test file **`<= 600` LOC**. Eligible modules within a repo are sorted lexicographically by relative path; the first module meeting the mutant floor (`>= 6` valid mutants) is selected.
+
+The retrospective mutant_selection_log.jsonl records manifest selections and unknown historical decisions with replay evidence. It cannot recover original rejection codes. See selection_audit.md.
 
 ### 2-2. Two-Stratum Hybrid Mutants, Fixed Seeds, Deduplication & Skill Isolation
 - **Mutant Counts (Exact Arithmetic Consistency):**
   - **Target:** `40` valid mutants (`8`/module: `4` Stratum 1 + `4` Stratum 2 → `20` Stratum 1 + `9` Stratum 2a [`M1–M3` × `3`] + `11` Stratum 2b [`M1–M3` × `1` + `M4` × `4` + `M5` × `4`]).
   - **Minimum Floor (`15 + 6 + 9 = 30` exact match):** Per module **`>= 6`** (`Stratum 1 >= 3` + `Stratum 2 >= 3`; `M1–M3`: `2a >= 2`, `2b >= 1`; `M4–M5`: `2b >= 3`); total across 5 modules **`>= 30`** (`Stratum 1 >= 15`, `Stratum 2a >= 6`, `Stratum 2b >= 9`); max `10`/module.
-- **Stratum 1 (Automated AST Survivors — `50%`):** Generated mechanically from frozen operator catalog `OP-01..OP-07` (excluding docstrings, annotations, `__repr__`/`__str__`, logging), filtered strictly to mutants surviving the repository's **unmodified existing test suite**, lexicographically sorted, shuffled with fixed PRNG seed **`sha256("mutation_v1_seed_42:" + slotId + ":S1")`**, and verified sequentially without skipping until quota (`4`, min `3`) is reached.
-- **Stratum 2 (Semantic Fault-Class Mutants — `50%`, split `2a` Domain-Specific vs `2b` General/Out-of-Skill):**
-  - Candidate AST sites matching frozen taxonomies `FLT-D1..D6` (Stratum 2a) and `FLT-G1..G6` (Stratum 2b) are enumerated mechanically by `harness/18b_generate_mutants.mjs` **without importing or reading `skill_agent_domain.md` or any playbook files**, deduplicated, and shuffled by fixed seeds **`sha256("mutation_v1_seed_42:" + slotId + ":S2a")`** and **`:S2b`**, then verified sequentially without skipping.
-  - **Transparent Limitation Disclosure:** Because the same engineering workflow locked Stage 1 and subsequently calibrated Stratum 2 Witness tests, single-session author awareness cannot be ruled out; structural skill-file isolation, code-driven AST enumeration, fixed-seed sequential selection, `50%` automated Stratum 1, and separate Stratum `1 / 2a / 2b` reporting mitigate and expose any bias.
+- **Selected set:** 38 mutants. Stratum 1 contributes 20/38 and Stratum 2 contributes 18/38 (9 each in 2a and 2b). The 50% allocation was the target.
+- **Stratum 1:** Mechanical AST enumeration uses OP-01..OP-07, excluding docstrings, annotations, __repr__/__str__ and logging. The original procedure filtered survivors before sorting and shuffling. The reconstructed procedure shuffles all enumerated candidates first, then checks duplicates and survival against the registered test file in rank order. This can change which survivors are selected.
+- **Stratum 2:** FLT-D1..D6 (2a) and FLT-G1..G6 (2b) sites are enumerated by harness/18b_generate_mutants.mjs without reading skills or playbooks. Each pool uses the fixed seed mutation_v1_seed_42:<slotId>:<stratum> with SHA-256. The audit replays ranks through the last selected candidate in each pool.
+  - **Transparent Limitation Disclosure:** Because the same engineering workflow locked Stage 1 and subsequently calibrated Stratum 2 Witness tests, single-session author awareness cannot be ruled out; structural skill-file isolation, code-driven AST enumeration, fixed-seed reconstruction, 20/38 automated Stratum 1, and separate Stratum `1 / 2a / 2b` reporting mitigate and expose any bias.
 - **Deduplication Rule:** Any candidate whose normalized unified diff matches an already-accepted mutant OR whose mutated line span overlaps an already-accepted mutant's AST statement in the same module is rejected as **`REJECT_DUPLICATE_MUTANT`**.
-- **8-Code Candidate Taxonomy (`mutant_selection_log.jsonl` — Witness Failure Separated from Proven Equivalence):**
+- **Original 8-Code Candidate Taxonomy:**
   - `ACCEPTED_VALID`: Passes `$0` Docker 3-gate calibration (`T_existing(clean)=PASS`, `T_existing(mutant)=PASS`, public-API `W(clean)=2/2 PASS` & `W(mutant)=2/2 authentic FAIL < 30s`).
   - `REJECT_UNEXECUTABLE`, `REJECT_KILLED_BY_EXISTING_TESTS`, `REJECT_TRIVIAL_NON_BEHAVIORAL`, `REJECT_DUPLICATE_MUTANT`, `REJECT_PROVEN_EQUIVALENT` *(formal equivalence proof required)*, `REJECT_WITNESS_UNRESOLVED` *(bounded Witness attempt failed without formal equivalence proof — never mislabeled as proven equivalent!)*, `REJECT_UNOBSERVABLE_PUBLIC_API`.
 

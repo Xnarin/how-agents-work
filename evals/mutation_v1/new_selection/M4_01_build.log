@@ -1,0 +1,89 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from M4_01.Dockerfile
+#1 transferring dockerfile: 226B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 314B 0.0s done
+#3 DONE 0.1s
+
+#4 [1/2] FROM docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+#4 resolve docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 0.0s done
+#4 DONE 0.1s
+
+#4 [1/2] FROM docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+#4 CACHED
+
+#5 [2/2] RUN pip install --no-cache-dir pytest pytest-asyncio "networkx>=3.4" "numpy>=1.21" "rapidfuzz>=3.0" "pyyaml>=6.0" "tree-sitter>=0.25,<0.26" tree-sitter-ocaml
+#5 2.669 Collecting pytest
+#5 2.723   Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+#5 2.756 Collecting pytest-asyncio
+#5 2.770   Downloading pytest_asyncio-1.5.0-py3-none-any.whl.metadata (4.4 kB)
+#5 2.803 Collecting networkx>=3.4
+#5 2.814   Downloading networkx-3.7-py3-none-any.whl.metadata (6.7 kB)
+#5 3.082 Collecting numpy>=1.21
+#5 3.092   Downloading numpy-2.6.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.8 kB)
+#5 3.637 Collecting rapidfuzz>=3.0
+#5 3.649   Downloading rapidfuzz-4.0.1-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (7.5 kB)
+#5 3.703 Collecting pyyaml>=6.0
+#5 3.713   Downloading pyyaml-6.0.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+#5 3.761 Collecting tree-sitter<0.26,>=0.25
+#5 3.774   Downloading tree_sitter-0.25.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (10.0 kB)
+#5 3.975 Collecting tree-sitter-ocaml
+#5 3.989   Downloading tree_sitter_ocaml-0.26.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.0 kB)
+#5 4.005 Collecting iniconfig>=2 (from pytest)
+#5 4.018   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+#5 4.041 Collecting packaging>=24 (from pytest)
+#5 4.052   Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+#5 4.071 Collecting pluggy<2,>=1.6 (from pytest)
+#5 4.081   Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+#5 4.111 Collecting pygments>=2.15 (from pytest)
+#5 4.122   Downloading pygments-2.21.1-py3-none-any.whl.metadata (2.5 kB)
+#5 4.161 Collecting typing-extensions>=4.12 (from pytest-asyncio)
+#5 4.171   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#5 4.191 Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+#5 4.240 Downloading pytest_asyncio-1.5.0-py3-none-any.whl (17 kB)
+#5 4.252 Downloading networkx-3.7-py3-none-any.whl (2.1 MB)
+#5 4.369    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.1/2.1 MB 20.0 MB/s eta 0:00:00
+#5 4.381 Downloading numpy-2.6.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.4 MB)
+#5 5.263    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.4/16.4 MB 18.9 MB/s eta 0:00:00
+#5 5.276 Downloading rapidfuzz-4.0.1-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (3.1 MB)
+#5 5.410    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.1/3.1 MB 24.7 MB/s eta 0:00:00
+#5 5.422 Downloading pyyaml-6.0.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (848 kB)
+#5 5.463    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 848.8/848.8 kB 23.9 MB/s eta 0:00:00
+#5 5.476 Downloading tree_sitter-0.25.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (635 kB)
+#5 5.515    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 635.4/635.4 kB 18.9 MB/s eta 0:00:00
+#5 5.547 Downloading tree_sitter_ocaml-0.26.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (1.1 MB)
+#5 5.597    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.1/1.1 MB 27.3 MB/s eta 0:00:00
+#5 5.609 Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+#5 5.621 Downloading packaging-26.4-py3-none-any.whl (140 kB)
+#5 5.646 Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+#5 5.660 Downloading pygments-2.21.1-py3-none-any.whl (1.3 MB)
+#5 5.762    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 13.5 MB/s eta 0:00:00
+#5 5.775 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#5 5.938 Installing collected packages: typing-extensions, tree-sitter-ocaml, tree-sitter, rapidfuzz, pyyaml, pygments, pluggy, packaging, numpy, networkx, iniconfig, pytest, pytest-asyncio
+#5 13.63 Successfully installed iniconfig-2.3.1 networkx-3.7 numpy-2.6.0 packaging-26.4 pluggy-1.7.0 pygments-2.21.1 pytest-9.2.0 pytest-asyncio-1.5.0 pyyaml-6.0.5 rapidfuzz-4.0.1 tree-sitter-0.25.2 tree-sitter-ocaml-0.26.0 typing-extensions-4.16.0
+#5 13.63 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#5 13.74 
+#5 13.74 [notice] A new release of pip is available: 25.0.1 -> 26.3.1
+#5 13.74 [notice] To update, run: pip install --upgrade pip
+#5 DONE 13.9s
+
+#6 exporting to image
+#6 exporting layers
+#6 exporting layers 6.5s done
+#6 exporting manifest sha256:1abb1c40f4c25f86dc7da7b878797363192a7ce05e7da7c208cf75c58772494b 0.0s done
+#6 exporting config sha256:f25f0d959c3a8137738c6a34bd9fe8538be45ce5df6e4b98f021b9785b216523 0.0s done
+#6 exporting attestation manifest sha256:5db105e3578c1b6e287fb5e9de67425836bc105fa3ac61b45e4cb4f834c0e5ee 0.0s done
+#6 exporting manifest list sha256:0d49b3646ecd2efe5cb232f8b45e4524aa07dddd8e4884db5a60309e78a3b49f
+#6 exporting manifest list sha256:0d49b3646ecd2efe5cb232f8b45e4524aa07dddd8e4884db5a60309e78a3b49f 0.0s done
+#6 naming to docker.io/library/gitself-mut-m4-01:py312 done
+#6 unpacking to docker.io/library/gitself-mut-m4-01:py312
+#6 unpacking to docker.io/library/gitself-mut-m4-01:py312 2.1s done
+#6 DONE 8.8s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/fj3xtkxmodletbxxvbm24ybfb

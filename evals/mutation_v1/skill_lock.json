@@ -1,8 +1,17 @@
 {
-  "schemaVersion": "mutation-v1-skill-lock-1",
-  "lockedAt": "2026-12-30T01:38:34.727Z",
-  "lockedBeforeOssModuleSearch": true,
+  "schemaVersion": "mutation-v1-skill-lock-1-amended",
+  "lockedAt": "2026-12-30T07:20:25.748Z",
+  "lockedBeforeOssModuleSearch": false,
   "lockedBeforeLiveApiCalls": true,
+  "immutableV1LockRef": "evals/mutation_v1/skill_lock_v1.json",
+  "amendedFiles": [
+    "evals/mutation_v1/protocol.md",
+    "evals/mutation_v1/mutant_generation_spec.json"
+  ],
+  "amendmentReason": "Post-selection re-registration before paid calls. M2/M4 changed candidate pools. Single-file calibration, M3 FLT-D6 concentration and retrospective evidence limitations are disclosed in protocol.md.",
+  "previousLockRef": "evals/mutation_v1/skill_lock_spec_amendment.json",
+  "registrationCorrection": "Reconciled protocol section 2 with the retrospective selection order and actual 38-mutant allocation.",
+  "registeredAfterSelection": true,
   "parity": {
     "S": {
       "sha256": "88e4daa75d36f9f134f969a4f911a4ea8c0695a7960f95d86fad9d9e83d8f52b",
@@ -24,10 +33,10 @@
   },
   "files": {
     "evals/mutation_v1/protocol.md": {
-      "sha256": "59707a8094264d6715685573df5e4bb5321968f10f24a9ee8ccc66d43bbdec62",
-      "bytes": 12866,
-      "words": 1651,
-      "lines": 96
+      "sha256": "982fdd05fa455ee8c1da5147e371791ce29bc39f3794ba400e1109c1671be3e4",
+      "bytes": 13910,
+      "words": 1828,
+      "lines": 102
     },
     "evals/mutation_v1/skill_base.md": {
       "sha256": "01c640d9f298ac2b0179728f24933e99088d5885f659fa55ea67e6c5cc941b8e",
@@ -54,10 +63,10 @@
       "lines": 34
     },
     "evals/mutation_v1/mutant_generation_spec.json": {
-      "sha256": "dd1df38c1c8255c34f1e40046629d4defb88dcedeb4c64734952bc6e57b54d14",
-      "bytes": 6945,
-      "words": 611,
-      "lines": 143
+      "sha256": "1cd5469bcff4f5e666dc53cf35a4aec6a96526dd4334f629b497e271cc5e13e8",
+      "bytes": 6999,
+      "words": 612,
+      "lines": 145
     },
     "evals/mutation_v1/tools_schema.mjs": {
       "sha256": "4f343b3fb00ee41adf21d6b29e2aa1f7369b1ab69ae1224763c6a776427a6559",

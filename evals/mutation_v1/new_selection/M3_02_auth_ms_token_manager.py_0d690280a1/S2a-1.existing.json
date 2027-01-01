@@ -1,0 +1,175 @@
+{
+  "id": "S2a-1",
+  "stratum": "S2a",
+  "rank": 1,
+  "seed": "mutation_v1_seed_42:M3:S2a",
+  "candidateKey": "S2a:FLT-D3:L104C16:omit_state_pop",
+  "normalizedDiffHash": "44fcf5acb7037744b3de79fc4a24e0ffd630f06b648d475b2a8e1e36cea8666b",
+  "sourceSha256": "99bb1f7a5ce3f921cf0c9021ad1bdec3ec0d0e8dec9195ba28eddcf3421d5672",
+  "existing": {
+    "exitCode": 0,
+    "timedOut": false,
+    "infraError": null,
+    "output": "..............                                                           [100%]\n14 passed in 1.70s",
+    "durationMs": 3623,
+    "collectedNodeIds": [
+      "tests/test_ms_token_manager.py::test_gen_false_ms_token_format",
+      "tests/test_ms_token_manager.py::test_extract_ms_token_from_headers",
+      "tests/test_ms_token_manager.py::test_default_remote_probe_budget_is_bounded",
+      "tests/test_ms_token_manager.py::test_failed_generation_uses_backoff_for_later_clients",
+      "tests/test_ms_token_manager.py::test_successful_generation_is_reused_within_cookie_scope",
+      "tests/test_ms_token_manager.py::test_concurrent_clients_singleflight_failed_generation",
+      "tests/test_ms_token_manager.py::test_bundled_conf_matches_generation_contract",
+      "tests/test_ms_token_manager.py::test_unreachable_github_falls_back_to_bundled_conf",
+      "tests/test_ms_token_manager.py::test_remote_conf_failure_is_not_retried_within_backoff",
+      "tests/test_ms_token_manager.py::test_real_token_is_generated_when_github_is_unreachable",
+      "tests/test_ms_token_manager.py::test_reachable_remote_conf_wins_and_is_shared_across_instances",
+      "tests/test_ms_token_manager.py::test_reachable_but_incomplete_remote_conf_falls_back_to_bundled",
+      "tests/test_ms_token_manager.py::test_stale_remote_conf_beats_bundled_when_refresh_fails",
+      "tests/test_ms_token_manager.py::test_mssdk_rejection_degrades_to_random_token_with_backoff"
+    ],
+    "collectionErrors": [],
+    "outcomes": [
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_gen_false_ms_token_format",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_extract_ms_token_from_headers",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_default_remote_probe_budget_is_bounded",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_failed_generation_uses_backoff_for_later_clients",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_successful_generation_is_reused_within_cookie_scope",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_concurrent_clients_singleflight_failed_generation",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_bundled_conf_matches_generation_contract",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_unreachable_github_falls_back_to_bundled_conf",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_remote_conf_failure_is_not_retried_within_backoff",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_real_token_is_generated_when_github_is_unreachable",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_reachable_remote_conf_wins_and_is_shared_across_instances",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_reachable_but_incomplete_remote_conf_falls_back_to_bundled",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_stale_remote_conf_beats_bundled_when_refresh_fails",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_ms_token_manager.py::test_mssdk_rejection_degrades_to_random_token_with_backoff",
+        "filePath": "tests/test_ms_token_manager.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      }
+    ]
+  }
+}

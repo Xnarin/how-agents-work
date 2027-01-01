@@ -1,0 +1,9 @@
+--- a/sqlglot/diff.py
++++ b/sqlglot/diff.py
+@@ -438,5 +438,5 @@
+ 
+ def _parent_similarity_score(source: exp.Expr | None, target: exp.Expr | None) -> int:
+-    if source is None or target is None or type(source) is not type(target):
++    if source is None or target is not None or type(source) is not type(target):
+         return 0
+ 

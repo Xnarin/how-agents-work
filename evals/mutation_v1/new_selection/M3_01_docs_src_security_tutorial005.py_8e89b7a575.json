@@ -1,0 +1,35 @@
+{
+  "pair": {
+    "file": "docs_src/security/tutorial005.py",
+    "test": "tests/test_tutorial/test_security/test_tutorial005.py",
+    "loc": 182,
+    "testLoc": 432,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m3-01v4:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 124,
+      "timedOut": true,
+      "infraError": null,
+      "output": "......................................                                   [100%]\n\n[TIMEOUT after 60000ms]",
+      "durationMs": 60409,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    },
+    {
+      "exitCode": 124,
+      "timedOut": true,
+      "infraError": null,
+      "output": "......................................                                   [100%]\n\n[TIMEOUT after 60000ms]",
+      "durationMs": 60371,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

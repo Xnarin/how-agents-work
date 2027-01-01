@@ -1,0 +1,27 @@
+{
+  "slotId": "M3",
+  "rank": 2,
+  "repo": {
+    "rank": 2,
+    "repo": "jiji262/douyin-downloader",
+    "stars": 12994,
+    "license": "MIT"
+  },
+  "revision": "29c4d8bfbe5a8889b159699e001425deb76ddc12",
+  "targetModulePath": "auth/ms_token_manager.py",
+  "existingPytestTarget": "tests/test_ms_token_manager.py",
+  "extraPytestArgs": [],
+  "cleanNodes": 14,
+  "decisionsSha256": "bed757a6b5520b8e3eea06b1aec741484aa9d2d8ab436258da6c7a0978fe6a83",
+  "selected": [
+    "S2a-1",
+    "S2a-3",
+    "S2a-5",
+    "S2b-1",
+    "S1-11",
+    "S1-15",
+    "S1-21",
+    "S1-27"
+  ],
+  "status": "ACCEPTED_VALID"
+}

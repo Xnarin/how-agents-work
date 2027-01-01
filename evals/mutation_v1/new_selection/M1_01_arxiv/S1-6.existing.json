@@ -1,0 +1,296 @@
+{
+  "id": "S1-6",
+  "stratum": "S1",
+  "rank": 6,
+  "seed": "mutation_v1_seed_42:M1:S1",
+  "candidateKey": "S1:OP-04:L137C57:int_3_plus_1",
+  "normalizedDiffHash": "cf964f6cbad82303892841d5a12a38fbd1926cca7dd60b885543c9f6a9d8df57",
+  "sourceSha256": "6ffa726e473f5cb85fc6c3c9cf8b26c7037aabdaa811acaac5369c8766b8a1c1",
+  "existing": {
+    "exitCode": 0,
+    "timedOut": false,
+    "infraError": null,
+    "output": ".........................                                                [100%]\n25 passed in 1.11s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+    "durationMs": 2630,
+    "collectedNodeIds": [
+      "tests/test_arxiv_fetch.py::test_search_success_first_try",
+      "tests/test_arxiv_fetch.py::test_search_retries_on_http_429_then_succeeds",
+      "tests/test_arxiv_fetch.py::test_search_retries_on_urlerror_then_succeeds",
+      "tests/test_arxiv_fetch.py::test_search_retries_on_rate_exceeded_body_then_succeeds",
+      "tests/test_arxiv_fetch.py::test_search_raises_after_three_429s",
+      "tests/test_arxiv_fetch.py::test_search_raises_after_three_rate_exceeded_bodies",
+      "tests/test_arxiv_fetch.py::test_search_retries_on_http_406_then_succeeds",
+      "tests/test_arxiv_fetch.py::test_search_406_is_rescued_through_curl",
+      "tests/test_arxiv_fetch.py::test_search_non_429_http_error_does_not_retry",
+      "tests/test_arxiv_fetch.py::test_search_sends_descriptive_user_agent",
+      "tests/test_arxiv_fetch.py::test_user_agent_includes_contact_when_env_set",
+      "tests/test_arxiv_fetch.py::test_user_agent_no_contact_when_env_unset",
+      "tests/test_arxiv_fetch.py::test_download_rejects_large_non_pdf_response",
+      "tests/test_arxiv_fetch.py::test_download_rejects_cached_non_pdf_response",
+      "tests/test_arxiv_fetch.py::test_download_retries_on_429_then_succeeds",
+      "tests/test_arxiv_fetch.py::test_download_raises_after_three_429s",
+      "tests/test_arxiv_fetch.py::test_pinned_downloads_use_separate_urls_and_cache_entries[2509.14933]",
+      "tests/test_arxiv_fetch.py::test_pinned_downloads_use_separate_urls_and_cache_entries[cs/0601001]",
+      "tests/test_arxiv_fetch.py::test_pinned_lookup_preserves_revision_in_query_and_links[2509.14933v1]",
+      "tests/test_arxiv_fetch.py::test_pinned_lookup_preserves_revision_in_query_and_links[id:2509.14933v1]",
+      "tests/test_arxiv_fetch.py::test_pinned_lookup_preserves_revision_in_query_and_links[https://arxiv.org/abs/2509.14933v1]",
+      "tests/test_arxiv_fetch.py::test_legacy_category_containing_v_is_not_a_version",
+      "tests/test_arxiv_fetch.py::test_unpinned_lookup_still_returns_canonical_links[2509.14933]",
+      "tests/test_arxiv_fetch.py::test_unpinned_lookup_still_returns_canonical_links[attention models v2]",
+      "tests/test_arxiv_fetch.py::test_pinned_lookup_refuses_a_different_revision"
+    ],
+    "collectionErrors": [],
+    "outcomes": [
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_search_success_first_try",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_search_retries_on_http_429_then_succeeds",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_search_retries_on_urlerror_then_succeeds",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_search_retries_on_rate_exceeded_body_then_succeeds",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_search_raises_after_three_429s",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_search_raises_after_three_rate_exceeded_bodies",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_search_retries_on_http_406_then_succeeds",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_search_406_is_rescued_through_curl",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_search_non_429_http_error_does_not_retry",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_search_sends_descriptive_user_agent",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_user_agent_includes_contact_when_env_set",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_user_agent_no_contact_when_env_unset",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_download_rejects_large_non_pdf_response",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_download_rejects_cached_non_pdf_response",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_download_retries_on_429_then_succeeds",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_download_raises_after_three_429s",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_pinned_downloads_use_separate_urls_and_cache_entries[2509.14933]",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_pinned_downloads_use_separate_urls_and_cache_entries[cs/0601001]",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_pinned_lookup_preserves_revision_in_query_and_links[2509.14933v1]",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_pinned_lookup_preserves_revision_in_query_and_links[id:2509.14933v1]",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_pinned_lookup_preserves_revision_in_query_and_links[https://arxiv.org/abs/2509.14933v1]",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_legacy_category_containing_v_is_not_a_version",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_unpinned_lookup_still_returns_canonical_links[2509.14933]",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_unpinned_lookup_still_returns_canonical_links[attention models v2]",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_arxiv_fetch.py::test_pinned_lookup_refuses_a_different_revision",
+        "filePath": "tests/test_arxiv_fetch.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      }
+    ]
+  }
+}

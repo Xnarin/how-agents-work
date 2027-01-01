@@ -1,0 +1,13 @@
+{
+  "slot": "M5",
+  "rank": 2,
+  "repo": {
+    "rank": 2,
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "stars": 14893,
+    "license": "MIT"
+  },
+  "excluded": false,
+  "pairs": [],
+  "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6"
+}

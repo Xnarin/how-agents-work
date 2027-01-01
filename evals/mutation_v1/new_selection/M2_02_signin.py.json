@@ -1,0 +1,575 @@
+{
+  "pair": {
+    "file": "src/claude_swap/signin.py",
+    "test": "tests/test_signin.py",
+    "loc": 342,
+    "testLoc": 409,
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m2-02:py312",
+  "clean": [
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n....................ss.....                                              [100%]\n25 passed, 2 skipped in 2.31s",
+      "durationMs": 5364,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_signin.py::test_a_personal_account_reads_as_an_empty_organization",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_returns_what_claude_code_stored_and_removes_the_scratch_dir",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_the_email_hint_and_sso_flag_are_passed_to_claude_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_the_child_environment_points_only_at_the_scratch_dir",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_asking_for_the_browser_leaves_the_callers_opener_in_charge[None]",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_asking_for_the_browser_leaves_the_callers_opener_in_charge[/opt/bin/my-private-browser]",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_ctrl_c_is_a_cancellation_not_an_error",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_failed_sign_in_is_an_error_and_leaves_nothing_behind",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_what_was_printed_comes_out_before_claude_code_writes",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_closed_output_does_not_stop_the_sign_in",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_success_without_a_stored_credential_is_an_error",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_success_without_a_recorded_account_is_an_error",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_login_with_no_refresh_token_is_not_accepted",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_claude_code_missing_is_reported_before_anything_runs",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_second_sign_in_is_refused_and_told_where_the_first_one_runs[Platform.MACOS-True-True]",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_second_sign_in_is_refused_and_told_where_the_first_one_runs[Platform.LINUX-False-True]",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_lock_that_cannot_be_taken_is_not_reported_as_another_sign_in",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_second_sign_in_is_refused_and_told_where_the_first_one_runs[Platform.WINDOWS-False-False]",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_what_a_dead_run_left_behind_is_cleared_before_the_next_one",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_keychain_item_that_cannot_be_cleared_stops_the_sign_in",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_an_earlier_sign_ins_keychain_item_is_never_read_back",
+          "filePath": "tests/test_signin.py",
+          "setup": "skipped",
+          "call": null,
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_the_scratch_keychain_item_is_read_and_then_deleted",
+          "filePath": "tests/test_signin.py",
+          "setup": "skipped",
+          "call": null,
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_pipe_can_carry_the_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_terminal_can_carry_the_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_the_null_device_cannot_carry_the_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_file_cannot_carry_the_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_closed_input_cannot_carry_the_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n....................ss.....                                              [100%]\n25 passed, 2 skipped in 2.30s",
+      "durationMs": 4754,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_signin.py::test_a_personal_account_reads_as_an_empty_organization",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_returns_what_claude_code_stored_and_removes_the_scratch_dir",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_the_child_environment_points_only_at_the_scratch_dir",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_the_email_hint_and_sso_flag_are_passed_to_claude_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_asking_for_the_browser_leaves_the_callers_opener_in_charge[None]",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_asking_for_the_browser_leaves_the_callers_opener_in_charge[/opt/bin/my-private-browser]",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_failed_sign_in_is_an_error_and_leaves_nothing_behind",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_ctrl_c_is_a_cancellation_not_an_error",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_what_was_printed_comes_out_before_claude_code_writes",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_closed_output_does_not_stop_the_sign_in",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_success_without_a_stored_credential_is_an_error",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_success_without_a_recorded_account_is_an_error",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_claude_code_missing_is_reported_before_anything_runs",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_login_with_no_refresh_token_is_not_accepted",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_second_sign_in_is_refused_and_told_where_the_first_one_runs[Platform.MACOS-True-True]",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_second_sign_in_is_refused_and_told_where_the_first_one_runs[Platform.LINUX-False-True]",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_second_sign_in_is_refused_and_told_where_the_first_one_runs[Platform.WINDOWS-False-False]",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_lock_that_cannot_be_taken_is_not_reported_as_another_sign_in",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_what_a_dead_run_left_behind_is_cleared_before_the_next_one",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_keychain_item_that_cannot_be_cleared_stops_the_sign_in",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_the_scratch_keychain_item_is_read_and_then_deleted",
+          "filePath": "tests/test_signin.py",
+          "setup": "skipped",
+          "call": null,
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_an_earlier_sign_ins_keychain_item_is_never_read_back",
+          "filePath": "tests/test_signin.py",
+          "setup": "skipped",
+          "call": null,
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_pipe_can_carry_the_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_terminal_can_carry_the_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_the_null_device_cannot_carry_the_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_file_cannot_carry_the_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_signin.py::test_a_closed_input_cannot_carry_the_code",
+          "filePath": "tests/test_signin.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

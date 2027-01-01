@@ -1,0 +1,415 @@
+{
+  "pair": {
+    "file": "src/claude_swap/mappings.py",
+    "test": "tests/test_mappings.py",
+    "loc": 158,
+    "testLoc": 248,
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m2-02:py312",
+  "clean": [
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n........s.s........                                                      [100%]\n17 passed, 2 skipped in 2.15s",
+      "durationMs": 4556,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_mappings.py::test_get_missing_returns_none",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_set_then_get_exact",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_resolve_exact_dir",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_resolve_nested_subdir_inherits",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_resolve_sibling_prefix_does_not_match",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_resolve_longest_ancestor_wins",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_resolve_unmapped_returns_none",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_remove",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_other_spelling_of_the_same_directory[case]",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "skipped",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_set_overwrites_same_key",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_other_spelling_of_the_same_directory[unicode]",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "skipped",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_directories_that_differ_only_in_case_stay_apart",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_prune_account",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_load_missing_file_is_empty",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_load_corrupt_file_is_empty",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_normalize_path_expands_and_resolves",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_normalize_path_applies_normcase",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_persisted_schema",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_write_interrupted_mid_write_leaves_no_temp",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n........s..s.......                                                      [100%]\n17 passed, 2 skipped in 2.96s",
+      "durationMs": 5406,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_mappings.py::test_set_then_get_exact",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_get_missing_returns_none",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_resolve_nested_subdir_inherits",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_resolve_exact_dir",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_resolve_sibling_prefix_does_not_match",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_resolve_longest_ancestor_wins",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_remove",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_resolve_unmapped_returns_none",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_other_spelling_of_the_same_directory[case]",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "skipped",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_set_overwrites_same_key",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_directories_that_differ_only_in_case_stay_apart",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_other_spelling_of_the_same_directory[unicode]",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "skipped",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_load_missing_file_is_empty",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_prune_account",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_load_corrupt_file_is_empty",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_normalize_path_expands_and_resolves",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_persisted_schema",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_normalize_path_applies_normcase",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_mappings.py::test_write_interrupted_mid_write_leaves_no_temp",
+          "filePath": "tests/test_mappings.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

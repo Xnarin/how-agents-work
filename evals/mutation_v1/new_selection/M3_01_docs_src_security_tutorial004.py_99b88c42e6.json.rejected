@@ -1,0 +1,14 @@
+{
+  "stratum": "S2a",
+  "poolSize": 3,
+  "inspected": 3,
+  "accepted": 0,
+  "remaining": 0,
+  "required": 2,
+  "reason": "Insufficient valid candidates",
+  "decisions": [
+    "REJECT_UNEXECUTABLE",
+    "REJECT_UNEXECUTABLE",
+    "REJECT_UNEXECUTABLE"
+  ]
+}

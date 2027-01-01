@@ -1,0 +1,42 @@
+{
+  "pair": {
+    "file": "t5/models/mesh_transformer.py",
+    "test": "t5/models/mesh_transformer_test.py",
+    "loc": 357,
+    "testLoc": 88,
+    "eligibleLoc": true
+  },
+  "clean": [
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n_____________ ERROR collecting t5/models/mesh_transformer_test.py ______________\nImportError while importing test module '/work/t5/models/mesh_transformer_test.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nt5/__init__.py:17: in <module>\n    import t5.data\nt5/data/__init__.py:17: in <module>\n    from t5.data.dataset_providers import *\nt5/data/dataset_providers.py:28: in <module>\n    import seqio\nE   ModuleNotFoundError: No module named 'seqio'\n=========================== short test summary info ============================\nERROR t5/models/mesh_transformer_test.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.37s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+      "durationMs": 1849,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "t5/models/mesh_transformer_test.py",
+          "longrepr": "ImportError while importing test module '/work/t5/models/mesh_transformer_test.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nt5/__init__.py:17: in <module>\n    import t5.data\nt5/data/__init__.py:17: in <module>\n    from t5.data.dataset_providers import *\nt5/data/dataset_providers.py:28: in <module>\n    import seqio\nE   ModuleNotFoundError: No module named 'seqio'"
+        }
+      ],
+      "outcomes": []
+    },
+    {
+      "exitCode": 2,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n_____________ ERROR collecting t5/models/mesh_transformer_test.py ______________\nImportError while importing test module '/work/t5/models/mesh_transformer_test.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nt5/__init__.py:17: in <module>\n    import t5.data\nt5/data/__init__.py:17: in <module>\n    from t5.data.dataset_providers import *\nt5/data/dataset_providers.py:28: in <module>\n    import seqio\nE   ModuleNotFoundError: No module named 'seqio'\n=========================== short test summary info ============================\nERROR t5/models/mesh_transformer_test.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.41s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))",
+      "durationMs": 1966,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "t5/models/mesh_transformer_test.py",
+          "longrepr": "ImportError while importing test module '/work/t5/models/mesh_transformer_test.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nt5/__init__.py:17: in <module>\n    import t5.data\nt5/data/__init__.py:17: in <module>\n    from t5.data.dataset_providers import *\nt5/data/dataset_providers.py:28: in <module>\n    import seqio\nE   ModuleNotFoundError: No module named 'seqio'"
+        }
+      ],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

@@ -1,0 +1,29 @@
+{
+  "slotId": "M5",
+  "stratum": "S1",
+  "shuffleRank": 56,
+  "candidateKey": "S1:OP-04:L83C27:int_0_to_1",
+  "normalizedDiffHash": "d13910e3775eed41bc651b2e06e93c67ce90a4e2043eedf5ba1770bc4e51726b",
+  "stmtStartLine": 83,
+  "stmtEndLine": 83,
+  "poolSize": 128,
+  "seed": "mutation_v1_seed_42:M5:S1",
+  "mutantId": null,
+  "historicalDecision": "UNKNOWN",
+  "duplicate": "overlapping_stmt_span(83-83 overlaps M5-06 82-83)",
+  "targetSha256": "8aa2d0e6bfbd51115ed31e02a001aac71d03d9383e676f2d6be07c973b1efee4",
+  "testSha256": "d025759a7c9a4d5eb0ef0f5da9acd5926794cf0866534e113c82add4bd63ba99",
+  "replay": null,
+  "mutatedSourceSha256": "67eaf291db880e026bbbebdf35be658771786e3049c924d41a54bf3b2a49638b",
+  "result": {
+    "exitCode": 1,
+    "error": null,
+    "tail": [
+      "\u001b[31mFAILED\u001b[0m tests/test_number.py::\u001b[1mtest_ordinal[12-12th]\u001b[0m - AssertionError: assert '12st' == '12th'",
+      "\u001b[31mFAILED\u001b[0m tests/test_number.py::\u001b[1mtest_ordinal[13-13th]\u001b[0m - AssertionError: assert '13st' == '13th'",
+      "\u001b[31mFAILED\u001b[0m tests/test_number.py::\u001b[1mtest_ordinal[111-111th]\u001b[0m - AssertionError: assert '111st' == '111th'",
+      "\u001b[31m\u001b[31m\u001b[1m4 failed\u001b[0m, \u001b[32m97 passed\u001b[0m\u001b[31m in 0.14s\u001b[0m\u001b[0m"
+    ]
+  },
+  "classification": "TEST_FAILURE"
+}

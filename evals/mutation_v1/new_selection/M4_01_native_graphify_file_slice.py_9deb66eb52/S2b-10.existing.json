@@ -1,0 +1,296 @@
+{
+  "id": "S2b-10",
+  "stratum": "S2b",
+  "rank": 10,
+  "seed": "mutation_v1_seed_42:M4:S2b",
+  "candidateKey": "S2b:FLT-G6:L206C12:disable_empty_guard",
+  "normalizedDiffHash": "35bca5cc9fa9849e353a1493158ddefbacc907c933ad53f46ef8c86a5047bee3",
+  "sourceSha256": "4646d1eb8f99aab554bed3a764ba9bec164bfb491fc62c676a2199884194c7ac",
+  "existing": {
+    "exitCode": 0,
+    "timedOut": false,
+    "infraError": null,
+    "durationMs": 3022,
+    "output": ".........................                                                [100%]\n25 passed in 1.51s\n\n/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+    "collectedNodeIds": [
+      "tests/test_file_slice.py::test_slice_boundaries_small_text_is_one_range",
+      "tests/test_file_slice.py::test_slice_boundaries_full_coverage_and_bounds[50]",
+      "tests/test_file_slice.py::test_slice_boundaries_full_coverage_and_bounds[100]",
+      "tests/test_file_slice.py::test_slice_boundaries_full_coverage_and_bounds[500]",
+      "tests/test_file_slice.py::test_slice_boundaries_full_coverage_and_bounds[1000]",
+      "tests/test_file_slice.py::test_slice_boundaries_single_huge_line_still_progresses",
+      "tests/test_file_slice.py::test_slice_boundaries_prefers_heading_boundary",
+      "tests/test_file_slice.py::test_expand_small_file_stays_whole",
+      "tests/test_file_slice.py::test_expand_oversized_markdown_is_sliced_with_full_coverage",
+      "tests/test_file_slice.py::test_expand_does_not_slice_code_even_when_oversized",
+      "tests/test_file_slice.py::test_expand_unreadable_file_passes_through",
+      "tests/test_file_slice.py::test_read_files_keys_every_slice_to_parent_path",
+      "tests/test_file_slice.py::test_unit_path_resolves_slice_and_path",
+      "tests/test_file_slice.py::test_estimate_tokens_for_slice_scales_with_range",
+      "tests/test_file_slice.py::test_partition_keeps_slices_as_text",
+      "tests/test_file_slice.py::test_pack_chunks_handles_slices",
+      "tests/test_file_slice.py::test_bisect_slice_splits_at_newline",
+      "tests/test_file_slice.py::test_bisect_slice_returns_none_for_tiny",
+      "tests/test_file_slice.py::test_make_full_slice",
+      "tests/test_file_slice.py::test_is_splittable_text_accepts_fileslice",
+      "tests/test_file_slice.py::test_expand_preserves_precomputed_slice_under_cap",
+      "tests/test_file_slice.py::test_expand_oversized_precomputed_slice_splits",
+      "tests/test_file_slice.py::test_expand_multiple_oversized_precomputed_slices_no_index_collision",
+      "tests/test_file_slice.py::test_is_complete_slice_coverage",
+      "tests/test_file_slice.py::test_make_full_slice_idempotent_for_fileslice"
+    ],
+    "collectionErrors": [],
+    "outcomes": [
+      {
+        "nodeid": "tests/test_file_slice.py::test_slice_boundaries_small_text_is_one_range",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_slice_boundaries_full_coverage_and_bounds[50]",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_slice_boundaries_full_coverage_and_bounds[100]",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_slice_boundaries_full_coverage_and_bounds[500]",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_slice_boundaries_full_coverage_and_bounds[1000]",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_slice_boundaries_single_huge_line_still_progresses",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_slice_boundaries_prefers_heading_boundary",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_expand_small_file_stays_whole",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_expand_oversized_markdown_is_sliced_with_full_coverage",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_expand_does_not_slice_code_even_when_oversized",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_expand_unreadable_file_passes_through",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_read_files_keys_every_slice_to_parent_path",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_unit_path_resolves_slice_and_path",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_estimate_tokens_for_slice_scales_with_range",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_partition_keeps_slices_as_text",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_pack_chunks_handles_slices",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_bisect_slice_splits_at_newline",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_bisect_slice_returns_none_for_tiny",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_make_full_slice",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_is_splittable_text_accepts_fileslice",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_expand_preserves_precomputed_slice_under_cap",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_expand_oversized_precomputed_slice_splits",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_expand_multiple_oversized_precomputed_slices_no_index_collision",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_is_complete_slice_coverage",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      },
+      {
+        "nodeid": "tests/test_file_slice.py::test_make_full_slice_idempotent_for_fileslice",
+        "filePath": "tests/test_file_slice.py",
+        "setup": "passed",
+        "call": "passed",
+        "teardown": "passed",
+        "wasxfail": false,
+        "callErrorType": null,
+        "callLongrepr": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,728 @@
+{
+  "selectionSha256": "193a805692f0220ee25d72bda01c6685dd47bec631977968f1560d6e2a83e376",
+  "historicalDecisions": "UNKNOWN",
+  "spans": [
+    {
+      "mutantId": "M1-02",
+      "manifest": [
+        131,
+        137
+      ],
+      "ast": [
+        133,
+        137
+      ]
+    },
+    {
+      "mutantId": "M1-04",
+      "manifest": [
+        238,
+        239
+      ],
+      "ast": [
+        238,
+        238
+      ]
+    },
+    {
+      "mutantId": "M5-06",
+      "manifest": [
+        82,
+        83
+      ],
+      "ast": [
+        82,
+        82
+      ]
+    },
+    {
+      "mutantId": "M5-07",
+      "manifest": [
+        198,
+        210
+      ],
+      "ast": [
+        198,
+        198
+      ]
+    }
+  ],
+  "duplicateChanges": [
+    {
+      "candidateKey": "S1:OP-06:L238C8:negate_if",
+      "before": "overlapping_stmt_span(238-239 overlaps M1-04 238-239)",
+      "after": "overlapping_stmt_span(238-239 overlaps M1-04 238-238)"
+    },
+    {
+      "candidateKey": "S1:OP-05:L132C12:return_none",
+      "before": "overlapping_stmt_span(132-132 overlaps M1-02 131-137)",
+      "after": null
+    },
+    {
+      "candidateKey": "S1:OP-06:L82C4:negate_if",
+      "before": "overlapping_stmt_span(82-83 overlaps M5-06 82-83)",
+      "after": "overlapping_stmt_span(82-83 overlaps M5-06 82-82)"
+    },
+    {
+      "candidateKey": "S1:OP-04:L83C27:int_0_to_1",
+      "before": "overlapping_stmt_span(83-83 overlaps M5-06 82-83)",
+      "after": null
+    },
+    {
+      "candidateKey": "S1:OP-04:L82C27:int_12_minus_1",
+      "before": "overlapping_stmt_span(82-82 overlaps M5-06 82-83)",
+      "after": "overlapping_stmt_span(82-82 overlaps M5-06 82-82)"
+    }
+  ],
+  "replays": [
+    {
+      "slotId": "M2",
+      "stratum": "S1",
+      "shuffleRank": 5,
+      "candidateKey": "S1:OP-04:L107C8:int_5_plus_1",
+      "normalizedDiffHash": "2d84d328b0b4b568f0e701b4ad35d01e58719286a3e31a1e84606e9316fa3c0d",
+      "mutatedSourceSha256": "f457dcc40ce17ae339bc02fb8b2d87544170604b1e1ad755beb5ce6ef3d41905",
+      "original": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - KeyError: 5",
+          "FAILED tests/test_pool.py::test_load_from_file - KeyError: 5",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - KeyErr...",
+          "35 failed, 2 passed, 5 warnings in 5.53s"
+        ]
+      },
+      "result": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - KeyError: 5",
+          "FAILED tests/test_pool.py::test_load_from_file - KeyError: 5",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - KeyErr...",
+          "35 failed, 2 passed, 9 warnings in 1.20s"
+        ]
+      },
+      "classification": "TIMEOUT"
+    },
+    {
+      "slotId": "M2",
+      "stratum": "S1",
+      "shuffleRank": 8,
+      "candidateKey": "S1:OP-04:L68C16:int_0_to_1",
+      "normalizedDiffHash": "a5a452534ee241cb0e4b864bf4e38505e538bf769025d5efd62c77d24b6b94ad",
+      "mutatedSourceSha256": "82e9a7c0141970d96c2cc16435d7dc66b7e927de2034085528b1921aee79ed2a",
+      "original": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - IndexError: tupl...",
+          "FAILED tests/test_pool.py::test_load_from_file - IndexError: tuple index out ...",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - IndexE...",
+          "35 failed, 2 passed in 3.79s"
+        ]
+      },
+      "result": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - IndexError: tupl...",
+          "FAILED tests/test_pool.py::test_load_from_file - IndexError: tuple index out ...",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - IndexE...",
+          "35 failed, 2 passed, 4 warnings in 2.57s"
+        ]
+      },
+      "classification": "TIMEOUT"
+    },
+    {
+      "slotId": "M2",
+      "stratum": "S1",
+      "shuffleRank": 9,
+      "candidateKey": "S1:OP-04:L103C8:int_1_to_2",
+      "normalizedDiffHash": "f6d774479d93ad2ba80bff0a8c5d41996d8366e0a9c7fb6b5183f91f313e5b5d",
+      "mutatedSourceSha256": "3b51141b8073f19c15492366a303fb90a1b157ee7ae9df08da44c4a2d40c2d0e",
+      "original": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - KeyError: 1",
+          "FAILED tests/test_pool.py::test_load_from_file - KeyError: 1",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - KeyErr...",
+          "35 failed, 2 passed, 4 warnings in 2.93s"
+        ]
+      },
+      "result": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - KeyError: 1",
+          "FAILED tests/test_pool.py::test_load_from_file - KeyError: 1",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - KeyErr...",
+          "35 failed, 2 passed in 1.59s"
+        ]
+      },
+      "classification": "TIMEOUT"
+    },
+    {
+      "slotId": "M2",
+      "stratum": "S1",
+      "shuffleRank": 11,
+      "candidateKey": "S1:OP-04:L106C8:int_4_plus_1",
+      "normalizedDiffHash": "44b9f162b924f8dfcb1f5e13852893e51fa30cf1e01d32211d7d819008d9dee5",
+      "mutatedSourceSha256": "c9ccbb25a1917552f48936921e4d3e05990c27cae5f1dd78e2b99b4c82e99606",
+      "original": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - KeyError: 4",
+          "FAILED tests/test_pool.py::test_load_from_file - KeyError: 4",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - KeyErr...",
+          "35 failed, 2 passed, 2 warnings in 5.21s"
+        ]
+      },
+      "result": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - KeyError: 4",
+          "FAILED tests/test_pool.py::test_load_from_file - KeyError: 4",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - KeyErr...",
+          "35 failed, 2 passed, 11 warnings in 1.42s"
+        ]
+      },
+      "classification": "TIMEOUT"
+    },
+    {
+      "slotId": "M2",
+      "stratum": "S1",
+      "shuffleRank": 17,
+      "candidateKey": "S1:OP-04:L106C8:int_4_minus_1",
+      "normalizedDiffHash": "96b8bc64ed2a852fdf000c91d8068eeee01ef8dc11ebce6664a9cdcff8bcc22b",
+      "mutatedSourceSha256": "c9a68645c48c0ec1c7179575723e199ee4cd3ba6a2796c098de6c995f0e71cbe",
+      "original": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - KeyError: 4",
+          "FAILED tests/test_pool.py::test_load_from_file - KeyError: 4",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - KeyErr...",
+          "35 failed, 2 passed, 10 warnings in 2.19s"
+        ]
+      },
+      "result": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - KeyError: 4",
+          "FAILED tests/test_pool.py::test_load_from_file - KeyError: 4",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - KeyErr...",
+          "35 failed, 2 passed, 6 warnings in 1.46s"
+        ]
+      },
+      "classification": "TIMEOUT"
+    },
+    {
+      "slotId": "M2",
+      "stratum": "S1",
+      "shuffleRank": 21,
+      "candidateKey": "S1:OP-05:L43C4:return_none",
+      "normalizedDiffHash": "1e7600231677f66426e1fd3da1a5000915d8751fe0859a4cb68f24d751e6cf35",
+      "mutatedSourceSha256": "f9815dcdb1b36dbdddfb3e1f67d7df540f0ed5e148e300ebf6025d3188ed56d8",
+      "original": {
+        "exitCode": 4,
+        "error": null,
+        "tail": [
+          "twscrape/db.py:151: in <module>",
+          "    @lock_retry()",
+          "     ^^^^^^^^^^^^",
+          "E   TypeError: 'NoneType' object is not callable"
+        ]
+      },
+      "result": {
+        "exitCode": 4,
+        "error": null,
+        "tail": [
+          "twscrape/db.py:151: in <module>",
+          "    @lock_retry()",
+          "     ^^^^^^^^^^^^",
+          "E   TypeError: 'NoneType' object is not callable"
+        ]
+      },
+      "classification": "ERROR"
+    },
+    {
+      "slotId": "M2",
+      "stratum": "S1",
+      "shuffleRank": 25,
+      "candidateKey": "S1:OP-04:L68C30:int_0_to_1",
+      "normalizedDiffHash": "bd548e5691a0e9dc4f2af7704142ab2b9e636519675db630a4a7993f020f8b6a",
+      "mutatedSourceSha256": "c154df865eff69f12234aa3787ff0861f5836281f3e0d1935aee756985bffb78",
+      "original": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          ".....................................                                    [100%]",
+          "37 passed in 1.41s"
+        ]
+      },
+      "result": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          ".....................................                                    [100%]",
+          "37 passed in 2.54s"
+        ]
+      },
+      "classification": "SURVIVED"
+    },
+    {
+      "slotId": "M2",
+      "stratum": "S1",
+      "shuffleRank": 26,
+      "candidateKey": "S1:OP-04:L105C8:int_3_minus_1",
+      "normalizedDiffHash": "15350b0d2c124c3144f78506a8b18e9c2eac8c802b0e75a240425067200a346a",
+      "mutatedSourceSha256": "9fa28ad0d2ef24e5be3703f816191561e175e3aa9e7cd47f11bb26a692b59164",
+      "original": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - KeyError: 3",
+          "FAILED tests/test_pool.py::test_load_from_file - KeyError: 3",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - KeyErr...",
+          "35 failed, 2 passed in 4.80s"
+        ]
+      },
+      "result": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - KeyError: 3",
+          "FAILED tests/test_pool.py::test_load_from_file - KeyError: 3",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - KeyErr...",
+          "35 failed, 2 passed, 7 warnings in 1.32s"
+        ]
+      },
+      "classification": "TIMEOUT"
+    },
+    {
+      "slotId": "M2",
+      "stratum": "S1",
+      "shuffleRank": 27,
+      "candidateKey": "S1:OP-04:L104C8:int_2_minus_1",
+      "normalizedDiffHash": "8084a07a3830c1fa09115f0cb2e8a7c09f882c94f0a5af4206f13ad4e06155ef",
+      "mutatedSourceSha256": "44b978f57abb685b3679e4e6a662a3fb0c5d9fc0d7aee07052dcdde6088e28cb",
+      "original": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - sqlite3.Operatio...",
+          "FAILED tests/test_pool.py::test_load_from_file - sqlite3.OperationalError: no...",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - sqlite...",
+          "35 failed, 2 passed in 3.51s"
+        ]
+      },
+      "result": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - sqlite3.Operatio...",
+          "FAILED tests/test_pool.py::test_load_from_file - sqlite3.OperationalError: no...",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - sqlite...",
+          "35 failed, 2 passed in 1.40s"
+        ]
+      },
+      "classification": "TIMEOUT"
+    },
+    {
+      "slotId": "M2",
+      "stratum": "S1",
+      "shuffleRank": 28,
+      "candidateKey": "S1:OP-04:L111C24:int_1_to_2",
+      "normalizedDiffHash": "d77eb8247b102c3c9b037e7adc24ed566a758ed3f87429252ef3774a50aa6c29",
+      "mutatedSourceSha256": "75ecff5606e257d9c388b8e082f448129f004ad4c9a198d51d2272ed563ba78f",
+      "original": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - sqlite3.Operatio...",
+          "FAILED tests/test_pool.py::test_load_from_file - sqlite3.OperationalError: no...",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - sqlite...",
+          "35 failed, 2 passed in 2.91s"
+        ]
+      },
+      "result": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "FAILED tests/test_pool.py::test_accounts_info_active_first - sqlite3.Operatio...",
+          "FAILED tests/test_pool.py::test_load_from_file - sqlite3.OperationalError: no...",
+          "FAILED tests/test_pool.py::test_login_refused_by_x_points_to_cookies - sqlite...",
+          "35 failed, 2 passed in 1.24s"
+        ]
+      },
+      "classification": "TIMEOUT"
+    },
+    {
+      "slotId": "M3",
+      "stratum": "S2a",
+      "shuffleRank": 4,
+      "candidateKey": "S2a:FLT-D6:L230C12:bypass_budget_guard",
+      "normalizedDiffHash": "36b25cfa5c87e18ca4fc97fa3b5cc895c54f90c3b4a5bf31b2cb531ec0f886a2",
+      "mutatedSourceSha256": "5f0ba9b91e8578c90f972cd4c23a2bd4c44adc07610e8c93e66d1e847866c820",
+      "original": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "..............."
+        ]
+      },
+      "result": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          "..............."
+        ]
+      },
+      "classification": "TIMEOUT"
+    },
+    {
+      "slotId": "M3",
+      "stratum": "S1",
+      "shuffleRank": 12,
+      "candidateKey": "S1:OP-05:L59C8:return_none",
+      "normalizedDiffHash": "8c463db22c0f789189f84e7592c6a00f4dbb01c6490c5847ec37cdff12d2685e",
+      "mutatedSourceSha256": "2d07ccc914185b5d21b3ed6a6edaa0a53e28160a467669602de954fea8dc5c85",
+      "original": {
+        "exitCode": 2,
+        "error": null,
+        "tail": [
+          "=========================== short test summary info ============================",
+          "ERROR test_retrying.py - TypeError: 'NoneType' object is not callable",
+          "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!",
+          "2 warnings, 1 error in 0.49s"
+        ]
+      },
+      "result": {
+        "exitCode": 2,
+        "error": null,
+        "tail": [
+          "=========================== short test summary info ============================",
+          "ERROR test_retrying.py - TypeError: 'NoneType' object is not callable",
+          "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!",
+          "2 warnings, 1 error in 0.12s"
+        ]
+      },
+      "classification": "ERROR"
+    },
+    {
+      "slotId": "M3",
+      "stratum": "S1",
+      "shuffleRank": 13,
+      "candidateKey": "S1:OP-02:L120C11:is not_to_is",
+      "normalizedDiffHash": "8158387c321e07392e737a14ea0f327553449fd22ed6d2baaa9d9a07e06f9e2d",
+      "mutatedSourceSha256": "821bcae0a8d56cfcd341431781d8541d9d12dbf646d1a2db08e222d82cc7c674",
+      "original": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          ".....FF..F.F........."
+        ]
+      },
+      "result": {
+        "exitCode": 1,
+        "error": null,
+        "tail": [
+          "FAILED test_retrying.py::TestWaitConditions::test_exponential_with_max_wait",
+          "FAILED test_retrying.py::TestWaitConditions::test_incrementing_sleep - Assert...",
+          "FAILED test_retrying.py::TestWaitConditions::test_no_sleep - AssertionError: ...",
+          "4 failed, 19 passed, 2 warnings in 25.76s"
+        ]
+      },
+      "classification": "TEST_FAILURE"
+    },
+    {
+      "slotId": "M3",
+      "stratum": "S1",
+      "shuffleRank": 16,
+      "candidateKey": "S1:OP-04:L275C39:int_0_to_1",
+      "normalizedDiffHash": "aab4b181756bf56906473f5c0ed1d6343a9a94acd337dd238d8b9b2f95814c79",
+      "mutatedSourceSha256": "d617291ceb30aac3a71b17651905e2dee91cc707fcab5f212cb941fb5b3d728c",
+      "original": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "    self.assertTrue(TestBeforeAfterAttempts._attempt_number is 2)",
+          "",
+          "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+          "23 passed, 2 warnings in 0.50s"
+        ]
+      },
+      "result": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "    self.assertTrue(TestBeforeAfterAttempts._attempt_number is 2)",
+          "",
+          "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+          "23 passed, 2 warnings in 0.49s"
+        ]
+      },
+      "classification": "SURVIVED"
+    },
+    {
+      "slotId": "M3",
+      "stratum": "S1",
+      "shuffleRank": 20,
+      "candidateKey": "S1:OP-04:L39C21:int_1_to_0",
+      "normalizedDiffHash": "6be39021b677faf46eb485e67abf96ae8c295bba53f46f7dfacf509b5148a59e",
+      "mutatedSourceSha256": "fee21f761e94275618315f002e6b98ea05484d7835096cb15b2765c44dae3358",
+      "original": {
+        "exitCode": 2,
+        "error": null,
+        "tail": [
+          "=========================== short test summary info ============================",
+          "ERROR test_retrying.py - IndexError: tuple index out of range",
+          "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!",
+          "2 warnings, 1 error in 0.42s"
+        ]
+      },
+      "result": {
+        "exitCode": 2,
+        "error": null,
+        "tail": [
+          "=========================== short test summary info ============================",
+          "ERROR test_retrying.py - IndexError: tuple index out of range",
+          "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!",
+          "2 warnings, 1 error in 0.12s"
+        ]
+      },
+      "classification": "ERROR"
+    },
+    {
+      "slotId": "M3",
+      "stratum": "S1",
+      "shuffleRank": 23,
+      "candidateKey": "S1:OP-02:L117C11:is not_to_is",
+      "normalizedDiffHash": "ee98936fe953f783143dcc4fb87531f89baf9712234fc7f4b87b9a25df0c02af",
+      "mutatedSourceSha256": "bf60c216c2ddce3ce2823858eaff6d4f5b9cc0d698006b0dfc6aa89df42a6071",
+      "original": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          ".....FF.FF.F...."
+        ]
+      },
+      "result": {
+        "exitCode": -9,
+        "error": "ETIMEDOUT",
+        "tail": [
+          ".....FF.FF.F...."
+        ]
+      },
+      "classification": "TIMEOUT"
+    },
+    {
+      "slotId": "M4",
+      "stratum": "S2b",
+      "shuffleRank": 4,
+      "candidateKey": "S2b:FLT-G1:L440C25:is_none_to_not",
+      "normalizedDiffHash": "4fcaf9c924b0bf9a4a18b3da9a8f8209df9424a438eedae864708d8ce18e9137",
+      "mutatedSourceSha256": "898999e3a48bc4d510f5cdc990d32a02e4194eb28c210e8518a12b70033b38ab",
+      "original": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.44s"
+        ]
+      },
+      "result": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.51s"
+        ]
+      },
+      "classification": "SURVIVED"
+    },
+    {
+      "slotId": "M4",
+      "stratum": "S2b",
+      "shuffleRank": 9,
+      "candidateKey": "S2b:FLT-G5:L97C16:swap_or_fallback_precedence",
+      "normalizedDiffHash": "35f47433fabfe6100834686adb3a8cfb6db86b3fa720773d3f714447b36156de",
+      "mutatedSourceSha256": "4d043846fb6303908c1b7364451e430d2fc5b6d51413bd6463bb9e4fd5d7e051",
+      "original": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.42s"
+        ]
+      },
+      "result": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.67s"
+        ]
+      },
+      "classification": "SURVIVED"
+    },
+    {
+      "slotId": "M4",
+      "stratum": "S2b",
+      "shuffleRank": 14,
+      "candidateKey": "S2b:FLT-G1:L310C23:is_none_to_not",
+      "normalizedDiffHash": "bb0226704eeb34d62114f302acf66e0088338aef6210d0000cd5a9a9bae701b8",
+      "mutatedSourceSha256": "abac64dc5824acd4d1eea747a4c8efff95c8bbc76333d254c5b84739fcacec81",
+      "original": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.93s"
+        ]
+      },
+      "result": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.50s"
+        ]
+      },
+      "classification": "SURVIVED"
+    },
+    {
+      "slotId": "M4",
+      "stratum": "S2b",
+      "shuffleRank": 16,
+      "candidateKey": "S2b:FLT-G2:L278C23:drop_dot_copy",
+      "normalizedDiffHash": "5f6d96821738a9112f5a373d45ab7cfa4b4086dcb1323e6a55374adff2b3c8b8",
+      "mutatedSourceSha256": "90348132a95f9984ef0148610d9c180005d303ffd425c48d9eff80c65ee7cd0f",
+      "original": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.80s"
+        ]
+      },
+      "result": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.56s"
+        ]
+      },
+      "classification": "SURVIVED"
+    },
+    {
+      "slotId": "M4",
+      "stratum": "S1",
+      "shuffleRank": 12,
+      "candidateKey": "S1:OP-04:L396C55:int_1_to_2",
+      "normalizedDiffHash": "6214e34b9978ab5d705237077b7efb9549f852ec96e2b7d4811f427f9b30b2bd",
+      "mutatedSourceSha256": "291856937f48647a2073a0df39ba6cf492bc875d269ccee3f81c185c91f0cae3",
+      "original": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.55s"
+        ]
+      },
+      "result": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.70s"
+        ]
+      },
+      "classification": "SURVIVED"
+    },
+    {
+      "slotId": "M4",
+      "stratum": "S1",
+      "shuffleRank": 13,
+      "candidateKey": "S1:OP-04:L443C11:int_1_to_2",
+      "normalizedDiffHash": "a352e2f76b7731a78d559abcde028af3bf556e81b9222ec38006fed803398e95",
+      "mutatedSourceSha256": "38d08c36fdcc304fd29c245b989df3dcef50f860dc5ca26b18ef540e3017d299",
+      "original": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.54s"
+        ]
+      },
+      "result": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "..............                                                        [100%]",
+          "14 passed, 3 subtests passed in 0.58s"
+        ]
+      },
+      "classification": "SURVIVED"
+    },
+    {
+      "slotId": "M5",
+      "stratum": "S1",
+      "shuffleRank": 19,
+      "candidateKey": "S1:OP-02:L56C7:==_to_!=",
+      "normalizedDiffHash": "114ed7f94765481942c57d782be508ff6df581fe2b885594c5ed432283819f2d",
+      "mutatedSourceSha256": "86b4489613009ce2e512a62f159d9e355794414feb4784e5d3b4763f57c4e096",
+      "original": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m [ 71%]",
+          "\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m                                            [100%]\u001b[0m",
+          "\u001b[32m\u001b[32m\u001b[1m101 passed\u001b[0m\u001b[32m in 0.10s\u001b[0m\u001b[0m"
+        ]
+      },
+      "result": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m [ 71%]",
+          "\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m                                            [100%]\u001b[0m",
+          "\u001b[32m\u001b[32m\u001b[1m101 passed\u001b[0m\u001b[32m in 0.10s\u001b[0m\u001b[0m"
+        ]
+      },
+      "classification": "SURVIVED"
+    },
+    {
+      "slotId": "M5",
+      "stratum": "S1",
+      "shuffleRank": 36,
+      "candidateKey": "S1:OP-06:L56C4:negate_if",
+      "normalizedDiffHash": "1cd32441c44f5bfbfdf14903295a98f889c7b378258443eb896b84c2913e4af3",
+      "mutatedSourceSha256": "c9af011be13cb3680233332f52085caeb560298b6a94ed170d9d7650c2179507",
+      "original": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m [ 71%]",
+          "\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m                                            [100%]\u001b[0m",
+          "\u001b[32m\u001b[32m\u001b[1m101 passed\u001b[0m\u001b[32m in 0.10s\u001b[0m\u001b[0m"
+        ]
+      },
+      "result": {
+        "exitCode": 0,
+        "error": null,
+        "tail": [
+          "\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m [ 71%]",
+          "\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m                                            [100%]\u001b[0m",
+          "\u001b[32m\u001b[32m\u001b[1m101 passed\u001b[0m\u001b[32m in 0.12s\u001b[0m\u001b[0m"
+        ]
+      },
+      "classification": "SURVIVED"
+    }
+  ]
+}

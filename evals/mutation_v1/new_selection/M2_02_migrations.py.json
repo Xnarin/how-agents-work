@@ -1,0 +1,575 @@
+{
+  "pair": {
+    "file": "src/claude_swap/migrations.py",
+    "test": "tests/test_migrations.py",
+    "loc": 360,
+    "testLoc": 531,
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m2-02:py312",
+  "clean": [
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n...........................                                              [100%]\n27 passed in 3.40s",
+      "durationMs": 5918,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_migrations.py::TestRunner::test_noop_when_backup_dir_absent",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestRunner::test_retired_state_entries_are_kept",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestWindowsFileBackend::test_round_trip_through_files",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestPurgeWindows::test_purge_removes_credential_files",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_no_sequence_skips",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_non_macos_skips",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_relocates_legacy_item_and_removes_it",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_empty_accounts_completes",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_failed_legacy_delete_warns_but_completes",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_canonical_wins_and_the_stale_none_duplicate_is_removed",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_account_none_item_is_used_when_the_email_is_unique",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_account_none_item_is_ignored_for_a_duplicate_email",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_shared_email_keeps_the_none_item_after_a_canonical_migration",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_precheck_skips_legacy_reads_when_already_migrated",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_no_legacy_item_is_benign_skip",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_read_back_mismatch_raises_and_keeps_the_legacy_item",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_locked_legacy_read_defers",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_security_keychain_unusable_defers_and_writes_no_enc",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_runner_marks_applied_and_stops_reading_the_legacy_service",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_person_at_terminal_gets_one_notice_and_the_long_wait",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_other_callers_keep_the_default_bound_and_get_no_notice",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_no_legacy_item_means_no_notice_and_no_long_wait",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_failed_lookup_still_reads_and_migrates_the_item",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_unanswered_prompt_ends_the_attempt_and_keeps_earlier_work",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_unanswered_prompt_leaves_the_migration_unmarked",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_denied_prompt_moves_on_to_the_next_account",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_timeout_without_a_person_still_tries_every_account",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    },
+    {
+      "exitCode": 0,
+      "timedOut": false,
+      "infraError": null,
+      "output": "bringing up nodes...\nbringing up nodes...\n\n...........................                                              [100%]\n27 passed in 2.95s",
+      "durationMs": 6122,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": [
+        {
+          "nodeid": "tests/test_migrations.py::TestRunner::test_retired_state_entries_are_kept",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestRunner::test_noop_when_backup_dir_absent",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestWindowsFileBackend::test_round_trip_through_files",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestPurgeWindows::test_purge_removes_credential_files",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_non_macos_skips",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_no_sequence_skips",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_empty_accounts_completes",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_relocates_legacy_item_and_removes_it",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_canonical_wins_and_the_stale_none_duplicate_is_removed",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_failed_legacy_delete_warns_but_completes",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_account_none_item_is_used_when_the_email_is_unique",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_account_none_item_is_ignored_for_a_duplicate_email",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_shared_email_keeps_the_none_item_after_a_canonical_migration",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_precheck_skips_legacy_reads_when_already_migrated",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_no_legacy_item_is_benign_skip",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_read_back_mismatch_raises_and_keeps_the_legacy_item",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_locked_legacy_read_defers",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_runner_marks_applied_and_stops_reading_the_legacy_service",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestMacosKeyringToSecurity::test_security_keychain_unusable_defers_and_writes_no_enc",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_person_at_terminal_gets_one_notice_and_the_long_wait",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_other_callers_keep_the_default_bound_and_get_no_notice",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_no_legacy_item_means_no_notice_and_no_long_wait",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_failed_lookup_still_reads_and_migrates_the_item",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_unanswered_prompt_leaves_the_migration_unmarked",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_unanswered_prompt_ends_the_attempt_and_keeps_earlier_work",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_denied_prompt_moves_on_to_the_next_account",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        },
+        {
+          "nodeid": "tests/test_migrations.py::TestKeychainPromptWait::test_timeout_without_a_person_still_tries_every_account",
+          "filePath": "tests/test_migrations.py",
+          "setup": "passed",
+          "call": "passed",
+          "teardown": "passed",
+          "wasxfail": false,
+          "callErrorType": null,
+          "callLongrepr": null
+        }
+      ]
+    }
+  ],
+  "cleanValid": false
+}

@@ -1,0 +1,9 @@
+--- a/sqlglot/diff.py
++++ b/sqlglot/diff.py
+@@ -121,5 +121,5 @@
+ 
+     source_copy = source.copy() if copy else source
+-    target_copy = target.copy() if copy else target
++    target_copy = target if copy else target
+ 
+     try:

@@ -1,0 +1,303 @@
+{
+  "slotId": "M1",
+  "query": {
+    "category": "runtime_domain_async_concurrency",
+    "domainCoveredByS": true,
+    "query": "language:python stars:>500 archived:false (asyncio OR concurrency OR semaphore OR lock OR taskgroup OR limiter)",
+    "sort": "stars:desc",
+    "maxInspect": 15,
+    "targetStratum1": 4,
+    "targetStratum2a": 3,
+    "targetStratum2b": 1,
+    "minStratum1": 3,
+    "minStratum2a": 2,
+    "minStratum2b": 1
+  },
+  "searchSha256": "83a729bfa0eb88b3e346dae1278f703eec0b7676a50edcf77e1e667eb92a26ce",
+  "rank": 1,
+  "repo": "wanshuiyin/Auto-claude-code-research-in-sleep",
+  "stars": 21515,
+  "license": "MIT",
+  "revision": "a8fa389fc7a5b92c9c65cb59401f3baa89ee60a0",
+  "excluded": false,
+  "pairs": [
+    {
+      "file": "skills/figure-spec/scripts/figure_renderer.py",
+      "test": "tests/test_figure_renderer.py",
+      "loc": 993,
+      "testLoc": 151,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "templates/claude-hooks/corpus_write_guard.py",
+      "test": "tests/test_corpus_write_guard.py",
+      "loc": 85,
+      "testLoc": 76,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/arxiv_fetch.py",
+      "test": "tests/test_arxiv_fetch.py",
+      "loc": 345,
+      "testLoc": 362,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/audit_codex_invocation.py",
+      "test": "tests/test_audit_codex_invocation.py",
+      "loc": 115,
+      "testLoc": 114,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/capture_filter.py",
+      "test": "tests/test_capture_filter.py",
+      "loc": 126,
+      "testLoc": 86,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/citation_source_precheck.py",
+      "test": "tests/test_citation_source_precheck.py",
+      "loc": 195,
+      "testLoc": 190,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/copilot_native_evidence.py",
+      "test": "tests/test_copilot_native_evidence.py",
+      "loc": 818,
+      "testLoc": 562,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/deepxiv_fetch.py",
+      "test": "tests/test_deepxiv_fetch.py",
+      "loc": 213,
+      "testLoc": 180,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/evidence_check.py",
+      "test": "tests/test_evidence_check.py",
+      "loc": 257,
+      "testLoc": 252,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/exa_search.py",
+      "test": "tests/test_exa_search.py",
+      "loc": 425,
+      "testLoc": 220,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/extract_paper_style.py",
+      "test": "tests/test_extract_paper_style.py",
+      "loc": 571,
+      "testLoc": 114,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/figure_renderer.py",
+      "test": "tests/test_figure_renderer.py",
+      "loc": 69,
+      "testLoc": 151,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/firecrawl_search.py",
+      "test": "tests/test_firecrawl_search.py",
+      "loc": 417,
+      "testLoc": 649,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/forensics_gate.py",
+      "test": "tests/test_forensics_gate.py",
+      "loc": 669,
+      "testLoc": 565,
+      "markers": [
+        44,
+        46,
+        182,
+        184,
+        187,
+        188,
+        191,
+        192,
+        646,
+        651,
+        656
+      ],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/idea_discovery_gate.py",
+      "test": "tests/test_idea_discovery_gate.py",
+      "loc": 287,
+      "testLoc": 451,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/iteration_log.py",
+      "test": "tests/test_iteration_log.py",
+      "loc": 150,
+      "testLoc": 104,
+      "markers": [
+        38,
+        40,
+        60,
+        62,
+        65,
+        67,
+        71
+      ],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/keenable_search.py",
+      "test": "tests/test_keenable_search.py",
+      "loc": 357,
+      "testLoc": 366,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/meta_opt/trigger_eval.py",
+      "test": "tests/test_trigger_eval.py",
+      "loc": 281,
+      "testLoc": 181,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/openalex_fetch.py",
+      "test": "tests/test_openalex_fetch.py",
+      "loc": 339,
+      "testLoc": 263,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/probe_codex_invocation.py",
+      "test": "tests/test_probe_codex_invocation.py",
+      "loc": 97,
+      "testLoc": 48,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/provenance.py",
+      "test": "tests/test_provenance.py",
+      "loc": 294,
+      "testLoc": 284,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/review_gate.py",
+      "test": "tests/test_review_gate.py",
+      "loc": 579,
+      "testLoc": 449,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/reviewer_route.py",
+      "test": "tests/test_reviewer_route.py",
+      "loc": 148,
+      "testLoc": 127,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/run_state.py",
+      "test": "tests/test_run_state.py",
+      "loc": 412,
+      "testLoc": 336,
+      "markers": [
+        35,
+        36,
+        57,
+        59,
+        92,
+        94,
+        95,
+        99,
+        102,
+        105,
+        109
+      ],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/semantic_scholar_fetch.py",
+      "test": "tests/test_semantic_scholar_fetch.py",
+      "loc": 440,
+      "testLoc": 47,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/skill_picker.py",
+      "test": "tests/test_skill_picker.py",
+      "loc": 279,
+      "testLoc": 221,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/threat_scan.py",
+      "test": "tests/test_threat_scan.py",
+      "loc": 222,
+      "testLoc": 139,
+      "markers": [],
+      "eligibleLoc": true
+    },
+    {
+      "file": "tools/verify_papers.py",
+      "test": "tests/test_verify_papers.py",
+      "loc": 969,
+      "testLoc": 268,
+      "markers": [],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/watchdog.py",
+      "test": "tests/test_watchdog.py",
+      "loc": 544,
+      "testLoc": 621,
+      "markers": [
+        37,
+        39,
+        72,
+        75,
+        76
+      ],
+      "eligibleLoc": false
+    },
+    {
+      "file": "tools/webrouter_search.py",
+      "test": "tests/test_webrouter_search.py",
+      "loc": 70,
+      "testLoc": 121,
+      "markers": [],
+      "eligibleLoc": false
+    }
+  ]
+}

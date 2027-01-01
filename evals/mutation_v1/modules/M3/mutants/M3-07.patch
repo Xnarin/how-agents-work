@@ -1,0 +1,9 @@
+--- a/retrying.py
++++ b/retrying.py
+@@ -167,5 +167,5 @@
+     def no_sleep(previous_attempt_number, delay_since_first_attempt_ms):
+         """Don't sleep at all before retrying."""
+-        return 0
++        return None
+ 
+     def fixed_sleep(self, previous_attempt_number, delay_since_first_attempt_ms):

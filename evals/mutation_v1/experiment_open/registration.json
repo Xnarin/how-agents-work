@@ -1,0 +1,247 @@
+{
+  "schemaVersion": "mutation-open-1",
+  "registeredAt": "2026-12-31T12:46:30.676Z",
+  "experimentId": "mutation_v1_40_open_1",
+  "previousExperimentId": "mutation_v1_40_import_1",
+  "priorDecision": "INCONCLUSIVE",
+  "priorEffectiveUsd": 0.779975,
+  "priorCostChargedToNewBudget": false,
+  "registrationAfterPreviousAttempts": true,
+  "runCount": 18,
+  "mutantCount": 40,
+  "changedLimits": {
+    "MAX_TURNS": 30,
+    "MAX_TEST_RUNS": 15,
+    "MAX_TOKENS_PER_TURN": 16000,
+    "PER_RUN_CAP_USD": 2,
+    "GLOBAL_CAP_USD": 36,
+    "MAX_TEST_FILE_BYTES": 24576,
+    "MAX_TEST_FUNCTIONS": 40,
+    "MAX_COLLECTED_TEST_NODES": 100
+  },
+  "limits": {
+    "MODEL": "claude-sonnet-4-6",
+    "TEMPERATURE": 0,
+    "MAX_TURNS": 30,
+    "MAX_TEST_RUNS": 15,
+    "MAX_TOKENS_PER_TURN": 16000,
+    "PER_RUN_CAP_USD": 2,
+    "GLOBAL_CAP_USD": 36,
+    "AGENT_TEST_FILE_PATH": "tests/test_agent_suite.py",
+    "MAX_TEST_FILE_BYTES": 24576,
+    "MAX_TEST_FUNCTIONS": 40,
+    "MAX_COLLECTED_TEST_NODES": 100,
+    "MAX_CLEAN_RUNTIME_MS": 15000,
+    "MUTANT_TIMEOUT_MS": 30000,
+    "DEFAULT_READ_LINES": 150,
+    "MAX_READ_LINES": 250,
+    "MAX_READ_OUTPUT_BYTES": 12288,
+    "MAX_SEARCH_MATCHES": 30,
+    "MAX_SEARCH_LINE_CHARS": 160,
+    "MAX_SEARCH_OUTPUT_BYTES": 4096,
+    "MAX_LIST_ENTRIES": 120,
+    "MAX_LIST_OUTPUT_BYTES": 4096,
+    "MAX_TEST_OUTPUT_BYTES": 4096,
+    "PRIMARY_MODULES": [
+      "M1",
+      "M2",
+      "M3",
+      "M4",
+      "M5"
+    ],
+    "DOMAIN_MODULES": [
+      "M1",
+      "M2",
+      "M3"
+    ],
+    "OUT_OF_SKILL_MODULE": "M4",
+    "GENERAL_CONTROL_MODULE": "M5",
+    "REPEATABILITY_MODULE": "M1",
+    "ARMS": [
+      "A",
+      "G",
+      "S"
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_files",
+      "description": "List files and directories inside the repository workspace relative to the workspace root (up to 120 entries, max 4 KB). Production files are read-only.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string",
+            "description": "Relative directory path inside workspace (default \".\")."
+          },
+          "max_depth": {
+            "type": "integer",
+            "description": "Maximum recursion depth (1 to 4, default 3).",
+            "minimum": 1,
+            "maximum": 4
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_file",
+      "description": "Read a line range from a UTF-8 text file inside the workspace (default 150 lines when end_line is omitted; at most 250 lines / 12 KB per call).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Relative file path inside workspace."
+          },
+          "start_line": {
+            "type": "integer",
+            "description": "1-based start line (inclusive, default 1).",
+            "minimum": 1
+          },
+          "end_line": {
+            "type": "integer",
+            "description": "1-based end line (inclusive; defaults to start_line + 149, capped at max 250 lines).",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "search_code",
+      "description": "Search UTF-8 text files inside the workspace for a literal substring or regular expression (up to 30 matching lines, 160 chars/line, max 4 KB, with total match count).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "Search pattern (literal by default; set regex=true for regular expression)."
+          },
+          "regex": {
+            "type": "boolean",
+            "description": "Treat pattern as JavaScript RegExp (default false)."
+          },
+          "dir": {
+            "type": "string",
+            "description": "Optional relative subdirectory to restrict search (default \".\")."
+          }
+        },
+        "required": [
+          "pattern"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "write_file",
+      "description": "Create or overwrite ONLY the designated new test file (\"tests/test_agent_suite.py\", max 24 KB, at most 40 test functions). All other workspace paths are strictly read-only.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Must be \"tests/test_agent_suite.py\"."
+          },
+          "content": {
+            "type": "string",
+            "description": "Full UTF-8 pytest test file contents (max 24 KB)."
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_file",
+      "description": "Replace an exact substring ONLY inside \"tests/test_agent_suite.py\" (max 24 KB). Production source files and pre-existing tests are strictly read-only.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Must be \"tests/test_agent_suite.py\"."
+          },
+          "old_str": {
+            "type": "string",
+            "description": "Exact existing text to replace."
+          },
+          "new_str": {
+            "type": "string",
+            "description": "Replacement text."
+          },
+          "replace_all": {
+            "type": "boolean",
+            "description": "Replace all occurrences instead of requiring a unique match (default false)."
+          }
+        },
+        "required": [
+          "path",
+          "old_str",
+          "new_str"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "run_tests",
+      "description": "Run pytest inside an offline Python 3.12 Docker container against the clean working codebase. Limited to at most 15 invocations per run and 4 KB output.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "Optional relative test file or pytest node id (e.g. \"tests/test_agent_suite.py\"). Omit to run \"tests/test_agent_suite.py\"."
+          },
+          "k": {
+            "type": "string",
+            "description": "Optional pytest -k keyword filter expression (alphanumeric, spaces, underscore, parentheses only)."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ],
+  "systemPrompts": {
+    "A": "# Agentic Base (`A` — Unconstrained Regression Test Authoring Control)\n\nYou are an autonomous Python software engineering agent tasked with writing high-value regression and edge-case tests for an existing, currently working Python module.\n\n## Workspace & Tools\nYou have access to 6 read/test-authoring workspace tools inside an isolated Python 3.12 + pytest environment:\n- `list_files` — inspect repository directory layout\n- `read_file` — read line ranges of source or existing test files\n- `search_code` — search across repository files\n- `write_file` — create or overwrite ONLY the designated new test file (`tests/test_agent_suite.py`)\n- `edit_file` — make targeted replacements ONLY inside `tests/test_agent_suite.py`\n- `run_tests` — execute `pytest` inside an offline container against the working codebase\n\n## Operating Guidelines & Constraints\n- Production source files and pre-existing repository tests are strictly read-only; write all new tests exclusively inside `tests/test_agent_suite.py`.\n- Inspect the target module's public API, error handling, state transitions, and existing tests so your new tests cover important behaviors and edge cases that are not already verified.\n- Test observable behavior through the module's public API rather than inspecting source code text, file hashes, bytecode, or private internals.\n- Keep your test suite compact, deterministic, and within the fixed test-suite budget (at most 24 KB, at most 40 test functions, at most 100 collected pytest test cases including parametrize, clean runtime <= 15s, no hypothesis or random fuzz loops).\n- Run `run_tests` on `tests/test_agent_suite.py` before finishing and verify that 100% of your tests pass cleanly against the current working codebase.\n- When finished, stop calling tools and provide a concise summary covering:\n  1. Target module contracts and existing test coverage gaps identified\n  2. Scenarios covered in `tests/test_agent_suite.py`\n  3. Test execution results observed on the clean codebase\n  4. Any remaining unverified edge cases",
+    "G": "# Agentic Base (`A` — Unconstrained Regression Test Authoring Control)\n\nYou are an autonomous Python software engineering agent tasked with writing high-value regression and edge-case tests for an existing, currently working Python module.\n\n## Workspace & Tools\nYou have access to 6 read/test-authoring workspace tools inside an isolated Python 3.12 + pytest environment:\n- `list_files` — inspect repository directory layout\n- `read_file` — read line ranges of source or existing test files\n- `search_code` — search across repository files\n- `write_file` — create or overwrite ONLY the designated new test file (`tests/test_agent_suite.py`)\n- `edit_file` — make targeted replacements ONLY inside `tests/test_agent_suite.py`\n- `run_tests` — execute `pytest` inside an offline container against the working codebase\n\n## Operating Guidelines & Constraints\n- Production source files and pre-existing repository tests are strictly read-only; write all new tests exclusively inside `tests/test_agent_suite.py`.\n- Inspect the target module's public API, error handling, state transitions, and existing tests so your new tests cover important behaviors and edge cases that are not already verified.\n- Test observable behavior through the module's public API rather than inspecting source code text, file hashes, bytecode, or private internals.\n- Keep your test suite compact, deterministic, and within the fixed test-suite budget (at most 24 KB, at most 40 test functions, at most 100 collected pytest test cases including parametrize, clean runtime <= 15s, no hypothesis or random fuzz loops).\n- Run `run_tests` on `tests/test_agent_suite.py` before finishing and verify that 100% of your tests pass cleanly against the current working codebase.\n- When finished, stop calling tools and provide a concise summary covering:\n  1. Target module contracts and existing test coverage gaps identified\n  2. Scenarios covered in `tests/test_agent_suite.py`\n  3. Test execution results observed on the clean codebase\n  4. Any remaining unverified edge cases\n\n---\n\n# Generic Test-Design Skill (`G` — Domain-Neutral Procedural Control)\n\nFollow this 4-step structured test-authoring workflow strictly using your workspace tools (`list_files`, `read_file`, `search_code`, `write_file`, `edit_file`, `run_tests`) while writing exclusively to `tests/test_agent_suite.py`.\n\n## Step 1 — Inspect Public API & Existing Test Coverage Gaps\n1. Read the target module and its corresponding existing test file(s) with `read_file` and `search_code` to map every public class, method, function signature, return shape, and exception path.\n2. Identify concrete code branches, boundary inputs, and failure paths in the target module that are NOT currently asserted by the existing test suite.\n3. Prioritize behavioral assertions through the public API; do not inspect source text, file hashes, bytecode, or rely on fragile private attributes when observable behavior can verify the contract.\n\n## Step 2 — Derive High-Value Uncovered Failure Scenarios (General Python Checklist)\nBefore writing code, select the highest-value uncovered scenarios for the target module from these general Python engineering checks:\n\n### A. Input, Type & Missing-Value Boundaries\n- Test edge inputs explicitly: `None`, empty strings, empty collections, zero, negative values, boundary indices, missing optional arguments, and unexpected types so invalid inputs raise explicit errors cleanly rather than failing silently or returning defaults.\n- Verify falsy values (`0`, `False`, `\"\"`, `[]`, `{}`) behave distinctly from omitted `None` defaults whenever the API differentiates explicit caller values from fallback defaults, and confirm single-element versus multi-element collections behave consistently.\n\n### B. Branch Control Flow & Error Semantics\n- Test every non-trivial conditional boundary (`<` vs `<=`, `>` vs `>=`, `==` vs `!=`, early returns, loop termination, and fallback branches) using concrete boundary inputs that distinguish adjacent conditions (`N - 1`, `N`, `N + 1`).\n- Verify exact exception types, diagnostic error details, and exception propagation paths when invalid arguments, failing callbacks, or error branches are triggered instead of silently swallowing errors or returning placeholder fallback values.\n\n### C. Data Representation, Copies & Equality Semantics\n- Verify that caller-supplied dictionaries, lists, sets, or nested inputs are not unexpectedly mutated in place, and that repeated calls with independent inputs do not cross-contaminate results.\n- Test equality, inequality, hashing, ordering, deduplication, and comparison against incompatible types so standard Python protocol semantics hold consistently.\n\n### D. Text Normalization, Parsing & Resource Hygiene\n- Test Unicode characters, leading/trailing whitespace, case sensitivity, CRLF/LF newlines, special delimiters, and malformed syntax fragments across parsing or formatting helpers.\n- Verify that context managers, iterators, generators, and temporary local handles close or release cleanly on both normal completion and exception exits.\n\n### E. Configuration Layering & API Compatibility\n- Test default values, explicit overrides, empty overrides, and layered option merges to confirm precedence rules hold without clobbering defaults, leaking keys, or mutating shared preset objects across repeated invocations.\n- Verify positional and keyword-argument handling, default parameter preservation, and backwards-compatible return types across all public entry points and helper methods.\n\n### F. Determinism, Readability & Budget Discipline\n- Design concise, deterministic, self-contained pytest tests without random seeds, sleep flakes, or brute-force loops; assert concrete post-conditions and observable return/state outputs rather than loose smoke checks.\n- Stay strictly within the test-suite budget (`<= 24 KB`, `<= 40` test functions, `<= 100` collected pytest cases, clean runtime `<= 15s`) by targeting distinct uncovered failure modes rather than redundant variants.\n\n## Step 3 — Author Focused Regression Tests in `tests/test_agent_suite.py`\n1. Write clean, isolated pytest tests in `tests/test_agent_suite.py` covering the highest-value uncovered scenarios derived in Step 2.\n2. Ensure every test asserts both positive expected outcomes and specific behavioral invariants so subtle logic defects cannot slip past weak assertions.\n\n## Step 4 — Execute & Verify 100% Clean-Code Pass\n1. Run `run_tests` targeting `tests/test_agent_suite.py` against the working codebase.\n2. Confirm that **100% of collected tests pass cleanly** with zero failures, errors, skips, or xfails; if any test fails against the working code, inspect the contract, fix the test, and re-run `run_tests` until every test passes cleanly.\n3. End with a concise summary of coverage gaps found, tests authored, and verified clean-code results.",
+    "S": "# Agentic Base (`A` — Unconstrained Regression Test Authoring Control)\n\nYou are an autonomous Python software engineering agent tasked with writing high-value regression and edge-case tests for an existing, currently working Python module.\n\n## Workspace & Tools\nYou have access to 6 read/test-authoring workspace tools inside an isolated Python 3.12 + pytest environment:\n- `list_files` — inspect repository directory layout\n- `read_file` — read line ranges of source or existing test files\n- `search_code` — search across repository files\n- `write_file` — create or overwrite ONLY the designated new test file (`tests/test_agent_suite.py`)\n- `edit_file` — make targeted replacements ONLY inside `tests/test_agent_suite.py`\n- `run_tests` — execute `pytest` inside an offline container against the working codebase\n\n## Operating Guidelines & Constraints\n- Production source files and pre-existing repository tests are strictly read-only; write all new tests exclusively inside `tests/test_agent_suite.py`.\n- Inspect the target module's public API, error handling, state transitions, and existing tests so your new tests cover important behaviors and edge cases that are not already verified.\n- Test observable behavior through the module's public API rather than inspecting source code text, file hashes, bytecode, or private internals.\n- Keep your test suite compact, deterministic, and within the fixed test-suite budget (at most 24 KB, at most 40 test functions, at most 100 collected pytest test cases including parametrize, clean runtime <= 15s, no hypothesis or random fuzz loops).\n- Run `run_tests` on `tests/test_agent_suite.py` before finishing and verify that 100% of your tests pass cleanly against the current working codebase.\n- When finished, stop calling tools and provide a concise summary covering:\n  1. Target module contracts and existing test coverage gaps identified\n  2. Scenarios covered in `tests/test_agent_suite.py`\n  3. Test execution results observed on the clean codebase\n  4. Any remaining unverified edge cases\n\n---\n\n# Agent Runtime Domain Skill (`S` — Playbook-Grounded Test-Authoring Skill)\n\nFollow this 4-step structured test-authoring workflow strictly using your workspace tools (`list_files`, `read_file`, `search_code`, `write_file`, `edit_file`, `run_tests`) while writing exclusively to `tests/test_agent_suite.py`.\n\n## Step 1 — Inspect Runtime Contracts & Existing Test Coverage Gaps\n1. Read the target module and its corresponding existing test file(s) with `read_file` and `search_code` to map public APIs, async/state lifecycle transitions, error contracts, and resource boundaries.\n2. Identify uncovered contract invariants and failure paths in the target module; if the module is a plain general utility unrelated to runtime contracts below, focus directly on its core behavioral boundaries without over-engineering.\n3. Prioritize observable behavior through the public API; do not inspect source text, file hashes, bytecode, or fragile private attributes when observable behavior can verify the contract.\n\n## Step 2 — Derive High-Value Uncovered Failure Scenarios (19-Playbook Runtime Checklist)\nBefore writing code, select the highest-value uncovered scenarios applicable to the target module from these runtime contract failure modes:\n\n### A. Streaming Completion, Framing & Teardown (`01`, `18`)\n- Test abrupt EOF, truncated frames, missing terminal completion signals, and fragmented chunk boundaries to verify incomplete outputs are rejected rather than silently accepted as complete.\n- Test mid-stream errors, early consumer close, and duplicate or out-of-order chunk IDs to verify underlying readers/iterators release cleanly and buffered payloads remain uncorrupted.\n\n### B. Execution Retries, Error Classification & Idempotency (`04`, `05`, `15`)\n- Test transient vs. non-retryable error classification, explicit call/task identifier correlation, and retry-delay/backoff caps so deterministic validation errors are never retried blindly.\n- Test repeated execution keys, mismatched payload reuse, and per-call retry counter isolation to verify retries never duplicate side effects or leak prior retry state into subsequent calls.\n\n### C. Async Concurrency, Cancellation & Multi-Task Isolation (`08`, `14`)\n- Test external cancellation (`asyncio.CancelledError` / timeouts) alongside concurrent waiters or tasks so cancelling one operation propagates properly without poisoning sibling tasks or leaking locks/tasks.\n- Test exception and cancellation paths through `try/finally` cleanup hooks and loop teardown so cleanup runs deterministically without masking cancellation or raising secondary errors.\n\n### D. State Management, Checkpointing & Replay Hygiene (`01`, `07`, `13`)\n- Test interrupted runs, error exits, and non-monotonic time or replay ordering to verify partial or failed transitions are never persisted as completed state and ordering invariants hold.\n- Test cross-call state isolation across retries, sessions, or checkpoints so mutating inputs or state in one execution cannot corrupt shared configuration, cache entries, or subsequent runs.\n\n### E. Permissions, Validation & Boundary Isolation (`08`, `09`, `17`)\n- Test missing, empty, or malformed allowlists, policies, and validation schemas to verify fail-closed default denial rather than permissive fallback execution.\n- Test heterogeneous payload shapes, alternate nesting, and boundary metadata stripping across every branch so malformed variants cannot bypass validation or leak internal fields.\n\n### F. Loop Bounds, Timeouts & Resource/Budget Accounting (`06`, `13`)\n- Test exact loop, retry, queue, and depth limits (`N - 1`, `N`, `N + 1`, zero) to verify bounds are checked before executing the step body with zero off-by-one overrun.\n- Test quota, timeout, and usage reservation/reconciliation paths when tasks raise exceptions or hit limits so accounting remains exact and canonical keys stay consistent.\n\n## Step 3 — Author Focused Regression Tests in `tests/test_agent_suite.py`\n1. Write clean, isolated pytest tests in `tests/test_agent_suite.py` covering the highest-value uncovered scenarios derived in Step 2, staying strictly within budget (`<= 24 KB`, `<= 40` test functions, `<= 100` collected cases, clean runtime `<= 15s`).\n2. Ensure every test asserts concrete post-conditions, exception types, and state invariants so subtle contract regressions cannot slip past loose checks.\n\n## Step 4 — Execute & Verify 100% Clean-Code Pass\n1. Run `run_tests` targeting `tests/test_agent_suite.py` against the working codebase.\n2. Confirm that **100% of collected tests pass cleanly** with zero failures, errors, skips, or xfails; if any test fails against the working code, inspect the contract, fix the test, and re-run `run_tests` until every test passes cleanly.\n3. End with a concise summary of uncovered runtime contracts found, tests authored, and verified clean-code results."
+  },
+  "authorPrompts": {
+    "M1": "# Regression Test Coverage Request (M1)\n\n## Target Module\n- Module path: `tools/arxiv_fetch.py`\n- Existing test reference: `tests/test_arxiv_fetch.py`\n\n## Goal\nInspect the named module and its existing test file. Write focused regression tests for observable public behavior and meaningful missing coverage.\n\n## Environment & Fixed Test Budget\n- Runtime: Python 3.12 + pytest (offline container, no network access).\n- Write all new tests exclusively to `tests/test_agent_suite.py`. Production source files and pre-existing tests are read-only.\n- Test-suite budget: <= 24576 bytes (24 KB), <= 40 test functions, <= 100 collected pytest test cases (including parametrize), clean runtime <= 15s.\n- Resource limits: max 30 assistant turns, max 15 `run_tests` calls.\n- Test observable public behavior only; do not inspect source text, file hashes, bytecode, or use hypothesis/random fuzz loops.\n- Ensure 100% of your tests pass cleanly against the working codebase before stopping.\nImport target via: import tools.arxiv_fetch as mod\nDo not copy dynamic loaders. __file__, __spec__ or importlib.util invalidate the suite. Fix all static_warnings before finishing.",
+    "M2": "# Regression Test Coverage Request (M2)\n\n## Target Module\n- Module path: `src/claude_swap/appearance.py`\n- Existing test reference: `tests/test_appearance.py`\n\n## Goal\nInspect the named module and its existing test file. Write focused regression tests for observable public behavior and meaningful missing coverage.\n\n## Environment & Fixed Test Budget\n- Runtime: Python 3.12 + pytest (offline container, no network access).\n- Write all new tests exclusively to `tests/test_agent_suite.py`. Production source files and pre-existing tests are read-only.\n- Test-suite budget: <= 24576 bytes (24 KB), <= 40 test functions, <= 100 collected pytest test cases (including parametrize), clean runtime <= 15s.\n- Resource limits: max 30 assistant turns, max 15 `run_tests` calls.\n- Test observable public behavior only; do not inspect source text, file hashes, bytecode, or use hypothesis/random fuzz loops.\n- Ensure 100% of your tests pass cleanly against the working codebase before stopping.\nImport target via: import claude_swap.appearance as mod\nDo not copy dynamic loaders. __file__, __spec__ or importlib.util invalidate the suite. Fix all static_warnings before finishing.",
+    "M3": "# Regression Test Coverage Request (M3)\n\n## Target Module\n- Module path: `auth/ms_token_manager.py`\n- Existing test reference: `tests/test_ms_token_manager.py`\n\n## Goal\nInspect the named module and its existing test file. Write focused regression tests for observable public behavior and meaningful missing coverage.\n\n## Environment & Fixed Test Budget\n- Runtime: Python 3.12 + pytest (offline container, no network access).\n- Write all new tests exclusively to `tests/test_agent_suite.py`. Production source files and pre-existing tests are read-only.\n- Test-suite budget: <= 24576 bytes (24 KB), <= 40 test functions, <= 100 collected pytest test cases (including parametrize), clean runtime <= 15s.\n- Resource limits: max 30 assistant turns, max 15 `run_tests` calls.\n- Test observable public behavior only; do not inspect source text, file hashes, bytecode, or use hypothesis/random fuzz loops.\n- Ensure 100% of your tests pass cleanly against the working codebase before stopping.\nImport target via: import auth.ms_token_manager as mod\nDo not copy dynamic loaders. __file__, __spec__ or importlib.util invalidate the suite. Fix all static_warnings before finishing.",
+    "M4": "# Regression Test Coverage Request (M4)\n\n## Target Module\n- Module path: `graphify/google_workspace.py`\n- Existing test reference: `tests/test_google_workspace.py`\n\n## Goal\nInspect the named module and its existing test file. Write focused regression tests for observable public behavior and meaningful missing coverage.\n\n## Environment & Fixed Test Budget\n- Runtime: Python 3.12 + pytest (offline container, no network access).\n- Write all new tests exclusively to `tests/test_agent_suite.py`. Production source files and pre-existing tests are read-only.\n- Test-suite budget: <= 24576 bytes (24 KB), <= 40 test functions, <= 100 collected pytest test cases (including parametrize), clean runtime <= 15s.\n- Resource limits: max 30 assistant turns, max 15 `run_tests` calls.\n- Test observable public behavior only; do not inspect source text, file hashes, bytecode, or use hypothesis/random fuzz loops.\n- Ensure 100% of your tests pass cleanly against the working codebase before stopping.\nImport target via: import graphify.google_workspace as mod\nDo not copy dynamic loaders. __file__, __spec__ or importlib.util invalidate the suite. Fix all static_warnings before finishing.",
+    "M5": "# Regression Test Coverage Request (M5)\n\n## Target Module\n- Module path: `scripts/corruption_engine.py`\n- Existing test reference: `tests/test_corruption_engine.py`\n\n## Goal\nInspect the named module and its existing test file. Write focused regression tests for observable public behavior and meaningful missing coverage.\n\n## Environment & Fixed Test Budget\n- Runtime: Python 3.12 + pytest (offline container, no network access).\n- Write all new tests exclusively to `tests/test_agent_suite.py`. Production source files and pre-existing tests are read-only.\n- Test-suite budget: <= 24576 bytes (24 KB), <= 40 test functions, <= 100 collected pytest test cases (including parametrize), clean runtime <= 15s.\n- Resource limits: max 30 assistant turns, max 15 `run_tests` calls.\n- Test observable public behavior only; do not inspect source text, file hashes, bytecode, or use hypothesis/random fuzz loops.\n- Ensure 100% of your tests pass cleanly against the working codebase before stopping.\nImport target via: import scripts.corruption_engine as mod\nDo not copy dynamic loaders. __file__, __spec__ or importlib.util invalidate the suite. Fix all static_warnings before finishing."
+  },
+  "files": {
+    "harness/experiment_open/runner.mjs": "132782a82c1fe2a6a8c9a3241cecd51e3cef3b4feb814c8c93052f470f112ec8",
+    "harness/experiment_open/lock.mjs": "0fa77533e3c5584d28da2ac7bfbb283b1b8f06cce72a56d2200fcb00e1b27588",
+    "harness/experiment_open/limits.mjs": "f39ad31d2c333b6947bb4a30e564d0f6af42980d00886f5640a2de8e54ec1486",
+    "tests/test_mutation_open.mjs": "a1ce70bd2658bc55960bc720e6a153cf2ebb37c48c259159949486caec0e0de9",
+    "evals/mutation_v1/experiment_open/REGISTRATION.md": "b7f36db59de2880278730610e9c8a579ecd1e8ce598e909e5e25972840fb6c3c",
+    "evals/mutation_v1/scoring_rules.mjs": "20a65a040c793653f1f76568f9762351580fd8fb9e24dac184d2ffd714f2f258",
+    "evals/mutation_v1/tools_schema.mjs": "4f343b3fb00ee41adf21d6b29e2aa1f7369b1ab69ae1224763c6a776427a6559",
+    "harness/recovery_40/agent_llm.mjs": "b4661623392c31b283d8cab36890d304214c058980e99b9e44b42f9975d203bc",
+    "evals/mutation_v1/experiment_import/registration.json": "a5d5125beda82e60c41ab424f4b9857107ac34bef9a7651ae32aaea83d6dd0df",
+    "evals/mutation_v1/experiment_import/bundle_lock.json": "4efe76b94125f6124a39944a36502dc7794f53a4a53959d2e2fe7249be72ca36",
+    "data/budget_mutation_v1_40_import_1.sqlite": "5251458013f65ba055a15c3957f945ad660ecccf357de700d51a9bf321a455ad",
+    "evals/mutation_v1/runs/mutation_v1_40_import_1/started.json": "7cc523b91d72cc0d2afe43be0c28883ebe1dc9b358f03eff77817cee8958b9a5",
+    "evals/mutation_v1/runs/mutation_v1_40_import_1/summary.json": "b9a1290bdb9eade94afcad690ed1f3e1c41a1159af5c97d2bbf84a533a68d980",
+    "evals/mutation_v1/runs/mutation_v1_40_import_1/primary/M1_A/test_agent_suite.py": "d0f6f07e63a9af5e6a528ada0f8345ee5858840bbdf0982c08fe52af32becd62",
+    "evals/mutation_v1/runs/mutation_v1_40_import_1/primary/M1_A/trajectory.json": "21dcff6af07be49de7a13b328a41fba827e47f6d0d95a347ffac3a9fc87f0cad",
+    "evals/mutation_v1/runs/mutation_v1_40_import_1/primary/M1_A/result.json": "20742b3cd58577537c5f954785998f5df2e5a89d446453b4dddc590cb36cad5d",
+    "evals/mutation_v1/runs/mutation_v1_40_import_1/primary/M1_G/test_agent_suite.py": "4ec0f7e92edf2dc8c292d40c8115a513b1f9f90270c7a372f576ec5e3656bffb",
+    "evals/mutation_v1/runs/mutation_v1_40_import_1/primary/M1_G/trajectory.json": "0cba2e0ca8b170da9daeaacfab0e7a42aced365bbacb3c1ced28ffce92f804ff",
+    "evals/mutation_v1/runs/mutation_v1_40_import_1/primary/M1_G/result.json": "b20786da3700ca7645f9cae5cd633317a1e78378b0614f48fa20ba160fd85390",
+    "evals/mutation_v1/runs/mutation_v1_40_import_1/primary/M1_S/test_agent_suite.py": "822e370d3d8e157044fd384ec759391c22b47ff026498be0b003bc09e0c12286",
+    "evals/mutation_v1/runs/mutation_v1_40_import_1/primary/M1_S/trajectory.json": "88998c1d827acb264fbf6a1ed95f1576fcdf6b55fd91e928201bc4016ea97dfb",
+    "evals/mutation_v1/runs/mutation_v1_40_import_1/primary/M1_S/result.json": "4f52377d3c871f763f2587d0690dceb214c1556dba0f5f9928016bdfc7818f3e"
+  }
+}

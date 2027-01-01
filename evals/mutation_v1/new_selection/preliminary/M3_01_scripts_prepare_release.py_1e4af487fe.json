@@ -1,0 +1,35 @@
+{
+  "pair": {
+    "file": "scripts/prepare_release.py",
+    "test": "tests/test_prepare_release.py",
+    "loc": 216,
+    "testLoc": 324,
+    "pairing": "explicit",
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m3-01:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 3,
+      "timedOut": false,
+      "infraError": null,
+      "output": "INTERNALERROR> Traceback (most recent call last):\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/_pytest/main.py\", line 329, in wrap_session\nINTERNALERROR>     config._do_configure()\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py\", line 1370, in _do_configure\nINTERNALERROR>     self.hook.pytest_configure.call_historic(kwargs=dict(config=self))\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/pluggy/_caller.py\", line 222, in call_historic\nINTERNALERROR>     res = self._hookexec(self.name, self._hookimpls.copy(), kwargs, False)\nINTERNALERROR>           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/pluggy/_manager.py\", line 183, in _hookexec\nINTERNALERROR>     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)\nINTERNALERROR>            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/pluggy/_execution.py\", line 195, in _multicall\nINTERNALERROR>     raise exception\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/pluggy/_execution.py\", line 147, in _multicall\nINTERNALERROR>     res = hook_impl.function(*args)\nINTERNALERROR>           ^^^^^^^^^^^^^^^^^^^^^^^^^\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py\", line 306, in pytest_configure\nINTERNALERROR>     warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\nINTERNALERROR> pytest.PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nINTERNALERROR> The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.",
+      "durationMs": 1709,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    },
+    {
+      "exitCode": 3,
+      "timedOut": false,
+      "infraError": null,
+      "output": "INTERNALERROR> Traceback (most recent call last):\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/_pytest/main.py\", line 329, in wrap_session\nINTERNALERROR>     config._do_configure()\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/_pytest/config/__init__.py\", line 1370, in _do_configure\nINTERNALERROR>     self.hook.pytest_configure.call_historic(kwargs=dict(config=self))\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/pluggy/_caller.py\", line 222, in call_historic\nINTERNALERROR>     res = self._hookexec(self.name, self._hookimpls.copy(), kwargs, False)\nINTERNALERROR>           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/pluggy/_manager.py\", line 183, in _hookexec\nINTERNALERROR>     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)\nINTERNALERROR>            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/pluggy/_execution.py\", line 195, in _multicall\nINTERNALERROR>     raise exception\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/pluggy/_execution.py\", line 147, in _multicall\nINTERNALERROR>     res = hook_impl.function(*args)\nINTERNALERROR>           ^^^^^^^^^^^^^^^^^^^^^^^^^\nINTERNALERROR>   File \"/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py\", line 306, in pytest_configure\nINTERNALERROR>     warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\nINTERNALERROR> pytest.PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nINTERNALERROR> The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.",
+      "durationMs": 1740,
+      "collectedNodeIds": [],
+      "collectionErrors": [],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

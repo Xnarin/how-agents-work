@@ -1,0 +1,44 @@
+{
+  "pair": {
+    "file": "docs_src/security/tutorial004.py",
+    "test": "tests/test_tutorial/test_additional_responses/test_tutorial004.py",
+    "loc": 150,
+    "testLoc": 143,
+    "eligibleLoc": true
+  },
+  "dockerImage": "gitself-mut-m3:py312",
+  "extraPytestArgs": [],
+  "clean": [
+    {
+      "exitCode": 4,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n_ ERROR collecting tests/test_tutorial/test_additional_responses/test_tutorial004.py _\nImportError while importing test module '/work/tests/test_tutorial/test_additional_responses/test_tutorial004.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_tutorial/test_additional_responses/test_tutorial004.py:6: in <module>\n    from fastapi.testclient import TestClient\nfastapi/__init__.py:5: in <module>\n    from starlette import status as status\nE   ModuleNotFoundError: No module named 'starlette'\n=========================== short test summary info ============================\nERROR tests/test_tutorial/test_additional_responses/test_tutorial004.py\n1 error in 3.95s\n\nERROR: Unknown config option: timeout",
+      "durationMs": 5527,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_tutorial/test_additional_responses/test_tutorial004.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_tutorial/test_additional_responses/test_tutorial004.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_tutorial/test_additional_responses/test_tutorial004.py:6: in <module>\n    from fastapi.testclient import TestClient\nfastapi/__init__.py:5: in <module>\n    from starlette import status as status\nE   ModuleNotFoundError: No module named 'starlette'"
+        }
+      ],
+      "outcomes": []
+    },
+    {
+      "exitCode": 4,
+      "timedOut": false,
+      "infraError": null,
+      "output": "==================================== ERRORS ====================================\n_ ERROR collecting tests/test_tutorial/test_additional_responses/test_tutorial004.py _\nImportError while importing test module '/work/tests/test_tutorial/test_additional_responses/test_tutorial004.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_tutorial/test_additional_responses/test_tutorial004.py:6: in <module>\n    from fastapi.testclient import TestClient\nfastapi/__init__.py:5: in <module>\n    from starlette import status as status\nE   ModuleNotFoundError: No module named 'starlette'\n=========================== short test summary info ============================\nERROR tests/test_tutorial/test_additional_responses/test_tutorial004.py\n1 error in 4.50s\n\nERROR: Unknown config option: timeout",
+      "durationMs": 5978,
+      "collectedNodeIds": [],
+      "collectionErrors": [
+        {
+          "nodeid": "tests/test_tutorial/test_additional_responses/test_tutorial004.py",
+          "longrepr": "ImportError while importing test module '/work/tests/test_tutorial/test_additional_responses/test_tutorial004.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_tutorial/test_additional_responses/test_tutorial004.py:6: in <module>\n    from fastapi.testclient import TestClient\nfastapi/__init__.py:5: in <module>\n    from starlette import status as status\nE   ModuleNotFoundError: No module named 'starlette'"
+        }
+      ],
+      "outcomes": []
+    }
+  ],
+  "cleanValid": false
+}

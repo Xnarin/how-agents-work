@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "mutation-v1-6144-bundle-1",
+  "lockedAt": "2026-12-31T11:47:01.110Z",
+  "registrationSha256": "4c682a6593aedc573f745de31c0a0c5eeffd13cedaa9168abc5cea0290766f67",
+  "files": {
+    "harness/experiment_6144/runner.mjs": "83e06a75dd344fa85310943b40ab1e76bf9f56dbf08da1f0154f70c47a5bf77c",
+    "harness/experiment_6144/lock.mjs": "29b1e7351aefe0ff8d6e0e9510ed3b6af1c58bcee04f0b944bba7c45ba75da56",
+    "harness/experiment_6144/simulate.mjs": "03e5e992128569cd2f5845e205faebe91d8dfe23662950d2fba9f80ce5fd09bd",
+    "tests/test_mutation_6144.mjs": "7326a465314654554de37f939a8457e064401ee04b469c6b23aafdf9b6743501",
+    "evals/mutation_v1/experiment_6144/simulation.json": "df2854cf2e1be3ebdc9f465a1f78c3c38f7f6ac54dbc029de94f9c0e1e171b6f",
+    "evals/mutation_v1/experiment_6144/REGISTRATION.md": "8a019c4d41fc169bedd329335cfc118af320e89f9811b6fc75b461143bbe9eee",
+    "evals/mutation_v1/recovery_40/bundle_lock.json": "8d4be2c2c62e5786f471296f78c1772e72811b421e2db5f8e179f273ab26f94f",
+    "evals/mutation_v1/new_selection/bundle_lock.json": "3415d107b28ea5748b56d532dcd5e07d4e6f92aea927e98b26fc7a8ae5dd173b",
+    "evals/mutation_v1/new_selection/registration.json": "17b2ee38e9e9638269792b8202a450d69b19933446a94ff47a98d6e3776ee6fc",
+    "evals/mutation_v1/new_selection/calibration_report.json": "408d943dfc1ae3e627df618f554ee33fb05b990205ff31bd0faa21bf5e4180a8",
+    "evals/mutation_v1/new_selection/calibration_runs.jsonl": "294ef361bd9305be42e15df598d6bfbe2d045d4f2dad34fd2a645d4aab3ebfce",
+    "evals/mutation_v1/runs/mutation_v1_40_recovery_1/started.json": "a8084c10ad4b0247326e397641d2be4b63f029bee253335e72e6a96225132474",
+    "evals/mutation_v1/runs/mutation_v1_40_recovery_1/summary.json": "2582ac1e6ac0cdfde0353514a103a4b6e89e9cd8d9873d116fc0a7564b6ab856",
+    "evals/mutation_v1/runs/mutation_v1_40_recovery_1/primary/M1_A/result.json": "66f95bfa3caf6a8a69d7f25041868a564b2abaeb8dbaf46614cb588e6d3b8a86",
+    "evals/mutation_v1/runs/mutation_v1_40_recovery_1/primary/M1_A/trajectory.json": "8943e40ce314addd4422d4e05b255dad1de3c56a809a21dfbf199bc43fe1fe7f",
+    "evals/mutation_v1/runs/mutation_v1_40_recovery_1/primary/M1_A/test_agent_suite.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evals/mutation_v1/runs/mutation_v1_40_recovery_1/primary/M1_G/result.json": "bb4d5590dde6e300611d2ca0afa9e5ca07f1504080a7f3c2f7b087858d248b7e",
+    "evals/mutation_v1/runs/mutation_v1_40_recovery_1/primary/M1_G/trajectory.json": "fb448ccc74984a9dc9d38843dfc77f506fb9ec983457a0b973949233203277e3",
+    "evals/mutation_v1/runs/mutation_v1_40_recovery_1/primary/M1_G/test_agent_suite.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evals/mutation_v1/runs/mutation_v1_40_recovery_1/primary/M1_S/result.json": "084c854b8878dcf1a0e83ba97c73cf8ce21891dad924d3fb2a89698413788aeb",
+    "evals/mutation_v1/runs/mutation_v1_40_recovery_1/primary/M1_S/trajectory.json": "90d6abb611f4929b168c4f78a2dbbfdb83ac69a7549bd202080839ed13893c0a",
+    "evals/mutation_v1/runs/mutation_v1_40_recovery_1/primary/M1_S/test_agent_suite.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
