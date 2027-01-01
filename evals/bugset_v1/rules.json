@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "bugset-v1-rules-1",
+  "purpose": "7차 실험: 실제 Agent 런타임 버그 수집. 수집 전에 고정한다.",
+  "repoSearch": {
+    "queries": [
+      "topic:ai-agents", "topic:llm-agent", "topic:ai-agent", "topic:agentic-ai", "topic:agent-framework",
+      "topic:multi-agent", "topic:mcp-server", "topic:mcp-client", "topic:llm-gateway", "topic:llmops",
+      "topic:coding-agent", "topic:function-calling", "topic:langgraph", "topic:chatbot-framework"
+    ],
+    "suffix": "language:python stars:>300 archived:false fork:false pushed:>=2026-06-01",
+    "sort": "stars",
+    "perQuery": 50,
+    "licenses": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC"]
+  },
+  "pullRequests": {
+    "mergedFrom": "2026-03-01",
+    "perRepo": 100,
+    "titlePattern": "\\b(fix|fixes|fixed|bug|bugfix|hotfix)\\b",
+    "sourceFiles": 1,
+    "minTestFiles": 1,
+    "maxSourceChangedLines": 80,
+    "maxChangedFiles": 15
+  },
+  "categories": {
+    "A_streaming": "stream(ing|ed)?\\b|\\bsse\\b|\\bchunks?\\b|\\bdeltas?\\b|\\beof\\b",
+    "B_retry_idempotency": "\\bretr(y|ies|ied|ying)\\b|backoff|idempoten|rate.?limit|duplicate (call|execution|tool|message|event)",
+    "C_concurrency_cancellation": "cancel|race condition|deadlock|concurren|\\basyncio\\b|event loop|task leak",
+    "D_state_checkpoint": "checkpoint|\\bresum(e|es|ed|ing)\\b|\\breplay|session (state|history|store)|persist|stale state|shared state",
+    "E_permission_validation": "permission|allowlist|whitelist|denylist|\\bapproval|sandbox|path traversal|guardrail|tool (schema|arguments|args)",
+    "F_limits_budget": "max.?(iterations|turns|steps|tokens|retries)|time.?out|token (count|budget|usage)|recursion limit|infinite loop|off.by.one"
+  },
+  "classification": "제목에서 찾은 범주를 우선하고, 없으면 본문 첫 1500자를 본다. 일치 횟수가 가장 많은 범주, 동률이면 A-F 순. 일치가 없으면 제외한다.",
+  "maxPerRepo": 5,
+  "perRepoOrder": "sha256(seed:repo#number) 오름차순",
+  "split": {
+    "unit": "repo",
+    "seed": "bugset_v1_seed_7",
+    "method": "sha256(seed:repo) 앞 8자리 16진수 mod 3 == 0 이면 dev, 나머지는 holdout"
+  }
+}

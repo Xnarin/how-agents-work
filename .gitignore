@@ -23,4 +23,5 @@ evals/multiturn_poc/.cache/
 evals/multiturn_poc/runs/
 evals/mutation_v1/.cache/
 evals/mutation_v1/runs/
+evals/bugset_v1/runs/
 data/budget*.sqlite*

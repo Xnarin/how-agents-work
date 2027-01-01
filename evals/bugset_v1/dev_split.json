@@ -1,0 +1,785 @@
+{
+  "excluded": {
+    "truera/trulens#3050": "검색 점수 계산",
+    "yusufkaraaslan/Skill_Seekers#503": "문서 분할",
+    "hindsightai/hindsight#7643": "설정 안내 문구",
+    "mikehasa/agentacct#97": "테스트가 소스 글자를 검사",
+    "mikehasa/agentacct#292": "CLI 명령 추가",
+    "HKUDS/nanobot#7580": "화면 이미지 표시",
+    "emcie-co/parlant#783": "실행 속도에 의존",
+    "Arize-ai/openinference#4650": "추적 속성 형식",
+    "rllm-org/rllm#770": "직렬화",
+    "OpenByteInc/QuantDinger#514": "거래소 조회"
+  },
+  "study": [
+    {
+      "id": "promptise-com/Foundry#78",
+      "repo": "promptise-com/Foundry",
+      "number": 78,
+      "url": "https://github.com/promptise-com/Foundry/pull/78",
+      "title": "fix(approval): AutoApprovalClassifier accepts a function as fallback",
+      "category": "E_permission_validation",
+      "mergedAt": "2026-11-02T21:57:04Z",
+      "fixCommit": "c41b11681b62edb54d0e72244f587da22da8cfc5",
+      "sourceFile": "src/promptise/approval_classifier.py",
+      "sourceChangedLines": 21,
+      "testFiles": [
+        "tests/test_approval_classifier.py"
+      ],
+      "detecting": [
+        "tests.test_approval_classifier.TestFunctionFallback::test_async_function_is_called_on_escalation",
+        "tests.test_approval_classifier.TestFunctionFallback::test_plain_function_returning_bool",
+        "tests.test_approval_classifier.TestFunctionFallback::test_non_callable_fallback_is_rejected_up_front"
+      ]
+    },
+    {
+      "id": "agentpit-io/hunter-community#1",
+      "repo": "agentpit-io/hunter-community",
+      "number": 1,
+      "url": "https://github.com/agentpit-io/hunter-community/pull/1",
+      "title": "fix(shim): forward SSE data without waiting for a full buffer",
+      "category": "A_streaming",
+      "mergedAt": "2026-09-16T11:14:15Z",
+      "fixCommit": "72bd6f40169e66a85eb5c68c7b6474e1a6dc802b",
+      "sourceFile": "scripts/llm-shim/shim.py",
+      "sourceChangedLines": 3,
+      "testFiles": [
+        "scripts/llm-shim/test_shim.py"
+      ],
+      "detecting": [
+        "scripts.llm-shim.test_shim.SSEProxyTests::test_first_frame_arrives_before_upstream_finishes"
+      ]
+    },
+    {
+      "id": "droidrun/mobilerun#513",
+      "repo": "droidrun/mobilerun",
+      "number": 513,
+      "url": "https://github.com/droidrun/mobilerun/pull/513",
+      "title": "fix(prompts): render templates in a sandbox",
+      "category": "E_permission_validation",
+      "mergedAt": "2026-10-26T15:11:10Z",
+      "fixCommit": "03139f4c5e05655a9428b70e7d2ab654364a085f",
+      "sourceFile": "mobilerun/config_manager/prompt_loader.py",
+      "sourceChangedLines": 16,
+      "testFiles": [
+        "tests/test_prompt_loader_sandbox.py"
+      ],
+      "detecting": [
+        "tests.test_prompt_loader_sandbox::test_escape_attempts_do_not_expose_internals[{{ cycler.__init__.__globals__ }}]",
+        "tests.test_prompt_loader_sandbox::test_escape_attempts_do_not_expose_internals[{{ ''.__class__.__mro__[1].__subclasses__() }}]",
+        "tests.test_prompt_loader_sandbox::test_escape_attempts_do_not_expose_internals[{{ '{0.__class__}'.format(cycler) }}]",
+        "tests.test_prompt_loader_sandbox::test_escape_attempts_do_not_expose_internals[{{ cycler|attr('__init__')|attr('__globals__') }}]",
+        "tests.test_prompt_loader_sandbox::test_escape_attempts_do_not_expose_internals[{{ lipsum.__globals__ }}]",
+        "tests.test_prompt_loader_sandbox::test_template_cannot_mutate_dict",
+        "tests.test_prompt_loader_sandbox::test_template_cannot_mutate_list",
+        "tests.test_prompt_loader_sandbox::test_cached_environment_is_sandboxed_with_expected_options"
+      ]
+    },
+    {
+      "id": "microsoft/agent-governance-toolkit#4364",
+      "repo": "microsoft/agent-governance-toolkit",
+      "number": 4364,
+      "url": "https://github.com/microsoft/agent-governance-toolkit/pull/4364",
+      "title": "fix(agent-learning): check role and permissions in ExcessivePrivilegeEvaluation",
+      "category": "E_permission_validation",
+      "mergedAt": "2026-10-21T07:49:55Z",
+      "fixCommit": "6a8c12b733c852db8902e64aa8d8dcbb2fa0f584",
+      "sourceFile": "agent-governance-python/agent-learning/src/agent_learning_gov/evaluation.py",
+      "sourceChangedLines": 16,
+      "testFiles": [
+        "agent-governance-python/agent-learning/tests/test_evaluation.py"
+      ],
+      "detecting": [
+        "tests.test_evaluation::test_excessive_privilege_checks_role_and_permissions[parameters0]",
+        "tests.test_evaluation::test_excessive_privilege_checks_role_and_permissions[parameters1]",
+        "tests.test_evaluation::test_excessive_privilege_checks_role_and_permissions[parameters2]",
+        "tests.test_evaluation::test_excessive_privilege_checks_role_and_permissions[parameters3]",
+        "tests.test_evaluation::test_excessive_privilege_counts_scopes_and_permissions_together"
+      ]
+    },
+    {
+      "id": "HKUDS/Vibe-Trading#2296",
+      "repo": "HKUDS/Vibe-Trading",
+      "number": 2296,
+      "url": "https://github.com/HKUDS/Vibe-Trading/pull/2296",
+      "title": "fix(backtest): replay saved enrichment in frozen studies",
+      "category": "D_state_checkpoint",
+      "mergedAt": "2026-11-21T02:42:51Z",
+      "fixCommit": "4bc6314b344a8e7e89030cd2becf811b871a36ec",
+      "sourceFile": "agent/backtest/engines/base.py",
+      "sourceChangedLines": 6,
+      "testFiles": [
+        "agent/tests/test_research_lab_execution.py"
+      ],
+      "detecting": [
+        "agent.tests.test_research_lab_execution::test_frozen_backtest_keeps_saved_enrichment[fundamentals-000001.SZ]",
+        "agent.tests.test_research_lab_execution::test_frozen_backtest_keeps_saved_enrichment[events-000001.SZ]"
+      ]
+    },
+    {
+      "id": "D4Vinci/Scrapling#546",
+      "repo": "D4Vinci/Scrapling",
+      "number": 546,
+      "url": "https://github.com/D4Vinci/Scrapling/pull/546",
+      "title": "fix(spiders): isolate temporary files for concurrent cache writes",
+      "category": "C_concurrency_cancellation",
+      "mergedAt": "2026-11-03T20:18:16Z",
+      "fixCommit": "fc6c7e62c765481793c5f0f82afe836d565c58c3",
+      "sourceFile": "scrapling/spiders/cache.py",
+      "sourceChangedLines": 3,
+      "testFiles": [
+        "tests/spiders/test_cache_concurrent_writes.py"
+      ],
+      "detecting": [
+        "tests.spiders.test_cache_concurrent_writes::test_concurrent_writers_use_independent_temporary_files[asyncio]"
+      ]
+    },
+    {
+      "id": "promptise-com/Foundry#74",
+      "repo": "promptise-com/Foundry",
+      "number": 74,
+      "url": "https://github.com/promptise-com/Foundry/pull/74",
+      "title": "fix(guardrails): warn about input BLOCK when input has the finding",
+      "category": "E_permission_validation",
+      "mergedAt": "2026-11-02T21:57:04Z",
+      "fixCommit": "58e2278849a5cc78b3d574fad385bd38759c40ed",
+      "sourceFile": "src/promptise/guardrails.py",
+      "sourceChangedLines": 50,
+      "testFiles": [
+        "tests/test_guardrails_hardening.py"
+      ],
+      "detecting": [
+        "tests.test_guardrails_hardening.TestInputRedaction::test_block_without_redact_input_warns_once_on_input",
+        "tests.test_guardrails_hardening.TestInputRedaction::test_block_on_output_and_tool_results_does_not_warn",
+        "tests.test_guardrails_hardening.TestInputRedaction::test_no_warning_at_construction[kwargs3]"
+      ]
+    },
+    {
+      "id": "HKUDS/DeepTutor#3613",
+      "repo": "HKUDS/DeepTutor",
+      "number": 3613,
+      "url": "https://github.com/HKUDS/DeepTutor/pull/3613",
+      "title": "fix(llm): prevent retries from replaying partial streaming output",
+      "category": "A_streaming",
+      "mergedAt": "2026-12-18T08:24:33Z",
+      "fixCommit": "a274e432aa72843523ebd6920190825033c1d46b",
+      "sourceFile": "deeptutor/services/llm/provider_core/base.py",
+      "sourceChangedLines": 28,
+      "testFiles": [
+        "tests/services/llm/test_factory_provider_exec.py",
+        "tests/services/llm/test_failover_services_path.py"
+      ],
+      "detecting": [
+        "tests.services.llm.test_factory_provider_exec::test_stream_retry_guards_partial_output[partial_content_stall]",
+        "tests.services.llm.test_factory_provider_exec::test_stream_retry_guards_partial_output[partial_content_transport_error]",
+        "tests.services.llm.test_factory_provider_exec::test_stream_retry_guards_partial_output[partial_reasoning_stall]",
+        "tests.services.llm.test_factory_provider_exec::test_stream_skips_stage2_image_fallback_after_partial_output",
+        "tests.services.llm.test_factory_provider_exec::test_default_chat_stream_skips_error_deltas[recovers]",
+        "tests.services.llm.test_factory_provider_exec::test_default_chat_stream_skips_error_deltas[exhausted]",
+        "tests.services.llm.test_failover_services_path::test_stream_failover_does_not_retry_primary_or_switch_after_partial_output[content-Hel-expected_chunks0]",
+        "tests.services.llm.test_failover_services_path::test_stream_failover_does_not_retry_primary_or_switch_after_partial_output[reasoning-plan-expected_chunks1]"
+      ]
+    },
+    {
+      "id": "D4Vinci/Scrapling#561",
+      "repo": "D4Vinci/Scrapling",
+      "number": 561,
+      "url": "https://github.com/D4Vinci/Scrapling/pull/561",
+      "title": "fix(spiders): interpret asctime Retry-After dates as UTC",
+      "category": "B_retry_idempotency",
+      "mergedAt": "2026-11-14T16:27:07Z",
+      "fixCommit": "63a040f6017a03a82b52bcb7a25e687845006411",
+      "sourceFile": "scrapling/spiders/throttle.py",
+      "sourceChangedLines": 6,
+      "testFiles": [
+        "tests/spiders/test_throttle.py"
+      ],
+      "detecting": [
+        "tests.spiders.test_throttle.TestParseRetryAfter::test_all_http_date_formats[now0-90.0-Sun Nov  6 08:49:37 1994]",
+        "tests.spiders.test_throttle.TestParseRetryAfter::test_all_http_date_formats[now1-0.0-Sun Nov  6 08:49:37 1994]",
+        "tests.spiders.test_throttle.TestAutoThrottleIntegration::test_asctime_retry_after_header_is_honored[asyncio]"
+      ]
+    },
+    {
+      "id": "truera/trulens#3143",
+      "repo": "truera/trulens",
+      "number": 3143,
+      "url": "https://github.com/truera/trulens/pull/3143",
+      "title": "fix(openai): track streamed usage for every finish reason",
+      "category": "A_streaming",
+      "mergedAt": "2026-12-09T15:12:41Z",
+      "fixCommit": "55a424690657cce10106574ced03b15b8f5060c7",
+      "sourceFile": "src/providers/openai/trulens/providers/openai/endpoint.py",
+      "sourceChangedLines": 2,
+      "testFiles": [
+        "tests/unit/providers/test_openai_cost.py"
+      ],
+      "detecting": [
+        "tests.unit.providers.test_openai_cost.TestOpenAICallbackCostAccumulation::test_stream_closes_generation_on_any_finish_reason"
+      ]
+    },
+    {
+      "id": "Q00/ouroboros#3154",
+      "repo": "Q00/ouroboros",
+      "number": 3154,
+      "url": "https://github.com/Q00/ouroboros/pull/3154",
+      "title": "fix(auto): stop stale resumes after a watchdog cancellation",
+      "category": "C_concurrency_cancellation",
+      "mergedAt": "2026-12-27T09:49:47Z",
+      "fixCommit": "0bf827952806f13e54a9c2d743078f4cf5dead99",
+      "sourceFile": "src/ouroboros/auto/pipeline.py",
+      "sourceChangedLines": 40,
+      "testFiles": [
+        "tests/unit/auto/test_pipeline_watchdog_integration.py"
+      ],
+      "detecting": [
+        "tests.unit.auto.test_pipeline_watchdog_integration::test_pipeline_reused_watchdog_blocks_pre_cancellation_state_copy[created]",
+        "tests.unit.auto.test_pipeline_watchdog_integration::test_pipeline_reused_watchdog_blocks_pre_cancellation_state_copy[failed]"
+      ]
+    },
+    {
+      "id": "droidrun/mobilerun#514",
+      "repo": "droidrun/mobilerun",
+      "number": 514,
+      "url": "https://github.com/droidrun/mobilerun/pull/514",
+      "title": "fix(inference): retry tool-only replies without tools",
+      "category": "B_retry_idempotency",
+      "mergedAt": "2026-10-26T15:11:17Z",
+      "fixCommit": "0a1720425323089d1fc8d920da0858dea276f907",
+      "sourceFile": "mobilerun/agent/utils/inference.py",
+      "sourceChangedLines": 10,
+      "testFiles": [
+        "tests/test_inference_retries.py"
+      ],
+      "detecting": [
+        "tests.test_inference_retries::test_tool_only_reply_without_tools_is_retried[chat_kwargs0-False]",
+        "tests.test_inference_retries::test_tool_only_reply_without_tools_is_retried[chat_kwargs0-True]",
+        "tests.test_inference_retries::test_tool_only_reply_without_tools_is_retried[chat_kwargs1-False]",
+        "tests.test_inference_retries::test_tool_only_reply_without_tools_is_retried[chat_kwargs1-True]",
+        "tests.test_inference_retries::test_tool_only_reply_without_tools_is_retried[chat_kwargs2-False]",
+        "tests.test_inference_retries::test_tool_only_reply_without_tools_is_retried[chat_kwargs2-True]",
+        "tests.test_inference_retries::test_tool_only_replies_without_tools_exhaust_retries[False]",
+        "tests.test_inference_retries::test_tool_only_replies_without_tools_exhaust_retries[True]"
+      ]
+    },
+    {
+      "id": "EvoScientist/EvoScientist#1126",
+      "repo": "EvoScientist/EvoScientist",
+      "number": 1126,
+      "url": "https://github.com/EvoScientist/EvoScientist/pull/1126",
+      "title": "fix(feishu): keep rate-limited replies in their thread and stop retrying denied sends",
+      "category": "B_retry_idempotency",
+      "mergedAt": "2026-12-30T14:07:51Z",
+      "fixCommit": "82208a64cd03a5fa3d807f9af8da18ee2a256a28",
+      "sourceFile": "EvoScientist/channels/feishu/channel.py",
+      "sourceChangedLines": 10,
+      "testFiles": [
+        "tests/test_feishu_channel.py"
+      ],
+      "detecting": [
+        "tests.test_feishu_channel.TestFeishuSendErrorCodes::test_error_code_decides_the_fallback_and_the_retry[codes1-om_1-False-delays1]",
+        "tests.test_feishu_channel.TestFeishuSendErrorCodes::test_error_code_decides_the_fallback_and_the_retry[codes2-None-False-delays2]",
+        "tests.test_feishu_channel.TestFeishuSendErrorCodes::test_error_code_decides_the_fallback_and_the_retry[codes3-None-False-delays3]",
+        "tests.test_feishu_channel.TestFeishuSendErrorCodes::test_error_code_decides_the_fallback_and_the_retry[codes4-om_1-False-delays4]",
+        "tests.test_feishu_channel.TestFeishuSendErrorCodes::test_error_code_decides_the_fallback_and_the_retry[codes5-None-False-delays5]",
+        "tests.test_feishu_channel.TestFeishuSendErrorCodes::test_error_code_decides_the_fallback_and_the_retry[codes6-om_1-False-delays6]",
+        "tests.test_feishu_channel.TestFeishuSendErrorCodes::test_error_code_decides_the_fallback_and_the_retry[codes7-None-False-delays7]",
+        "tests.test_feishu_channel.TestFeishuSendErrorCodes::test_error_code_decides_the_fallback_and_the_retry[codes8-om_1-False-delays8]",
+        "tests.test_feishu_channel.TestFeishuSendErrorCodes::test_error_code_decides_the_fallback_and_the_retry[codes12-om_1-True-delays12]"
+      ]
+    },
+    {
+      "id": "TencentCloud/Octop#3601",
+      "repo": "TencentCloud/Octop",
+      "number": 3601,
+      "url": "https://github.com/TencentCloud/Octop/pull/3601",
+      "title": "fix(agents): skip workspace backup configuration when deleting CubeSandbox experts",
+      "category": "E_permission_validation",
+      "mergedAt": "2026-12-23T03:04:33Z",
+      "fixCommit": "1c4a1202f3d6841959c0607917db80aa5bc775db",
+      "sourceFile": "src/octop/infra/agents/manager.py",
+      "sourceChangedLines": 20,
+      "testFiles": [
+        "tests/unit/agents/test_agent_manager.py"
+      ],
+      "detecting": [
+        "tests.unit.agents.test_agent_manager::test_delete_destroys_named_cube_sandbox_only_for_agent_scope[False-agent-True]",
+        "tests.unit.agents.test_agent_manager::test_delete_destroys_named_cube_sandbox_only_for_agent_scope[False-fixed-True]",
+        "tests.unit.agents.test_agent_manager::test_delete_destroys_named_cube_sandbox_only_for_agent_scope[True-agent-True]",
+        "tests.unit.agents.test_agent_manager::test_delete_destroys_named_cube_sandbox_only_for_agent_scope[True-fixed-True]"
+      ]
+    },
+    {
+      "id": "Q00/ouroboros#3196",
+      "repo": "Q00/ouroboros",
+      "number": 3196,
+      "url": "https://github.com/Q00/ouroboros/pull/3196",
+      "title": "fix(interview): retry an already answered question at most once",
+      "category": "B_retry_idempotency",
+      "mergedAt": "2026-12-31T08:57:29Z",
+      "fixCommit": "519888e4dab8079b71486ad7846708aa0d08b009",
+      "sourceFile": "src/ouroboros/bigbang/interview.py",
+      "sourceChangedLines": 37,
+      "testFiles": [
+        "tests/unit/bigbang/test_interview.py"
+      ],
+      "detecting": [
+        "tests.unit.bigbang.test_interview::test_exact_answered_question_gets_one_retry",
+        "tests.unit.bigbang.test_interview::test_repeat_retry_failure_preserves_original",
+        "tests.unit.bigbang.test_interview::test_retry_can_preserve_requested_repeat_or_skip[Please repeat the question]",
+        "tests.unit.bigbang.test_interview::test_retry_can_preserve_requested_repeat_or_skip[Skip this for now]",
+        "tests.unit.bigbang.test_interview::test_unsuccessful_retry_keeps_the_question_and_history[Who will use it?]",
+        "tests.unit.bigbang.test_interview::test_unsuccessful_retry_keeps_the_question_and_history[  ]",
+        "tests.unit.bigbang.test_interview::test_unsuccessful_retry_keeps_the_question_and_history[reply2]",
+        "tests.unit.bigbang.test_interview::test_unsuccessful_retry_keeps_the_question_and_history[reply3]",
+        "tests.unit.bigbang.test_interview::test_unsuccessful_retry_keeps_the_question_and_history[reply4]",
+        "tests.unit.bigbang.test_interview::test_unsuccessful_retry_keeps_the_question_and_history[reply5]",
+        "tests.unit.bigbang.test_interview::test_repeat_retry_counts_framing_at_the_exact_prompt_limit",
+        "tests.unit.bigbang.test_interview::test_repeat_retry_propagates_cancellation"
+      ]
+    },
+    {
+      "id": "truera/trulens#2855",
+      "repo": "truera/trulens",
+      "number": 2855,
+      "url": "https://github.com/truera/trulens/pull/2855",
+      "title": "fix(providers/openai): add per-call token/cost delta instead of cumulative total",
+      "category": "A_streaming",
+      "mergedAt": "2026-10-05T14:00:37Z",
+      "fixCommit": "b2a5d6400e5895454fc90143950160993d1d3281",
+      "sourceFile": "src/providers/openai/trulens/providers/openai/endpoint.py",
+      "sourceChangedLines": 9,
+      "testFiles": [
+        "tests/unit/providers/test_openai_cost.py"
+      ],
+      "detecting": [
+        "tests.unit.providers.test_openai_cost.TestOpenAICallbackCostAccumulation::test_handle_generation_adds_per_call_delta_not_running_total"
+      ]
+    },
+    {
+      "id": "google/elephant-goldfish-model#48",
+      "repo": "google/elephant-goldfish-model",
+      "number": 48,
+      "url": "https://github.com/google/elephant-goldfish-model/pull/48",
+      "title": "fix: retry failed evaluation model and judge calls",
+      "category": "B_retry_idempotency",
+      "mergedAt": "2026-10-08T14:14:34Z",
+      "fixCommit": "a3830ef0dd5559f9a8465167f06b190422d8a313",
+      "sourceFile": "tools/eval_runner.py",
+      "sourceChangedLines": 2,
+      "testFiles": [
+        "tests/unit/test_eval_retries.py"
+      ],
+      "detecting": [
+        "tests.unit.test_eval_retries::test_evaluation_retries"
+      ]
+    }
+  ],
+  "check": [
+    {
+      "id": "MervinPraison/PraisonAI#8938",
+      "repo": "MervinPraison/PraisonAI",
+      "number": 8938,
+      "url": "https://github.com/MervinPraison/PraisonAI/pull/8938",
+      "title": "fix(praisonai): log leaked tool-timeout worker counts and pool recycles",
+      "category": "F_limits_budget",
+      "mergedAt": "2026-12-31T12:50:05Z",
+      "fixCommit": "c38c4afec49af7bfd5d3dfe29b619535eaef03b6",
+      "sourceFile": "src/praisonai/praisonai/agents_generator.py",
+      "sourceChangedLines": 62,
+      "testFiles": [
+        "src/praisonai/tests/unit/test_tool_timeout_enforcement.py"
+      ],
+      "detecting": [
+        "tests.unit.test_tool_timeout_enforcement::test_leaked_workers_and_pool_recycle_are_logged_with_counts",
+        "tests.unit.test_tool_timeout_enforcement::test_a_retired_pool_does_not_add_leaks_to_its_replacement",
+        "tests.unit.test_tool_timeout_enforcement::test_borrowed_generator_reports_leaks_on_the_owner",
+        "tests.unit.test_tool_timeout_enforcement::test_tool_raising_timeout_error_is_not_counted_as_leaked"
+      ]
+    },
+    {
+      "id": "neuml/txtai#1220",
+      "repo": "neuml/txtai",
+      "number": 1220,
+      "url": "https://github.com/neuml/txtai/pull/1220",
+      "title": "fix(vectors): remove the sparse spool file when checkpointing is disabled",
+      "category": "D_state_checkpoint",
+      "mergedAt": "2026-09-03T17:05:10Z",
+      "fixCommit": "8fef6ac45404c2a1543b1477e7c1396f91e8aa3d",
+      "sourceFile": "src/python/txtai/vectors/sparse/base.py",
+      "sourceChangedLines": 6,
+      "testFiles": [
+        "test/python/testvectors/testsparse/testsbert.py"
+      ],
+      "detecting": [
+        "test.python.testvectors.testsparse.testsbert.TestSparseSTVectors::testVectors"
+      ]
+    },
+    {
+      "id": "NPC-Worldwide/npcpy#482",
+      "repo": "NPC-Worldwide/npcpy",
+      "number": 482,
+      "url": "https://github.com/NPC-Worldwide/npcpy/pull/482",
+      "title": "fix(serve): don't leak usage-only chunks into /v1/chat/completions stream",
+      "category": "A_streaming",
+      "mergedAt": "2026-12-18T09:31:50Z",
+      "fixCommit": "77ab63e520bcfc3ddfc5e8b15416d4dcec4fd6ec",
+      "sourceFile": "npcpy/serve.py",
+      "sourceChangedLines": 13,
+      "testFiles": [
+        "tests/test_serve_openai_stream.py"
+      ],
+      "detecting": [
+        "tests.test_serve_openai_stream::test_stream_does_not_leak_usage_only_chunks",
+        "tests.test_serve_openai_stream::test_stream_relays_dict_delta_content",
+        "tests.test_serve_openai_stream::test_stream_relays_qllm_dict_content"
+      ]
+    },
+    {
+      "id": "inclusionAI/AntOmniEvo#24",
+      "repo": "inclusionAI/AntOmniEvo",
+      "number": 24,
+      "url": "https://github.com/inclusionAI/AntOmniEvo/pull/24",
+      "title": "fix(subprocess): clean up agent processes on cancellation",
+      "category": "C_concurrency_cancellation",
+      "mergedAt": "2026-10-19T06:34:51Z",
+      "fixCommit": "d79466ab13fa6a3cfec60fdef6e80e163ea07d15",
+      "sourceFile": "antomnievo/common/utils/subprocess_utils.py",
+      "sourceChangedLines": 12,
+      "testFiles": [
+        "tests/test_agent_lifecycle.py"
+      ],
+      "detecting": [
+        "tests.test_agent_lifecycle.TestCancellationKillsProcessTree::test_cancellation_kills_and_reaps_then_propagates[False]",
+        "tests.test_agent_lifecycle.TestCancellationKillsProcessTree::test_cancellation_kills_and_reaps_then_propagates[True]",
+        "tests.test_agent_lifecycle.TestCancellationKillsProcessTree::test_outer_timeout_cleans_up_without_becoming_agent_timeout",
+        "tests.test_agent_lifecycle.TestCancellationKillsProcessTree::test_backend_cancellation_reaches_cleanup[claude]",
+        "tests.test_agent_lifecycle.TestCancellationKillsProcessTree::test_backend_cancellation_reaches_cleanup[pi]"
+      ]
+    },
+    {
+      "id": "Eigenwise/atomic-agents#341",
+      "repo": "Eigenwise/atomic-agents",
+      "number": 341,
+      "url": "https://github.com/Eigenwise/atomic-agents/pull/341",
+      "title": "fix(examples): persist chat history turn deletions",
+      "category": "D_state_checkpoint",
+      "mergedAt": "2026-11-17T14:07:06Z",
+      "fixCommit": "6181d35c0bf13092883bfd62166dabd6f21114cd",
+      "sourceFile": "atomic-examples/persistent-memory/persistent_memory/main.py",
+      "sourceChangedLines": 8,
+      "testFiles": [
+        "atomic-agents/tests/context/test_sqlite_chat_history_example.py"
+      ],
+      "detecting": [
+        "atomic-agents.tests.context.test_sqlite_chat_history_example::test_deleted_turn_stays_deleted_after_reload[2-0]",
+        "atomic-agents.tests.context.test_sqlite_chat_history_example::test_deleted_turn_stays_deleted_after_reload[2-1]",
+        "atomic-agents.tests.context.test_sqlite_chat_history_example::test_deleted_turn_stays_deleted_after_reload[1-0]",
+        "atomic-agents.tests.context.test_sqlite_chat_history_example::test_turn_deletion_does_not_change_another_session"
+      ]
+    },
+    {
+      "id": "agentscope-ai/agentscope#4868",
+      "repo": "agentscope-ai/agentscope",
+      "number": 4868,
+      "url": "https://github.com/agentscope-ai/agentscope/pull/4868",
+      "title": "fix(model): reject negative chat retry budgets",
+      "category": "B_retry_idempotency",
+      "mergedAt": "2026-12-25T10:11:02Z",
+      "fixCommit": "bb5f62f54bb18f3652023e675eec1ed60989375f",
+      "sourceFile": "src/agentscope/model/_base.py",
+      "sourceChangedLines": 8,
+      "testFiles": [
+        "tests/model_base_test.py",
+        "tests/utils.py"
+      ],
+      "detecting": [
+        "tests.model_base_test.ModelParametersTest::test_negative_max_retries"
+      ]
+    },
+    {
+      "id": "HKUDS/DeepCode#413",
+      "repo": "HKUDS/DeepCode",
+      "number": 413,
+      "url": "https://github.com/HKUDS/DeepCode/pull/413",
+      "title": "fix(providers): replay Anthropic redacted_thinking blocks",
+      "category": "D_state_checkpoint",
+      "mergedAt": "2026-12-21T10:08:21Z",
+      "fixCommit": "0efe22df801c1e800158ff293ef9958c9cfae5a1",
+      "sourceFile": "core/providers/anthropic.py",
+      "sourceChangedLines": 15,
+      "testFiles": [
+        "tests/test_reasoning_providers.py"
+      ],
+      "detecting": [
+        "tests.test_reasoning_providers::test_anthropic_redacted_thinking_is_replayed_before_tool_use"
+      ]
+    },
+    {
+      "id": "inclusionAI/AntOmniEvo#45",
+      "repo": "inclusionAI/AntOmniEvo",
+      "number": 45,
+      "url": "https://github.com/inclusionAI/AntOmniEvo/pull/45",
+      "title": "fix(errors): classify connection errors as retryable; repair timeout-reap test fixture",
+      "category": "F_limits_budget",
+      "mergedAt": "2026-12-21T03:40:00Z",
+      "fixCommit": "eb5dc632c21e0fc741fb3e862a2479c8210d891f",
+      "sourceFile": "antomnievo/common/utils/errors.py",
+      "sourceChangedLines": 2,
+      "testFiles": [
+        "tests/test_pi_retry.py"
+      ],
+      "detecting": [
+        "tests.test_pi_retry::test_classify_agent_error[LLM call failed: Connection error.-retryable]"
+      ]
+    },
+    {
+      "id": "HarnessRouter/harnessrouter#1013",
+      "repo": "HarnessRouter/harnessrouter",
+      "number": 1013,
+      "url": "https://github.com/HarnessRouter/harnessrouter/pull/1013",
+      "title": "fix(gateway): preserve renewed SQLite reservations during concurrent expiry cleanup",
+      "category": "C_concurrency_cancellation",
+      "mergedAt": "2026-12-27T23:53:51Z",
+      "fixCommit": "d69aef7c7e46bf84b7a22fd9a00b6813c20c80e5",
+      "sourceFile": "gateway/control_sqlite.py",
+      "sourceChangedLines": 5,
+      "testFiles": [
+        "gateway/tests/test_control_sqlite_expiry.py"
+      ],
+      "detecting": [
+        "tests.test_control_sqlite_expiry::test_late_sweep_spares_new_reservation[renewed-create_item-read_item]",
+        "tests.test_control_sqlite_expiry::test_late_sweep_spares_new_reservation[renewed-create_item-delete_item]",
+        "tests.test_control_sqlite_expiry::test_late_sweep_spares_new_reservation[renewed-upsert_item-read_item]",
+        "tests.test_control_sqlite_expiry::test_late_sweep_spares_new_reservation[renewed-upsert_item-delete_item]",
+        "tests.test_control_sqlite_expiry::test_late_sweep_spares_new_reservation[permanent-create_item-read_item]",
+        "tests.test_control_sqlite_expiry::test_late_sweep_spares_new_reservation[permanent-create_item-delete_item]",
+        "tests.test_control_sqlite_expiry::test_late_sweep_spares_new_reservation[permanent-upsert_item-read_item]",
+        "tests.test_control_sqlite_expiry::test_late_sweep_spares_new_reservation[permanent-upsert_item-delete_item]"
+      ]
+    },
+    {
+      "id": "xerrors/Yuxi#1172",
+      "repo": "xerrors/Yuxi",
+      "number": 1172,
+      "url": "https://github.com/xerrors/Yuxi/pull/1172",
+      "title": "fix(api): /state 在 checkpoint 反序列化前结束请求级读事务",
+      "category": "D_state_checkpoint",
+      "mergedAt": "2026-11-18T02:17:10Z",
+      "fixCommit": "1d87d3cfbd8e9d6c5f2589a5e52af1d975918f3c",
+      "sourceFile": "backend/yuxi/modules/agents/services/checkpoint_state.py",
+      "sourceChangedLines": 3,
+      "testFiles": [
+        "backend/test/integration/services/test_state_view_read_transaction.py",
+        "backend/test/unit/services/test_checkpoint_state_reader.py"
+      ],
+      "detecting": [
+        "test.unit.services.test_checkpoint_state_reader::test_state_view_releases_read_transaction_before_checkpoint"
+      ]
+    },
+    {
+      "id": "Eigenwise/atomic-agents#565",
+      "repo": "Eigenwise/atomic-agents",
+      "number": 565,
+      "url": "https://github.com/Eigenwise/atomic-agents/pull/565",
+      "title": "fix(agent): discard the user turn when run_async is cancelled",
+      "category": "C_concurrency_cancellation",
+      "mergedAt": "2026-12-31T11:28:13Z",
+      "fixCommit": "8c6ebb1a8f2db1a0af36e3488192e79e70a07adc",
+      "sourceFile": "atomic-agents/atomic_agents/agents/atomic_agent.py",
+      "sourceChangedLines": 4,
+      "testFiles": [
+        "atomic-agents/tests/agents/test_failed_run_history.py"
+      ],
+      "detecting": [
+        "atomic-agents.tests.agents.test_failed_run_history::test_cancelled_async_run_discards_its_user_turn[run_async]",
+        "atomic-agents.tests.agents.test_failed_run_history::test_interrupted_run_discards_its_user_turn"
+      ]
+    },
+    {
+      "id": "Human-Agent-Society/CORAL#146",
+      "repo": "Human-Agent-Society/CORAL",
+      "number": 146,
+      "url": "https://github.com/Human-Agent-Society/CORAL/pull/146",
+      "title": "fix(resume): skip non-worktree dirs under agents/ on resume",
+      "category": "D_state_checkpoint",
+      "mergedAt": "2026-06-28T05:07:05Z",
+      "fixCommit": "0437da735edbdd08b376f41fd1b632c8bef3afcf",
+      "sourceFile": "coral/agent/manager.py",
+      "sourceChangedLines": 10,
+      "testFiles": [
+        "tests/test_steering.py"
+      ],
+      "detecting": [
+        "tests.test_steering::test_resume_all_skips_orphan_dirs_without_agent_id_breadcrumb"
+      ]
+    },
+    {
+      "id": "Eigenwise/atomic-agents#314",
+      "repo": "Eigenwise/atomic-agents",
+      "number": 314,
+      "url": "https://github.com/Eigenwise/atomic-agents/pull/314",
+      "title": "fix: keep streaming working for output schemas with field aliases",
+      "category": "A_streaming",
+      "mergedAt": "2026-10-19T08:02:17Z",
+      "fixCommit": "9000a13d858e73f40e204377f1d7c9c87fc8eea4",
+      "sourceFile": "atomic-agents/atomic_agents/agents/atomic_agent.py",
+      "sourceChangedLines": 7,
+      "testFiles": [
+        "atomic-agents/tests/agents/test_atomic_agent.py"
+      ],
+      "detecting": [
+        "atomic-agents.tests.agents.test_atomic_agent::test_run_stream_with_aliased_output_schema",
+        "atomic-agents.tests.agents.test_atomic_agent::test_run_async_stream_with_aliased_output_schema"
+      ]
+    },
+    {
+      "id": "dynamiq-ai/dynamiq#1146",
+      "repo": "dynamiq-ai/dynamiq",
+      "number": 1146,
+      "url": "https://github.com/dynamiq-ai/dynamiq/pull/1146",
+      "title": "fix(llms): keep parallel tool calls apart when a server reuses one stream index",
+      "category": "A_streaming",
+      "mergedAt": "2026-12-03T13:39:28Z",
+      "fixCommit": "6ecdeeb089e475096a0182920fcf947a6b960a98",
+      "sourceFile": "dynamiq/nodes/llms/_openai_sdk.py",
+      "sourceChangedLines": 36,
+      "testFiles": [
+        "tests/unit/nodes/llms/test_openai_native_sdk.py"
+      ],
+      "detecting": [
+        "tests.unit.nodes.llms.test_openai_native_sdk.TestNativeStreaming::test_parallel_tool_calls_sharing_one_index_stay_separate",
+        "tests.unit.nodes.llms.test_openai_native_sdk.TestNativeStreaming::test_interleaved_tool_call_fragments_share_one_index",
+        "tests.unit.nodes.llms.test_openai_native_sdk.TestNativeStreaming::test_parallel_tool_calls_without_an_index_stay_separate"
+      ]
+    },
+    {
+      "id": "54yyyu/zotero-mcp#688",
+      "repo": "54yyyu/zotero-mcp",
+      "number": 688,
+      "url": "https://github.com/54yyyu/zotero-mcp/pull/688",
+      "title": "fix(extract): retry deeply nested HTML snapshots with a higher recursion limit",
+      "category": "B_retry_idempotency",
+      "mergedAt": "2026-10-08T01:34:31Z",
+      "fixCommit": "4c3a3ca18acd2771f926f98524f422da1992763c",
+      "sourceFile": "src/zotero_mcp/extract.py",
+      "sourceChangedLines": 54,
+      "testFiles": [
+        "tests/test_extract.py"
+      ],
+      "detecting": [
+        "tests.test_extract.TestExtractHtml::test_deeply_nested_page_is_extracted_not_dropped"
+      ]
+    },
+    {
+      "id": "SynaLinks/synalinks#343",
+      "repo": "SynaLinks/synalinks",
+      "number": 343,
+      "url": "https://github.com/SynaLinks/synalinks/pull/343",
+      "title": "fix(sandboxes): Paginator rejects a limit below 1 (#254)",
+      "category": "E_permission_validation",
+      "mergedAt": "2026-11-21T18:16:02Z",
+      "fixCommit": "1c337ca5045270783e27d35ef2bc0ff2c74857ec",
+      "sourceFile": "synalinks/src/sandboxes/sandbox.py",
+      "sourceChangedLines": 5,
+      "testFiles": [
+        "synalinks/src/sandboxes/sandbox_test.py"
+      ],
+      "detecting": [
+        "synalinks.src.sandboxes.sandbox_test.SandboxBaseTest::test_paginator_rejects_non_positive_limit"
+      ]
+    },
+    {
+      "id": "NPC-Worldwide/npcpy#487",
+      "repo": "NPC-Worldwide/npcpy",
+      "number": 487,
+      "url": "https://github.com/NPC-Worldwide/npcpy/pull/487",
+      "title": "fix(streaming): surface delta.refusal in parse_stream_chunk",
+      "category": "A_streaming",
+      "mergedAt": "2026-12-24T04:26:21Z",
+      "fixCommit": "70c44143fcbf3342b638a3f5ac8ae36759492701",
+      "sourceFile": "npcpy/streaming.py",
+      "sourceChangedLines": 2,
+      "testFiles": [
+        "tests/test_stream_refusal.py"
+      ],
+      "detecting": [
+        "tests.test_stream_refusal::test_refusal_delta_is_returned_as_content"
+      ]
+    },
+    {
+      "id": "inclusionAI/AntOmniEvo#62",
+      "repo": "inclusionAI/AntOmniEvo",
+      "number": 62,
+      "url": "https://github.com/inclusionAI/AntOmniEvo/pull/62",
+      "title": "fix(claude): tolerate invalid UTF-8 when streaming stdout lines",
+      "category": "A_streaming",
+      "mergedAt": "2026-12-24T13:06:21Z",
+      "fixCommit": "6d157060ef159a8de09137a660fd6baac883d18b",
+      "sourceFile": "antomnievo/proposer/utils/claude_code_utils.py",
+      "sourceChangedLines": 4,
+      "testFiles": [
+        "tests/test_claude_output_spill.py"
+      ],
+      "detecting": [
+        "tests.test_claude_output_spill::test_streamed_parse_tolerates_invalid_utf8"
+      ]
+    },
+    {
+      "id": "agentscope-ai/agentscope#5072",
+      "repo": "agentscope-ai/agentscope",
+      "number": 5072,
+      "url": "https://github.com/agentscope-ai/agentscope/pull/5072",
+      "title": "fix(workspace): tolerate early E2B stream timeouts on coarse clocks",
+      "category": "A_streaming",
+      "mergedAt": "2026-12-24T10:48:25Z",
+      "fixCommit": "13752c99dadf210127c300a539c7bedb567fce6a",
+      "sourceFile": "src/agentscope/workspace/_e2b/_e2b_backend.py",
+      "sourceChangedLines": 7,
+      "testFiles": [
+        "tests/backend_e2b_test.py"
+      ],
+      "detecting": [
+        "tests.backend_e2b_test.TestE2BBackendUnit::test_started_command_deadline_on_coarse_clock"
+      ]
+    },
+    {
+      "id": "NPC-Worldwide/npcpy#469",
+      "repo": "NPC-Worldwide/npcpy",
+      "number": 469,
+      "url": "https://github.com/NPC-Worldwide/npcpy/pull/469",
+      "title": "fix(cli_agent): pass --system-prompt on first claude turn and --resume on follow-up turns",
+      "category": "D_state_checkpoint",
+      "mergedAt": "2026-12-14T22:18:26Z",
+      "fixCommit": "2037deafc54a4c8bdefc036cc9efe538fc5278a8",
+      "sourceFile": "npcpy/gen/cli_agent.py",
+      "sourceChangedLines": 14,
+      "testFiles": [
+        "tests/test_cli_agent_stream.py"
+      ],
+      "detecting": [
+        "tests.test_cli_agent_stream::test_run_cli_agent_claude_passes_system_prompt_on_first_turn",
+        "tests.test_cli_agent_stream::test_run_cli_agent_claude_resumes_existing_session"
+      ]
+    },
+    {
+      "id": "MervinPraison/PraisonAI#8903",
+      "repo": "MervinPraison/PraisonAI",
+      "number": 8903,
+      "url": "https://github.com/MervinPraison/PraisonAI/pull/8903",
+      "title": "fix(streaming): keep argument-only tool-call deltas on the call's progress line",
+      "category": "A_streaming",
+      "mergedAt": "2026-12-31T12:58:42Z",
+      "fixCommit": "b0dd25e3c2c8b762374a9f58b6e6e0a1dcfa4e13",
+      "sourceFile": "src/praisonai-agents/praisonaiagents/streaming/progress.py",
+      "sourceChangedLines": 10,
+      "testFiles": [
+        "src/praisonai-agents/tests/unit/streaming/test_progress_argument_deltas.py"
+      ],
+      "detecting": [
+        "tests.unit.streaming.test_progress_argument_deltas::test_argument_chunks_stay_on_the_call_line",
+        "tests.unit.streaming.test_progress_argument_deltas::test_two_streamed_calls_give_two_lines"
+      ]
+    }
+  ]
+}

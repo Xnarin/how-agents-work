@@ -1,0 +1,8 @@
+{"id":"neuml/txtai#1220","caught":0,"exits":[[124,124]],"note":"."}
+{"id":"Eigenwise/atomic-agents#341","caught":4,"exits":[[0,1]]}
+{"id":"agentscope-ai/agentscope#4868","caught":1,"exits":[[0,1],[5,5]],"note":"no tests ran in 5.30s"}
+{"id":"HarnessRouter/harnessrouter#1013","caught":8,"exits":[[0,1]]}
+{"id":"xerrors/Yuxi#1172","caught":1,"exits":[[1,1],[0,1]],"note":"==========\nERROR test/integration/services/test_state_view_read_transaction.py::test_state_view_holds_no_transaction_during_checkpoint_read[False]\nERROR test/integration/services/test_state_view_read_transaction.py::test_state_view_holds_no_transaction_during_checkpoint_read[True]\n2 errors in 11.47s"}
+{"id":"Human-Agent-Society/CORAL#146","caught":1,"exits":[[0,1]]}
+{"id":"54yyyu/zotero-mcp#688","caught":1,"exits":[[0,1]]}
+{"id":"agentscope-ai/agentscope#5072","caught":1,"exits":[[0,1]]}

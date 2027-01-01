@@ -1,0 +1,28 @@
+{
+  "dev": {
+    "bugs": 75,
+    "repos": 42,
+    "byCategory": {
+      "A_streaming": 20,
+      "E_permission_validation": 12,
+      "B_retry_idempotency": 10,
+      "F_limits_budget": 9,
+      "D_state_checkpoint": 10,
+      "C_concurrency_cancellation": 14
+    },
+    "sha256": "9467599742bf9b954a4c0fc7bf61c2e2fc0c3bd2616a4bb6f9cbe7a9a01b920b"
+  },
+  "holdout": {
+    "bugs": 137,
+    "repos": 81,
+    "byCategory": {
+      "A_streaming": 32,
+      "E_permission_validation": 22,
+      "C_concurrency_cancellation": 15,
+      "F_limits_budget": 21,
+      "B_retry_idempotency": 18,
+      "D_state_checkpoint": 29
+    },
+    "sha256": "3fcc7e4f9d9b25eedf4712a2583ec946b77be82aab58c28d342ae76419897f80"
+  }
+}

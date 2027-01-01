@@ -28,7 +28,7 @@
   </a>
 </p>
 
-[English README](./README.md) · **한국어** · [웹 교과서 열기](https://xnarin.github.io/how-agents-work/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) · [Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md) · [Case Study #4](./docs/case-studies/04-build-time-guard-pilot.md) · [Case Study #5 (멀티턴 PoC)](./docs/case-studies/05-multiturn-skill-poc.md) · [v4 벤치마크](./docs/benchmark.md)
+[English README](./README.md) · **한국어** · [웹 교과서 열기](https://xnarin.github.io/how-agents-work/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) · [Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md) · [Case Study #4](./docs/case-studies/04-build-time-guard-pilot.md) · [Case Study #5 (멀티턴 PoC)](./docs/case-studies/05-multiturn-skill-poc.md) · [Case Study #6 (테스트 스킬 효과)](./docs/case-studies/06-skill-value-falsification.md) · [v4 벤치마크](./docs/benchmark.md)
 
 </div>
 
@@ -39,7 +39,7 @@
 | 축 | 구성 요소 | 핵심 검증 근거 |
 |---|---|---|
 | **1. 런타임 신뢰성 실험실**<br/>*(Case Study #1)* | `$0` 로컬 HTTP SSE 장애 주입 및 5-OS-프로세스(`fork()`) 경합 실험실 (JSONL vs. SQLite) | 중복 부수효과 `8 → 0`건 · 요청 충돌 `4/4` 감지 · Point A/B/C 강제 종료 복구 · [케이스 스터디](./docs/case-studies/01-stream-tool-reliability.md) |
-| **2. 코드 리뷰·구현·멀티턴 실증 평가**<br/>*(Case Study #2–#5)* | 45 PR 리뷰(`#2`), 35 PR 압축 규칙·자기 감사(`#3`), Docker 구현 파일럿(`#4`), Docker 4 OSS 멀티턴 PoC(`#5`) | `#2–#3` 정적 리뷰 종료 · `#4` **`NO_GO_PILOT_STOP`**(`2/5·1/5·2/5`) · `#5` **`PoC v1 INCONCLUSIVE`**(`$0.4632`) → **`PoC v2 NULL_OR_NO_VALUE`**(`3/4·2/4·3/4`, `$2.5258`) → 실험 시리즈 종료 · [Case Study #5](./docs/case-studies/05-multiturn-skill-poc.md) |
+| **2. 코드 리뷰·구현·멀티턴 실증 평가**<br/>*(Case Study #2–#6)* | 45 PR 리뷰(`#2`), 35 PR 압축 규칙·자기 감사(`#3`), Docker 구현 파일럿(`#4`), Docker 4 OSS 멀티턴 PoC(`#5`) | `#2–#3` 정적 리뷰 종료 · `#4` **`NO_GO_PILOT_STOP`**(`2/5·1/5·2/5`) · `#5` **`PoC v1 INCONCLUSIVE`**(`$0.4632`) → **`PoC v2 NULL_OR_NO_VALUE`**(`3/4·2/4·3/4`, `$2.5258`) · `#6` 실제 버그 14개 중 스킬 없음·일반·전용 `11·10·8`개 검출 → 중단 · [Case Study #5](./docs/case-studies/05-multiturn-skill-poc.md) · [Case Study #6](./docs/case-studies/06-skill-value-falsification.md) |
 | **3. 19개 플레이북 (설계·학습·참고 자료)** | 34개 오픈소스 아키텍처 결정 근거 및 트레이드오프 정리 (설계·설명·학습 참고용, 자동 리뷰/구현 보정 효과 미주장) | 컨텍스트 부담 `~87%` 절감(`108.8K → ~14K`) · 자체 [`llm.mjs`](./harness/lib/llm.mjs) 실제 버그 수정 · [v4 Ablation](./docs/benchmark.md) |
 | **4. 34개 오픈소스 지식 베이스** | 한/영 웹 교과서(19챕터 · 41문제), 19개 플레이북, 면접 100문 100답, 34개 레포 카드 | 커밋 SHA 고정 퍼머링크 `2,629`개 경로·라인 검사 · `[개발자 직접 근거]` / `[AI 코드 추론]` 분리 |
 
@@ -202,6 +202,22 @@ Phase 4A(`NO_GO_PILOT_STOP`)가 실질적 단일 턴 평가였던 한계를 분�
   - **일반화 한계:** 기열람 `M1`을 제외한 기존 실험 미사용 표본 `N = 3`(`A` `3/3` 천장 효과; 모델 학습 데이터 미포함 여부는 미단정), 단일 모델(`claude-sonnet-4-6`), `bash`/LSP 없는 API 6도구 통제 환경의 결과입니다. 추가 실험·재튜닝·유료 호출 없이 전체 실험 프로젝트를 공식 종료하며, 기존 Phase 4A `NO_GO_PILOT_STOP` 및 PoC v1 `INCONCLUSIVE` 판정은 그대로 유지합니다.
 
 > **심화 문서:** [Case Study #5 전체 보고서](./docs/case-studies/05-multiturn-skill-poc.md) · [PoC v2 프로토콜](./evals/multiturn_poc/protocol.md) · [PoC v2 요약 JSON](./evals/multiturn_poc/poc_v2_summary.json) · [PoC v1 INCONCLUSIVE 보존 JSON](./evals/multiturn_poc/poc_v1_inconclusive_summary.json) · [시뮬레이션 JSON](./evals/multiturn_poc/poc_v2_simulation.json)
+
+---
+
+## 핵심 하이라이트: Case Study #6 — Agent 테스트 스킬은 버그를 더 잡게 해 주는가
+
+Agent 런타임 지식을 담은 전용 스킬(`S`)이 일반 테스트 스킬(`G`)이나 스킬 없는 조건(`A`)보다 버그를 더 잡는 테스트를 쓰게 하는지, 두 번의 추가 실험으로 확인했습니다.
+
+| 잡은 버그 | `A` 스킬 없음 | `G` 일반 | `S` 전용 | 결과 |
+|---|---:|---:|---:|---|
+| 합성 변이 40개 | 11 | 14 | 19 | `NULL_OR_NO_VALUE`: 스킬이 겨냥한 변이에서는 `G`와 `S`가 `2/9`로 동률 |
+| 실제 오픈소스 버그 14개 | 11 | 10 | 8 | 미리 정한 기준에 못 미쳐 본시험 중단 |
+
+- **결론:** 전용 스킬의 추가 효과를 확인하지 못했습니다. 버그마다 한 번씩, 모델 하나로 돌린 작은 표본이라 스킬이 해롭다는 뜻은 아닙니다.
+- **과정:** 연습용 버그 48개를 Docker에서 재현했고, 유료 실행 전에 판정 기준을 적었으며, 시험용 137개는 열지 않았습니다.
+
+> **심화 문서:** [Case Study #6 전체 보고서](./docs/case-studies/06-skill-value-falsification.md) · [실행 요약 JSON](./evals/bugset_v1/pilot_summary.json)
 
 ---
 

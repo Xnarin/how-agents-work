@@ -28,7 +28,7 @@
   </a>
 </p>
 
-**English** · [한국어 README](./README.ko.md) · [Web Textbook (EN)](https://xnarin.github.io/how-agents-work/en/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) · [Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md) · [Case Study #4](./docs/case-studies/04-build-time-guard-pilot.md) · [Case Study #5 (Multi-Turn PoC)](./docs/case-studies/05-multiturn-skill-poc.md) · [v4 Benchmark](./docs/benchmark.md)
+**English** · [한국어 README](./README.ko.md) · [Web Textbook (EN)](https://xnarin.github.io/how-agents-work/en/) · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) · [Case Study #2](./docs/case-studies/02-review-evaluation.md) · [Case Study #3](./docs/case-studies/03-static-review-sunset-and-audit.md) · [Case Study #4](./docs/case-studies/04-build-time-guard-pilot.md) · [Case Study #5 (Multi-Turn PoC)](./docs/case-studies/05-multiturn-skill-poc.md) · [Case Study #6 (Test Skill Value)](./docs/case-studies/06-skill-value-falsification.md) · [v4 Benchmark](./docs/benchmark.md)
 
 </div>
 
@@ -39,7 +39,7 @@
 | Pillar | What's Inside | Key Proof & Artifacts |
 |---|---|---|
 | **1. Runtime Reliability Lab**<br/>*(Case Study #1)* | `$0` local HTTP SSE fault injection & 5-OS-process `child_process.fork()` contention lab comparing JSONL vs. SQLite (`node:sqlite`) | `8 → 0` duplicate side effects · `4/4` payload conflicts detected · Point A/B/C hard-kill recovery · [Case Study](./docs/case-studies/01-stream-tool-reliability.md) |
-| **2. Skill Empirical Evals**<br/>*(Case Studies #2–#5)* | 45-PR review (`#2`), 35-PR fixed-prefix review & audit (`#3`), Docker build-time pilot (`#4`), Docker 4-OSS multi-turn PoC (`#5`) | `#2–#3` static review sunset · `#4` **`NO_GO_PILOT_STOP`** (`2/5·1/5·2/5`) · `#5` **`PoC v1 INCONCLUSIVE`** (`$0.4632`) → **`PoC v2 NULL_OR_NO_VALUE`** (`3/4·2/4·3/4`, `$2.5258`) → eval series closed · [Case Study #5](./docs/case-studies/05-multiturn-skill-poc.md) |
+| **2. Skill Empirical Evals**<br/>*(Case Studies #2–#6)* | 45-PR review (`#2`), 35-PR fixed-prefix review & audit (`#3`), Docker build-time pilot (`#4`), Docker 4-OSS multi-turn PoC (`#5`) | `#2–#3` static review sunset · `#4` **`NO_GO_PILOT_STOP`** (`2/5·1/5·2/5`) · `#5` **`PoC v1 INCONCLUSIVE`** (`$0.4632`) → **`PoC v2 NULL_OR_NO_VALUE`** (`3/4·2/4·3/4`, `$2.5258`) · `#6` 14 real bugs, caught by no skill / generic / domain skill: `11/10/8` → stopped · [Case Study #5](./docs/case-studies/05-multiturn-skill-poc.md) · [Case Study #6](./docs/case-studies/06-skill-value-falsification.md) |
 | **3. 19 Playbooks (Design & Learning Reference)** | Architecture decision playbooks & trade-offs from 34 OSS agents (maintained as design/learning/reference material; no automated bug-finding or codegen lift claimed) | `~87%` token reduction (`108.8K → ~14K`) · Fixed 4 real bugs in this repo's own [`llm.mjs`](./harness/lib/llm.mjs) · [v4 Ablation](./docs/benchmark.md) |
 | **4. 34-Repo Knowledge Base** | Bilingual web textbook (19 chapters · 41 problems), 19 code playbooks, 100 interview Q&As, 34 repo cards | `2,629` commit-pinned permalinks path/line checked · `[Developer Evidence]` vs. `[AI Code Inference]` separated |
 
@@ -202,6 +202,22 @@ Because Phase 4A (`NO_GO_PILOT_STOP`, preserved unchanged) effectively ran as a 
   - **Generalization Limits:** Small prior-unused sample (`N = 3`, where Base `A` hit a `3/3` ceiling; exclusion from model training data cannot be guaranteed), single model (`claude-sonnet-4-6`), and a controlled 6-tool API harness without `bash`/LSP. With zero further experiments, retuning, or paid calls, this closes the empirical evaluation series while preserving Phase 4A (`NO_GO_PILOT_STOP`) and PoC v1 (`INCONCLUSIVE`) verdicts unchanged.
 
 > **Deep Dives:** [Case Study #5 Full Report (KO)](./docs/case-studies/05-multiturn-skill-poc.md) · [PoC v2 Protocol](./evals/multiturn_poc/protocol.md) · [PoC v2 Summary JSON](./evals/multiturn_poc/poc_v2_summary.json) · [Archived PoC v1 INCONCLUSIVE JSON](./evals/multiturn_poc/poc_v1_inconclusive_summary.json) · [Simulation JSON](./evals/multiturn_poc/poc_v2_simulation.json)
+
+---
+
+## Featured: Case Study #6 — Does an Agent Test Skill Catch More Bugs?
+
+Two further experiments asked whether a skill carrying agent-runtime knowledge (`S`) helps a model write tests that catch more bugs than a generic test skill (`G`) or no skill at all (`A`).
+
+| Bugs caught | `A` no skill | `G` generic | `S` domain | Outcome |
+|---|---:|---:|---:|---|
+| 40 synthetic mutants | 11 | 14 | 19 | `NULL_OR_NO_VALUE`: `G` and `S` tied `2/9` on the mutants the skill targets |
+| 14 real open-source bugs | 11 | 10 | 8 | Missed the preset bar, so the holdout run was cancelled |
+
+- **Conclusion:** no added value from the domain skill was observed. The sample is small, with one run per bug and a single model, so this does not show that the skill is harmful.
+- **Process:** 48 practice bugs were reproduced in Docker, decision rules were written before each paid run, and the 137 holdout bugs remain unopened.
+
+> **Deep Dives:** [Case Study #6 Full Report (KO)](./docs/case-studies/06-skill-value-falsification.md) · [Run Summary JSON](./evals/bugset_v1/pilot_summary.json)
 
 ---
 

@@ -1,0 +1,46 @@
+{
+  "collectedAt": "2026-12-31T14:50:17.711Z",
+  "rulesSha256": "ba8c3bc4d96ffc6a22163830a0dc4992ccbcea8c0d06845b89c121e020bc454c",
+  "reposSearched": 318,
+  "skipped": {
+    "excluded": 22,
+    "license": 92
+  },
+  "prsSeen": 14716,
+  "rejected": {
+    "source_file_count": 6967,
+    "no_category": 3212,
+    "diff_too_large": 463,
+    "too_many_files": 1449,
+    "no_test": 734,
+    "source_not_modified": 7,
+    "title": 4
+  },
+  "failed": [],
+  "dev": {
+    "bugs": 271,
+    "repos": 67,
+    "byCategory": {
+      "C_concurrency_cancellation": 42,
+      "F_limits_budget": 34,
+      "A_streaming": 81,
+      "E_permission_validation": 32,
+      "B_retry_idempotency": 45,
+      "D_state_checkpoint": 37
+    }
+  },
+  "holdout": {
+    "bugs": 477,
+    "repos": 121,
+    "byCategory": {
+      "A_streaming": 130,
+      "B_retry_idempotency": 58,
+      "D_state_checkpoint": 81,
+      "F_limits_budget": 63,
+      "E_permission_validation": 86,
+      "C_concurrency_cancellation": 59
+    }
+  },
+  "devSha256": "342408efef1ed00f1ff30956dbc00e5e56aeccd1c7487ff97799bb1bc77cd915",
+  "holdoutSha256": "fa055731f9328a8a15236135eaa32fdaf73d61ba422e49d528e9ca38eb527364"
+}
