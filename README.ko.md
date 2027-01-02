@@ -8,7 +8,7 @@
 
 # How Agents Work
 
-**34개 오픈소스 AI Agent 아키텍처 해부 교과서(19개 설계·학습 플레이북), `$0` 스트리밍·도구 신뢰성 Chaos Lab (JSONL vs. SQLite), 그리고 사전 등록 스킬 실증 평가(45 PR 리뷰 → 정적 리뷰 종료 → 구현 파일럿 `NO_GO` → 멀티턴 PoC `NULL_OR_NO_VALUE`).**
+**34개 실제 오픈소스 AI Agent를 코드 수준으로 해부한 무료 한/영 웹 교과서(19챕터 · 19개 플레이북 · 면접 100문 100답), API 키 없이 5초 만에 돌려보는 `$0` 스트리밍·도구 신뢰성 Chaos Lab, 그리고 “Agent Skill이 정말 코딩·테스트 성능을 높이는가?”를 검증한 6편의 실증 케이스 스터디.**
 
 <p>
   <a href="https://xnarin.github.io/how-agents-work/">
@@ -34,23 +34,50 @@
 
 ---
 
-## 한눈에 보기
+## 여기서 바로 얻을 수 있는 것
 
-| 축 | 구성 요소 | 핵심 검증 근거 |
+| 무엇을 찾고 있나요? | 바로 쓸 수 있는 구성 요소 | 핵심 특징 및 검증 근거 |
 |---|---|---|
-| **1. 런타임 신뢰성 실험실**<br/>*(Case Study #1)* | `$0` 로컬 HTTP SSE 장애 주입 및 5-OS-프로세스(`fork()`) 경합 실험실 (JSONL vs. SQLite) | 중복 부수효과 `8 → 0`건 · 요청 충돌 `4/4` 감지 · Point A/B/C 강제 종료 복구 · [케이스 스터디](./docs/case-studies/01-stream-tool-reliability.md) |
-| **2. 코드 리뷰·구현·멀티턴 실증 평가**<br/>*(Case Study #2–#6)* | 45 PR 리뷰(`#2`), 35 PR 압축 규칙·자기 감사(`#3`), Docker 구현 파일럿(`#4`), Docker 4 OSS 멀티턴 PoC(`#5`) | `#2–#3` 정적 리뷰 종료 · `#4` **`NO_GO_PILOT_STOP`**(`2/5·1/5·2/5`) · `#5` **`PoC v1 INCONCLUSIVE`**(`$0.4632`) → **`PoC v2 NULL_OR_NO_VALUE`**(`3/4·2/4·3/4`, `$2.5258`) · `#6` 실제 버그 14개 중 스킬 없음·일반·전용 `11·10·8`개 검출 → 중단 · [Case Study #5](./docs/case-studies/05-multiturn-skill-poc.md) · [Case Study #6](./docs/case-studies/06-skill-value-falsification.md) |
-| **3. 19개 플레이북 (설계·학습·참고 자료)** | 34개 오픈소스 아키텍처 결정 근거 및 트레이드오프 정리 (설계·설명·학습 참고용, 자동 리뷰/구현 보정 효과 미주장) | 컨텍스트 부담 `~87%` 절감(`108.8K → ~14K`) · 자체 [`llm.mjs`](./harness/lib/llm.mjs) 실제 버그 수정 · [v4 Ablation](./docs/benchmark.md) |
-| **4. 34개 오픈소스 지식 베이스** | 한/영 웹 교과서(19챕터 · 41문제), 19개 플레이북, 면접 100문 100답, 34개 레포 카드 | 커밋 SHA 고정 퍼머링크 `2,629`개 경로·라인 검사 · `[개발자 직접 근거]` / `[AI 코드 추론]` 분리 |
+| **1. AI Agent 아키텍처 학습 & 설계 레퍼런스**<br/>*(설치 불필요)* | 한/영 [웹 교과서](https://xnarin.github.io/how-agents-work/) (19챕터 · 41문제), 19개 설계 플레이북, 면접 100문 100답, 34개 레포 카드 | 커밋 SHA 고정 퍼머링크 `2,629`개 경로·라인 검사 · `[개발자 직접 근거]` / `[AI 코드 추론]` 분리 |
+| **2. 에이전트 장애 재현 & 런타임 신뢰성 실습**<br/>*(Case Study #1 · `$0`)* | API 키 없이 로컬에서 돌리는 HTTP SSE 장애 주입 & 5-OS-프로세스(`fork()`) 경합 실험실 (JSONL vs. SQLite) | 중복 부수효과 `8 → 0`건 · 요청 충돌 `4/4` 감지 · Point A/B/C 강제 종료 복구 · [케이스 스터디 #1](./docs/case-studies/01-stream-tool-reliability.md) |
+| **3. 설계 어드바이저 & 면접 코치 스킬**<br/>*(Claude Code · Cursor · Codex)* | [`how-agents-work`](./skills/how-agents-work/SKILL.md) (설계·학습 참고용) · [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) (면접 코치) | 컨텍스트 부담 `~87%` 절감(`108.8K → ~14K`) · 자체 [`llm.mjs`](./harness/lib/llm.mjs) 실제 버그 수정 · [v4 Ablation](./docs/benchmark.md) |
+| **4. “Agent Skill은 정말 버그를 더 잘 잡을까?” 실증 리포트**<br/>*(Case Study #2–#6)* | 45 PR 리뷰(`#2`) · 정적 리뷰 자기 감사(`#3`) · Docker 구현 파일럿(`#4`) · 4 OSS 멀티턴 PoC(`#5`) · 합성 변이 40 + 실제 OSS 버그 14건(`#6`) | 5차례 후속 실험 모두 사전 기준 미달(`NO_GO` / `NULL_OR_NO_VALUE`, 실제 버그 `11·10·8` → 중단) — **자동 버그 탐지·테스트 생성 대체재가 아닌 설계·학습 참고서로 포지셔닝** · [Case Study #6](./docs/case-studies/06-skill-value-falsification.md) |
 
 ---
 
 ## 빠른 시작
 
-### 1. 온라인 웹 교과서 열기 *(설치 불필요)*
+### 1. 온라인 웹 교과서 열기 *(설치 불필요, 가장 빠른 시작)*
 **[xnarin.github.io/how-agents-work](https://xnarin.github.io/how-agents-work/)** 에서 `Ctrl+K` (`Cmd+K`)로 **19개 챕터 · 41개 문제 · 19개 플레이북 · 면접 100문 100답 · 34개 레포 카드**를 바로 검색할 수 있습니다.
+- **에이전트 처음 설계할 때:** 19개 플레이북에서 `Claude Code` · `OpenHands` · `LangGraph` · `Cline` 등의 실제 설계 트레이드오프 비교
+- **기술 면접 준비할 때:** 100문 100답 트랙별 핵심 질문과 실제 오픈소스 근거 코드 확인
 
-### 2. Agent Skill 원클릭 설치 *(Claude Code · Codex · Cursor · Antigravity)*
+### 2. `$0` 스트리밍·도구 신뢰성 Chaos Lab 5초 실행 *(API 키 불필요)*
+스트림이 중간에 끊기거나 5개 OS 프로세스가 동시에 결제 도구를 호출할 때 **중복 부수효과가 어떻게 터지고 SQLite 원장으로 어떻게 막는지** 로컬에서 바로 재현할 수 있습니다.
+```bash
+git clone https://github.com/Xnarin/how-agents-work.git
+cd how-agents-work
+npm install
+
+npm run lab:reliability      # 결정적 장애 8시나리오 + 시드 100회 모의 장애 벤치마크 (~5초)
+npm run lab:multiprocess     # 5-OS-프로세스 JSONL vs. SQLite 비교 (12시나리오 · 10대 지표)
+```
+
+<details>
+<summary><strong>전체 자동 회귀 테스트 명령어 펼치기 (<code>$0</code>, 로컬 실행)</strong></summary>
+
+```bash
+npm run test:harness         # 하네스 스트림·JSON·CRLF·재시도 및 SQLite 예산 가드 회귀 테스트 18건
+npm run test:review          # 45 PR + 3차 리뷰 평가 누출 차단·채점·사후 감사 테스트 20건
+npm run test:build-v1        # Phase 4A 구현 파일럿 잠금·샌드박스 격리·캘리브레이션·경계 테스트 10건
+npm run test:multiturn-poc   # 멀티턴 PoC 잠금·도구 상한·노드 채점·텔레메트리·인프라 중단 테스트 16건
+npm run test:reliability     # 단일 프로세스 Chaos Lab 테스트 46건 (9개 스위트)
+npm run test:multiprocess    # 멀티프로세스 SQLite 및 Point A/B/C 강제 종료 복구 테스트 4건
+```
+
+</details>
+
+### 3. Agent Skill 원클릭 설치 *(Claude Code · Codex · Cursor · Antigravity)*
 ```bash
 # 전체 스킬 설치 (추천)
 npx skills add Xnarin/how-agents-work
@@ -60,29 +87,13 @@ npx skills add Xnarin/how-agents-work --skill how-agents-work
 npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 ```
 
-| 스킬 | 역할 | 컨텍스트 부담 ([Claude 토크나이저 실측](./evals/token_budget.json)) |
-|---|---|---|
-| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 19개 오픈소스 플레이북 기반 **설계·학습·참고용** 어드바이저 *(자동 리뷰·구현 보정 효과 미검증 → 투자 종료)* | **평소 251토큰** (frontmatter) · **~8.1K** (1개) · **~14K** (2개, 200K의 ~7%) |
-| [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | 100문 100답 번들(`references/`) 기반 단독 기술 면접 코치 | 선택 트랙 1개만 동적 로드 |
+| 스킬 | 추천 용도 (잘 맞는 작업) | 기대하면 안 되는 용도 | 컨텍스트 부담 ([Claude 토크나이저 실측](./evals/token_budget.json)) |
+|---|---|---|---|
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | 34개 오픈소스 기반 **아키텍처 설계 비교 · 트레이드오프 탐색 · 학습 참고** | **자동 PR 버그 탐지 · 구현/테스트 품질 자동 향상 대체재 아님** *(Case Study #2–#6 실증에서 추가 효과 미확인)* | **평소 251토큰** · **~8.1K** (1개) · **~14K** (2개, 200K의 ~7%) |
+| [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | 100문 100답 번들(`references/`) 기반 **AI Agent 기술 면접 모의 코치** | 일반 코딩·디버깅 보조 | 선택 트랙 1개만 동적 로드 |
 
 > [!TIP]
 > **Progressive Disclosure & 언어 안내:** 19개 플레이북 전체는 **108.8K 토큰**이지만, 발동 시 관련 2개만 로드해 평균 **~14.1K 토큰**으로 **약 87% 절감**됩니다. 웹 교과서 19개 챕터는 한/영 모두 제공되며, 스킬 번들 플레이북(`references/*.md`)은 현재 한국어 기준입니다(프런티어 모델은 교차 언어로 읽고 질문 언어로 답변).
-
-### 3. 로컬 신뢰성 실험 & 테스트 실행 *(`$0`, API 키 불필요)*
-```bash
-git clone https://github.com/Xnarin/how-agents-work.git
-cd how-agents-work
-npm install
-
-npm run lab:reliability      # 결정적 장애 8시나리오 + 시드 100회 모의 장애 벤치마크 (~5초)
-npm run lab:multiprocess     # 5-OS-프로세스 JSONL vs. SQLite 비교 (12시나리오 · 10대 지표)
-npm run test:harness         # 하네스 스트림·JSON·CRLF·재시도 및 SQLite 예산 가드 회귀 테스트 18건
-npm run test:review          # 45 PR + 3차 리뷰 평가 누출 차단·채점·사후 감사 테스트 20건
-npm run test:build-v1        # Phase 4A 구현 파일럿 잠금·샌드박스 격리·캘리브레이션·경계 테스트 10건
-npm run test:multiturn-poc   # 멀티턴 PoC 잠금·도구 상한·노드 채점·텔레메트리·인프라 중단 테스트 16건
-npm run test:reliability     # 단일 프로세스 Chaos Lab 테스트 46건 (9개 스위트)
-npm run test:multiprocess    # 멀티프로세스 SQLite 및 Point A/B/C 강제 종료 복구 테스트 4건
-```
 
 ---
 

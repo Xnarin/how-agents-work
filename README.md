@@ -8,7 +8,7 @@
 
 # How Agents Work
 
-**Open-source AI agent architecture textbook (34 repos · 19 design & learning playbooks), a `$0` Stream & Tool-Call Reliability Lab (JSONL vs. SQLite), and pre-registered Skill empirical evaluations (45-PR review → static review sunset → build-time pilot `NO_GO` → multi-turn PoC `NULL_OR_NO_VALUE`).**
+**A free bilingual web textbook dissecting 34 real open-source AI agents at code level (19 chapters · 19 playbooks · 100 interview Q&As), a `$0` local Stream & Tool-Call Reliability Chaos Lab, and 6 empirical case studies testing whether Agent Skills actually improve bug-finding and test generation.**
 
 <p>
   <a href="https://xnarin.github.io/how-agents-work/en/">
@@ -34,23 +34,50 @@
 
 ---
 
-## At a Glance
+## What You Can Use Right Away
 
-| Pillar | What's Inside | Key Proof & Artifacts |
+| Looking for... | What's Ready to Use | Key Proof & Artifacts |
 |---|---|---|
-| **1. Runtime Reliability Lab**<br/>*(Case Study #1)* | `$0` local HTTP SSE fault injection & 5-OS-process `child_process.fork()` contention lab comparing JSONL vs. SQLite (`node:sqlite`) | `8 → 0` duplicate side effects · `4/4` payload conflicts detected · Point A/B/C hard-kill recovery · [Case Study](./docs/case-studies/01-stream-tool-reliability.md) |
-| **2. Skill Empirical Evals**<br/>*(Case Studies #2–#6)* | 45-PR review (`#2`), 35-PR fixed-prefix review & audit (`#3`), Docker build-time pilot (`#4`), Docker 4-OSS multi-turn PoC (`#5`) | `#2–#3` static review sunset · `#4` **`NO_GO_PILOT_STOP`** (`2/5·1/5·2/5`) · `#5` **`PoC v1 INCONCLUSIVE`** (`$0.4632`) → **`PoC v2 NULL_OR_NO_VALUE`** (`3/4·2/4·3/4`, `$2.5258`) · `#6` 14 real bugs, caught by no skill / generic / domain skill: `11/10/8` → stopped · [Case Study #5](./docs/case-studies/05-multiturn-skill-poc.md) · [Case Study #6](./docs/case-studies/06-skill-value-falsification.md) |
-| **3. 19 Playbooks (Design & Learning Reference)** | Architecture decision playbooks & trade-offs from 34 OSS agents (maintained as design/learning/reference material; no automated bug-finding or codegen lift claimed) | `~87%` token reduction (`108.8K → ~14K`) · Fixed 4 real bugs in this repo's own [`llm.mjs`](./harness/lib/llm.mjs) · [v4 Ablation](./docs/benchmark.md) |
-| **4. 34-Repo Knowledge Base** | Bilingual web textbook (19 chapters · 41 problems), 19 code playbooks, 100 interview Q&As, 34 repo cards | `2,629` commit-pinned permalinks path/line checked · `[Developer Evidence]` vs. `[AI Code Inference]` separated |
+| **1. AI Agent Architecture Textbook & Design Reference**<br/>*(Zero Setup)* | Bilingual [Web Textbook](https://xnarin.github.io/how-agents-work/en/) (19 chapters · 41 problems), 19 design playbooks, 100 interview Q&As, 34 repo cards | `2,629` commit-pinned permalinks path/line checked · `[Developer Evidence]` vs. `[AI Code Inference]` separated |
+| **2. Hands-On Runtime Reliability Lab**<br/>*(Case Study #1 · `$0`)* | Zero-API-cost local HTTP SSE fault injection & 5-OS-process `child_process.fork()` contention lab (JSONL vs. SQLite) | `8 → 0` duplicate side effects · `4/4` payload conflicts detected · Point A/B/C hard-kill recovery · [Case Study #1](./docs/case-studies/01-stream-tool-reliability.md) |
+| **3. Design Advisor & Mock Interview Agent Skills**<br/>*(Claude Code · Cursor · Codex)* | [`how-agents-work`](./skills/how-agents-work/SKILL.md) (design & learning reference) · [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) (mock interviewer) | `~87%` token reduction (`108.8K → ~14K`) · Fixed real bugs in this repo's own [`llm.mjs`](./harness/lib/llm.mjs) · [v4 Ablation](./docs/benchmark.md) |
+| **4. "Do Agent Skills Actually Catch More Bugs?" Empirical Report**<br/>*(Case Studies #2–#6)* | 45-PR review (`#2`) · static review self-audit (`#3`) · Docker build pilot (`#4`) · 4-OSS multi-turn PoC (`#5`) · 40 mutants + 14 real OSS bugs (`#6`) | All 5 follow-up evals missed pre-registered gates (`NO_GO` / `NULL_OR_NO_VALUE`; 14 real bugs `11/10/8` → stopped) — **honestly positioned as design/learning reference, not an automated bug-finder** · [Case Study #6](./docs/case-studies/06-skill-value-falsification.md) |
 
 ---
 
 ## Quick Start
 
-### 1. Read the Web Textbook *(Zero Setup)*
+### 1. Read the Web Textbook *(Zero Setup — Fastest Start)*
 Open **[xnarin.github.io/how-agents-work/en/](https://xnarin.github.io/how-agents-work/en/)** and press `Ctrl+K` (`Cmd+K`) to search all **19 chapters · 41 problems · 19 playbooks · 100 interview Q&As · 34 repo cards**.
+- **Designing an agent:** Compare real trade-offs across `Claude Code`, `OpenHands`, `LangGraph`, `Cline`, and 30 more OSS codebases across 19 playbooks.
+- **Preparing for interviews:** Drill 100 targeted AI Agent architecture Q&As backed by commit-pinned source links.
 
-### 2. Install as an Agent Skill *(Claude Code · Codex · Cursor · Antigravity)*
+### 2. Run the `$0` Stream & Tool Reliability Lab in 5 Seconds *(No API Key)*
+Reproduce mid-stream disconnects, truncated tool JSON, and 5-process payment race conditions locally — and watch how a SQLite idempotency ledger stops duplicate side effects:
+```bash
+git clone https://github.com/Xnarin/how-agents-work.git
+cd how-agents-work
+npm install
+
+npm run lab:reliability      # 8 deterministic SSE/tool fault scenarios + 100-run seeded benchmark (~5s)
+npm run lab:multiprocess     # 5-OS-process JSONL vs. SQLite benchmark (12 scenarios, 10 metrics)
+```
+
+<details>
+<summary><strong>Expand Full Local Regression Test Commands (<code>$0</code>)</strong></summary>
+
+```bash
+npm run test:harness         # 18 harness stream/JSON/CRLF/retry & SQLite budget-guard tests
+npm run test:review          # 20 45-PR + Exp 3 review eval leakage, scoring & post-hoc audit tests
+npm run test:build-v1        # 10 Phase 4A build-time pilot lock, sandbox, calibration & boundary tests
+npm run test:multiturn-poc   # 16 multi-turn PoC lock, tool cap, nodeid scoring & telemetry tests
+npm run test:reliability     # 46 single-process Chaos Lab tests (9 suites)
+npm run test:multiprocess    # 4 multi-process SQLite & Point A/B/C hard-kill recovery tests
+```
+
+</details>
+
+### 3. Install as an Agent Skill *(Claude Code · Codex · Cursor · Antigravity)*
 ```bash
 # Install all skills (recommended)
 npx skills add Xnarin/how-agents-work
@@ -60,29 +87,13 @@ npx skills add Xnarin/how-agents-work --skill how-agents-work
 npx skills add Xnarin/how-agents-work --skill agent-interview-drill
 ```
 
-| Skill | Purpose | Measured Context Load ([Claude Tokenizer](./evals/token_budget.json)) |
-|---|---|---|
-| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | Architecture **design, learning & reference** advisor backed by 19 playbooks *(automated review/build lift not confirmed — investment terminated)* | **251 tok** idle (frontmatter) · **~8.1K** (1 playbook) · **~14K** (2 playbooks, ~7% of 200K window) |
-| [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | Standalone mock interviewer with 100 bundled Q&As (`references/`) | Loads 1 selected track on demand |
+| Skill | Best Used For | Do Not Expect | Measured Context Load ([Claude Tokenizer](./evals/token_budget.json)) |
+|---|---|---|---|
+| [`how-agents-work`](./skills/how-agents-work/SKILL.md) | **Architecture design comparison, trade-off lookup & learning** backed by 34 OSS agents | **Not an automated PR bug-finder or test/codegen lift tool** *(incremental lift not confirmed across Case Studies #2–#6)* | **251 tok** idle · **~8.1K** (1 playbook) · **~14K** (2 playbooks, ~7% of 200K window) |
+| [`agent-interview-drill`](./skills/agent-interview-drill/SKILL.md) | **Standalone AI Agent mock interviewer** with 100 bundled Q&As (`references/`) | General coding or debugging assistant | Loads 1 selected track on demand |
 
 > [!TIP]
 > **Progressive Disclosure & Language:** Loading all 19 playbooks costs **108.8K tokens**; dynamic routing loads 2 playbooks on average (**~14.1K tokens**, **~87% reduction**). While the 19 textbook chapters are bilingual (EN/KO) and `SKILL.md` is English, the 19 bundled `references/*.md` playbooks are currently written in Korean (frontier models read them cross-lingually and reply in your prompt's language).
-
-### 3. Run the Reliability Lab & Tests Locally *(`$0`, No API Key Required)*
-```bash
-git clone https://github.com/Xnarin/how-agents-work.git
-cd how-agents-work
-npm install
-
-npm run lab:reliability      # 8 deterministic SSE/tool fault scenarios + 100-run seeded benchmark (~5s)
-npm run lab:multiprocess     # 5-OS-process JSONL vs. SQLite benchmark (12 scenarios, 10 metrics)
-npm run test:harness         # 18 harness stream/JSON/CRLF/retry & SQLite budget-guard tests
-npm run test:review          # 20 45-PR + Exp 3 review eval leakage, scoring & post-hoc audit tests
-npm run test:build-v1        # 10 Phase 4A build-time pilot lock, sandbox, calibration & boundary tests
-npm run test:multiturn-poc   # 16 multi-turn PoC lock, tool cap, nodeid scoring & telemetry tests
-npm run test:reliability     # 46 single-process Chaos Lab tests (9 suites)
-npm run test:multiprocess    # 4 multi-process SQLite & Point A/B/C hard-kill recovery tests
-```
 
 ---
 
