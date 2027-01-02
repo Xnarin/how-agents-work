@@ -7,11 +7,14 @@ hero:
   tagline: "OpenCode, Cline, Deep Agents, LangGraph, Letta, Graphiti 등 34개 오픈소스의 소스코드와 Merged PR을 19개 챕터로 해부했습니다."
   actions:
     - theme: brand
-      text: Ch.01부터 읽기
-      link: /chapters/01-context-engineering/01-tool-output-bloat
+      text: 장애 해결 & 회귀 테스트
+      link: /troubleshoot
+    - theme: brand
+      text: Interactive Chaos Lab
+      link: /chaos-lab
     - theme: alt
-      text: 실전 플레이북 (19)
-      link: /playbooks/README
+      text: 교과서 (Ch.01~19)
+      link: /chapters/01-context-engineering/01-tool-output-bloat
     - theme: alt
       text: 기술 면접 100선
       link: /interview/README
@@ -24,8 +27,8 @@ features:
     details: "전체 145개 한/영 문서의 2,629개 링크(스킬 19개 플레이북 내 115개)를 로컬 클론의 파일 존재 여부와 라인 범위까지 자동 검사했습니다."
   - title: "PR 직접 근거와 코드 추론 분리"
     details: "개발자가 GitHub Issue·PR·주석에서 직접 밝힌 의도([개발자 직접 근거])와 코드 구조 기반 추론([AI 코드 추론])을 모든 문서에서 분리해 기록했습니다."
-  - title: "5개 모드 Agent Skill (설계 · 코드 리뷰 · 디버깅)"
-    details: "Explain / Design / Review / Debug / Implement 의도별 모드와 19개 1장 요약 플레이북을 번들링해 실제 프로젝트 코드 리뷰까지 지원합니다."
+  - title: "Interactive Chaos Lab & 6대 장애 해결 허브"
+    details: "스트림 절단·도구 중복 실행·무한 루프 등 6대 장애를 브라우저에서 직접 시뮬레이션하고, API 키 없이 돌리는 Python/TS 회귀 테스트를 바로 복사할 수 있습니다."
   - title: "프로덕션 중심 기술 면접 100문 100답"
     details: "4개 트랙 × 25문항(총 100문항 완결)으로 실제 장애 시나리오, 오픈소스별 트레이드오프 근거, 꼬리 질문과 감점 포인트까지 정리했습니다."
 ---

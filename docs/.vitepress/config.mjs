@@ -21,6 +21,8 @@ function buildKoSidebar() {
       text: '시작하기',
       items: [
         { text: '전체 목차', link: '/README' },
+        { text: '장애 해결 & 회귀 테스트 (Troubleshoot)', link: '/troubleshoot' },
+        { text: 'Interactive Chaos Lab (시뮬레이터)', link: '/chaos-lab' },
         { text: 'Case Study #1: 스트리밍·도구 안정성 Lab', link: '/case-studies/01-stream-tool-reliability' },
         { text: 'Case Study #1 학습·면접 가이드 (12 CS 개념)', link: '/case-studies/01-stream-tool-reliability-study-guide' },
         { text: 'Case Study #2: 45 PR 코드 리뷰 스킬 평가', link: '/case-studies/02-review-evaluation' },
@@ -80,6 +82,8 @@ function buildEnSidebar() {
       text: 'Overview',
       items: [
         { text: 'Table of Contents', link: '/en/README' },
+        { text: 'Troubleshoot & Regression Tests (KO)', link: '/troubleshoot' },
+        { text: 'Interactive Chaos Lab (KO)', link: '/chaos-lab' },
         { text: 'Case Study #1: Stream & Tool Reliability Lab', link: '/case-studies/01-stream-tool-reliability' },
         { text: 'Case Study #1 Study & Interview Guide (KO)', link: '/case-studies/01-stream-tool-reliability-study-guide' },
         { text: 'Case Study #2: 45-PR Code Review Evaluation (KO)', link: '/case-studies/02-review-evaluation' },
@@ -213,11 +217,11 @@ export default withMermaid({
       lang: 'ko-KR',
       themeConfig: {
         nav: [
+          { text: '장애 해결', link: '/troubleshoot' },
+          { text: 'Chaos Lab', link: '/chaos-lab' },
           { text: '교과서 (19 Ch)', link: '/chapters/01-context-engineering/01-tool-output-bloat' },
-          { text: '실전 플레이북', link: '/playbooks/01-context-engineering' },
+          { text: '플레이북', link: '/playbooks/01-context-engineering' },
           { text: '면접 100선', link: '/interview/README' },
-          { text: 'Review 데모', link: '/review-demo' },
-          { text: '벤치마크', link: '/benchmark' },
         ],
         sidebar: buildKoSidebar(),
       },
@@ -228,9 +232,10 @@ export default withMermaid({
       link: '/en/',
       themeConfig: {
         nav: [
+          { text: 'Troubleshoot', link: '/troubleshoot' },
+          { text: 'Chaos Lab', link: '/chaos-lab' },
           { text: 'Textbook (19 Ch)', link: '/en/chapters/01-context-engineering/01-tool-output-bloat' },
           { text: 'Playbooks', link: '/playbooks/01-context-engineering' },
-          { text: 'Skill Benchmark', link: '/benchmark' },
           { text: '34 Repos', link: '/repos/opencode' },
         ],
         sidebar: buildEnSidebar(),

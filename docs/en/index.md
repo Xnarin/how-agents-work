@@ -7,14 +7,17 @@ hero:
   tagline: "19 chapters dissecting 34 production open-source AI agent repositories and their merged PR decisions — OpenCode, Cline, Deep Agents, LangGraph, Letta, Graphiti, and more."
   actions:
     - theme: brand
+      text: Troubleshoot & Tests
+      link: /troubleshoot
+    - theme: brand
+      text: Interactive Chaos Lab
+      link: /chaos-lab
+    - theme: alt
       text: Start Reading (Ch.01)
       link: /en/chapters/01-context-engineering/01-tool-output-bloat
     - theme: alt
       text: Full TOC (41 Problems)
       link: /en/README
-    - theme: alt
-      text: Skill Benchmark
-      link: /benchmark
     - theme: alt
       text: 한국어
       link: /
@@ -24,8 +27,8 @@ features:
     details: "Every file path and line range across 145 EN/KO docs (115 links inside the 19 skill playbooks) is checked automatically against local git clones."
   - title: "Developer Evidence vs. Code Inference"
     details: "Direct GitHub PR/Issue reasoning ([Developer Evidence]) is explicitly separated from code-structure inference ([AI Code Inference]) in every chapter."
-  - title: "5-Mode Agent Skill (Explain · Design · Review · Debug · Implement)"
-    details: "Routes queries to only 1–2 relevant playbooks (18/18 trigger, 14/14 all-expected recall in API routing sim; playbooks are written in Korean and read cross-lingually) and audits existing agent codebases."
+  - title: "Interactive Chaos Lab & Troubleshoot Hub"
+    details: "Simulate 8 streaming/tool-call failures in the browser (Naive vs. Hardened) and copy zero-API-cost Python/TypeScript regression tests directly into your project."
   - title: "Reproducible Harness & Executable Tests"
     details: "Includes the zero-dependency collection, 2-pass synthesis, link checker, ablation eval scripts, and runnable regression tests."
 ---
